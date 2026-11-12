@@ -32,6 +32,53 @@ export interface AIModel {
     effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
     verbosity?: 'low' | 'medium' | 'high';
   };
+  providerId?: string; // 渠道 ID（ObjectId reference to Provider），新架构字段
+}
+
+// ===== 渠道（Provider）相关类型 =====
+
+export type ProviderType = 'openai-compatible' | 'anthropic' | 'gemini';
+export type ProviderStatus = 'active' | 'disabled';
+export type AuthType = 'api-key';
+
+export interface Provider {
+  id: string; // MongoDB _id
+  _id?: string;
+  name: string;
+  type: ProviderType;
+  authType: AuthType;
+  baseUrl: string;
+  apiKeyHint: string; // 脱敏显示，如 "sk-***xxxx"
+  status: ProviderStatus;
+  presetKey?: string;
+  supportedModels: string[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface OfficialPreset {
+  key: string;
+  label: string;
+  category: string;
+  formats: ProviderType[];
+  baseUrl: string;
+  description?: string;
+  icon?: string;
+  modelCount: number;
+  models: Array<{
+    id: string;
+    name: string;
+    capabilities?: string[];
+  }>;
+}
+
+export interface TestProviderResult {
+  success: boolean;
+  message?: string;
+  providerId?: string;
+  modelId?: string;
+  latencyMs?: number;
+  tokens?: number;
 }
 
 export interface ChatMessage {

@@ -27,6 +27,7 @@ import {
   ChevronDownIcon,
   BellIcon,
   EnvelopeOpenIcon,
+  GlobeAltIcon,
 } from '@heroicons/react/24/outline';
 import { authService } from '../services/authService';
 import { employeeService, EmployeeType } from '../services/employeeService';
@@ -67,6 +68,7 @@ const groupedNavigation: NavigationGroup[] = [
       { name: 'Skill', href: '/skills', icon: BoltIcon },
       { name: 'Tools', href: '/tools', icon: WrenchScrewdriverIcon },
       { name: 'LLM', href: '/models', icon: CpuChipIcon },
+      { name: '渠道管理', href: '/providers', icon: GlobeAltIcon },
       { name: 'Prompt', href: '/prompt-registry', icon: DocumentTextIcon },
       { name: 'Memory', href: '/memos', icon: BookOpenIcon },
     ],

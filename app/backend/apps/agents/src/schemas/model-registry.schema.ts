@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
+import { ModelCapability, ModelStatus } from '@libs/contracts';
 
 export type ModelRegistryDocument = ModelRegistry & Document;
 
@@ -25,6 +26,28 @@ export class ModelRegistry {
 
   @Prop({ required: true, lowercase: true, trim: true })
   model: string;
+
+  // === 新增字段（REQ-001：渠道化架构改造） ===
+
+  /** 模型分类（替代原 provider 枚举的分类含义），如 'openai' | 'anthropic' | 'deepseek' */
+  @Prop({ trim: true, index: true })
+  category?: string;
+
+  /** 模型能力标签：'chat' | 'code' | 'reasoning' | 'vision' | 'tool_use' | 'image_gen' */
+  @Prop({ type: [String], default: [] })
+  capabilities?: ModelCapability[];
+
+  /** 上下文窗口长度（tokens） */
+  @Prop({ type: Number })
+  contextLength?: number;
+
+  /** 最大输出 tokens */
+  @Prop({ type: Number })
+  maxOutputLength?: number;
+
+  /** 模型启用状态 */
+  @Prop({ type: String, enum: ['active', 'disabled'], default: 'active', index: true })
+  status: ModelStatus;
 
   @Prop({ type: Number, default: 4096 })
   maxTokens?: number;
@@ -78,3 +101,5 @@ export class ModelRegistry {
 export const ModelRegistrySchema = SchemaFactory.createForClass(ModelRegistry);
 
 ModelRegistrySchema.index({ provider: 1, model: 1 }, { unique: true });
+ModelRegistrySchema.index({ category: 1, status: 1 });
+ModelRegistrySchema.index({ capabilities: 1 });

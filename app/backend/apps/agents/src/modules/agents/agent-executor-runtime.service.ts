@@ -34,8 +34,9 @@ export class AgentExecutorRuntimeService {
     maxTokens?: number;
     temperature?: number;
     topP?: number;
+    providerId?: string;
     reasoning?: AIModel['reasoning'];
-  }): AIModel {
+  }): AIModel & { providerId?: string } {
     return {
       id: model.id,
       name: model.name,
@@ -45,7 +46,8 @@ export class AgentExecutorRuntimeService {
       temperature: model.temperature ?? 0.7,
       topP: model.topP,
       reasoning: model.reasoning,
-    };
+      ...(model.providerId ? { providerId: model.providerId } : {}),
+    } as AIModel & { providerId?: string };
   }
 
   /** @deprecated System context is run-scoped and should not be persisted to session history. */

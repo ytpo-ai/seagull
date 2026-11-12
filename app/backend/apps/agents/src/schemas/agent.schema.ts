@@ -37,6 +37,7 @@ export class Agent {
     maxTokens: { type: Number, required: true },
     temperature: { type: Number },
     topP: { type: Number },
+    providerId: { type: String, required: false },
     reasoning: {
       type: {
         enabled: { type: Boolean, default: false },
@@ -53,6 +54,7 @@ export class Agent {
     maxTokens: number;
     temperature?: number;
     topP?: number;
+    providerId?: string;
     reasoning?: {
       enabled: boolean;
       effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';

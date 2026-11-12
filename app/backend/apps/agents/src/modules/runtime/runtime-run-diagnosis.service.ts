@@ -74,7 +74,8 @@ export class RuntimeRunDiagnosisService {
       temperature: 0.2,
       topP: Number(agent.model.topP ?? 1),
       reasoning: agent.model.reasoning,
-    };
+      ...(agent.model.providerId ? { providerId: agent.model.providerId } : {}),
+    } as AIModel & { providerId?: string };
 
     // 从 Agent 绑定的 apiKeyId 解密获取自定义 API Key，与正常任务执行链路一致
     let resolvedApiKey: string | undefined;
@@ -177,6 +178,7 @@ export class RuntimeRunDiagnosisService {
     const result = await this.modelService.chat(modelConfig.id, chatMessages, {
       temperature: 0.2,
       maxTokens: 1800,
+      ...((modelConfig as any).providerId ? { providerId: (modelConfig as any).providerId } : {}),
     });
 
     return String(result.response || '').trim();
@@ -200,6 +202,7 @@ export class RuntimeRunDiagnosisService {
       {
         temperature: 0.2,
         maxTokens: 1800,
+        ...((modelConfig as any).providerId ? { providerId: (modelConfig as any).providerId } : {}),
       },
     );
 

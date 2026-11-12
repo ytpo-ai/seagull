@@ -1,0 +1,131 @@
+import api from './api';
+import {
+  Provider,
+  ProviderType,
+  OfficialPreset,
+  TestProviderResult,
+} from '../types';
+
+// 后端返回的 Provider 文档使用 _id，这里统一归一化为 id
+function normalizeProvider(raw: any): Provider {
+  const id = String(raw._id ?? raw.id ?? '');
+  return {
+    ...raw,
+    id,
+    _id: raw._id,
+    name: String(raw.name ?? ''),
+    type: (raw.type as ProviderType) || 'openai-compatible',
+    authType: raw.authType || 'api-key',
+    baseUrl: String(raw.baseUrl ?? ''),
+    apiKeyHint: String(raw.apiKeyHint ?? ''),
+    status: raw.status || 'active',
+    presetKey: raw.presetKey || undefined,
+    supportedModels: Array.isArray(raw.supportedModels) ? raw.supportedModels : [],
+  };
+}
+
+function normalizeProviderList(raw: any): Provider[] {
+  // 兼容多种响应形态：数组直接返回；对象则取 data/items/list 字段
+  if (Array.isArray(raw)) return raw.map(normalizeProvider);
+  if (raw && typeof raw === 'object') {
+    const list = raw.data ?? raw.items ?? raw.list ?? raw.records ?? raw.results ?? [];
+    if (Array.isArray(list)) return list.map(normalizeProvider);
+  }
+  return [];
+}
+
+export interface CreateProviderDto {
+  name: string;
+  type: ProviderType;
+  baseUrl: string;
+  apiKey: string;
+  supportedModels?: string[];
+}
+
+export interface CreateFromPresetDto {
+  presetKey: string;
+  apiKey: string;
+  name?: string;
+  baseUrl?: string;
+}
+
+export interface UpdateProviderDto {
+  name?: string;
+  type?: ProviderType;
+  baseUrl?: string;
+  apiKey?: string;
+  supportedModels?: string[];
+}
+
+export interface TestProviderDto {
+  modelId?: string;
+  message?: string;
+}
+
+export const providerService = {
+  // 渠道列表
+  async list(): Promise<Provider[]> {
+    const response = await api.get('/providers');
+    return normalizeProviderList(response.data);
+  },
+
+  // 活跃渠道列表（供 Agent 配置选择）
+  async listActive(): Promise<Provider[]> {
+    const response = await api.get('/providers/active');
+    return normalizeProviderList(response.data);
+  },
+
+  // 渠道详情
+  async get(id: string): Promise<Provider> {
+    const response = await api.get(`/providers/${id}`);
+    return normalizeProvider(response.data);
+  },
+
+  // 创建自定义渠道
+  async create(dto: CreateProviderDto): Promise<Provider> {
+    const response = await api.post('/providers', dto);
+    return normalizeProvider(response.data);
+  },
+
+  // 从官方预设创建
+  async createFromPreset(dto: CreateFromPresetDto): Promise<Provider> {
+    const response = await api.post('/providers/from-preset', dto);
+    return normalizeProvider(response.data);
+  },
+
+  // 更新渠道
+  async update(id: string, dto: UpdateProviderDto): Promise<Provider> {
+    const response = await api.patch(`/providers/${id}`, dto);
+    return normalizeProvider(response.data);
+  },
+
+  // 禁用渠道
+  async disable(id: string): Promise<Provider> {
+    const response = await api.post(`/providers/${id}/disable`);
+    return normalizeProvider(response.data);
+  },
+
+  // 启用渠道
+  async enable(id: string): Promise<Provider> {
+    const response = await api.post(`/providers/${id}/enable`);
+    return normalizeProvider(response.data);
+  },
+
+  // 删除渠道
+  async remove(id: string): Promise<void> {
+    await api.delete(`/providers/${id}`);
+  },
+
+  // 获取官方预设列表
+  async getPresets(): Promise<OfficialPreset[]> {
+    const response = await api.get('/providers/presets');
+    const data = response.data;
+    return Array.isArray(data) ? data : [];
+  },
+
+  // 连通性测试
+  async test(id: string, dto: TestProviderDto = {}): Promise<TestProviderResult> {
+    const response = await api.post(`/providers/${id}/test`, dto);
+    return response.data;
+  },
+};

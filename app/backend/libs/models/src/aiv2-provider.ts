@@ -12,6 +12,11 @@ const DEFAULT_ALIBABA_BASE_URL = 'https://dashscope.aliyuncs.com/compatible-mode
 const DEFAULT_DEEPSEEK_BASE_URL = 'https://api.deepseek.com';
 const IMAGE_FETCH_MAX_BYTES = 20 * 1024 * 1024; // 20 MB guard
 
+/**
+ * @deprecated 自模型渠道化改造后，AIV2Provider 不再推荐使用。
+ * 新代码请使用 ProxyService + Adapter 架构。
+ * 如确认新代理层稳定，可于下个迭代删除。
+ */
 export class AIV2Provider extends BaseAIProvider {
   private languageModel: any;
   private providerName: string;

@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircleIcon, LockClosedIcon } from '@heroicons/react/24/outline';
+import { CheckCircleIcon, LockClosedIcon, GlobeAltIcon } from '@heroicons/react/24/outline';
 import { useQuery } from 'react-query';
 import { PromptTemplateRefPicker } from '../PromptTemplateRefPicker';
 import type { AgentTestResult } from '../../services/agentService';
 import { agentService } from '../../services/agentService';
 import { apiKeyService } from '../../services/apiKeyService';
 import type { ApiKey } from '../../services/apiKeyService';
+import { providerService } from '../../services/providerService';
 import type { PromptTemplateRef } from '../../types';
 import { ModelTestPanel } from './ModelTestPanel';
 import { useAgentFormSync } from './hooks/useAgentFormSync';
@@ -74,6 +75,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   const [activeTab, setActiveTab] = useState<'model' | 'tools' | 'basic'>('model');
   const [autoGrantPermissions, setAutoGrantPermissions] = useState(true);
   const [selectedModelId, setSelectedModelId] = useState(agent.model?.id || '');
+  const [selectedProviderId, setSelectedProviderId] = useState((agent.model as any)?.providerId || '');
   const [selectedApiKeyId, setSelectedApiKeyId] = useState(agent.apiKeyId || '');
   const [selectedTools, setSelectedTools] = useState<string[]>(agent.tools || []);
   const [name, setName] = useState(agent.name || '');
@@ -91,10 +93,17 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   const [streamingResponse, setStreamingResponse] = useState('');
 
   const { data: apiKeys = [] } = useQuery<ApiKey[]>('api-keys', () => apiKeyService.getAllApiKeys());
-  const selectableModels = useMemo(
-    () => filterAndSortModelsByApiKeys(availableModels, apiKeys),
-    [availableModels, apiKeys],
-  );
+  const { data: activeProviders = [] } = useQuery('providers-active', providerService.listActive);
+  const selectedProvider = activeProviders.find((p) => p.id === selectedProviderId);
+
+  // 渠道驱动的模型过滤：选择了渠道则按渠道 supportedModels 过滤，否则回退到 API Key 过滤
+  const selectableModels = useMemo(() => {
+    if (selectedProviderId) {
+      const channelModels = activeProviders.find((p) => p.id === selectedProviderId)?.supportedModels || [];
+      return availableModels.filter((m) => channelModels.includes(m.id));
+    }
+    return filterAndSortModelsByApiKeys(availableModels, apiKeys);
+  }, [availableModels, apiKeys, activeProviders, selectedProviderId]);
   const selectedModel = selectableModels.find((m) => m.id === selectedModelId);
   const filteredApiKeys = apiKeys.filter((key) => {
     if (!selectedModel?.provider || !key?.provider) return false;
@@ -126,6 +135,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
 
   const hasChanges =
     selectedModelId !== (agent.model?.id || '') ||
+    selectedProviderId !== ((agent.model as any)?.providerId || '') ||
     selectedApiKeyId !== (agent.apiKeyId || '') ||
     !arraysEqual(selectedTools, agent.tools || []) ||
     name.trim() !== (agent.name || '').trim() ||
@@ -218,7 +228,10 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
 
     onSave({
       config: nextConfig,
-      model: selectedModel,
+      model: {
+        ...selectedModel,
+        ...(selectedProviderId ? { providerId: selectedProviderId } : {}),
+      },
       apiKeyId: selectedApiKeyId || undefined,
       tools: selectedAllowedTools,
       permissions: nextPermissions,
@@ -331,8 +344,42 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                 </span>
               </div>
               <p className="mt-2 text-xs text-gray-600">
-                当前密钥: {agent.apiKeyId ? 'Agent 绑定密钥' : '系统默认密钥'}
+                {(agent.model as any)?.providerId
+                  ? `渠道: ${activeProviders.find((p) => p.id === (agent.model as any).providerId)?.name || '未知渠道'}`
+                  : '未绑定渠道'}
+                {' · '}
+                当前密钥: {agent.apiKeyId ? 'Agent 绑定密钥' : ((agent.model as any)?.providerId ? '渠道 Key' : '系统默认密钥')}
               </p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                <GlobeAltIcon className="h-4 w-4 inline mr-1" />
+                渠道
+              </label>
+              <select
+                value={selectedProviderId}
+                onChange={(e) => {
+                  setSelectedProviderId(e.target.value);
+                  setSelectedModelId('');
+                  setSelectedApiKeyId('');
+                  setTestResult(null);
+                  setStreamingResponse('');
+                }}
+                className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+              >
+                <option value="">自动匹配（基于 API Key）</option>
+                {activeProviders.map((provider) => (
+                  <option key={provider.id} value={provider.id}>
+                    {provider.name}（{provider.supportedModels.length} 个模型）
+                  </option>
+                ))}
+              </select>
+              {selectedProvider && (
+                <p className="mt-1 text-xs text-blue-600">
+                  已选择渠道：{selectedProvider.name}，仅显示该渠道支持的模型
+                </p>
+              )}
             </div>
 
             <div>
@@ -377,7 +424,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                   }}
                   className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
                 >
-                  <option value="">使用系统默认密钥</option>
+                  <option value="">{selectedProviderId ? '使用渠道 Key（默认）' : '使用系统默认密钥'}</option>
                   {filteredApiKeys.map((key) => {
                     const keyId = key.id || key._id;
                     const masked = key.keyMasked || '****';
@@ -390,7 +437,9 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                 </select>
                 {filteredApiKeys.length === 0 && (
                   <p className="mt-2 text-sm text-amber-600">
-                    未找到 {selectedModel.provider} 的可用密钥，将使用系统默认配置
+                    {selectedProviderId
+                      ? '未找到匹配的自定义 API 密钥，将使用渠道 Key'
+                      : `未找到 ${selectedModel.provider} 的可用密钥，将使用系统默认配置`}
                   </p>
                 )}
               </div>

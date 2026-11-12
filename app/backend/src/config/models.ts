@@ -1,5 +1,10 @@
 import { AIModel } from '../shared/types';
 
+/**
+ * @deprecated 自模型渠道化改造后，请使用 Provider CRUD API (POST /api/providers)
+ * 和 agent_model_registry 集合管理模型。
+ * 本静态数组仅保留用于存量 seed 脚本兼容，新代码不应引用。
+ */
 export const AVAILABLE_MODELS: AIModel[] = [
   // ============================================================
   // OpenAI Models

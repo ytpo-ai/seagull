@@ -23,6 +23,11 @@ export interface LLMCallOptions {
   responseFormat?: { type: 'json_object' | 'text' };
 }
 
+/**
+ * @deprecated 自模型渠道化改造（REQ-001～006）后，V1 Provider 不再推荐使用。
+ * 新代码请使用渠道驱动架构：ProvidersService + ProxyService。
+ * 如确认新代理层稳定，可于下个迭代删除 V1 Provider。
+ */
 export abstract class BaseAIProvider {
   protected model: AIModel;
   protected apiKey?: string;

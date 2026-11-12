@@ -20,6 +20,9 @@ interface AnthropicMessageResponse {
   stop_sequence?: string | null;
 }
 
+/**
+ * @deprecated 请使用 AnthropicAdapter (ProxyService) 替代
+ */
 export class AnthropicProvider extends BaseAIProvider {
   constructor(model: AIModel, apiKey?: string) {
     super(model, apiKey);

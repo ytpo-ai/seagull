@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from 'react-query';
 import Layout from './components/Layout';
 import Dashboard from './pages/Dashboard';
 import Models from './pages/Models';
+import Providers from './pages/Providers';
 import Agents from './pages/Agents';
 import AgentDetail from './pages/AgentDetail';
 import Tools from './pages/Tools';
@@ -64,6 +65,7 @@ function App() {
           <Route element={<Layout />}>
             <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
             <Route path="/models" element={<ProtectedRoute><Models /></ProtectedRoute>} />
+            <Route path="/providers" element={<ProtectedRoute><Providers /></ProtectedRoute>} />
             <Route path="/organization" element={<ProtectedRoute><Navigate to="/" replace /></ProtectedRoute>} />
             <Route path="/agents" element={<ProtectedRoute><Agents /></ProtectedRoute>} />
             <Route path="/agents/:agentId" element={<ProtectedRoute><AgentDetail /></ProtectedRoute>} />

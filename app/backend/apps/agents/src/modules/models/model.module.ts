@@ -6,10 +6,14 @@ import { ModelManagementController } from './model-management.controller';
 import { ModelManagementService } from './model-management.service';
 import { ModelRegistry, ModelRegistrySchema } from '../../schemas/model-registry.schema';
 import { ModelPricingService } from './model-pricing.service';
+import { ProviderModule } from '../providers/provider.module';
+import { ProxyModule } from '../proxy/proxy.module';
 
 @Module({
   imports: [
     MongooseModule.forFeature([{ name: ModelRegistry.name, schema: ModelRegistrySchema }]),
+    ProviderModule,
+    ProxyModule,
   ],
   controllers: [ModelController, ModelManagementController],
   providers: [ModelService, ModelManagementService, ModelPricingService],

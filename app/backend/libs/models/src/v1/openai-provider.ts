@@ -4,6 +4,9 @@ import { AIModel, ChatMessage } from '@libs/contracts';
 import { getProxyDispatcher } from '@libs/infra';
 import { BaseAIProvider, LLMCallOptions, ProviderChatResult } from './base-provider';
 
+/**
+ * @deprecated 请使用 OpenAICompatibleAdapter (ProxyService) 替代
+ */
 export class OpenAIProvider extends BaseAIProvider {
   private client: OpenAI;
 

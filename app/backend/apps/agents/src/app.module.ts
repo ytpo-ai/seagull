@@ -20,6 +20,8 @@ import { AgentActionLogModule } from './modules/action-logs/agent-action-log.mod
 import { InnerMessageModule } from './modules/inner-message/inner-message.module';
 import { MessageCenterModule } from './modules/message-center/message-center.module';
 import { UsageModule } from './modules/usage/usage.module';
+import { ProviderModule } from './modules/providers/provider.module';
+import { ProxyModule } from './modules/proxy/proxy.module';
 
 @Module({
   imports: [
@@ -41,6 +43,8 @@ import { UsageModule } from './modules/usage/usage.module';
     }),
     InfraModule,
     ModelModule,
+    ProviderModule,
+    ProxyModule,
     ApiKeysModule,
     AgentTaskModule,
     PromptRegistryAdminModule,

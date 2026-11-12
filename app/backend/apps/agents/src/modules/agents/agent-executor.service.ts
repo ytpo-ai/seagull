@@ -554,6 +554,7 @@ export class AgentExecutorService {
         this.modelService.chat(modelConfig.id, messages, {
           temperature: modelConfig.temperature ?? 0.7,
           maxTokens: 128,
+          ...((modelConfig as any).providerId ? { providerId: (modelConfig as any).providerId } : {}),
         }).then((result) => result.response),
         new Promise<string>((_, reject) =>
           setTimeout(() => reject(new Error(`模型测试超时（${Math.floor(timeoutMs / 1000)}s）`)), timeoutMs),
@@ -1322,6 +1323,7 @@ export class AgentExecutorService {
           temperature: modelConfig.temperature,
           maxTokens: modelConfig.maxTokens,
           ...(responseFormat ? { responseFormat } : {}),
+          ...((modelConfig as any).providerId ? { providerId: (modelConfig as any).providerId } : {}),
         });
         response = modelResult.response;
         usage = modelResult.usage;

@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CpuChipIcon, LockClosedIcon } from '@heroicons/react/24/outline';
+import { CpuChipIcon, LockClosedIcon, GlobeAltIcon } from '@heroicons/react/24/outline';
 import { useQuery } from 'react-query';
 import { PromptTemplateRefPicker } from '../PromptTemplateRefPicker';
 import type { PromptTemplateRefValue } from '../PromptTemplateRefPicker';
 import { apiKeyService } from '../../services/apiKeyService';
 import type { ApiKey } from '../../services/apiKeyService';
+import { providerService } from '../../services/providerService';
 import type { AgentTier } from '../../services/agentService';
 import { useAgentFormSync } from './hooks/useAgentFormSync';
 import { useAgentToolFilter } from './hooks/useAgentToolFilter';
@@ -44,6 +45,7 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
     promptTemplateRef: PromptTemplateRefValue | undefined;
     capabilities: string;
     modelId: string;
+    providerId: string;
     apiKeyId: string;
     selectedTools: string[];
     configText: string;
@@ -57,6 +59,7 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
     promptTemplateRef: undefined,
     capabilities: '',
     modelId: availableModels[0]?.id || '',
+    providerId: '',
     apiKeyId: '',
     selectedTools: [] as string[],
     configText: '{\n  "execution": {\n    "provider": "opencode"\n  }\n}',
@@ -64,10 +67,17 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
   });
 
   const { data: apiKeys = [] } = useQuery<ApiKey[]>('api-keys', () => apiKeyService.getAllApiKeys());
-  const selectableModels = useMemo(
-    () => filterAndSortModelsByApiKeys(availableModels, apiKeys),
-    [availableModels, apiKeys],
-  );
+  const { data: activeProviders = [] } = useQuery('providers-active', providerService.listActive);
+  const selectedProvider = activeProviders.find((p) => p.id === formData.providerId);
+
+  // 渠道驱动的模型过滤：选择了渠道则按渠道 supportedModels 过滤，否则回退到 API Key 过滤
+  const selectableModels = useMemo(() => {
+    if (formData.providerId) {
+      const channelModels = activeProviders.find((p) => p.id === formData.providerId)?.supportedModels || [];
+      return availableModels.filter((m) => channelModels.includes(m.id));
+    }
+    return filterAndSortModelsByApiKeys(availableModels, apiKeys);
+  }, [availableModels, apiKeys, activeProviders, formData.providerId]);
   const selectedModel = selectableModels.find((m) => m.id === formData.modelId);
   const filteredApiKeys = apiKeys.filter((key) => {
     if (!selectedModel?.provider || !key?.provider) return false;
@@ -170,7 +180,10 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
       description: formData.description,
       systemPrompt: formData.systemPrompt,
       capabilities: formData.capabilities.split(',').map((cap) => cap.trim()).filter(Boolean),
-      model: selectedModel,
+      model: {
+        ...selectedModel,
+        ...(formData.providerId ? { providerId: formData.providerId } : {}),
+      },
       apiKeyId: formData.apiKeyId || undefined,
       isActive: true,
       tools: formData.selectedTools,
@@ -284,6 +297,35 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
+              <GlobeAltIcon className="h-4 w-4 inline mr-1" />
+              渠道 <span className="text-red-500">*</span>
+            </label>
+            <select
+              value={formData.providerId}
+              onChange={(e) => setFormData({ ...formData, providerId: e.target.value, modelId: '', apiKeyId: '' })}
+              className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+            >
+              <option value="">自动匹配（基于 API Key）</option>
+              {activeProviders.map((provider) => (
+                <option key={provider.id} value={provider.id}>
+                  {provider.name}（{provider.supportedModels.length} 个模型）
+                </option>
+              ))}
+            </select>
+            {activeProviders.length === 0 && (
+              <p className="mt-1 text-xs text-gray-500">
+                暂无可用渠道，请先在「渠道管理」中开通渠道，或使用 API Key 自动匹配模式。
+              </p>
+            )}
+            {selectedProvider && (
+              <p className="mt-1 text-xs text-blue-600">
+                已选择渠道：{selectedProvider.name}，仅显示该渠道支持的模型
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
               <CpuChipIcon className="h-4 w-4 inline mr-1" />
               模型设置 <span className="text-red-500">*</span>
             </label>
@@ -331,7 +373,7 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
                 onChange={(e) => setFormData({ ...formData, apiKeyId: e.target.value })}
                 className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
               >
-                <option value="">使用系统默认密钥</option>
+                <option value="">{formData.providerId ? '使用渠道 Key（默认）' : '使用系统默认密钥'}</option>
                 {filteredApiKeys.map((key) => {
                   const keyId = key.id || key._id;
                   const masked = key.keyMasked || '****';
@@ -344,7 +386,9 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
               </select>
               {filteredApiKeys.length === 0 && (
                 <p className="mt-2 text-sm text-amber-600">
-                  未找到 {selectedModel.provider} 的活跃API密钥，将使用系统默认配置
+                  {formData.providerId
+                    ? '未找到匹配的自定义 API 密钥，将使用渠道 Key'
+                    : `未找到 ${selectedModel.provider} 的活跃API密钥，将使用系统默认配置`}
                 </p>
               )}
               {filteredApiKeys.length > 0 && !formData.apiKeyId && (

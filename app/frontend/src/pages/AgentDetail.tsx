@@ -8,7 +8,7 @@ const AgentDetail: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'session' | 'log' | 'memo'>('session');
   const [pendingSessionId, setPendingSessionId] = useState('');
 
-  const { data: agent, isLoading: isAgentLoading, roleDisplayName, goBackToList } = useAgentDetail(agentId);
+  const { data: agent, isLoading: isAgentLoading, roleDisplayName, channelName, goBackToList } = useAgentDetail(agentId);
 
   const handleViewSessionFromLog = (sessionId: string) => {
     setPendingSessionId(sessionId);
@@ -54,6 +54,11 @@ const AgentDetail: React.FC = () => {
           <div className="flex flex-wrap gap-2">
             <span className="rounded-full bg-slate-100/80 px-3.5 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200/60">{roleDisplayName}</span>
             <span className="rounded-full bg-slate-100/80 px-3.5 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200/60">{agent?.model?.name || '-'}</span>
+            {channelName && (
+              <span className="rounded-full bg-indigo-50/80 px-3.5 py-1.5 text-xs font-medium text-indigo-700 ring-1 ring-indigo-200/60">
+                渠道: {channelName}
+              </span>
+            )}
             <span
               className={`rounded-full px-3.5 py-1.5 text-xs font-medium ring-1 ${
                 agent?.isActive ? 'bg-emerald-50/80 text-emerald-700 ring-emerald-200/60' : 'bg-slate-100/80 text-slate-500 ring-slate-200/60'

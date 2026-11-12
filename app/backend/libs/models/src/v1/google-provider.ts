@@ -2,6 +2,9 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { AIModel, ChatMessage, extractTextContent } from '@libs/contracts';
 import { BaseAIProvider } from './base-provider';
 
+/**
+ * @deprecated 请使用 GeminiAdapter (ProxyService) 替代
+ */
 export class GoogleAIProvider extends BaseAIProvider {
   private client: GoogleGenerativeAI;
 
