@@ -54,6 +54,9 @@
 | | [REQ-004 API 层](../requirement/MODEL_CHANNEL_REQ-004_API_LAYER.md) | — | — |
 | | [REQ-005 前端](../requirement/MODEL_CHANNEL_REQ-005_FRONTEND.md) | — | — |
 | | [REQ-006 清理迁移](../requirement/MODEL_CHANNEL_REQ-006_CLEANUP.md) | — | — |
+| [MODEL_CHANNEL_PROVIDER_MANAGEMENT_OPTIMIZATION_PLAN](../plan/MODEL_CHANNEL_PROVIDER_MANAGEMENT_OPTIMIZATION_PLAN.md) | [REQ-007 同一预设多渠道](../requirement/MODEL_CHANNEL_REQ-007_MULTI_CHANNEL.md) | — | — |
+| | [REQ-008 模型自定义与连通性测试](../requirement/MODEL_CHANNEL_REQ-008_CUSTOM_MODEL_TEST.md) | — | — |
+| | [REQ-009 编辑抽屉化](../requirement/MODEL_CHANNEL_REQ-009_EDIT_DRAWER.md) | — | — |
 
 ---
 

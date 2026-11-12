@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
 import {
   CpuChipIcon,
@@ -12,9 +12,12 @@ import {
   GlobeAltIcon,
   SparklesIcon,
   ChevronRightIcon,
+  XMarkIcon,
+  MagnifyingGlassIcon,
 } from '@heroicons/react/24/outline';
 import { providerService } from '../services/providerService';
-import { Provider, ProviderType, OfficialPreset } from '../types';
+import { modelService } from '../services/modelService';
+import { Provider, ProviderType, OfficialPreset, AIModel, TestProviderResult } from '../types';
 
 // ============================================================
 // 渠道类型元信息
@@ -41,10 +44,10 @@ const Providers: React.FC = () => {
   const queryClient = useQueryClient();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingProvider, setEditingProvider] = useState<Provider | null>(null);
-  const [testingProvider, setTestingProvider] = useState<Provider | null>(null);
 
   const { data: providers = [], isLoading } = useQuery('providers', providerService.list);
   const { data: presets = [] } = useQuery('provider-presets', providerService.getPresets);
+  const { data: allModels = [] } = useQuery('all-models', modelService.getAvailableModels);
 
   const invalidate = () => {
     queryClient.invalidateQueries('providers');
@@ -56,8 +59,6 @@ const Providers: React.FC = () => {
       status === 'active' ? providerService.enable(id) : providerService.disable(id),
     { onSuccess: invalidate },
   );
-
-  const deleteMutation = useMutation(providerService.remove, { onSuccess: invalidate });
 
   if (isLoading) {
     return (
@@ -197,20 +198,12 @@ const Providers: React.FC = () => {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                     <button
-                      onClick={() => setTestingProvider(provider)}
-                      className="text-blue-600 hover:text-blue-900 mr-3"
-                      title="连通性测试"
-                    >
-                      <PlayCircleIcon className="h-5 w-5" />
-                    </button>
-                    <button
-                      onClick={() => {
-                        setEditingProvider(provider);
-                      }}
-                      className="text-primary-600 hover:text-primary-900 mr-3"
+                      onClick={() => setEditingProvider(provider)}
+                      className="inline-flex items-center text-primary-600 hover:text-primary-900"
                       title="编辑"
                     >
-                      <PencilIcon className="h-5 w-5" />
+                      <PencilIcon className="h-4 w-4 mr-1" />
+                      编辑
                     </button>
                     <button
                       onClick={() => {
@@ -219,25 +212,15 @@ const Providers: React.FC = () => {
                           toggleMutation.mutate({ id: provider.id, status: target });
                         }
                       }}
-                      className="text-amber-600 hover:text-amber-900 mr-3"
+                      className="ml-3 inline-flex items-center text-amber-600 hover:text-amber-900"
                       title={provider.status === 'active' ? '禁用' : '启用'}
                     >
                       {provider.status === 'active' ? (
-                        <XCircleIcon className="h-5 w-5" />
+                        <XCircleIcon className="h-4 w-4 mr-1" />
                       ) : (
-                        <CheckCircleIcon className="h-5 w-5" />
+                        <CheckCircleIcon className="h-4 w-4 mr-1" />
                       )}
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (window.confirm(`确定要删除渠道 "${provider.name}" 吗？此操作不可撤销。`)) {
-                          deleteMutation.mutate(provider.id);
-                        }
-                      }}
-                      className="text-red-600 hover:text-red-900"
-                      title="删除"
-                    >
-                      <TrashIcon className="h-5 w-5" />
+                      {provider.status === 'active' ? '禁用' : '启用'}
                     </button>
                   </td>
                 </tr>
@@ -271,6 +254,7 @@ const Providers: React.FC = () => {
       {isCreateOpen && (
         <ProviderCreateModal
           presets={presets}
+          allModels={allModels}
           onClose={() => setIsCreateOpen(false)}
           onCreated={() => {
             setIsCreateOpen(false);
@@ -279,25 +263,148 @@ const Providers: React.FC = () => {
         />
       )}
 
-      {/* 编辑渠道模态框 */}
+      {/* 编辑渠道抽屉 */}
       {editingProvider && (
-        <ProviderEditModal
+        <ProviderEditDrawer
           provider={editingProvider}
+          allModels={allModels}
           onClose={() => setEditingProvider(null)}
           onSaved={() => {
             setEditingProvider(null);
             invalidate();
           }}
+          onDeleted={() => {
+            setEditingProvider(null);
+            invalidate();
+          }}
         />
       )}
+    </div>
+  );
+};
 
-      {/* 连通性测试模态框 */}
-      {testingProvider && (
-        <ProviderTestModal
-          provider={testingProvider}
-          onClose={() => setTestingProvider(null)}
-        />
-      )}
+// ============================================================
+// 模型多选组件（从 LLM 模型库筛选添加/移除）
+// ============================================================
+const ModelMultiSelect: React.FC<{
+  availableModels: AIModel[];
+  selectedIds: string[];
+  onChange: (ids: string[]) => void;
+}> = ({ availableModels, selectedIds, onChange }) => {
+  const [search, setSearch] = useState('');
+  const [providerFilter, setProviderFilter] = useState<string>('all');
+
+  const providers = useMemo(() => {
+    const set = new Set<string>();
+    availableModels.forEach((m) => set.add(m.provider));
+    return Array.from(set).sort();
+  }, [availableModels]);
+
+  const candidates = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return availableModels.filter((m) => {
+      const matchProvider = providerFilter === 'all' || m.provider === providerFilter;
+      const matchSearch =
+        !q ||
+        m.name.toLowerCase().includes(q) ||
+        m.id.toLowerCase().includes(q) ||
+        (m.model || '').toLowerCase().includes(q);
+      return matchProvider && matchSearch;
+    });
+  }, [availableModels, search, providerFilter]);
+
+  const selectedModels = availableModels.filter((m) => selectedIds.includes(m.id));
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-semibold text-gray-900">支持的模型</h3>
+        <span className="text-xs text-gray-500">{selectedIds.length} 个</span>
+      </div>
+
+      {/* 已选模型 */}
+      <div className="flex flex-wrap gap-2">
+        {selectedModels.length === 0 && (
+          <p className="text-xs text-gray-400">尚未添加模型，请从下方模型库选择</p>
+        )}
+        {selectedModels.map((m) => (
+          <span
+            key={m.id}
+            className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-700"
+          >
+            {m.name}
+            <button
+              type="button"
+              onClick={() => onChange(selectedIds.filter((id) => id !== m.id))}
+              className="text-primary-400 hover:text-primary-700"
+              title="移除"
+            >
+              <XMarkIcon className="h-3.5 w-3.5" />
+            </button>
+          </span>
+        ))}
+      </div>
+
+      {/* 从模型库添加 */}
+      <div className="space-y-2">
+        <div className="relative">
+          <MagnifyingGlassIcon className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="搜索模型名称 / ID..."
+            className="w-full rounded-md border border-gray-300 pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+          />
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => setProviderFilter('all')}
+            className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+              providerFilter === 'all' ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            }`}
+          >
+            全部
+          </button>
+          {providers.map((p) => (
+            <button
+              key={p}
+              type="button"
+              onClick={() => setProviderFilter(p)}
+              className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                providerFilter === p ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}
+            >
+              {p}
+            </button>
+          ))}
+        </div>
+        <div className="max-h-48 overflow-y-auto rounded-md border border-gray-200 divide-y divide-gray-100">
+          {candidates.length === 0 && <p className="p-3 text-xs text-gray-400">无匹配模型</p>}
+          {candidates.map((m) => {
+            const added = selectedIds.includes(m.id);
+            return (
+              <button
+                key={m.id}
+                type="button"
+                disabled={added}
+                onClick={() => onChange([...selectedIds, m.id])}
+                className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-gray-50 disabled:opacity-50"
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <span className="text-gray-700 truncate">{m.name}</span>
+                  <span className="text-xs text-gray-400 font-mono truncate">{m.id}</span>
+                </span>
+                {added ? (
+                  <CheckCircleIcon className="h-4 w-4 text-primary-600 flex-shrink-0" />
+                ) : (
+                  <PlusIcon className="h-4 w-4 text-gray-300 flex-shrink-0" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 };
@@ -307,15 +414,17 @@ const Providers: React.FC = () => {
 // ============================================================
 const ProviderCreateModal: React.FC<{
   presets: OfficialPreset[];
+  allModels: AIModel[];
   onClose: () => void;
   onCreated: () => void;
-}> = ({ presets, onClose, onCreated }) => {
+}> = ({ presets, allModels, onClose, onCreated }) => {
   const [mode, setMode] = useState<'preset' | 'manual'>('preset');
   const [selectedPresetKey, setSelectedPresetKey] = useState('');
   const [apiKey, setApiKey] = useState('');
   const [name, setName] = useState('');
   const [type, setType] = useState<ProviderType>('openai-compatible');
   const [baseUrl, setBaseUrl] = useState('');
+  const [supportedModels, setSupportedModels] = useState<string[]>([]);
 
   const createFromPresetMutation = useMutation(providerService.createFromPreset, {
     onSuccess: onCreated,
@@ -333,7 +442,7 @@ const ProviderCreateModal: React.FC<{
       createFromPresetMutation.mutate({ presetKey: selectedPresetKey, apiKey });
     } else {
       if (!name || !baseUrl || !apiKey) return;
-      createManualMutation.mutate({ name, type, baseUrl, apiKey });
+      createManualMutation.mutate({ name, type, baseUrl, apiKey, supportedModels });
     }
   };
 
@@ -474,6 +583,16 @@ const ProviderCreateModal: React.FC<{
             <p className="mt-1 text-xs text-gray-500">API Key 将加密存储，仅保留脱敏提示</p>
           </div>
 
+          {mode === 'manual' && (
+            <div className="border-t border-gray-100 pt-4">
+              <ModelMultiSelect
+                availableModels={allModels}
+                selectedIds={supportedModels}
+                onChange={setSupportedModels}
+              />
+            </div>
+          )}
+
           <div className="flex justify-end space-x-3 pt-4">
             <button
               type="button"
@@ -497,91 +616,242 @@ const ProviderCreateModal: React.FC<{
 };
 
 // ============================================================
-// 编辑渠道模态框
+// 编辑渠道抽屉（右侧抽屉，含测试/删除）
 // ============================================================
-const ProviderEditModal: React.FC<{
+const ProviderEditDrawer: React.FC<{
   provider: Provider;
+  allModels: AIModel[];
   onClose: () => void;
   onSaved: () => void;
-}> = ({ provider, onClose, onSaved }) => {
+  onDeleted: () => void;
+}> = ({ provider, allModels, onClose, onSaved, onDeleted }) => {
   const [name, setName] = useState(provider.name);
   const [type, setType] = useState<ProviderType>(provider.type);
   const [baseUrl, setBaseUrl] = useState(provider.baseUrl);
   const [apiKey, setApiKey] = useState('');
+  const [supportedModels, setSupportedModels] = useState<string[]>(provider.supportedModels || []);
+
+  const [testModelId, setTestModelId] = useState(provider.supportedModels[0] || '');
+  const [testResult, setTestResult] = useState<TestProviderResult | null>(null);
 
   const updateMutation = useMutation(
-    (dto: { name: string; type: ProviderType; baseUrl: string; apiKey?: string }) =>
+    (dto: { name: string; type: ProviderType; baseUrl: string; apiKey?: string; supportedModels: string[] }) =>
       providerService.update(provider.id, dto),
     { onSuccess: onSaved },
   );
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const deleteMutation = useMutation(providerService.remove, { onSuccess: onDeleted });
+
+  const testMutation = useMutation(
+    () => providerService.test(provider.id, { modelId: testModelId || undefined }),
+    {
+      onSuccess: (data) => setTestResult(data),
+      onError: (error: any) => {
+        setTestResult({
+          success: false,
+          message: error?.response?.data?.message || error?.message || '测试失败',
+        });
+      },
+    },
+  );
+
+  const handleSave = () => {
     if (!name || !baseUrl) return;
     updateMutation.mutate({
       name,
       type,
       baseUrl,
+      supportedModels,
       ...(apiKey ? { apiKey } : {}),
     });
   };
 
-  return (
-    <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-      <div className="relative top-20 mx-auto p-6 border w-[520px] shadow-lg rounded-lg bg-white">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">编辑渠道</h3>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              渠道名称 <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">协议类型</label>
-            <select
-              value={type}
-              onChange={(e) => setType(e.target.value as ProviderType)}
-              className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-            >
-              <option value="openai-compatible">OpenAI 兼容</option>
-              <option value="anthropic">Anthropic</option>
-              <option value="gemini">Gemini</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Base URL <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={baseUrl}
-              onChange={(e) => setBaseUrl(e.target.value)}
-              className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">API Key</label>
-            <input
-              type="password"
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-              placeholder="留空表示不修改"
-            />
-            <p className="mt-1 text-xs text-gray-500">
-              当前 Key：{provider.apiKeyHint}（留空表示不修改）
-            </p>
-          </div>
+  const handleDelete = () => {
+    if (window.confirm(`确定要删除渠道 "${provider.name}" 吗？此操作不可撤销。`)) {
+      deleteMutation.mutate(provider.id);
+    }
+  };
 
-          <div className="flex justify-end space-x-3 pt-4">
+  return (
+    <div className="fixed inset-0 z-50">
+      <button
+        className="absolute inset-0 bg-black/30"
+        onClick={onClose}
+        aria-label="关闭抽屉"
+      />
+      <aside className="absolute right-0 top-0 h-full w-full max-w-xl overflow-y-auto bg-white shadow-2xl flex flex-col">
+        {/* 头部 */}
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-200 bg-white px-5 py-4">
+          <div>
+            <h2 className="text-base font-semibold text-gray-900">编辑渠道</h2>
+            <p className="text-xs text-gray-500">{provider.name}</p>
+          </div>
+          <button
+            onClick={onClose}
+            className="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+            aria-label="关闭"
+          >
+            <XMarkIcon className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* 内容 */}
+        <div className="flex-1 space-y-6 p-5">
+          {/* 基本信息 */}
+          <section className="space-y-4">
+            <h3 className="text-sm font-semibold text-gray-900">基本信息</h3>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                渠道名称 <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">协议类型</label>
+              <select
+                value={type}
+                onChange={(e) => setType(e.target.value as ProviderType)}
+                className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+              >
+                <option value="openai-compatible">OpenAI 兼容</option>
+                <option value="anthropic">Anthropic</option>
+                <option value="gemini">Gemini</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Base URL <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={baseUrl}
+                onChange={(e) => setBaseUrl(e.target.value)}
+                className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">API Key</label>
+              <input
+                type="password"
+                value={apiKey}
+                onChange={(e) => setApiKey(e.target.value)}
+                className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                placeholder="留空表示不修改"
+              />
+              <p className="mt-1 text-xs text-gray-500">
+                当前 Key：{provider.apiKeyHint}（留空表示不修改）
+              </p>
+            </div>
+          </section>
+
+          {/* 支持的模型 */}
+          <section className="border-t border-gray-100 pt-4">
+            <ModelMultiSelect
+              availableModels={allModels}
+              selectedIds={supportedModels}
+              onChange={setSupportedModels}
+            />
+          </section>
+
+          {/* 连通性测试 */}
+          <section className="border-t border-gray-100 pt-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-gray-900">连通性测试</h3>
+              {testResult && (
+                <span className={`text-xs font-medium ${testResult.success ? 'text-green-600' : 'text-red-600'}`}>
+                  {testResult.success ? '通过' : '失败'}
+                </span>
+              )}
+            </div>
+
+            {supportedModels.length === 0 ? (
+              <p className="text-xs text-gray-400">请先在上方「支持的模型」中添加至少一个模型</p>
+            ) : (
+              <>
+                <div className="flex gap-2">
+                  <select
+                    value={testModelId}
+                    onChange={(e) => setTestModelId(e.target.value)}
+                    className="flex-1 border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                  >
+                    {supportedModels.map((id) => {
+                      const m = allModels.find((x) => x.id === id);
+                      return (
+                        <option key={id} value={id}>
+                          {m?.name || id}
+                        </option>
+                      );
+                    })}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTestResult(null);
+                      testMutation.mutate();
+                    }}
+                    disabled={testMutation.isLoading}
+                    className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-primary-600 hover:bg-primary-700 disabled:opacity-50"
+                  >
+                    {testMutation.isLoading ? (
+                      '测试中...'
+                    ) : (
+                      <>
+                        <PlayCircleIcon className="h-4 w-4 mr-1" />
+                        测试
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {testResult && (
+                  <div
+                    className={`rounded-md p-3 text-sm ${
+                      testResult.success
+                        ? 'bg-green-50 border border-green-200 text-green-800'
+                        : 'bg-red-50 border border-red-200 text-red-800'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 font-medium">
+                      {testResult.success ? (
+                        <CheckCircleIcon className="h-4 w-4 text-green-600" />
+                      ) : (
+                        <XCircleIcon className="h-4 w-4 text-red-600" />
+                      )}
+                      {testResult.success ? '连接成功' : '连接失败'}
+                      {testResult.latencyMs != null && (
+                        <span className="ml-2 text-xs font-normal text-gray-500">{testResult.latencyMs}ms</span>
+                      )}
+                      {testResult.tokens != null && (
+                        <span className="text-xs font-normal text-gray-500">· {testResult.tokens} tokens</span>
+                      )}
+                    </div>
+                    {testResult.message && <p className="mt-1 break-words">{testResult.message}</p>}
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+        </div>
+
+        {/* 底部操作 */}
+        <div className="sticky bottom-0 flex items-center justify-between border-t border-gray-200 bg-white px-5 py-4">
+          <button
+            type="button"
+            onClick={handleDelete}
+            disabled={deleteMutation.isLoading}
+            className="inline-flex items-center px-3 py-2 border border-red-200 text-sm font-medium rounded-md text-red-600 hover:bg-red-50 disabled:opacity-50"
+          >
+            <TrashIcon className="h-4 w-4 mr-1" />
+            删除
+          </button>
+          <div className="flex gap-2">
             <button
               type="button"
               onClick={onClose}
@@ -590,111 +860,16 @@ const ProviderEditModal: React.FC<{
               取消
             </button>
             <button
-              type="submit"
+              type="button"
+              onClick={handleSave}
               disabled={updateMutation.isLoading}
               className="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50"
             >
               {updateMutation.isLoading ? '保存中...' : '保存'}
             </button>
           </div>
-        </form>
-      </div>
-    </div>
-  );
-};
-
-// ============================================================
-// 连通性测试模态框
-// ============================================================
-const ProviderTestModal: React.FC<{
-  provider: Provider;
-  onClose: () => void;
-}> = ({ provider, onClose }) => {
-  const [selectedModelId, setSelectedModelId] = useState(provider.supportedModels[0] || '');
-  const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
-
-  const testMutation = useMutation(
-    () => providerService.test(provider.id, { modelId: selectedModelId || undefined }),
-    {
-      onSuccess: (data) => {
-        setResult({ success: data.success, message: data.message || (data.success ? '连接成功' : '连接失败') });
-      },
-      onError: (error: any) => {
-        setResult({
-          success: false,
-          message: error?.response?.data?.message || error?.message || '测试失败',
-        });
-      },
-    },
-  );
-
-  return (
-    <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-      <div className="relative top-20 mx-auto p-6 border w-[480px] shadow-lg rounded-lg bg-white">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">
-          连通性测试 — {provider.name}
-        </h3>
-
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">测试模型</label>
-            <select
-              value={selectedModelId}
-              onChange={(e) => setSelectedModelId(e.target.value)}
-              className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-            >
-              {provider.supportedModels.length === 0 && (
-                <option value="">无可用模型</option>
-              )}
-              {provider.supportedModels.map((modelId) => (
-                <option key={modelId} value={modelId}>
-                  {modelId}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {result && (
-            <div
-              className={`rounded-lg p-4 ${
-                result.success
-                  ? 'bg-green-50 border border-green-200'
-                  : 'bg-red-50 border border-red-200'
-              }`}
-            >
-              <div className="flex items-center">
-                {result.success ? (
-                  <CheckCircleIcon className="h-5 w-5 text-green-600 mr-2" />
-                ) : (
-                  <XCircleIcon className="h-5 w-5 text-red-600 mr-2" />
-                )}
-                <span className={`text-sm font-medium ${result.success ? 'text-green-800' : 'text-red-800'}`}>
-                  {result.success ? '连接成功' : '连接失败'}
-                </span>
-              </div>
-              <p className="mt-2 text-sm text-gray-600">{result.message}</p>
-            </div>
-          )}
-
-          <div className="flex justify-end space-x-3 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
-            >
-              关闭
-            </button>
-            <button
-              type="button"
-              onClick={() => testMutation.mutate()}
-              disabled={testMutation.isLoading || provider.supportedModels.length === 0}
-              className="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50"
-            >
-              {testMutation.isLoading ? '测试中...' : '开始测试'}
-            </button>
-          </div>
         </div>
-      </div>
+      </aside>
     </div>
   );
 };

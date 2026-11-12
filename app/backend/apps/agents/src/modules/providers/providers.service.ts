@@ -2,13 +2,20 @@ import { Injectable, NotFoundException, ConflictException } from '@nestjs/common
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Provider, ProviderDocument } from '../../schemas/provider.schema';
+import { ModelRegistry, ModelRegistryDocument } from '../../schemas/model-registry.schema';
 import { EncryptionUtil } from '../../../../../src/shared/utils/encryption.util';
+import { ProxyService } from '../proxy/proxy.service';
+
+const TEST_CONNECTION_TIMEOUT_MS = 15000;
 
 @Injectable()
 export class ProvidersService {
   constructor(
     @InjectModel(Provider.name)
     private readonly providerModel: Model<ProviderDocument>,
+    @InjectModel(ModelRegistry.name)
+    private readonly modelRegistryModel: Model<ModelRegistryDocument>,
+    private readonly proxyService: ProxyService,
   ) {}
 
   /**
@@ -81,14 +88,26 @@ export class ProvidersService {
     presetKey: string;
     apiKey: string;
     name?: string;
+    defaultName?: string;
     baseUrl?: string;
     supportedModels: string[];
   }): Promise<ProviderDocument> {
     const apiKeyCiphertext = EncryptionUtil.encrypt(input.apiKey);
     const apiKeyHint = this.buildKeyHint(input.apiKey);
 
+    // 显式指定名称时校验唯一性；未指定时按默认名自动去重（追加后缀）
+    const explicitName = input.name?.trim();
+    let name: string;
+    if (explicitName) {
+      const existing = await this.providerModel.findOne({ name: explicitName }).exec();
+      if (existing) throw new ConflictException(`渠道名称 "${explicitName}" 已存在`);
+      name = explicitName;
+    } else {
+      name = await this.resolveUniqueName(input.defaultName || input.presetKey);
+    }
+
     const provider = new this.providerModel({
-      name: input.name || input.presetKey,
+      name,
       type: 'openai-compatible', // 可通过后续 format 参数细化
       authType: 'api-key',
       baseUrl: input.baseUrl,
@@ -187,6 +206,110 @@ export class ProvidersService {
    */
   async getProviderWithKey(id: string): Promise<ProviderDocument | null> {
     return this.providerModel.findById(id).exec();
+  }
+
+  /**
+   * 连通性测试：真实请求上游，返回成功/失败及耗时
+   */
+  async testConnection(
+    id: string,
+    input: { modelId?: string; message?: string },
+  ): Promise<{
+    success: boolean;
+    message: string;
+    providerId: string;
+    modelId?: string;
+    model?: string;
+    latencyMs?: number;
+    tokens?: number;
+  }> {
+    const provider = await this.providerModel.findById(id).exec();
+    if (!provider) throw new NotFoundException(`渠道 ${id} 不存在`);
+
+    const modelId = input.modelId || provider.supportedModels[0];
+    if (!modelId) {
+      return { success: false, message: '该渠道没有可用于测试的模型', providerId: id };
+    }
+
+    // 从模型库解析上游模型名（id 与上游 model 名可能不同）
+    let modelDoc: ModelRegistryDocument | null = await this.modelRegistryModel
+      .findOne({ id: modelId })
+      .exec();
+    if (!modelDoc) {
+      modelDoc = {
+        id: modelId,
+        name: modelId,
+        provider: provider.presetKey || 'custom',
+        model: modelId,
+        maxTokens: 16,
+        temperature: 0.7,
+        topP: 1,
+      } as unknown as ModelRegistryDocument;
+    }
+
+    const startedAt = Date.now();
+    try {
+      const result = await this.withTimeout(
+        this.proxyService.chat(
+          modelDoc,
+          provider,
+          [{ role: 'user', content: input.message || 'ping' }],
+          { maxTokens: 16 },
+        ),
+        TEST_CONNECTION_TIMEOUT_MS,
+      );
+      const latencyMs = Date.now() - startedAt;
+      return {
+        success: true,
+        message: '连接成功',
+        providerId: id,
+        modelId,
+        model: result.model,
+        latencyMs,
+        tokens: result.usage?.totalTokens,
+      };
+    } catch (error: unknown) {
+      const latencyMs = Date.now() - startedAt;
+      const rawMessage =
+        error instanceof Error ? error.message : String(error || '测试失败');
+      const message = rawMessage.length > 300 ? `${rawMessage.slice(0, 300)}...` : rawMessage;
+      return { success: false, message, providerId: id, modelId, latencyMs };
+    }
+  }
+
+  /**
+   * 生成不冲突的渠道名称：基础名已存在则追加后缀（如 "DeepSeek 2"）
+   */
+  private async resolveUniqueName(baseName: string): Promise<string> {
+    const existing = await this.providerModel.findOne({ name: baseName }).exec();
+    if (!existing) return baseName;
+
+    let suffix = 2;
+    let candidate = `${baseName} ${suffix}`;
+    while (await this.providerModel.findOne({ name: candidate }).exec()) {
+      suffix += 1;
+      candidate = `${baseName} ${suffix}`;
+    }
+    return candidate;
+  }
+
+  /**
+   * 给 Promise 追加超时兜底
+   */
+  private withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`请求超时（${ms}ms）`)), ms);
+      promise.then(
+        (value) => {
+          clearTimeout(timer);
+          resolve(value);
+        },
+        (error) => {
+          clearTimeout(timer);
+          reject(error);
+        },
+      );
+    });
   }
 
   /**

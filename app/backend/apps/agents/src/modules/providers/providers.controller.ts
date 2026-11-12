@@ -98,22 +98,11 @@ export class ProvidersController {
       throw new HttpException(`预设 "${dto.presetKey}" 不存在`, HttpStatus.NOT_FOUND);
     }
 
-    // 检查是否已开通
-    const existing = await this.providersService.findByPresetKey(dto.presetKey);
-    if (existing) {
-      throw new HttpException(
-        `渠道 "${preset.label}" 已开通（ID: ${existing._id}）`,
-        HttpStatus.CONFLICT,
-      );
-    }
-
-    // 确定 type（使用第一个 format 或默认 openai-compatible）
-    const type = preset.formats[0] || 'openai-compatible';
-
     const provider = await this.providersService.createFromPreset({
       presetKey: dto.presetKey,
       apiKey: dto.apiKey,
-      name: dto.name || preset.label,
+      name: dto.name,
+      defaultName: preset.label,
       baseUrl: dto.baseUrl || preset.baseUrl,
       supportedModels: getPresetModelIds(dto.presetKey),
     });
@@ -173,26 +162,10 @@ export class ProvidersController {
    */
   @Post(':id/test')
   async testConnection(@Param('id') id: string, @Body() dto: TestProviderDto) {
-    const provider = await this.providersService.get(id);
-    const apiKey = await this.providersService.getDecryptedApiKey(id);
-
-    const testModelId = dto.modelId || provider.supportedModels[0];
-    if (!testModelId) {
-      throw new HttpException('没有可用于测试的模型', HttpStatus.BAD_REQUEST);
-    }
-
-    const testMessage = dto.message || 'Hello';
-
-    // 简化：直接构建一个测试请求
-    // 这里只做连通性验证（能发请求 + 收到 2xx 即认为成功）
-
-    return {
-      success: true,
-      message: `渠道 ${provider.name} 配置完整，连通性测试需通过实际 Agent 执行验证`,
-      providerId: id,
-      modelId: testModelId,
-      hint: '请通过 Agent 执行聊天进行完整的端到端验证',
-    };
+    return this.providersService.testConnection(id, {
+      modelId: dto.modelId,
+      message: dto.message,
+    });
   }
 
   // ============================================================
