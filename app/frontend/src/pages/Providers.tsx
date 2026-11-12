@@ -630,6 +630,7 @@ const ProviderEditDrawer: React.FC<{
   const [baseUrl, setBaseUrl] = useState(provider.baseUrl);
   const [apiKey, setApiKey] = useState('');
   const [supportedModels, setSupportedModels] = useState<string[]>(provider.supportedModels || []);
+  const [activeTab, setActiveTab] = useState<'basic' | 'models'>('basic');
 
   const [testModelId, setTestModelId] = useState(provider.supportedModels[0] || '');
   const [testResult, setTestResult] = useState<TestProviderResult | null>(null);
@@ -680,88 +681,111 @@ const ProviderEditDrawer: React.FC<{
         aria-label="关闭抽屉"
       />
       <aside className="absolute right-0 top-0 h-full w-full max-w-xl overflow-y-auto bg-white shadow-2xl flex flex-col">
-        {/* 头部 */}
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-200 bg-white px-5 py-4">
-          <div>
-            <h2 className="text-base font-semibold text-gray-900">编辑渠道</h2>
-            <p className="text-xs text-gray-500">{provider.name}</p>
+        {/* 头部 + Tab */}
+        <div className="sticky top-0 z-10 bg-white border-b border-gray-200">
+          <div className="flex items-center justify-between px-5 py-4">
+            <div>
+              <h2 className="text-base font-semibold text-gray-900">编辑渠道</h2>
+              <p className="text-xs text-gray-500">{provider.name}</p>
+            </div>
+            <button
+              onClick={onClose}
+              className="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+              aria-label="关闭"
+            >
+              <XMarkIcon className="h-5 w-5" />
+            </button>
           </div>
-          <button
-            onClick={onClose}
-            className="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
-            aria-label="关闭"
-          >
-            <XMarkIcon className="h-5 w-5" />
-          </button>
+          <div className="flex">
+            <button
+              onClick={() => setActiveTab('basic')}
+              className={`flex-1 py-3 text-sm font-medium border-b-2 -mb-px ${
+                activeTab === 'basic'
+                  ? 'border-primary-600 text-primary-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              基础信息
+            </button>
+            <button
+              onClick={() => setActiveTab('models')}
+              className={`flex-1 py-3 text-sm font-medium border-b-2 -mb-px ${
+                activeTab === 'models'
+                  ? 'border-primary-600 text-primary-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              支持模型
+            </button>
+          </div>
         </div>
 
         {/* 内容 */}
-        <div className="flex-1 space-y-6 p-5">
-          {/* 基本信息 */}
-          <section className="space-y-4">
-            <h3 className="text-sm font-semibold text-gray-900">基本信息</h3>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                渠道名称 <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">协议类型</label>
-              <select
-                value={type}
-                onChange={(e) => setType(e.target.value as ProviderType)}
-                className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-              >
-                <option value="openai-compatible">OpenAI 兼容</option>
-                <option value="anthropic">Anthropic</option>
-                <option value="gemini">Gemini</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Base URL <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                value={baseUrl}
-                onChange={(e) => setBaseUrl(e.target.value)}
-                className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">API Key</label>
-              <input
-                type="password"
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-                className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                placeholder="留空表示不修改"
-              />
-              <p className="mt-1 text-xs text-gray-500">
-                当前 Key：{provider.apiKeyHint}（留空表示不修改）
-              </p>
-            </div>
-          </section>
+        <div className="flex-1 p-5">
+          {activeTab === 'basic' && (
+            <section className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  渠道名称 <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">协议类型</label>
+                <select
+                  value={type}
+                  onChange={(e) => setType(e.target.value as ProviderType)}
+                  className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                >
+                  <option value="openai-compatible">OpenAI 兼容</option>
+                  <option value="anthropic">Anthropic</option>
+                  <option value="gemini">Gemini</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Base URL <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={baseUrl}
+                  onChange={(e) => setBaseUrl(e.target.value)}
+                  className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">API Key</label>
+                <input
+                  type="password"
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                  placeholder="留空表示不修改"
+                />
+                <p className="mt-1 text-xs text-gray-500">
+                  当前 Key：{provider.apiKeyHint}（留空表示不修改）
+                </p>
+              </div>
+            </section>
+          )}
 
-          {/* 支持的模型 */}
-          <section className="border-t border-gray-100 pt-4">
-            <ModelMultiSelect
-              availableModels={allModels}
-              selectedIds={supportedModels}
-              onChange={setSupportedModels}
-            />
-          </section>
+          {activeTab === 'models' && (
+            <div className="space-y-6">
+              <ModelMultiSelect
+                availableModels={allModels}
+                selectedIds={supportedModels}
+                onChange={setSupportedModels}
+              />
 
-          {/* 连通性测试 */}
-          <section className="border-t border-gray-100 pt-4 space-y-3">
+              {/* 连通性测试 */}
+              <section className="border-t border-gray-100 pt-4 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-gray-900">连通性测试</h3>
               {testResult && (
@@ -838,6 +862,8 @@ const ProviderEditDrawer: React.FC<{
               </>
             )}
           </section>
+            </div>
+          )}
         </div>
 
         {/* 底部操作 */}
