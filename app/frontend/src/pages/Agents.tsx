@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { PlusIcon, UserGroupIcon } from '@heroicons/react/24/outline';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from 'react-query';
 import { authService } from '../services/authService';
 import { meetingService } from '../services/meetingService';
+import projectService from '../services/projectService';
 import type { Agent } from '../types';
 import {
   AgentCard,
@@ -49,6 +51,7 @@ const getInitialFilters = (): { tierFilter: TierFilter } => {
 const Agents: React.FC = () => {
   const navigate = useNavigate();
   const [persistedFilters] = useState(getInitialFilters);
+  const [projectIdFilter, setProjectIdFilter] = useState<string | undefined>(undefined);
 
   const {
     agents,
@@ -62,7 +65,9 @@ const Agents: React.FC = () => {
     toggleAgentMutation,
     updateAgentMutation,
     createAgentMutation,
-  } = useAgentListData();
+  } = useAgentListData(projectIdFilter);
+
+  const { data: projects = [] } = useQuery('projects', projectService.getProjects);
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -180,6 +185,9 @@ const Agents: React.FC = () => {
         tierFilter={tierFilter}
         onTierFilterChange={setTierFilter}
         onOpenCreate={() => setIsCreateModalOpen(true)}
+        projectIdFilter={projectIdFilter}
+        onProjectIdFilterChange={setProjectIdFilter}
+        projects={projects}
       />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">

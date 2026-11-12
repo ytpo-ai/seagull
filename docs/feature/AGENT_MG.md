@@ -48,6 +48,7 @@
 |------|------------|-------------|-----|
 | [AGENT_MG_MODEL_SELECTION_FILTER_SORT_PLAN](../plan/AGENT_MG_MODEL_SELECTION_FILTER_SORT_PLAN.md) | [AGENT_MG_REQ-001_MODEL_SELECTION_FILTER_SORT](../requirement/AGENT_MG_REQ-001_MODEL_SELECTION_FILTER_SORT.md) | [开发记录](../development/AGENT_MG_REQ-001_DEVELOPMENT.md) | — |
 | [AGENT_MG_AGENT_LIST_FILTER_PERSIST_PLAN](../plan/AGENT_MG_AGENT_LIST_FILTER_PERSIST_PLAN.md) | [AGENT_MG_REQ-002_AGENT_LIST_FILTER_PERSIST](../requirement/AGENT_MG_REQ-002_AGENT_LIST_FILTER_PERSIST.md) | [开发记录](../development/AGENT_MG_REQ-002_DEVELOPMENT.md) | — |
+| [AGENT_MG_PROJECT_FILTER_PLAN](../plan/AGENT_MG_PROJECT_FILTER_PLAN.md) | [AGENT_MG_REQ-003_PROJECT_FILTER](../requirement/AGENT_MG_REQ-003_PROJECT_FILTER.md) | [开发记录](../development/AGENT_MG_REQ-003_DEVELOPMENT.md) | — |
 | [MODEL_CHANNEL_ARCHITECTURE_REFACTOR_PLAN](../plan/MODEL_CHANNEL_ARCHITECTURE_REFACTOR_PLAN.md) | [REQ-001 数据层](../requirement/MODEL_CHANNEL_REQ-001_DATA_LAYER.md) | — | — |
 | | [REQ-002 代理层](../requirement/MODEL_CHANNEL_REQ-002_PROXY_LAYER.md) | — | — |
 | | [REQ-003 服务层](../requirement/MODEL_CHANNEL_REQ-003_SERVICE_LAYER.md) | — | — |
@@ -70,6 +71,7 @@
 | `AGENTS_PAGE_SPLIT_REFACTOR_PLAN.md` | Agent 管理页页面拆分重构计划 |
 | `AGENT_MG_MODEL_SELECTION_FILTER_SORT_PLAN.md` | Agent 编辑模型选择：按 API Key 供应商过滤并按价格排序 |
 | `AGENT_MG_AGENT_LIST_FILTER_PERSIST_PLAN.md` | Agent 列表筛选状态持久化计划 |
+| `AGENT_MG_PROJECT_FILTER_PLAN.md` | Agent 列表按新 Project 实体筛选计划 |
 
 ### 需求文档 (docs/requirement/)
 
@@ -77,6 +79,7 @@
 |------|------|
 | `AGENT_MG_REQ-001_MODEL_SELECTION_FILTER_SORT.md` | Agent 模型候选过滤与价格排序优化 |
 | `AGENT_MG_REQ-002_AGENT_LIST_FILTER_PERSIST.md` | Agent 列表筛选项 localStorage 持久化 |
+| `AGENT_MG_REQ-003_PROJECT_FILTER.md` | Agent 列表按新 Project 实体筛选 |
 
 ### 开发总结 (docs/development/)
 
@@ -106,7 +109,7 @@
 
 | 文件 | 功能 |
 |------|------|
-| `AgentListHeader.tsx` | 页面标题、Tier 筛选、创建入口 |
+| `AgentListHeader.tsx` | 页面标题、项目筛选、Tier 筛选、创建入口 |
 | `AgentCard.tsx` | Agent 人物卡片展示与快捷操作 |
 | `CreateAgentModal.tsx` | 创建 Agent 弹窗 |
 | `EditAgentModal.tsx` | 编辑 Agent 弹窗（三 Tab） |
