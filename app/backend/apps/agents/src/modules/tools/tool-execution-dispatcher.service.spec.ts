@@ -2,8 +2,6 @@ import { ToolExecutionDispatcherService } from './tool-execution-dispatcher.serv
 
 describe('ToolExecutionDispatcherService', () => {
   const createService = () => {
-    const orchestrationToolHandler = { createOrchestrationPlan: jest.fn(), planInitialize: jest.fn() };
-    const requirementToolHandler = { listRequirements: jest.fn(), mutateRequirement: jest.fn() };
     const modelToolHandler = { listSystemModels: jest.fn() };
     const skillToolHandler = { listSkillsByTitle: jest.fn(), createSkillByMcp: jest.fn() };
     const auditToolHandler = { listHumanOperationLogs: jest.fn() };
@@ -16,8 +14,6 @@ describe('ToolExecutionDispatcherService', () => {
     const toolRegistryService = { getToolInputContract: jest.fn() };
 
     const service = new ToolExecutionDispatcherService(
-      orchestrationToolHandler as any,
-      requirementToolHandler as any,
       modelToolHandler as any,
       skillToolHandler as any,
       auditToolHandler as any,
@@ -33,8 +29,6 @@ describe('ToolExecutionDispatcherService', () => {
     return {
       service,
       agentMasterToolHandler,
-      requirementToolHandler,
-      orchestrationToolHandler,
       toolRegistryService,
     };
   };
@@ -68,86 +62,25 @@ describe('ToolExecutionDispatcherService', () => {
     expect(agentMasterToolHandler.getAgentsMcpList).toHaveBeenCalledWith({ limit: 10 }, executionContext);
   });
 
-  it('does not dispatch removed requirement board tool', async () => {
-    const { service, requirementToolHandler } = createService();
-
-    await expect(
-      service.executeToolImplementation({ id: 'builtin.engineering.mcp.requirement.board' } as any, {}, 'agent-1'),
-    ).rejects.toThrow('Tool implementation not found: builtin.engineering.mcp.requirement.board');
-
-    expect(requirementToolHandler.listRequirements).not.toHaveBeenCalled();
-  });
-
-  it('dispatches requirement update tool', async () => {
-    const { service, requirementToolHandler } = createService();
-    requirementToolHandler.mutateRequirement.mockResolvedValue({ action: 'requirement_comment' });
-
-    const result = await service.executeToolImplementation(
-      { id: 'builtin.engineering.mcp.requirement.update' } as any,
-      { action: 'comment', requirementId: 'req-1', content: 'ok' },
-      'agent-1',
-    );
-
-    expect(requirementToolHandler.mutateRequirement).toHaveBeenCalledWith(
-      { action: 'comment', requirementId: 'req-1', content: 'ok' },
-      'agent-1',
-      undefined,
-    );
-    expect(result).toEqual({ action: 'requirement_comment' });
-  });
-
-  it('does not dispatch removed requirement assign tool', async () => {
-    const { service } = createService();
-
-    await expect(
-      service.executeToolImplementation({ id: 'builtin.engineering.mcp.requirement.assign' } as any, {}, 'agent-1'),
-    ).rejects.toThrow('Tool implementation not found: builtin.engineering.mcp.requirement.assign');
-  });
-
-  it('does not dispatch removed requirement comment tool', async () => {
-    const { service } = createService();
-
-    await expect(
-      service.executeToolImplementation({ id: 'builtin.engineering.mcp.requirement.comment' } as any, {}, 'agent-1'),
-    ).rejects.toThrow('Tool implementation not found: builtin.engineering.mcp.requirement.comment');
-  });
-
-  it('dispatches orchestration plan initialize tool', async () => {
-    const { service, orchestrationToolHandler } = createService();
-    orchestrationToolHandler.planInitialize.mockResolvedValue({ action: 'plan_initialize', mode: 'outline' });
-
-    const result = await service.executeToolImplementation(
-      { id: 'builtin.sys-mg.mcp.orchestration.initialize' } as any,
-      { planId: 'p1', mode: 'outline', data: [] },
-      'agent-1',
-    );
-
-    expect(orchestrationToolHandler.planInitialize).toHaveBeenCalledWith(
-      { planId: 'p1', mode: 'outline', data: [] },
-      undefined,
-    );
-    expect(result).toEqual({ action: 'plan_initialize', mode: 'outline' });
-  });
-
   it('returns tool schema for assigned tool', async () => {
     const { service, toolRegistryService } = createService();
     toolRegistryService.getToolInputContract.mockResolvedValue({
-      toolId: 'builtin.sys-mg.mcp.orchestration.submit-task',
-      schema: { type: 'object', properties: { title: { type: 'string' } } },
+      toolId: 'builtin.sys-mg.mcp.agent.list',
+      schema: { type: 'object', properties: { limit: { type: 'number' } } },
     });
 
     const result = await service.executeToolImplementation(
       { id: 'builtin.sys-mg.mcp.tool-schema.get' } as any,
-      { toolId: 'builtin.sys-mg.mcp.orchestration.submit-task' },
+      { toolId: 'builtin.sys-mg.mcp.agent.list' },
       'agent-1',
-      { assignedToolIds: ['builtin.sys-mg.mcp.orchestration.submit-task'] } as any,
+      { assignedToolIds: ['builtin.sys-mg.mcp.agent.list'] } as any,
     );
 
     expect(result).toEqual({
-      toolId: 'builtin.sys-mg.mcp.orchestration.submit-task',
+      toolId: 'builtin.sys-mg.mcp.agent.list',
       found: true,
-      schema: { type: 'object', properties: { title: { type: 'string' } } },
-      hint: expect.stringContaining('工具参数契约 builtin.sys-mg.mcp.orchestration.submit-task:'),
+      schema: { type: 'object', properties: { limit: { type: 'number' } } },
+      hint: expect.stringContaining('工具参数契约 builtin.sys-mg.mcp.agent.list:'),
     });
   });
 
@@ -156,9 +89,9 @@ describe('ToolExecutionDispatcherService', () => {
     await expect(
       service.executeToolImplementation(
         { id: 'builtin.sys-mg.mcp.tool-schema.get' } as any,
-        { toolId: 'builtin.sys-mg.mcp.orchestration.submit-task' },
+        { toolId: 'builtin.sys-mg.mcp.agent.list' },
         'agent-1',
-        { assignedToolIds: ['builtin.engineering.mcp.requirement.list'] } as any,
+        { assignedToolIds: ['builtin.sys-mg.mcp.meeting.list'] } as any,
       ),
     ).rejects.toThrow('tool schema access denied');
   });

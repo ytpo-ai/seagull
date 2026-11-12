@@ -28,6 +28,27 @@
 | `builtin.sys-mg.mcp.prompt-registry.list` | Prompt List | 智能工程 |
 | `builtin.sys-mg.mcp.prompt-registry.get` | Prompt Get | 智能工程 |
 
+### 第二轮移除清单（14 个工具，编排 + 需求）
+
+经确认，编排后端能力（`src/modules/orchestration`）已下线，编排工具调用目标（`/plans/*`、`/planner/submit-task`）已不存在，属于死工具；需求工具依赖的外部 EI 服务也一并下线。
+
+| 工具 ID | 名称 | 分类 |
+|---|---|---|
+| `builtin.sys-mg.mcp.orchestration.create` | Create Plan | 编排 |
+| `builtin.sys-mg.mcp.orchestration.update` | Update Plan | 编排 |
+| `builtin.sys-mg.mcp.orchestration.run` | Run Plan | 编排 |
+| `builtin.sys-mg.mcp.orchestration.get` | Get Plan | 编排 |
+| `builtin.sys-mg.mcp.orchestration.list` | List Plans | 编排 |
+| `builtin.sys-mg.mcp.orchestration.initialize` | Plan Initialize | 编排 |
+| `builtin.sys-mg.mcp.orchestration.submit-task` | Submit Task | 编排 |
+| `builtin.sys-mg.mcp.orchestration.submit-task-run-result` | Report Task Run Result | 编排 |
+| `builtin.engineering.mcp.requirement.list` | Requirement List | 需求 |
+| `builtin.engineering.mcp.requirement.get` | Requirement Get | 需求 |
+| `builtin.engineering.mcp.requirement.create` | Requirement Create | 需求 |
+| `builtin.engineering.mcp.requirement.update-status` | Requirement Update Status | 需求 |
+| `builtin.engineering.mcp.requirement.update` | Requirement Update | 需求 |
+| `builtin.engineering.mcp.requirement.sync-github` | Requirement Sync Github | 需求 |
+
 ## 3. 保留清单
 
 - 信息检索：web-search-exa / web-search-serp / web-fetch / content-extract
@@ -35,9 +56,7 @@
 - Agent 管理：agent.list/create、agent-role.*(4)、agent-model.*(2)、agent-skill.*(2)
 - 记忆：memo search/append（authFree）
 - 审计：audit.list
-- 编排：orchestration ×8
 - 会议：meeting ×5
-- 需求：requirement ×6（**保留**）
 - 元工具：get-tool-schema（authFree）
 
 ## 4. 执行步骤
@@ -88,6 +107,19 @@
 ### Step 12 — 校验
 `npm run typecheck` + `npm run lint` + 相关 spec。
 
+### 第二轮执行步骤（编排 + 需求）
+
+- `builtin-tool-definitions.ts`：删除 14 个 `TOOL_ID__*` 常量。
+- `builtin-tool-catalog.ts`：删除 14 个 import + 14 个条目，并修正 `get-tool-schema` 的示例 ID 引用。
+- 删除 handler：`builtin/orchestration-tool-handler.service.ts`、`builtin/engineering-requirement-tool-handler.service.ts`（+spec）。
+- `tool-execution-dispatcher.service.ts`：删除 2 个 handler 注入、`dispatchOrchestrationToolImplementation` / `dispatchRequirementToolImplementation` 及 14 个 case。
+- `tool.module.ts` / `builtin/index.ts`：删除 2 个 handler 的注册与导出。
+- `agent.constants.ts`：删除 `ORCHESTRATION_TOOL_IDS` / `REQUIREMENT_TOOL_IDS` 及 `LEGACY_TOOL_ID_ALIASES` 中相关条目。
+- `scripts/seed/role.ts`：删除 `ORCHESTRATION_TOOL_IDS` / `REQUIREMENT_TOOL_IDS` 常量与 `executive-lead` / `executive-assistant` 的编排/需求绑定。
+- `scripts/seed/builtin-tool-seed.ts`：14 个 ID 加入 purge 清单。
+- `internal-api-client.service.ts`：删除 `callOrchestrationApi` / `callEiApi` / `callApiWithRetry` / `resolveEiBaseUrl` 及相关 baseUrl。
+- `tool-execution-dispatcher.service.spec.ts`：移除编排/需求 mock 与用例，更新 tool-schema 示例。
+
 ## 5. 影响点
 
 - 后端：Tools 模块（catalog/dispatcher/module/handler/seed）
@@ -97,14 +129,14 @@
 
 ## 6. 风险与依赖
 
-- `requirement` 工具保留，其依赖的 `internal-api-client.callEiApi` 不可删。
+- 编排后端（`src/modules/orchestration`）已下线，编排工具为死工具，删除无运行时风险。
 - `prompt-registry` 的 REST 管理模块（`PromptRegistryAdminModule`）保留，仅删除 MCP 工具 handler。
 - 历史数据库中可能残留已删除工具记录，由 `TOOL_IDS_TO_PURGE_ON_SYNC` 在 seed 时清理。
 
 ## 7. 验收标准
 
-- [ ] 53 个内置工具收敛为 40 个（53 - 13）。
-- [ ] `typecheck` / `lint` 通过，无未使用 import/变量告警。
-- [ ] dispatcher 对已删除工具 ID 抛 `Tool implementation not found`。
-- [ ] 角色 seed 不再引用已删除工具。
-- [ ] 相关 spec 全绿。
+- [x] 53 个内置工具收敛为 26 个（53 - 13 - 14）。
+- [x] `typecheck` / `lint` 通过，无未使用 import/变量告警。
+- [x] dispatcher 对已删除工具 ID 抛 `Tool implementation not found`。
+- [x] 角色 seed 不再引用已删除工具。
+- [x] 相关 spec 全绿。

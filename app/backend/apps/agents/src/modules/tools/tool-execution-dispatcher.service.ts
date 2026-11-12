@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Tool } from '../../schemas/tool.schema';
 import { ToolExecutionContext } from './tool-execution-context.type';
-import { OrchestrationToolHandler, RequirementToolHandler, ModelToolHandler, SkillToolHandler, AuditToolHandler, MeetingToolHandler, WebToolsService, AgentMasterToolHandler, AgentRoleToolHandler, MemoToolHandler, CommunicationToolHandler } from './builtin';
+import { ModelToolHandler, SkillToolHandler, AuditToolHandler, MeetingToolHandler, WebToolsService, AgentMasterToolHandler, AgentRoleToolHandler, MemoToolHandler, CommunicationToolHandler } from './builtin';
 import {
   TOOL_ID__AGENT_CREATE,
   TOOL_ID__AGENT_LIST,
@@ -22,20 +22,6 @@ import {
   TOOL_ID__AGENT_MEMORY_SEARCH_MEMO,
   TOOL_ID__AGENT_MODEL_ADD,
   TOOL_ID__AGENT_MODEL_LIST,
-  TOOL_ID__ORCHESTRATION_CREATE_PLAN,
-  TOOL_ID__ORCHESTRATION_GET_PLAN,
-  TOOL_ID__ORCHESTRATION_LIST_PLANS,
-  TOOL_ID__ORCHESTRATION_INIT_PLAN,
-  TOOL_ID__ORCHESTRATION_RUN_PLAN,
-  TOOL_ID__ORCHESTRATION_SUBMIT_TASK,
-  TOOL_ID__ORCHESTRATION_SUBMIT_TASK_RUN_RESULT,
-  TOOL_ID__ORCHESTRATION_UPDATE_PLAN,
-  TOOL_ID__REQUIREMENT_CREATE,
-  TOOL_ID__REQUIREMENT_GET,
-  TOOL_ID__REQUIREMENT_LIST,
-  TOOL_ID__REQUIREMENT_SYNC_GITHUB,
-  TOOL_ID__REQUIREMENT_UPDATE,
-  TOOL_ID__REQUIREMENT_UPDATE_STATUS,
   TOOL_ID__SEND_INTERNAL_MESSAGE,
   TOOL_ID__AGENT_SKILL_CREATE,
   TOOL_ID__AGENT_SKILL_LIST,
@@ -50,8 +36,6 @@ import { ToolRegistryService } from './tool-registry.service';
 @Injectable()
 export class ToolExecutionDispatcherService {
   constructor(
-    private readonly orchestrationToolHandler: OrchestrationToolHandler,
-    private readonly requirementToolHandler: RequirementToolHandler,
     private readonly modelToolHandler: ModelToolHandler,
     private readonly skillToolHandler: SkillToolHandler,
     private readonly auditToolHandler: AuditToolHandler,
@@ -70,16 +54,6 @@ export class ToolExecutionDispatcherService {
     agentId?: string,
     executionContext?: ToolExecutionContext,
   ): Promise<any> {
-    const orchestrationDispatch = this.dispatchOrchestrationToolImplementation(tool.id, parameters, agentId, executionContext);
-    if (orchestrationDispatch) {
-      return orchestrationDispatch;
-    }
-
-    const requirementDispatch = this.dispatchRequirementToolImplementation(tool.id, parameters, agentId, executionContext);
-    if (requirementDispatch) {
-      return requirementDispatch;
-    }
-
     switch (tool.id) {
       case TOOL_ID__WEB_SEARCH_EXA:
         return this.webToolsService.performWebSearchExa(parameters);
@@ -135,56 +109,6 @@ export class ToolExecutionDispatcherService {
         return this.meetingToolHandler.saveMeetingSummary(parameters, agentId);
       default:
         throw new Error(`Tool implementation not found: ${tool.id}`);
-    }
-  }
-  private dispatchOrchestrationToolImplementation(
-    toolId: string,
-    parameters: any,
-    agentId?: string,
-    executionContext?: ToolExecutionContext,
-  ): Promise<any> | undefined {
-    switch (toolId) {
-      case TOOL_ID__ORCHESTRATION_CREATE_PLAN:
-        return this.orchestrationToolHandler.createOrchestrationPlan(parameters, agentId, executionContext);
-      case TOOL_ID__ORCHESTRATION_UPDATE_PLAN:
-        return this.orchestrationToolHandler.updateOrchestrationPlan(parameters, agentId, executionContext);
-      case TOOL_ID__ORCHESTRATION_RUN_PLAN:
-        return this.orchestrationToolHandler.runOrchestrationPlan(parameters, agentId, executionContext);
-      case TOOL_ID__ORCHESTRATION_GET_PLAN:
-        return this.orchestrationToolHandler.getOrchestrationPlan(parameters, agentId, executionContext);
-      case TOOL_ID__ORCHESTRATION_LIST_PLANS:
-        return this.orchestrationToolHandler.listOrchestrationPlans(agentId, executionContext);
-      case TOOL_ID__ORCHESTRATION_INIT_PLAN:
-        return this.orchestrationToolHandler.planInitialize(parameters, executionContext);
-      case TOOL_ID__ORCHESTRATION_SUBMIT_TASK:
-        return this.orchestrationToolHandler.submitOrchestrationTask(parameters, executionContext);
-      case TOOL_ID__ORCHESTRATION_SUBMIT_TASK_RUN_RESULT:
-        return this.orchestrationToolHandler.reportOrchestrationTaskRunResult(parameters, executionContext);
-      default:
-        return undefined;
-    }
-  }
-  private dispatchRequirementToolImplementation(
-    toolId: string,
-    parameters: any,
-    agentId?: string,
-    executionContext?: ToolExecutionContext,
-  ): Promise<any> | undefined {
-    switch (toolId) {
-      case TOOL_ID__REQUIREMENT_LIST:
-        return this.requirementToolHandler.listRequirements(parameters, agentId, executionContext);
-      case TOOL_ID__REQUIREMENT_GET:
-        return this.requirementToolHandler.getRequirement(parameters, agentId, executionContext);
-      case TOOL_ID__REQUIREMENT_CREATE:
-        return this.requirementToolHandler.createRequirement(parameters, agentId, executionContext);
-      case TOOL_ID__REQUIREMENT_UPDATE_STATUS:
-        return this.requirementToolHandler.updateRequirementStatus(parameters, agentId, executionContext);
-      case TOOL_ID__REQUIREMENT_UPDATE:
-        return this.requirementToolHandler.mutateRequirement(parameters, agentId, executionContext);
-      case TOOL_ID__REQUIREMENT_SYNC_GITHUB:
-        return this.requirementToolHandler.syncRequirementGithub(parameters, agentId);
-      default:
-        return undefined;
     }
   }
 

@@ -15,26 +15,6 @@ interface AgentTypeRoleSeed {
   description: string;
 }
 
-const ORCHESTRATION_TOOL_IDS = {
-  createPlan: 'builtin.sys-mg.mcp.orchestration.create',
-  updatePlan: 'builtin.sys-mg.mcp.orchestration.update',
-  runPlan: 'builtin.sys-mg.mcp.orchestration.run',
-  getPlan: 'builtin.sys-mg.mcp.orchestration.get',
-  listPlans: 'builtin.sys-mg.mcp.orchestration.list',
-  planInitialize: 'builtin.sys-mg.mcp.orchestration.initialize',
-  submitTask: 'builtin.sys-mg.mcp.orchestration.submit-task',
-  reportTaskRunResult: 'builtin.sys-mg.mcp.orchestration.submit-task-run-result',
-} as const;
-
-const REQUIREMENT_TOOL_IDS = {
-  list: 'builtin.engineering.mcp.requirement.list',
-  get: 'builtin.engineering.mcp.requirement.get',
-  create: 'builtin.engineering.mcp.requirement.create',
-  updateStatus: 'builtin.engineering.mcp.requirement.update-status',
-  update: 'builtin.engineering.mcp.requirement.update',
-  syncGithub: 'builtin.engineering.mcp.requirement.sync-github',
-} as const;
-
 const INNER_MESSAGE_TOOL_IDS = {
   sendInternalMessage: 'builtin.sys-mg.mcp.inner-message.create',
 } as const;
@@ -47,14 +27,6 @@ const AGENT_ROLE_TOOL_IDS = {
 } as const;
 
 const LEGACY_TOOL_ID_ALIASES: Record<string, string> = {
-  'mcp.orchestration.createPlan': ORCHESTRATION_TOOL_IDS.createPlan,
-  'mcp.orchestration.updatePlan': ORCHESTRATION_TOOL_IDS.updatePlan,
-  'mcp.orchestration.runPlan': ORCHESTRATION_TOOL_IDS.runPlan,
-  'mcp.orchestration.getPlan': ORCHESTRATION_TOOL_IDS.getPlan,
-  'mcp.orchestration.listPlans': ORCHESTRATION_TOOL_IDS.listPlans,
-  'mcp.orchestration.planInitialize': ORCHESTRATION_TOOL_IDS.planInitialize,
-  'mcp.orchestration.submitTask': ORCHESTRATION_TOOL_IDS.submitTask,
-  'mcp.orchestration.reportTaskRunResult': ORCHESTRATION_TOOL_IDS.reportTaskRunResult,
   'mcp.model.list': 'builtin.sys-mg.mcp.agent-model.list',
   'mcp.model.add': 'builtin.sys-mg.mcp.agent-model.create',
   'mcp.humanOperationLog.list': 'builtin.sys-mg.mcp.audit.list',
@@ -106,20 +78,6 @@ const AGENT_TYPE_ROLE_SEEDS: AgentTypeRoleSeed[] = [
       'builtin.sys-mg.mcp.agent-model.list',
       'builtin.sys-mg.mcp.agent-skill.create',
       'builtin.sys-mg.mcp.agent-skill.list',
-      ORCHESTRATION_TOOL_IDS.createPlan,
-      ORCHESTRATION_TOOL_IDS.updatePlan,
-      ORCHESTRATION_TOOL_IDS.runPlan,
-      ORCHESTRATION_TOOL_IDS.getPlan,
-      ORCHESTRATION_TOOL_IDS.listPlans,
-      ORCHESTRATION_TOOL_IDS.planInitialize,
-      ORCHESTRATION_TOOL_IDS.submitTask,
-      ORCHESTRATION_TOOL_IDS.reportTaskRunResult,
-      REQUIREMENT_TOOL_IDS.list,
-      REQUIREMENT_TOOL_IDS.get,
-      REQUIREMENT_TOOL_IDS.create,
-      REQUIREMENT_TOOL_IDS.updateStatus,
-      REQUIREMENT_TOOL_IDS.update,
-      REQUIREMENT_TOOL_IDS.syncGithub,
     ],
     permissions: ['strategy_planning', 'decision_making', 'stakeholder_communication', 'resource_governance'],
     exposed: true,
@@ -135,18 +93,6 @@ const AGENT_TYPE_ROLE_SEEDS: AgentTypeRoleSeed[] = [
       'builtin.data-gathering.internal.web.fetch',
       'builtin.data-gathering.internal.content.extract',
       'builtin.sys-mg.mcp.agent.list',
-      ORCHESTRATION_TOOL_IDS.createPlan,
-      ORCHESTRATION_TOOL_IDS.updatePlan,
-      ORCHESTRATION_TOOL_IDS.runPlan,
-      ORCHESTRATION_TOOL_IDS.getPlan,
-      ORCHESTRATION_TOOL_IDS.listPlans,
-      ORCHESTRATION_TOOL_IDS.planInitialize,
-      ORCHESTRATION_TOOL_IDS.submitTask,
-      ORCHESTRATION_TOOL_IDS.reportTaskRunResult,
-      REQUIREMENT_TOOL_IDS.list,
-      REQUIREMENT_TOOL_IDS.get,
-      REQUIREMENT_TOOL_IDS.updateStatus,
-      REQUIREMENT_TOOL_IDS.update,
     ],
     permissions: ['schedule_management', 'meeting_followup', 'information_synthesis'],
     exposed: true,

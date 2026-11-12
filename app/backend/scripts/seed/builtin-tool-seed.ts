@@ -143,6 +143,21 @@ const TOOL_IDS_TO_PURGE_ON_SYNC = [
   'builtin.sys-mg.mcp.prompt-registry.save',
   'builtin.sys-mg.mcp.prompt-registry.list',
   'builtin.sys-mg.mcp.prompt-registry.get',
+  // ── 编排 + 需求工具下线（2026-11）──
+  'builtin.sys-mg.mcp.orchestration.create',
+  'builtin.sys-mg.mcp.orchestration.update',
+  'builtin.sys-mg.mcp.orchestration.run',
+  'builtin.sys-mg.mcp.orchestration.get',
+  'builtin.sys-mg.mcp.orchestration.list',
+  'builtin.sys-mg.mcp.orchestration.initialize',
+  'builtin.sys-mg.mcp.orchestration.submit-task',
+  'builtin.sys-mg.mcp.orchestration.submit-task-run-result',
+  'builtin.engineering.mcp.requirement.list',
+  'builtin.engineering.mcp.requirement.get',
+  'builtin.engineering.mcp.requirement.create',
+  'builtin.engineering.mcp.requirement.update-status',
+  'builtin.engineering.mcp.requirement.update',
+  'builtin.engineering.mcp.requirement.sync-github',
 ];
 
 const toolSchema = new Schema(

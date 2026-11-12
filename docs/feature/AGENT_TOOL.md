@@ -55,7 +55,10 @@
 26. Prompt Registry 读取工具：新增 `builtin.sys-mg.mcp.prompt-registry.list-templates`（摘要列表，不含 content）与 `builtin.sys-mg.mcp.prompt-registry.get-template`（按 `scene+role` 或 `templateId` 获取完整内容），支持 Agent 在绑定前先检索后读取。
 27. 新增元工具 `builtin.sys-mg.internal.tool-meta.get-tool-schema`：允许 Agent 在不确定参数结构时先查询目标工具 `inputSchema`，减少盲猜参数导致的重试扣分。
 28. 内置工具新增 `authFree` 标记：`search-memo`、`append-memo`、`send-internal-message`、`get-tool-schema` 改为默认免授权工具，通过 `AUTH_FREE_TOOL_IDS` 静态集合统一分配给全部 Agent。
-29. 内置工具瘦身（2026-11）：下线「代码阅读 + 智能工程」类 13 个低使用率/未绑定工具（`fs.repo_read/repo_write/docs_read/docs.write/git.commit_list`、`statistics.*`、`data-collection.*`、`discussion-outline.manage`、`prompt-registry.*`），同步删除对应 handler 与角色绑定，内置工具由 53 个收敛为 40 个（详见 `docs/plan/AGENT_TOOL_UNUSED_BUILTIN_CLEANUP_PLAN.md`）。
+29. 内置工具瘦身（2026-11）：分两轮下线 27 个低使用率/未绑定工具，内置工具由 53 个收敛为 26 个：
+   - 第一轮：代码阅读 + 智能工程类 13 个（`fs.repo_read/repo_write/docs_read/docs.write/git.commit_list`、`statistics.*`、`data-collection.*`、`discussion-outline.manage`、`prompt-registry.*`）。
+   - 第二轮：编排 + 需求类 14 个（`orchestration.*` 8 个、`requirement.*` 6 个），对应编排/需求后端能力已下线，同步删除 handler 与角色绑定。
+   详见 `docs/plan/AGENT_TOOL_UNUSED_BUILTIN_CLEANUP_PLAN.md`。
 
 ---
 
@@ -119,8 +122,6 @@
 | `builtin-tool-catalog.ts` | 内置工具清单与实现 ID 目录 |
 | `builtin-tool-definitions.ts` | Tool 常量、虚拟/废弃工具 ID 列表 |
 | `builtin/index.ts` | builtin handlers barrel export |
-| `builtin/orchestration-tool-handler.service.ts` | 编排类工具处理器 |
-| `builtin/engineering-requirement-tool-handler.service.ts` | 需求类工具处理器 |
 | `builtin/agent-model-tool-handler.service.ts` | 模型管理类工具处理器 |
 | `builtin/skill-tool-handler.service.ts` | Skill 类工具处理器 |
 | `builtin/audit-tool-handler.service.ts` | 人工操作审计工具处理器 |

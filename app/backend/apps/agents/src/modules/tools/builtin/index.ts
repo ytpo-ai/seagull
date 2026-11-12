@@ -1,5 +1,3 @@
-export { OrchestrationToolHandler } from './orchestration-tool-handler.service';
-export { RequirementToolHandler } from './engineering-requirement-tool-handler.service';
 export { ModelToolHandler } from './agent-model-tool-handler.service';
 export { SkillToolHandler } from './agent-skill-tool-handler.service';
 export { AuditToolHandler } from './audit-tool-handler.service';
