@@ -39,11 +39,6 @@ const INNER_MESSAGE_TOOL_IDS = {
   sendInternalMessage: 'builtin.sys-mg.mcp.inner-message.create',
 } as const;
 
-const DATA_COLLECTION_TOOL_IDS = {
-  getSourceConfig: 'builtin.sys-mg.mcp.data-collection.get-source-config',
-  writeRecord: 'builtin.sys-mg.mcp.data-collection.write-record',
-} as const;
-
 const AGENT_ROLE_TOOL_IDS = {
   listRoles: 'builtin.sys-mg.mcp.agent-role.list',
   createRole: 'builtin.sys-mg.mcp.agent-role.create',
@@ -101,10 +96,6 @@ const AGENT_TYPE_ROLE_SEEDS: AgentTypeRoleSeed[] = [
       'builtin.sys-mg.mcp.agent.list',
       'builtin.sys-mg.mcp.agent-memory.create',
       'builtin.sys-mg.mcp.agent-memory.list',
-      'builtin.engineering.internal.fs.docs_read',
-      'builtin.engineering.internal.fs.docs.write',
-      'builtin.engineering.internal.fs.repo_read',
-      'builtin.engineering.internal.git.commit_list',
       'builtin.sys-mg.mcp.audit.list',
       'builtin.sys-mg.mcp.meeting.get',
       'builtin.sys-mg.mcp.meeting.list',
@@ -115,8 +106,6 @@ const AGENT_TYPE_ROLE_SEEDS: AgentTypeRoleSeed[] = [
       'builtin.sys-mg.mcp.agent-model.list',
       'builtin.sys-mg.mcp.agent-skill.create',
       'builtin.sys-mg.mcp.agent-skill.list',
-      'builtin.engineering.mcp.statistics.files-run',
-      'builtin.engineering.mcp.statistics.docs-heat-run',
       ORCHESTRATION_TOOL_IDS.createPlan,
       ORCHESTRATION_TOOL_IDS.updatePlan,
       ORCHESTRATION_TOOL_IDS.runPlan,
@@ -211,8 +200,6 @@ const AGENT_TYPE_ROLE_SEEDS: AgentTypeRoleSeed[] = [
       'builtin.data-gathering.internal.web.search-exa',
       'builtin.data-gathering.internal.web.fetch',
       'internal.content.extract',
-      DATA_COLLECTION_TOOL_IDS.getSourceConfig,
-      DATA_COLLECTION_TOOL_IDS.writeRecord,
     ],
     permissions: ['data_analysis', 'insight_generation', 'reporting'],
     exposed: true,

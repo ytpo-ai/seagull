@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Tool } from '../../schemas/tool.schema';
 import { ToolExecutionContext } from './tool-execution-context.type';
-import { OrchestrationToolHandler, RequirementToolHandler, RepoToolHandler, ModelToolHandler, SkillToolHandler, AuditToolHandler, MeetingToolHandler, PromptRegistryToolHandler, WebToolsService, AgentMasterToolHandler, AgentRoleToolHandler, MemoToolHandler, CommunicationToolHandler, RdIntelligenceToolHandler, DataCollectionToolHandler, DiscussionOutlineToolHandler } from './builtin';
+import { OrchestrationToolHandler, RequirementToolHandler, ModelToolHandler, SkillToolHandler, AuditToolHandler, MeetingToolHandler, WebToolsService, AgentMasterToolHandler, AgentRoleToolHandler, MemoToolHandler, CommunicationToolHandler } from './builtin';
 import {
   TOOL_ID__AGENT_CREATE,
   TOOL_ID__AGENT_LIST,
@@ -10,14 +10,7 @@ import {
   TOOL_ID__AGENT_ROLE_LIST,
   TOOL_ID__AGENT_ROLE_UPDATE,
   TOOL_ID__EMPLYEE_LOGS,
-  TOOL_ID__DATA_COLLECTION_GET_SOURCE_CONFIG,
-  TOOL_ID__DATA_COLLECTION_WRITE_RECORD,
   TOOL_ID__CONTENT_EXTRACT,
-  TOOL_ID__ENGINEERING_COMMIT_READ,
-  TOOL_ID__ENGINEERING_STATISTICS_DOCS_HEAT_RUN,
-  TOOL_ID__ENGINEERING_DOCS_READ,
-  TOOL_ID__ENGINEERING_REPO_READ,
-  TOOL_ID__ENGINEERING_STATISTICS_FILES_RUN,
   TOOL_ID__GMAIL_SEND_EMAIL,
   TOOL_ID__GET_TOOL_SCHEMA,
   TOOL_ID__MEETING_GET_DETAIL,
@@ -37,18 +30,12 @@ import {
   TOOL_ID__ORCHESTRATION_SUBMIT_TASK,
   TOOL_ID__ORCHESTRATION_SUBMIT_TASK_RUN_RESULT,
   TOOL_ID__ORCHESTRATION_UPDATE_PLAN,
-  TOOL_ID__PROMPT_REGISTRY_GET_TEMPLATE,
-  TOOL_ID__PROMPT_REGISTRY_LIST_TEMPLATES,
-  TOOL_ID__PROMPT_REGISTRY_SAVE_TEMPLATE,
-  TOOL_ID__ENGINEERING_DOCS_WRITE,
-  TOOL_ID__ENGINEERING_REPO_WRITER,
   TOOL_ID__REQUIREMENT_CREATE,
   TOOL_ID__REQUIREMENT_GET,
   TOOL_ID__REQUIREMENT_LIST,
   TOOL_ID__REQUIREMENT_SYNC_GITHUB,
   TOOL_ID__REQUIREMENT_UPDATE,
   TOOL_ID__REQUIREMENT_UPDATE_STATUS,
-  TOOL_ID__DISCUSSION_OUTLINE_MANAGE,
   TOOL_ID__SEND_INTERNAL_MESSAGE,
   TOOL_ID__AGENT_SKILL_CREATE,
   TOOL_ID__AGENT_SKILL_LIST,
@@ -65,20 +52,15 @@ export class ToolExecutionDispatcherService {
   constructor(
     private readonly orchestrationToolHandler: OrchestrationToolHandler,
     private readonly requirementToolHandler: RequirementToolHandler,
-    private readonly repoToolHandler: RepoToolHandler,
     private readonly modelToolHandler: ModelToolHandler,
     private readonly skillToolHandler: SkillToolHandler,
     private readonly auditToolHandler: AuditToolHandler,
     private readonly meetingToolHandler: MeetingToolHandler,
-    private readonly promptRegistryToolHandler: PromptRegistryToolHandler,
     private readonly webToolsService: WebToolsService,
     private readonly agentMasterToolHandler: AgentMasterToolHandler,
     private readonly agentRoleToolHandler: AgentRoleToolHandler,
     private readonly memoToolHandler: MemoToolHandler,
     private readonly communicationToolHandler: CommunicationToolHandler,
-    private readonly rdIntelligenceToolHandler: RdIntelligenceToolHandler,
-    private readonly dataCollectionToolHandler: DataCollectionToolHandler,
-    private readonly discussionOutlineToolHandler: DiscussionOutlineToolHandler,
     private readonly toolRegistryService: ToolRegistryService,
   ) {}
 
@@ -88,11 +70,6 @@ export class ToolExecutionDispatcherService {
     agentId?: string,
     executionContext?: ToolExecutionContext,
   ): Promise<any> {
-    const repoDispatch = this.dispatchRepoToolImplementation(tool.id, parameters, executionContext);
-    if (repoDispatch) {
-      return repoDispatch;
-    }
-
     const orchestrationDispatch = this.dispatchOrchestrationToolImplementation(tool.id, parameters, agentId, executionContext);
     if (orchestrationDispatch) {
       return orchestrationDispatch;
@@ -101,16 +78,6 @@ export class ToolExecutionDispatcherService {
     const requirementDispatch = this.dispatchRequirementToolImplementation(tool.id, parameters, agentId, executionContext);
     if (requirementDispatch) {
       return requirementDispatch;
-    }
-
-    const dataCollectionDispatch = this.dispatchDataCollectionToolImplementation(tool.id, parameters, agentId, executionContext);
-    if (dataCollectionDispatch) {
-      return dataCollectionDispatch;
-    }
-
-    const promptRegistryDispatch = this.dispatchPromptRegistryToolImplementation(tool.id, parameters);
-    if (promptRegistryDispatch) {
-      return promptRegistryDispatch;
     }
 
     switch (tool.id) {
@@ -140,10 +107,6 @@ export class ToolExecutionDispatcherService {
         return this.agentRoleToolHandler.updateAgentRoleByMcp(parameters);
       case TOOL_ID__AGENT_ROLE_DELETE:
         return this.agentRoleToolHandler.deleteAgentRoleByMcp(parameters);
-      case TOOL_ID__ENGINEERING_STATISTICS_FILES_RUN:
-        return this.rdIntelligenceToolHandler.runEngineeringStatistics(parameters);
-      case TOOL_ID__ENGINEERING_STATISTICS_DOCS_HEAT_RUN:
-        return this.rdIntelligenceToolHandler.runDocsHeat(parameters);
       case TOOL_ID__AGENT_MODEL_LIST:
         return this.modelToolHandler.listSystemModels(parameters);
       case TOOL_ID__AGENT_MODEL_ADD:
@@ -170,41 +133,8 @@ export class ToolExecutionDispatcherService {
         return this.meetingToolHandler.updateMeetingStatus(parameters);
       case TOOL_ID__MEETING_SAVE_SUMMARY:
         return this.meetingToolHandler.saveMeetingSummary(parameters, agentId);
-      case TOOL_ID__DISCUSSION_OUTLINE_MANAGE:
-        return this.discussionOutlineToolHandler.manage(parameters, agentId, executionContext);
       default:
         throw new Error(`Tool implementation not found: ${tool.id}`);
-    }
-  }
-  private dispatchRepoToolImplementation(toolId: string, parameters: any, executionContext?: ToolExecutionContext): Promise<any> | undefined {
-    switch (toolId) {
-      case TOOL_ID__ENGINEERING_REPO_READ:
-        return this.repoToolHandler.executeRepoRead(parameters, executionContext);
-      case TOOL_ID__ENGINEERING_REPO_WRITER:
-        return this.repoToolHandler.executeRepoWriter(parameters);
-      case TOOL_ID__ENGINEERING_DOCS_READ:
-        return this.repoToolHandler.getCodeDocsReader(parameters);
-      case TOOL_ID__ENGINEERING_DOCS_WRITE:
-        return this.repoToolHandler.executeDocsWrite(parameters);
-      case TOOL_ID__ENGINEERING_COMMIT_READ:
-        return this.repoToolHandler.getCodeUpdatesReader(parameters);
-      default:
-        return undefined;
-    }
-  }
-  private dispatchPromptRegistryToolImplementation(
-    toolId: string,
-    parameters: any,
-  ): Promise<any> | undefined {
-    switch (toolId) {
-      case TOOL_ID__PROMPT_REGISTRY_LIST_TEMPLATES:
-        return this.promptRegistryToolHandler.listPromptTemplates(parameters);
-      case TOOL_ID__PROMPT_REGISTRY_GET_TEMPLATE:
-        return this.promptRegistryToolHandler.getPromptTemplate(parameters);
-      case TOOL_ID__PROMPT_REGISTRY_SAVE_TEMPLATE:
-        return this.promptRegistryToolHandler.savePromptTemplate(parameters);
-      default:
-        return undefined;
     }
   }
   private dispatchOrchestrationToolImplementation(
@@ -253,22 +183,6 @@ export class ToolExecutionDispatcherService {
         return this.requirementToolHandler.mutateRequirement(parameters, agentId, executionContext);
       case TOOL_ID__REQUIREMENT_SYNC_GITHUB:
         return this.requirementToolHandler.syncRequirementGithub(parameters, agentId);
-      default:
-        return undefined;
-    }
-  }
-
-  private dispatchDataCollectionToolImplementation(
-    toolId: string,
-    parameters: any,
-    agentId?: string,
-    executionContext?: ToolExecutionContext,
-  ): Promise<any> | undefined {
-    switch (toolId) {
-      case TOOL_ID__DATA_COLLECTION_GET_SOURCE_CONFIG:
-        return this.dataCollectionToolHandler.getSourceConfig(parameters, agentId, executionContext);
-      case TOOL_ID__DATA_COLLECTION_WRITE_RECORD:
-        return this.dataCollectionToolHandler.writeRecord(parameters, agentId, executionContext);
       default:
         return undefined;
     }

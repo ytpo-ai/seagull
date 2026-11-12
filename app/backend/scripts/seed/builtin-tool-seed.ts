@@ -129,6 +129,20 @@ const TOOL_IDS_TO_PURGE_ON_SYNC = [
   'builtin.sys-mg.mcp.orchestration.create-schedule',
   'builtin.sys-mg.mcp.orchestration.update-schedule',
   'builtin.sys-mg.mcp.orchestration.debug-task',
+  // ── 代码阅读 + 智能工程类内置工具下线（2026-11）──
+  'builtin.engineering.internal.fs.repo_read',
+  'builtin.engineering.internal.fs.repo_write',
+  'builtin.engineering.internal.fs.docs_read',
+  'builtin.engineering.internal.fs.docs.write',
+  'builtin.engineering.internal.git.commit_list',
+  'builtin.engineering.mcp.statistics.files-run',
+  'builtin.engineering.mcp.statistics.docs-heat-run',
+  'builtin.sys-mg.mcp.data-collection.get-source-config',
+  'builtin.sys-mg.mcp.data-collection.write-record',
+  'builtin.engineering.mcp.discussion-outline.manage',
+  'builtin.sys-mg.mcp.prompt-registry.save',
+  'builtin.sys-mg.mcp.prompt-registry.list',
+  'builtin.sys-mg.mcp.prompt-registry.get',
 ];
 
 const toolSchema = new Schema(

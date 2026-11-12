@@ -4,39 +4,29 @@ describe('ToolExecutionDispatcherService', () => {
   const createService = () => {
     const orchestrationToolHandler = { createOrchestrationPlan: jest.fn(), planInitialize: jest.fn() };
     const requirementToolHandler = { listRequirements: jest.fn(), mutateRequirement: jest.fn() };
-    const repoToolHandler = { executeRepoRead: jest.fn() };
     const modelToolHandler = { listSystemModels: jest.fn() };
     const skillToolHandler = { listSkillsByTitle: jest.fn(), createSkillByMcp: jest.fn() };
     const auditToolHandler = { listHumanOperationLogs: jest.fn() };
     const meetingToolHandler = { listMeetings: jest.fn() };
-    const promptRegistryToolHandler = { listPromptTemplates: jest.fn() };
     const webToolsService = { performWebSearchExa: jest.fn() };
     const agentMasterToolHandler = { getAgentsMcpList: jest.fn() };
     const agentRoleToolHandler = { listAgentRolesByMcp: jest.fn() };
     const memoToolHandler = { searchMemoMemory: jest.fn() };
     const communicationToolHandler = { sendSlackMessage: jest.fn() };
-    const rdIntelligenceToolHandler = { runEngineeringStatistics: jest.fn() };
-    const dataCollectionToolHandler = { getSourceConfig: jest.fn(), writeRecord: jest.fn() };
-    const discussionOutlineToolHandler = { manage: jest.fn() };
     const toolRegistryService = { getToolInputContract: jest.fn() };
 
     const service = new ToolExecutionDispatcherService(
       orchestrationToolHandler as any,
       requirementToolHandler as any,
-      repoToolHandler as any,
       modelToolHandler as any,
       skillToolHandler as any,
       auditToolHandler as any,
       meetingToolHandler as any,
-      promptRegistryToolHandler as any,
       webToolsService as any,
       agentMasterToolHandler as any,
       agentRoleToolHandler as any,
       memoToolHandler as any,
       communicationToolHandler as any,
-      rdIntelligenceToolHandler as any,
-      dataCollectionToolHandler as any,
-      discussionOutlineToolHandler as any,
       toolRegistryService as any,
     );
 
@@ -45,7 +35,6 @@ describe('ToolExecutionDispatcherService', () => {
       agentMasterToolHandler,
       requirementToolHandler,
       orchestrationToolHandler,
-      discussionOutlineToolHandler,
       toolRegistryService,
     };
   };
@@ -172,25 +161,5 @@ describe('ToolExecutionDispatcherService', () => {
         { assignedToolIds: ['builtin.engineering.mcp.requirement.list'] } as any,
       ),
     ).rejects.toThrow('tool schema access denied');
-  });
-
-  it('dispatches discussion outline manage tool', async () => {
-    const { service, discussionOutlineToolHandler } = createService();
-    discussionOutlineToolHandler.manage.mockResolvedValue({ ok: true, action: 'get_outline' });
-
-    const executionContext = { collaborationContext: { spaceId: 'space-1' } };
-    const result = await service.executeToolImplementation(
-      { id: 'builtin.engineering.mcp.discussion-outline.manage' } as any,
-      { action: 'get_outline' },
-      'agent-1',
-      executionContext as any,
-    );
-
-    expect(discussionOutlineToolHandler.manage).toHaveBeenCalledWith(
-      { action: 'get_outline' },
-      'agent-1',
-      executionContext,
-    );
-    expect(result).toEqual({ ok: true, action: 'get_outline' });
   });
 });

@@ -88,21 +88,6 @@ export class InternalApiClient {
     });
   }
 
-  async callDiscussionApi(
-    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
-    endpoint: string,
-    body?: any,
-  ): Promise<any> {
-    return this.callApi({
-      system: 'Discussion',
-      errorCode: 'discussion_api_request_failed',
-      method,
-      endpoint,
-      url: `${this.backendBaseUrl}/discussions${endpoint}`,
-      body,
-    });
-  }
-
   async callInnerMessageApi(
     method: 'GET' | 'POST' | 'PUT' | 'PATCH',
     endpoint: string,
@@ -131,30 +116,6 @@ export class InternalApiClient {
       url: `${this.agentsBaseUrl}${endpoint}`,
       body,
     });
-  }
-
-  async postEngineeringStatistics(payload: Record<string, unknown>): Promise<any> {
-    const response = await axios.post(
-      `${this.engineeringIntelligenceBaseUrl}/ei/statistics/snapshots`,
-      payload,
-      {
-        headers: this.buildSignedHeaders(),
-        timeout: Number(process.env.AGENTS_EXEC_TIMEOUT_MS || 120000),
-      },
-    );
-    return unwrapResponseEnvelope(response.data);
-  }
-
-  async postDocsHeatRefresh(payload: Record<string, unknown>): Promise<any> {
-    const response = await axios.post(
-      `${this.engineeringIntelligenceBaseUrl}/ei/docs-heat/refresh`,
-      payload,
-      {
-        headers: this.buildSignedHeaders(),
-        timeout: Number(process.env.AGENTS_EXEC_TIMEOUT_MS || 120000),
-      },
-    );
-    return unwrapResponseEnvelope(response.data);
   }
 
   private async callApi(args: {
