@@ -356,7 +356,7 @@ export class AgentService {
 
   async testAgentConnection(
     agentId: string,
-    options?: { model?: AIModel; apiKeyId?: string },
+    options?: { model?: AIModel; apiKeyId?: string; providerId?: string },
   ) {
     const agent = await this.getAgent(agentId);
     if (!agent) {

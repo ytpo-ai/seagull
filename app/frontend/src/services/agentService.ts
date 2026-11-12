@@ -437,7 +437,7 @@ export const agentService = {
   },
 
   // 测试Agent模型连接
-  async testAgent(id: string, payload?: { model?: AIModel; apiKeyId?: string }): Promise<AgentTestResult> {
+  async testAgent(id: string, payload?: { model?: AIModel; apiKeyId?: string; providerId?: string }): Promise<AgentTestResult> {
     const response = await api.post(`/agents/${id}/test`, payload || {});
     return response.data;
   },
@@ -761,7 +761,7 @@ export const agentService = {
   // 流式测试Agent模型连接（WS + Redis channel）
   async testAgentStream(
     id: string,
-    payload: { model?: AIModel; apiKeyId?: string },
+    payload: { model?: AIModel; apiKeyId?: string; providerId?: string },
     handlers?: AgentStreamHandlers,
   ): Promise<AgentTestResult> {
     const sessionId = typeof crypto !== 'undefined' && 'randomUUID' in crypto

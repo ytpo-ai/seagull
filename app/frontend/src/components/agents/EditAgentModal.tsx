@@ -265,7 +265,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
     try {
       const result = await agentService.testAgentStream(
         agentId,
-        { model: selectedModel, apiKeyId: selectedApiKeyId || undefined },
+        { model: selectedModel, apiKeyId: selectedApiKeyId || undefined, providerId: selectedProviderId || undefined },
         {
           onStart: () => setStreamingResponse(''),
           onChunk: (_chunk, fullText) => setStreamingResponse(fullText),

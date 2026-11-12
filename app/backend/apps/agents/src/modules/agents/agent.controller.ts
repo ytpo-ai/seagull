@@ -393,7 +393,7 @@ export class AgentController {
   @Post(':id/test')
   async testAgent(
     @Param('id') id: string,
-    @Body() body?: { model?: AIModel; apiKeyId?: string },
+    @Body() body?: { model?: AIModel; apiKeyId?: string; providerId?: string },
   ) {
     return this.agentService.testAgentConnection(id, body);
   }

@@ -14,7 +14,7 @@ export class AgentStreamController {
   @Post(':id/test-stream')
   async streamAgentTest(
     @Param('id') id: string,
-    @Body() body: { sessionId: string; model?: AIModel; apiKeyId?: string },
+    @Body() body: { sessionId: string; model?: AIModel; apiKeyId?: string; providerId?: string },
   ): Promise<{ success: boolean; channel: string; sessionId: string }> {
     const sessionId = body.sessionId;
     const channel = `stream:${sessionId}`;
@@ -29,6 +29,7 @@ export class AgentStreamController {
     const result = await this.agentService.testAgentConnection(id, {
       model: body.model,
       apiKeyId: body.apiKeyId,
+      providerId: body.providerId,
     });
 
     if (!result.success) {

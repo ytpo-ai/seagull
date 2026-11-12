@@ -496,7 +496,7 @@ export class AgentExecutorService {
   // 快速探活：验证模型配置与 API Key 是否可用。
   async testAgentConnection(
     agent: Agent,
-    options?: { model?: AIModel; apiKeyId?: string },
+    options?: { model?: AIModel; apiKeyId?: string; providerId?: string },
   ): Promise<{
     success: boolean;
     agent?: string;
@@ -509,7 +509,15 @@ export class AgentExecutorService {
     keySource?: 'custom' | 'system';
     timestamp: string;
   }> {
-    const modelConfig: AIModel = {
+    // 渠道 ID 解析优先级：显式入参 providerId > 入参 model.providerId > 已保存的 agent.model.providerId。
+    // 命中渠道时，测试链路走渠道驱动的 chatViaChannel，用渠道内保存的 Key 进行鉴权。
+    const resolvedProviderId =
+      options?.providerId ||
+      (options?.model as any)?.providerId ||
+      (agent.model as any)?.providerId ||
+      undefined;
+
+    const modelConfig: AIModel & { providerId?: string } = {
       id: options?.model?.id || agent.model.id,
       name: options?.model?.name || agent.model.name,
       provider: (options?.model?.provider || agent.model.provider) as AIModel['provider'],
@@ -518,6 +526,7 @@ export class AgentExecutorService {
       temperature: options?.model?.temperature ?? agent.model.temperature ?? 0.7,
       topP: options?.model?.topP ?? agent.model.topP,
       reasoning: options?.model?.reasoning ?? agent.model.reasoning,
+      ...(resolvedProviderId ? { providerId: resolvedProviderId } : {}),
     };
 
     const messages: ChatMessage[] = [
@@ -547,14 +556,19 @@ export class AgentExecutorService {
 
     // 统一模型测试执行器，含超时保护。
     const runModelTest = async (customApiKey?: string) => {
-      this.modelService.registerProvider(modelConfig, customApiKey);
+      // 自定义 Key 优先级最高：使用 legacy Provider 注册表；否则命中渠道时走渠道驱动链路，
+      // 避免回退到需要环境变量的 legacy 路径（如 DeepSeek 会因缺 Key 直接抛错）。
+      const providerId = customApiKey ? undefined : modelConfig.providerId;
+      if (!providerId) {
+        this.modelService.registerProvider(modelConfig, customApiKey);
+      }
       const startTime = Date.now();
       const timeoutMs = resolveTestTimeoutMs();
       const response = await Promise.race([
         this.modelService.chat(modelConfig.id, messages, {
           temperature: modelConfig.temperature ?? 0.7,
           maxTokens: 128,
-          ...((modelConfig as any).providerId ? { providerId: (modelConfig as any).providerId } : {}),
+          ...(providerId ? { providerId } : {}),
         }).then((result) => result.response),
         new Promise<string>((_, reject) =>
           setTimeout(() => reject(new Error(`模型测试超时（${Math.floor(timeoutMs / 1000)}s）`)), timeoutMs),
