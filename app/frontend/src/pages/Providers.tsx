@@ -44,6 +44,7 @@ const Providers: React.FC = () => {
   const queryClient = useQueryClient();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingProvider, setEditingProvider] = useState<Provider | null>(null);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'disabled'>('all');
 
   const { data: providers = [], isLoading } = useQuery('providers', providerService.list);
   const { data: presets = [] } = useQuery('provider-presets', providerService.getPresets);
@@ -70,6 +71,8 @@ const Providers: React.FC = () => {
 
   const activeCount = providers.filter((p) => p.status === 'active').length;
   const totalModels = providers.reduce((sum, p) => sum + p.supportedModels.length, 0);
+  const filteredProviders =
+    statusFilter === 'all' ? providers : providers.filter((p) => p.status === statusFilter);
 
   return (
     <div className="space-y-6">
@@ -122,7 +125,32 @@ const Providers: React.FC = () => {
       </div>
 
       {/* 渠道列表 */}
-      <div className="bg-white shadow rounded-lg overflow-x-auto">
+      <div className="bg-white shadow rounded-lg overflow-hidden">
+        {/* 状态筛选 */}
+        <div className="flex items-center gap-1.5 border-b border-gray-200 px-4 py-3">
+          <span className="text-sm text-gray-500 mr-2">状态</span>
+          {(
+            [
+              { key: 'all', label: '全部' },
+              { key: 'active', label: '活跃' },
+              { key: 'disabled', label: '禁用' },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.key}
+              onClick={() => setStatusFilter(opt.key)}
+              className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                statusFilter === opt.key
+                  ? 'bg-primary-600 text-white'
+                  : 'text-gray-600 hover:bg-gray-100'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
@@ -136,7 +164,7 @@ const Providers: React.FC = () => {
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
-            {providers.map((provider) => {
+            {filteredProviders.map((provider) => {
               const typeMeta = PROVIDER_TYPE_META[provider.type] || PROVIDER_TYPE_META['openai-compatible'];
               const presetLabel = presets.find((p) => p.key === provider.presetKey)?.label;
 
@@ -229,13 +257,14 @@ const Providers: React.FC = () => {
           </tbody>
         </table>
 
-        {providers.length === 0 && (
+        {filteredProviders.length === 0 && (
           <div className="text-center py-16">
             <GlobeAltIcon className="mx-auto h-12 w-12 text-gray-400" />
             <h3 className="mt-2 text-sm font-medium text-gray-900">暂无渠道</h3>
             <p className="mt-1 text-sm text-gray-500">点击"添加渠道"，从官方预设一键开通或手动创建自定义渠道</p>
           </div>
         )}
+        </div>
       </div>
 
       {/* 安全提示 */}
