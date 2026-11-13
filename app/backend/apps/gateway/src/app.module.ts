@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { GatewayController } from './gateway.controller';
+import { GatewayV1Controller } from './gateway-v1.controller';
 import { GatewayProxyService } from './gateway-proxy.service';
 import { GatewayAuthGuard } from './gateway-auth.guard';
 import databaseConfig from '../../../src/config/database.config';
@@ -33,7 +34,7 @@ import { ProjectApiKey, ProjectApiKeySchema } from '../../../src/shared/schemas/
       { name: ProjectApiKey.name, schema: ProjectApiKeySchema },
     ]),
   ],
-  controllers: [GatewayController],
+  controllers: [GatewayController, GatewayV1Controller],
   providers: [GatewayProxyService, GatewayAuthGuard],
 })
 export class GatewayAppModule {}

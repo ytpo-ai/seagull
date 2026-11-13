@@ -44,13 +44,13 @@ CEO 评审已明确三条不可让步约束，M1 必须逐条落实：
 
 2. [x] **Mem0 HTTP adapter**：新增 `modules/memory/providers/mem0.provider.ts`，实现 `MemoryProvider`（`id='mem0'`、`capabilities=['vector','extract','team']`，无 `temporal`/`audit`）；`recall` scope 强制放 filter + `explain=true` + 结果映射 `MemoryRecord`（`provenance.provider='mem0'`）；`write` 幂等（`requestId=attemptId`）+ 异步 eventId + 失败抛错；HTTP 复用 axios（对齐 `opencode.adapter.ts` 超时/退避模式）。✅ adapter 已对齐 v2.2.1 端点（`/memories` + `/search` + `top_k` + `score_details`）。
 
-3. [ ] **Memory Router + Registry + Module + 护栏**：新增 `memory/memory-provider.registry.ts`（注册 + 启动期 capabilities fail-fast）、`memory/memory-router.service.ts`（召回编排 + 降级入口）、`memory/memory.module.ts`（DI 装配，注册进 `app.module.ts`）。编排层护栏落在 Mongo `agent_memories`：G-5（agent 只写 `candidate`，`core`/team 需 promote → `active`）、provenance 必填、scope 三级 + 读权限校验（D-015）、`memoryRefId` 回填。
+3. [x] **Memory Router + Registry + Module + 护栏**：新增 `memory/memory-provider.registry.ts`（注册 + 启动期 capabilities fail-fast）、`memory/memory-router.service.ts`（召回编排 + 降级入口）、`memory/memory.module.ts`（DI 装配，注册进 `app.module.ts`）。编排层护栏落在 Mongo `agent_memories`：G-5（agent 只写 `candidate`，`core`/team 需 promote → `active`）、provenance 必填、scope 三级 + 读权限校验（D-015）、`memoryRefId` 回填。
 
-4. [ ] **降级不静默**：运行期 recall 超时（800ms）→ 只注入 Seagull 侧身份内核（`identity-kernel.renderer` 产物）+ `memory_degraded` + message-center `system_alert` 告警；启动期 health 失败 → tier degraded + 告警；写入失败 → 重试 3 次指数退避 → 死信 + 告警。⚠️ M1 降级目标为「仅身份内核」，native provider（关键词/向量路）留 M2。
+4. [x] **降级不静默**：运行期 recall 超时（800ms）→ 只注入 Seagull 侧身份内核（`identity-kernel.renderer` 产物）+ `memory_degraded` + message-center `system_alert` 告警；启动期 health 失败 → tier degraded + 告警；写入失败 → 重试 3 次指数退避 → 死信 + 告警。⚠️ M1 降级目标为「仅身份内核」，native provider（关键词/向量路）留 M2。
 
-5. [ ] **写入/评价回流 + B6 导出预留**：打通「编排层写元数据 → SPI → Mem0 add → 回填 `memoryRefId` → 评价回流（引用/评分）」服务方法；预留 `memory/memory-export.service.ts` 接口骨架（B6 = Mongo 元数据 + Mem0 内容快照），M5 完整实现。
+5. [x] **写入/评价回流 + B6 导出预留**：打通「编排层写元数据 → SPI → Mem0 add → 回填 `memoryRefId` → 评价回流（引用/评分）」服务方法；预留 `memory/memory-export.service.ts` 接口骨架（B6 = Mongo 元数据 + Mem0 内容快照），M5 完整实现。
 
-6. [ ] **测试 + 文档**：V4（agent 写 `core` 被拒）、V6（mock provider 超时 → 800ms 内降级 + degrade 事件 + run 不失败）、scope 不泄漏断言、provenance/审核态单测、Mem0 adapter 契约单测；落地前用自有真实 memo 做小规模 A/B（命中率 + run 成功率）；更新 `AGENT_MEMO.md` 追溯表 + 回链 roadmap。
+6. [x] **测试 + 文档**：V4（agent 写 `core` 被拒）、V6（mock provider 超时 → 800ms 内降级 + degrade 事件 + run 不失败）、scope 不泄漏断言、provenance/审核态单测、Mem0 adapter 契约单测；落地前用自有真实 memo 做小规模 A/B（命中率 + run 成功率）；更新 `AGENT_MEMO.md` 追溯表 + 回链 roadmap。
 
 ## 5. Requirement 拆解
 

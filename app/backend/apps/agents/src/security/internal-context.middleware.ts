@@ -22,6 +22,12 @@ export class InternalContextMiddleware implements NestMiddleware {
       return;
     }
 
+    // LLM Proxy 对外端点：外部 agent 用 Agent API Key 鉴权（在 controller 内），不要求内部上下文
+    if (path === '/api/v1/chat/completions') {
+      next();
+      return;
+    }
+
     const authMode = String(process.env.TOOLS_AUTH_MODE || 'legacy').trim().toLowerCase();
     if (path === '/api/tools/auth/agent-token' && (authMode === 'hybrid' || authMode === 'jwt-strict')) {
       next();

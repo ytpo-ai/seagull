@@ -1,0 +1,98 @@
+import { UnauthorizedException } from '@nestjs/common';
+import { LlmProxyService } from './llm-proxy.service';
+
+describe('LlmProxyService', () => {
+  const agent = {
+    name: '架构师',
+    description: '负责规划',
+    roleId: 'role-architect',
+    isActive: true,
+    id: 'agent-1',
+    _id: 'agent-1',
+    model: { id: 'model-1', provider: 'deepseek', model: 'deepseek-v4', providerId: 'prov-1' },
+    config: {},
+    skills: [],
+  };
+  const provider = { _id: 'prov-1', name: 'deepseek', status: 'active', apiKeyCiphertext: 'enc' };
+  const modelDoc = { id: 'model-1', provider: 'deepseek', model: 'deepseek-v4', status: 'active' };
+
+  function buildService(overrides: Record<string, any> = {}) {
+    const deps = {
+      agentApiKeyService: {
+        resolveAgentByKey: async () => ({ agentId: 'agent-1', keyId: 'key-1' }),
+      },
+      memoryRouter: { recall: async () => ({ hits: [], degraded: true }) },
+      proxyService: {
+        chat: async () => ({ content: 'hello', usage: { promptTokens: 10, completionTokens: 5, totalTokens: 15 }, finishReason: 'stop', model: 'deepseek-v4' }),
+        streamChat: async () => undefined,
+      },
+      modelPricingService: { getPricing: async () => undefined, calculateCost: () => 0 },
+      agentModel: { findOne: () => ({ exec: async () => agent }) },
+      agentRoleModel: { findOne: () => ({ lean: () => ({ exec: async () => ({ code: 'technical-architect' }) }) }) },
+      providerModel: { findById: () => ({ exec: async () => provider }), findOne: () => ({ exec: async () => provider }) },
+      modelRegistryModel: { findOne: () => ({ exec: async () => modelDoc }) },
+      agentMessageModel: { create: async (doc: any) => doc, aggregate: async () => [] },
+      messageBus: { publish: async () => undefined },
+      ...overrides,
+    };
+    return new LlmProxyService(
+      deps.agentApiKeyService as any,
+      deps.memoryRouter as any,
+      deps.proxyService as any,
+      deps.modelPricingService as any,
+      deps.agentModel as any,
+      deps.agentRoleModel as any,
+      deps.providerModel as any,
+      deps.modelRegistryModel as any,
+      deps.agentMessageModel as any,
+      deps.messageBus as any,
+    );
+  }
+
+  it('无效 key 抛 401', async () => {
+    const service = buildService({ agentApiKeyService: { resolveAgentByKey: async () => null } });
+    await expect(service.complete('sk-agent-bad', { messages: [{ role: 'user', content: 'hi' }] })).rejects.toThrow(
+      UnauthorizedException,
+    );
+  });
+
+  it('非流式返回 OpenAI-compatible 响应', async () => {
+    const service = buildService();
+    const res = await service.complete('sk-agent-good', { messages: [{ role: 'user', content: 'hi' }] });
+    expect(res.object).toBe('chat.completion');
+    expect(res.choices[0].message.content).toBe('hello');
+    expect(res.usage).toEqual({ prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 });
+  });
+
+  it('记忆注入：degraded 时仅注入身份内核前缀', async () => {
+    let capturedMessages: any;
+    const service = buildService({
+      proxyService: {
+        chat: async (_m: any, _p: any, messages: any) => {
+          capturedMessages = messages;
+          return { content: 'ok', usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 }, finishReason: 'stop', model: 'deepseek-v4' };
+        },
+      },
+    });
+    await service.complete('sk-agent-good', { messages: [{ role: 'user', content: 'hi' }] });
+    const system = capturedMessages.find((m: any) => m.role === 'system');
+    expect(system.content).toContain('[记忆·身份内核 v1]');
+    expect(system.content).toContain('架构师');
+    // degraded → 不含相关经验块
+    expect(system.content).not.toContain('[记忆·相关经验]');
+  });
+
+  it('模型路由：显式 model + allowOverride 默认放行', async () => {
+    let lookupQuery: any;
+    const service = buildService({
+      modelRegistryModel: {
+        findOne: (q: any) => {
+          lookupQuery = q;
+          return { exec: async () => ({ ...modelDoc, id: 'requested-model', model: 'requested-model' }) };
+        },
+      },
+    });
+    await service.complete('sk-agent-good', { model: 'requested-model', messages: [{ role: 'user', content: 'hi' }] });
+    expect(lookupQuery.$or).toContainEqual({ id: 'requested-model' });
+  });
+});

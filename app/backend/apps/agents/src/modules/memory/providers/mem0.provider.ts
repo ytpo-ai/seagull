@@ -178,6 +178,7 @@ export class Mem0Provider implements MemoryProvider {
       score: Number(item.score || 0),
       scoreDetail: this.mapScoreDetail(item),
       providerId: 'mem0',
+      content: item.memory,
     }) as MemoryHit);
   }
 

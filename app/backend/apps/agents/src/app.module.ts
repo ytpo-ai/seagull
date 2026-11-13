@@ -24,6 +24,8 @@ import { MessageCenterModule } from './modules/message-center/message-center.mod
 import { UsageModule } from './modules/usage/usage.module';
 import { ProviderModule } from './modules/providers/provider.module';
 import { ProxyModule } from './modules/proxy/proxy.module';
+import { AgentApiKeyModule } from './modules/agent-api-keys/agent-api-key.module';
+import { ConnectorsModule } from './modules/connectors/connectors.module';
 
 @Module({
   imports: [
@@ -47,6 +49,8 @@ import { ProxyModule } from './modules/proxy/proxy.module';
     ModelModule,
     ProviderModule,
     ProxyModule,
+    AgentApiKeyModule,
+    ConnectorsModule,
     ApiKeysModule,
     AgentTaskModule,
     PromptRegistryAdminModule,

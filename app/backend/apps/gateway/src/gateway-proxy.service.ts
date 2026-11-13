@@ -37,6 +37,10 @@ export class GatewayProxyService {
     //   return this.engineeringIntelligenceBaseUrl;
     // }
 
+    if (originalUrl.startsWith('/v1/')) {
+      return this.agentsBaseUrl;
+    }
+
     if (
       originalUrl.startsWith('/api/agents') ||
       originalUrl.startsWith('/api/tools') ||
@@ -208,6 +212,9 @@ export class GatewayProxyService {
     if (this.isSseTaskEventsPath(path)) {
       return this.sseProxyTimeoutMs;
     }
+    if (/^\/v1\/chat\/completions$/.test(path)) {
+      return this.sseProxyTimeoutMs;
+    }
     if (/^\/api\/orchestration\/tasks\/[^/]+\/debug-run$/.test(path)) {
       return this.debugRunTimeoutMs;
     }
@@ -236,9 +243,11 @@ export class GatewayProxyService {
     const sourceService = this.getSourceService(originalUrl);
     const pathOnly = String(originalUrl || '').split('?')[0] || '/';
     const runtimeControl = this.parseRuntimeControlPath(pathOnly);
-    const rewrittenPath = pathOnly.startsWith('/api/life-script')
-      ? pathOnly.replace('/api/life-script', '/api')
-      : pathOnly;
+    const rewrittenPath = pathOnly.startsWith('/v1/chat/completions')
+      ? `/api${pathOnly}`
+      : pathOnly.startsWith('/api/life-script')
+        ? pathOnly.replace('/api/life-script', '/api')
+        : pathOnly;
     const targetUrl = `${targetBase}${rewrittenPath}`;
 
     const headers: Record<string, string> = {};
@@ -262,7 +271,8 @@ export class GatewayProxyService {
     const timeoutMs = this.resolveTimeoutMs(pathOnly);
     const wantsSse =
       this.isSseTaskEventsPath(pathOnly) ||
-      String(req.headers.accept || '').toLowerCase().includes('text/event-stream');
+      String(req.headers.accept || '').toLowerCase().includes('text/event-stream') ||
+      (pathOnly === '/v1/chat/completions' && (req.body as { stream?: boolean } | undefined)?.stream === true);
     const config: AxiosRequestConfig = {
       url: targetUrl,
       method: req.method,

@@ -97,6 +97,11 @@ export interface MemoryHit {
   /** 契约约束：recall 必须返回可解释的 scoreDetail（Mem0 explain=True 教训） */
   scoreDetail?: { cosine?: number; keyword?: number; recency?: number; importance?: number; scope?: number };
   providerId: string;
+  /**
+   * 记忆内容（供注入层渲染）。D-031 只约束 Mongo 元数据不存内容，召回结果是瞬时的
+   * 「引用 + 内容」视图，内容由 provider（Mem0）随 recall 返回，用于拼进 system 前缀。
+   */
+  content?: string;
 }
 
 export interface MemoryWriteRequest {
