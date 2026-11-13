@@ -53,9 +53,9 @@ M3 已交付「全量细节回流」（`connector_sessions` + 四类事件 + usa
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| AGENT_RUNTIME_REQ-005 | 工作队列（需求/任务两种条目 + 状态机 + 领取/强制指派/停滞重派 + 完成=验收人接受） | [AGENT_RUNTIME_REQ-005_WORK_QUEUE](../requirement/AGENT_RUNTIME_REQ-005_WORK_QUEUE.md) | draft |
-| AGENT_MG_REQ-004 | HR 自动考核（3 维评分 + 模型建议 + 记忆权重回流） | [AGENT_MG_REQ-004_HR_AUTO_EVALUATION](../requirement/AGENT_MG_REQ-004_HR_AUTO_EVALUATION.md) | draft |
-| AGENT_SKILL_REQ-003 | Skill 生命周期重建（candidate→审核→active→deprecated + HR 周期提炼） | [AGENT_SKILL_REQ-003_SKILL_LIFECYCLE](../requirement/AGENT_SKILL_REQ-003_SKILL_LIFECYCLE.md) | draft |
+| AGENT_RUNTIME_REQ-005 | 工作队列（需求/任务两种条目 + 状态机 + 领取/强制指派/停滞重派 + 完成=验收人接受） | [AGENT_RUNTIME_REQ-005_WORK_QUEUE](../requirement/AGENT_RUNTIME_REQ-005_WORK_QUEUE.md) | done |
+| AGENT_MG_REQ-004 | HR 自动考核（3 维评分 + 模型建议 + 记忆权重回流） | [AGENT_MG_REQ-004_HR_AUTO_EVALUATION](../requirement/AGENT_MG_REQ-004_HR_AUTO_EVALUATION.md) | done |
+| AGENT_SKILL_REQ-003 | Skill 生命周期重建（candidate→审核→active→deprecated + HR 周期提炼） | [AGENT_SKILL_REQ-003_SKILL_LIFECYCLE](../requirement/AGENT_SKILL_REQ-003_SKILL_LIFECYCLE.md) | done |
 
 ## 6. 关键影响点
 

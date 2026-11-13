@@ -124,13 +124,13 @@ M5 岗位交接 + 人才市场预留
 | M1 | 外部 Mem0 接入 | [SEAGULL_CP_M1_MEM0_INTEGRATION_PLAN](./SEAGULL_CP_M1_MEM0_INTEGRATION_PLAN.md) | 1 | approved（sub-plan 已落盘，1 req） |
 | M2 | Connector SPI + LLM Proxy | [SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN](./SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN.md) | 3 | approved（sub-plan 已落盘，3 req） |
 | M3 | SDK 事件上报 | [SEAGULL_CP_M3_EVENT_INGESTION_PLAN](./SEAGULL_CP_M3_EVENT_INGESTION_PLAN.md) | 2 | done（sub-plan 已落盘，2 req 均 done） |
-| M4 | 工作队列 + 评价/Skill 闭环 | [SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN](./SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN.md) | 3 | approved（sub-plan 已落盘，3 req） |
-| M4 | 外部 agent 领取/拉起（技术文档 §8 P0–P7） | [SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN](./SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN.md) | 3 | approved（sub-plan 已落盘，3 req） |
+| M4 | 工作队列 + 评价/Skill 闭环 | [SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN](./SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN.md) | 3 | done（sub-plan 已落盘，3 req 均 done） |
+| M4 | 外部 agent 领取/拉起（技术文档 §8 P0–P7） | [SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN](./SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN.md) | 3 | done（sub-plan 已落盘，3 req 均 done） |
 | M5 | 岗位交接 + 人才市场预留 | `SEAGULL_CP_M5_HANDOVER_PLAN.md` | 1–2 | draft |
 
 **首个可开工**：M0（1–2 人日，风险最低、价值最大）——sub-plan 已落盘为 [`SEAGULL_CP_M0_MEMORY_WIRING_PLAN`](./SEAGULL_CP_M0_MEMORY_WIRING_PLAN.md)，并拆 1 个 requirement：[`AGENT_MEMO_REQ-001_MEMORY_WIRING_BASE`](../requirement/AGENT_MEMO_REQ-001_MEMORY_WIRING_BASE.md)，**已完成**。
 
-**当前里程碑**：M3（SDK 事件上报）——sub-plan 已落盘为 [`SEAGULL_CP_M3_EVENT_INGESTION_PLAN`](./SEAGULL_CP_M3_EVENT_INGESTION_PLAN.md)，拆 2 个 requirement：[`AGENT_RUNTIME_REQ-003_CONNECTOR_SESSION_CONTEXT`](../requirement/AGENT_RUNTIME_REQ-003_CONNECTOR_SESSION_CONTEXT.md)、[`AGENT_RUNTIME_REQ-004_SDK_EVENT_INGESTION`](../requirement/AGENT_RUNTIME_REQ-004_SDK_EVENT_INGESTION.md)，**已交付**（下一个里程碑：M4）。
+**当前里程碑**：M4（工作队列 + 评价/Skill 闭环 + 外部 agent 领取/拉起）——已拆 2 个 sub-plan、6 个 requirement 并**全部交付**（下一个里程碑：M5）。
 
 > M2（Connector SPI + LLM Proxy）已交付（commit `01469f5` + `1c3122d` + `0268fe5`，sub-plan 已落盘为 [`SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN`](./SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN.md)，3 个 requirement 均 done）。
 
