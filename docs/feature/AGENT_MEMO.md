@@ -4,7 +4,7 @@
 
 | Plan | Requirement | Development | Fix |
 |------|------------|-------------|-----|
-| [SEAGULL_CP_M0_MEMORY_WIRING_PLAN](../plan/SEAGULL_CP_M0_MEMORY_WIRING_PLAN.md) | [REQ-001 记忆接线 + 编排层基座](../requirement/AGENT_MEMO_REQ-001_MEMORY_WIRING_BASE.md) | — | — |
+| [SEAGULL_CP_M0_MEMORY_WIRING_PLAN](../plan/SEAGULL_CP_M0_MEMORY_WIRING_PLAN.md) | [REQ-001 记忆接线 + 编排层基座](../requirement/AGENT_MEMO_REQ-001_MEMORY_WIRING_BASE.md) | [开发记录](../development/AGENT_MEMO_REQ-001_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

@@ -9,7 +9,7 @@
 | 所属 Plan | [SEAGULL_CP_M0_MEMORY_WIRING_PLAN](../plan/SEAGULL_CP_M0_MEMORY_WIRING_PLAN.md) |
 | 需求管理 ID | — |
 | OpenCode Session | — |
-| 状态 | draft |
+| 状态 | in-review |
 | 创建日期 | 2026-11-14 |
 | 最后更新 | 2026-11-14 |
 
@@ -60,7 +60,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/AGENT_MEMO_REQ-001_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/AGENT_MEMO_REQ-001_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
