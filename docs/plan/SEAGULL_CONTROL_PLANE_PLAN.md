@@ -55,7 +55,7 @@ M2 Connector SPI + LLM Proxy（外部 agent 零改造接入）
 M3 SDK 事件上报（全量细节回流）
    │
    ▼
-M4 工作队列 + 评价/Skill 闭环（协作 + 改进）
+M4 工作队列 + 领取/拉起 + 评价/Skill 闭环（协作 + 改进）
    │
    ▼
 M5 岗位交接 + 人才市场预留
@@ -92,13 +92,20 @@ M5 岗位交接 + 人才市场预留
 - **影响点**：backend · api · db · test · docs。
 - **依赖**：M2。
 
-### M4 · 工作队列 + 评价/Skill 闭环
+### M4 · 工作队列 + 外部 agent 领取/拉起 + 评价/Skill 闭环
 
-- **目标**：多 agent 协作的「义务传递」+ 行为改进闭环。
-- **交付物**：工作队列（需求/任务两种条目，领取为主 + 强制指派 + 停滞超时重派）；HR 自动考核（3 维）+ 记忆权重回流 + 模型建议；Skill 生命周期（candidate→审核→active→deprecated）+ HR 周期提炼。
-- **收口**：S2「owner 停滞」失败模式；D-028「完成=验收人接受」。
-- **影响点**：backend · db · api · frontend（队列/考核 UI）· test · docs。
-- **依赖**：M3。
+- **目标**：多 agent 协作的「义务传递」+「外部 agent 领任务并启动执行」+ 行为改进闭环。
+- **交付物**：
+  - **工作队列**：需求/任务两种条目，领取为主 + 强制指派 + 停滞超时重派（owner/history/handoff/wake 状态机）。
+  - **任务获取与拉起**（技术设计见 [`EXTERNAL_AGENT_LAUNCH_AND_TASK_ACQUISITION.MD`](../technical/EXTERNAL_AGENT_LAUNCH_AND_TASK_ACQUISITION.MD)，落地步骤 P0–P7）：
+    - **形态 A**：领取任务端点 `GET /connectors/sessions/:id/tasks` + `POST .../tasks/:taskId/claim`，claim 幂等/冲突/租约 + owner sweep（对齐 tirith / agent-queue）；
+    - **形态 B**：`HarnessPreset` / `ConnectorHarness` 两层契约 + registry（在 M2 `AgentConnector` SPI 之上扩展）+ 常驻 `ConnectorDaemon`（wake/probe/sweepStalled）+ cli-headless spawn + 进程生命周期兜底（exit/超时/崩溃/取消）+ 分布式调度；
+    - **预留**：ACP / A2A transport、session token 级隔离（D-019 后续）；
+    - **形态 C**：旧 opencode 专线收敛为 `HarnessPreset(transport='http-own')`。
+  - **HR 自动考核（3 维）+ 记忆权重回流 + 模型建议**；**Skill 生命周期**（candidate→审核→active→deprecated）+ HR 周期提炼。
+- **收口**：S2「owner 停滞」失败模式；D-028「完成=验收人接受」；claim 租约冲突/停滞 sweep；子进程崩溃/卡死兜底。
+- **影响点**：backend · db · api · frontend（队列/考核 UI）· test · docs · 部署（daemon 常驻进程 + 分布式 Worker）。
+- **依赖**：M3（事件上报）；领取/拉起层额外依赖 M2（`AgentConnector` SPI/registry 作为 harness 基座，已交付）。
 
 ### M5 · 岗位交接 + 人才市场预留
 
@@ -117,7 +124,8 @@ M5 岗位交接 + 人才市场预留
 | M1 | 外部 Mem0 接入 | [SEAGULL_CP_M1_MEM0_INTEGRATION_PLAN](./SEAGULL_CP_M1_MEM0_INTEGRATION_PLAN.md) | 1 | approved（sub-plan 已落盘，1 req） |
 | M2 | Connector SPI + LLM Proxy | [SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN](./SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN.md) | 3 | approved（sub-plan 已落盘，3 req） |
 | M3 | SDK 事件上报 | [SEAGULL_CP_M3_EVENT_INGESTION_PLAN](./SEAGULL_CP_M3_EVENT_INGESTION_PLAN.md) | 2 | done（sub-plan 已落盘，2 req 均 done） |
-| M4 | 工作队列 + 评价/Skill | `SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN.md` | 3 | draft |
+| M4 | 工作队列 + 评价/Skill 闭环 | [SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN](./SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN.md) | 3 | approved（sub-plan 已落盘，3 req） |
+| M4 | 外部 agent 领取/拉起（技术文档 §8 P0–P7） | [SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN](./SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN.md) | 3 | approved（sub-plan 已落盘，3 req） |
 | M5 | 岗位交接 + 人才市场预留 | `SEAGULL_CP_M5_HANDOVER_PLAN.md` | 1–2 | draft |
 
 **首个可开工**：M0（1–2 人日，风险最低、价值最大）——sub-plan 已落盘为 [`SEAGULL_CP_M0_MEMORY_WIRING_PLAN`](./SEAGULL_CP_M0_MEMORY_WIRING_PLAN.md)，并拆 1 个 requirement：[`AGENT_MEMO_REQ-001_MEMORY_WIRING_BASE`](../requirement/AGENT_MEMO_REQ-001_MEMORY_WIRING_BASE.md)，**已完成**。
@@ -130,12 +138,12 @@ M5 岗位交接 + 人才市场预留
 
 ## 6. 关键影响点
 
-- **后端**（`apps/agents` + `apps/backend`）：Memory SPI/编排层、Connector SPI、Proxy 8 步流水线、事件上报、工作队列、HR 考核、交接。
-- **API**：`/v1/chat/completions`、`/connectors/sessions/*`、`/connectors/sessions/:id/events` 等新对外端点。
+- **后端**（`apps/agents` + `apps/backend`）：Memory SPI/编排层、Connector SPI、Proxy 8 步流水线、事件上报、工作队列、常驻 `ConnectorDaemon`（wake/probe/sweepStalled）、claim 端点、harness 两层契约、HR 考核、交接。
+- **API**：`/v1/chat/completions`、`/connectors/sessions/*`、`/connectors/sessions/:id/events`、`GET /connectors/sessions/:id/tasks`、`POST /connectors/sessions/:id/tasks/:taskId/claim` 等新对外端点。
 - **数据库**：新增 `agent_memories`（编排元数据）、`AgentHandover`、工作队列 work item、额度快照缓存。
-- **部署**：M1 起新增 Mem0 独立 Python 服务（+监控/升级债，已接受）。
+- **部署**：M1 起新增 Mem0 独立 Python 服务（+监控/升级债，已接受）；M4 新增常驻 daemon 进程 + 分布式 Worker（复用 Redis 队列）。
 - **前端**：外部 agent 接入首跑体验、交接 UI、工作队列 UI、额度告警 UI、记忆浏览/审核 UI。
-- **测试**：记忆验收 V1–V7 + Proxy 8 步断言 + 敌意 QA。
+- **测试**：记忆验收 V1–V7 + Proxy 8 步断言 + claim 幂等/冲突/租约断言 + spawn 生命周期兜底断言 + 敌意 QA。
 - **文档**：`docs/feature/` 各模块追溯表 + `docs/product/` 上游回链。
 
 ## 7. 风险与依赖
@@ -147,6 +155,10 @@ M5 岗位交接 + 人才市场预留
 | 记忆注入破坏 prefix cache | 成本上升 | 注入格式固定前缀 + 尾部动态，监控 `cacheReadTokens` 占比 |
 | `role-tier.ts` → 新 4 级迁移 | 15+ 引用文件改动 | M0/M2 涉及职级的代码统一迁移，委托方向按 D-032 定案（向下逐级可越级） |
 | 6 阶段跨模块依赖 | 阶段间耦合 | M0/M1（记忆轨）与 M2/M3（接入轨）可并行推进，但 M2 注入依赖 M1 |
+| M4 领取/拉起层体量大（3 块子交付） | 单里程碑装不下、requirement 超 3 | 拆两个 sub-plan（工作队列+评价/Skill / 领取+拉起），各自独立验收 |
+| session token 缺失（D-019 坑） | 形态 B 一次性任务无法额度/身份隔离 | 第一版接受「实习生共享 agent key」，P6 补 session token 隔离 |
+| cli-headless 进程卡死/崩溃 | connector session 永远停在 in-progress | daemon 兜底 `finalize` + exit 映射 + 卡死探测（SIGTERM→SIGKILL），对齐 `agent-task.worker` |
+| 分布式 daemon 调度复杂度 | spawn 节点选择、stdout 回传、daemon 重启恢复 | 复用 Redis 队列 + Worker + 会话所有权表恢复（对齐 openrig systemd restore） |
 
 ## 8. 跨切面约束（每个里程碑必须落实，不单独排期）
 
@@ -160,3 +172,4 @@ M5 岗位交接 + 人才市场预留
 - 已决策项：`D-031`（记忆真相源）、`D-032`（职级 + 委托方向）、`P-004`（scope 三级、plan/meeting 废弃）。
 - 记忆技术稿 [`AGENT_MEMORY_PLUGGABLE_ARCHITECTURE.MD`](../technical/AGENT_MEMORY_PLUGGABLE_ARCHITECTURE.MD) 的 SPI 接口/护栏/降级/验收用例 V1–V7 仍有效（真相源方向已按 D-031 修订）。
 - 本文件为顶层 roadmap，不承载单里程碑内的实现细节；细节下沉到各 sub-plan + requirement + technical 文档。
+- 「外部 agent 拉起与任务获取」技术设计已并入 M4，见 [`EXTERNAL_AGENT_LAUNCH_AND_TASK_ACQUISITION.MD`](../technical/EXTERNAL_AGENT_LAUNCH_AND_TASK_ACQUISITION.MD)；其 §8 落地步骤 P0–P7 → M4「领取/拉起」sub-plan 的映射见 §5 拆解表。

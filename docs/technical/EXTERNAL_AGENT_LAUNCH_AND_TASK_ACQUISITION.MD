@@ -5,6 +5,7 @@
 > 范围：外部 agent 工具（Pi / OpenCode / Codex / Kimi Work）的「任务获取」与「启动执行」链路
 > 关联决策：`docs/product/DECISIONS.md` D-008 / D-009 / D-018 / D-019 / D-028 / D-030
 > 关联文档：`docs/technical/AGENT_CONNECTOR_PROTOCOL.MD`（接入协议）· `docs/technical/WORK_QUEUE.MD`（工作队列）· `docs/product/TEAM_AND_ROLE.md`（角色/职级）
+> 路线归属：已并入 `docs/plan/SEAGULL_CONTROL_PLANE_PLAN.md` M4（工作队列 + 领取/拉起 + 评价/Skill）；本文 §8 落地步骤 P0–P7 对应 M4「领取/拉起」sub-plan
 > 外部参照：[openrig](https://github.com/mvschwarz/openrig)（daemon / seat / queue / harness contract / proof judges）· [task-graph-mcp](https://raw.githubusercontent.com/oortonaut/task-graph-mcp/75f71d6286b10686fd4c88a38cdef7e9ee1ab1d0/docs/WORKFLOW_TOPOLOGIES.md)（pull/push/mixed）· [tirith](https://raw.githubusercontent.com/eabz/tirith/refs/heads/main/docs/1-about/04-primitives.md)（claim 租约）
 
 ---

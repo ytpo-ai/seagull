@@ -10,6 +10,10 @@
 | | [REQ-002 LLM Proxy 8 步流水线](../requirement/AGENT_RUNTIME_REQ-002_LLM_PROXY.md) | [开发记录](../development/AGENT_RUNTIME_REQ-002_DEVELOPMENT.md) | — |
 | [SEAGULL_CP_M3_EVENT_INGESTION_PLAN](../plan/SEAGULL_CP_M3_EVENT_INGESTION_PLAN.md) | [REQ-003 Connector Session + Context 端点](../requirement/AGENT_RUNTIME_REQ-003_CONNECTOR_SESSION_CONTEXT.md) | [开发记录](../development/AGENT_RUNTIME_REQ-003_DEVELOPMENT.md) | — |
 | | [REQ-004 SDK 事件上报](../requirement/AGENT_RUNTIME_REQ-004_SDK_EVENT_INGESTION.md) | [开发记录](../development/AGENT_RUNTIME_REQ-004_DEVELOPMENT.md) | — |
+| [SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN](../plan/SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN.md) | [REQ-005 工作队列](../requirement/AGENT_RUNTIME_REQ-005_WORK_QUEUE.md) | [开发记录](../development/AGENT_RUNTIME_REQ-005_DEVELOPMENT.md) | — |
+| [SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN](../plan/SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN.md) | [REQ-006 领取端点 + claim 租约](../requirement/AGENT_RUNTIME_REQ-006_TASK_CLAIM_ENDPOINT.md) | [开发记录](../development/AGENT_RUNTIME_REQ-006_DEVELOPMENT.md) | — |
+| | [REQ-007 ConnectorHarness + ConnectorDaemon](../requirement/AGENT_RUNTIME_REQ-007_CONNECTOR_HARNESS_DAEMON.md) | [开发记录](../development/AGENT_RUNTIME_REQ-007_DEVELOPMENT.md) | — |
+| | [REQ-008 cli-headless spawn + 进程生命周期](../requirement/AGENT_RUNTIME_REQ-008_CLI_LAUNCH_LIFECYCLE.md) | [开发记录](../development/AGENT_RUNTIME_REQ-008_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 
