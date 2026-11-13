@@ -14,6 +14,7 @@ import HRManagement from './pages/HRManagement';
 import Meetings from './pages/Meetings';
 import Scheduler from './pages/Scheduler';
 import Skills from './pages/Skills';
+import WorkQueue from './pages/WorkQueue';
 import OperationLogs from './pages/OperationLogs';
 import Memos from './pages/Memos';
 import MessageCenter from './pages/MessageCenter';
@@ -89,6 +90,7 @@ function App() {
             <Route path="/prompt-registry" element={<ProtectedRoute><PromptRegistry /></ProtectedRoute>} />
             <Route path="/prompt-registry/templates/:templateId" element={<ProtectedRoute><PromptRegistryDetail /></ProtectedRoute>} />
             <Route path="/skills" element={<ProtectedRoute><Skills /></ProtectedRoute>} />
+            <Route path="/work-queue" element={<ProtectedRoute><WorkQueue /></ProtectedRoute>} />
             <Route path="/operation-logs" element={<ProtectedRoute><OperationLogs /></ProtectedRoute>} />
             <Route path="/memos" element={<ProtectedRoute><Memos /></ProtectedRoute>} />
             <Route path="/projects" element={<ProtectedRoute><ProjectList /></ProtectedRoute>} />

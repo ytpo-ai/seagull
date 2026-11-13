@@ -1,0 +1,94 @@
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { WorkQueueService } from './work-queue.service';
+import type { WorkItemType, WorkItemStatus } from '../../schemas/work-item.schema';
+import type { CreateWorkItemInput } from './contracts/work-item.types';
+
+/**
+ * 工作队列管理端点（面向团队，D-029）。鉴权/项目成员校验由网关 + 全局守卫承担（与 skills 一致），
+ * owner/by/roleTier 由请求体携带（前端传当前用户/agent 上下文）。
+ */
+@Controller('work-queue')
+export class WorkQueueController {
+  constructor(private readonly workQueueService: WorkQueueService) {}
+
+  @Get()
+  list(
+    @Query('type') type?: WorkItemType,
+    @Query('status') status?: WorkItemStatus,
+    @Query('owner') owner?: string,
+    @Query('projectId') projectId?: string,
+    @Query('parentId') parentId?: string,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+  ) {
+    return this.workQueueService.list({
+      type,
+      status,
+      owner,
+      projectId,
+      parentId,
+      page: page ? Number(page) : undefined,
+      pageSize: pageSize ? Number(pageSize) : undefined,
+    });
+  }
+
+  @Get(':id')
+  get(@Param('id') id: string) {
+    return this.workQueueService.get(id);
+  }
+
+  @Post()
+  create(@Body() body: CreateWorkItemInput) {
+    return this.workQueueService.create(body);
+  }
+
+  @Post(':id/claim')
+  claim(@Param('id') id: string, @Body() body: { owner: string; roleTier?: string }) {
+    return this.workQueueService.claim(id, { owner: body.owner, roleTier: body.roleTier });
+  }
+
+  @Post(':id/assign')
+  assign(@Param('id') id: string, @Body() body: { owner: string; by?: string }) {
+    return this.workQueueService.assign(id, body.owner, body.by || '');
+  }
+
+  @Post(':id/handoff')
+  handoff(@Param('id') id: string, @Body() body: { from: string; to: string }) {
+    return this.workQueueService.handoff(id, body.from, body.to);
+  }
+
+  @Post(':id/plan')
+  plan(@Param('id') id: string, @Body() body: { planId?: string; by?: string }) {
+    return this.workQueueService.plan(id, body.planId || '', body.by || '');
+  }
+
+  @Post(':id/submit')
+  submit(@Param('id') id: string, @Body() body: { by?: string }) {
+    return this.workQueueService.submit(id, body.by || '');
+  }
+
+  @Post(':id/accept')
+  accept(@Param('id') id: string, @Body() body: { by: string }) {
+    return this.workQueueService.accept(id, body.by);
+  }
+
+  @Post(':id/reject')
+  reject(@Param('id') id: string, @Body() body: { by: string }) {
+    return this.workQueueService.reject(id, body.by);
+  }
+
+  @Post(':id/block')
+  block(@Param('id') id: string, @Body() body: { by?: string }) {
+    return this.workQueueService.block(id, body.by || '');
+  }
+
+  @Post(':id/unblock')
+  unblock(@Param('id') id: string, @Body() body: { by?: string }) {
+    return this.workQueueService.unblock(id, body.by || '');
+  }
+
+  @Post('sweep/stalled')
+  sweepStalled(@Body() body: { ttlMs?: number }) {
+    return this.workQueueService.sweepStalled(body.ttlMs);
+  }
+}
