@@ -2,6 +2,7 @@ import { Controller, Get, Post, Body, Param, Delete, Put, Query, Req, Logger } f
 import { Request } from 'express';
 import { GatewayUserContext } from '@libs/contracts';
 import { AgentService } from './agent.service';
+import { AgentHandoverService } from './agent-handover.service';
 import { Agent, Task, AIModel } from '../../../../../src/shared/types';
 import { AgentActionLogService } from '../action-logs/agent-action-log.service';
 import { AgentActionContextType } from '../../schemas/agent-action-log.schema';
@@ -14,6 +15,7 @@ export class AgentController {
   constructor(
     private readonly agentService: AgentService,
     private readonly agentActionLogService: AgentActionLogService,
+    private readonly agentHandoverService: AgentHandoverService,
   ) {}
 
   private toBooleanFlag(value?: string): boolean {
@@ -406,5 +408,28 @@ export class AgentController {
   @Get(':id/available')
   isAvailable(@Param('id') id: string) {
     return this.agentService.isAgentAvailable(id);
+  }
+
+  /**
+   * 岗位交接（D-026 / AGENT_HANDOVER.MD §3）：人发起 from→to 的换岗继承。
+   * body: { toAgentId, reason: 'model-change'|'role-change', triggeredBy? }
+   */
+  @Post(':fromId/handover')
+  async handover(
+    @Param('fromId') fromId: string,
+    @Body() body: { toAgentId: string; reason: 'model-change' | 'role-change'; triggeredBy?: string },
+  ) {
+    return this.agentHandoverService.handover({
+      fromAgentId: fromId,
+      toAgentId: body?.toAgentId,
+      reason: body?.reason,
+      triggeredBy: body?.triggeredBy || 'human',
+    });
+  }
+
+  /** 交接历史：该 agent 作为 from 或 to 的记录 */
+  @Get(':id/handovers')
+  listHandovers(@Param('id') id: string) {
+    return this.agentHandoverService.listForAgent(id);
   }
 }

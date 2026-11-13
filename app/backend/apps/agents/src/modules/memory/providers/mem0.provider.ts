@@ -135,6 +135,28 @@ export class Mem0Provider implements MemoryProvider {
     }
   }
 
+  /** B6 记忆随行打包：按 memoryRefId 逐条拉取内容快照，单条失败标记不毁整包（S2 引用失效救援） */
+  async fetchContents(
+    memoryRefIds: string[],
+  ): Promise<Array<{ memoryRefId: string; content?: string; error?: string }>> {
+    const uniqueIds = [...new Set((memoryRefIds || []).filter(Boolean))];
+    const results: Array<{ memoryRefId: string; content?: string; error?: string }> = [];
+    for (const memoryId of uniqueIds) {
+      try {
+        const data = await this.request<unknown>('GET', `/memories/${memoryId}`, { timeoutMs: this.cfg.timeoutMs });
+        const content = this.extractMemoryContent(data);
+        if (content !== undefined) {
+          results.push({ memoryRefId: memoryId, content });
+        } else {
+          results.push({ memoryRefId: memoryId, error: `empty content for memory ${memoryId}` });
+        }
+      } catch (error) {
+        results.push({ memoryRefId: memoryId, error: this.errMsg(error) });
+      }
+    }
+    return results;
+  }
+
   // ── 私有 ──
 
   private buildFilters(scopes: MemoryScope[]): Record<string, unknown> {
@@ -197,6 +219,21 @@ export class Mem0Provider implements MemoryProvider {
     const results = (created as { results?: unknown })?.results;
     const list = Array.isArray(results) ? results : Array.isArray(created) ? created : [];
     return list.map((item) => String((item as { id?: unknown })?.id || '')).filter(Boolean);
+  }
+
+  private extractMemoryContent(data: unknown): string | undefined {
+    if (!data) return undefined;
+    const obj = data as { memory?: unknown };
+    if (typeof obj.memory === 'string') return obj.memory;
+    // 兼容 { results: [{ memory }] } 形态
+    const results = (data as { results?: unknown })?.results;
+    if (Array.isArray(results)) {
+      for (const item of results) {
+        const memory = (item as { memory?: unknown })?.memory;
+        if (typeof memory === 'string') return memory;
+      }
+    }
+    return undefined;
   }
 
   private async request<T>(method: string, path: string, options?: { data?: unknown; timeoutMs?: number }): Promise<T> {

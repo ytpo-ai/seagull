@@ -107,6 +107,7 @@ export interface Agent {
   systemPrompt?: string;
   promptTemplateRef?: PromptTemplateRef;
   isActive: boolean;
+  lifecycleStatus?: 'active' | 'superseded' | 'archived';
   tools: string[]; // 可使用的工具ID列表
   skills?: string[]; // 已启用技能ID列表
   permissions: string[]; // 权限ID列表

@@ -5,6 +5,10 @@ export const AGENT_ROLE_TIERS = ['leadership', 'operations', 'temporary'] as con
 
 export type AgentRoleTier = (typeof AGENT_ROLE_TIERS)[number];
 
+export const AGENT_LIFECYCLE_STATUSES = ['active', 'superseded', 'archived'] as const;
+
+export type AgentLifecycleStatus = (typeof AGENT_LIFECYCLE_STATUSES)[number];
+
 export type AgentDocument = Agent & Document;
 
 @Schema({ timestamps: true, collection: 'agents' })
@@ -79,6 +83,10 @@ export class Agent {
 
   @Prop({ default: true })
   isActive: boolean;
+
+  /** 生命周期状态（AGENT_HANDOVER.MD §6）：active→superseded/archived；归档 agent 不再接收新任务/新记忆写入 */
+  @Prop({ enum: AGENT_LIFECYCLE_STATUSES, default: 'active', index: true })
+  lifecycleStatus?: AgentLifecycleStatus;
 
   @Prop({ type: Object, default: {} })
   config?: Record<string, unknown>;

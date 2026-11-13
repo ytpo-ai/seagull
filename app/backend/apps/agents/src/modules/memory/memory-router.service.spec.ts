@@ -2,7 +2,7 @@ import { MemoryRouterService } from './memory-router.service';
 
 describe('MemoryRouterService', () => {
   const makeService = (
-    opts: { provider?: any; readable?: string[]; timeoutMs?: number; alertEnabled?: boolean } = {},
+    opts: { provider?: any; readable?: string[]; timeoutMs?: number; alertEnabled?: boolean; handoverModel?: any } = {},
   ) => {
     const provider = opts.provider || {
       id: 'mem0',
@@ -26,7 +26,16 @@ describe('MemoryRouterService', () => {
     };
     const published: any[] = [];
     const messageBus = { publish: async (_topic: string, message: any) => published.push(message) };
-    const service = new MemoryRouterService(registry as any, guardrail as any, configService as any, messageBus as any);
+    const handoverModel = opts.handoverModel || {
+      find: () => ({ lean: () => ({ exec: async () => [] }) }),
+    };
+    const service = new MemoryRouterService(
+      registry as any,
+      guardrail as any,
+      configService as any,
+      messageBus as any,
+      handoverModel as any,
+    );
     return { service, published, provider };
   };
 
@@ -103,5 +112,50 @@ describe('MemoryRouterService', () => {
 
     expect(result.degraded).toBe(true);
     expect(called).toBe(false);
+  });
+
+  it('M5: merges inherited source memories into recall (D-026 继承合并)', async () => {
+    const recalledAgentIds: string[] = [];
+    const { service } = makeService({
+      handoverModel: {
+        find: () => ({ lean: () => ({ exec: async () => [{ fromAgentId: 'a0', toAgentId: 'a1', status: 'completed' }] }) }),
+      },
+      provider: {
+        id: 'mem0',
+        capabilities: ['vector'],
+        health: async () => ({ ok: true }),
+        recall: async (req: any) => {
+          recalledAgentIds.push(req.agentId);
+          if (req.agentId === 'a1') {
+            return [
+              {
+                record: { id: 'r1', memoryRefId: 'mr1', agentId: 'a1', scope: { type: 'self', id: 'a1' } },
+                score: 0.9,
+                providerId: 'mem0',
+                content: 'own',
+              },
+            ];
+          }
+          return [
+            {
+              record: { id: 'r2', memoryRefId: 'mr2', agentId: 'a0', scope: { type: 'self', id: 'a0' } },
+              score: 0.8,
+              providerId: 'mem0',
+              content: 'inherited',
+            },
+          ];
+        },
+      },
+    });
+
+    const result = await service.recall({
+      ...baseReq(),
+      agentId: 'a1',
+      scopes: [{ type: 'self', id: 'a1' }],
+    });
+
+    expect(recalledAgentIds).toEqual(['a1', 'a0']);
+    expect(result.hits.map((hit) => hit.content)).toEqual(['own', 'inherited']);
+    expect(result.degraded).toBe(false);
   });
 });

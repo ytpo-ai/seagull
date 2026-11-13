@@ -131,4 +131,6 @@ export interface MemoryProvider {
   forget?(req: { agentId: string; recordIds?: string[]; scope?: MemoryScope }): Promise<void>;
   /** 重建派生索引（D1：外部 provider 必须可重建） */
   rebuild?(req: { agentId?: string; since?: string }): Promise<void>;
+  /** 按引用 ID 拉取内容快照（B6 记忆随行打包）：逐条容错，失败单条标记不毁整包 */
+  fetchContents?(memoryRefIds: string[]): Promise<Array<{ memoryRefId: string; content?: string; error?: string }>>;
 }

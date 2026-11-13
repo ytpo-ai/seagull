@@ -1,12 +1,15 @@
 import { Module, OnModuleInit } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Agent, AgentSchema } from '@agent/schemas/agent.schema';
+import { AgentMemory, AgentMemorySchema } from '@agent/schemas/agent-memory.schema';
+import { AgentHandover, AgentHandoverSchema } from '@agent/schemas/agent-handover.schema';
 import { AgentRun, AgentRunSchema } from '../../schemas/agent-run.schema';
 import { AgentMessage, AgentMessageSchema } from '../../schemas/agent-message.schema';
 import { Skill, SkillSchema } from '../../schemas/agent-skill.schema';
 import { AgentRole, AgentRoleSchema } from '../../schemas/agent-role.schema';
 import { AgentService } from './agent.service';
 import { AgentController } from './agent.controller';
+import { AgentHandoverService } from './agent-handover.service';
 import { ModelModule } from '../models/model.module';
 import { ApiKeysModule } from '../../../../../src/modules/api-keys/api-keys.module';
 import { ToolModule } from '../tools/tool.module';
@@ -33,6 +36,8 @@ import { ContextModule } from './context/context.module';
   imports: [
     MongooseModule.forFeature([
       { name: Agent.name, schema: AgentSchema },
+      { name: AgentMemory.name, schema: AgentMemorySchema },
+      { name: AgentHandover.name, schema: AgentHandoverSchema },
       { name: AgentRun.name, schema: AgentRunSchema },
       { name: AgentMessage.name, schema: AgentMessageSchema },
       { name: Skill.name, schema: SkillSchema },
@@ -51,6 +56,7 @@ import { ContextModule } from './context/context.module';
   controllers: [AgentController],
   providers: [
     AgentService,
+    AgentHandoverService,
     AgentExecutorRuntimeService,
     AgentBeforeStepOptimizationHook,
     AgentAfterStepEvaluationHook,

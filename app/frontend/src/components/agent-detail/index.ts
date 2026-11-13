@@ -3,6 +3,7 @@ export * from './utils';
 export * from './MemoTab';
 export * from './LogTab';
 export * from './SessionTab';
+export * from './HandoverTab';
 export * from './SessionDrawer';
 export * from './MemoDetailModal';
 export * from './MemoEditorModal';

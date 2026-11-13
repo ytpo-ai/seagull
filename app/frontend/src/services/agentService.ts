@@ -54,6 +54,25 @@ export interface AgentTestResult {
   timestamp: string;
 }
 
+export type AgentHandoverReason = 'model-change' | 'role-change';
+
+export interface AgentHandover {
+  id: string;
+  fromAgentId: string;
+  toAgentId: string;
+  reason: AgentHandoverReason;
+  triggeredBy: string;
+  inherited: {
+    memoryRefs: string[];
+    evaluations: string[];
+    skills?: string[];
+  };
+  status: 'pending' | 'completed' | 'failed';
+  createdAt?: string;
+  completedAt?: string;
+  failureReason?: string;
+}
+
 export interface StreamChunkEvent {
   sessionId: string;
   type: 'start' | 'chunk' | 'done' | 'error';
@@ -427,6 +446,21 @@ export const agentService = {
   // 检查agent是否可用
   async isAgentAvailable(id: string): Promise<boolean> {
     const response = await api.get(`/agents/${id}/available`);
+    return response.data;
+  },
+
+  // 岗位交接（D-026）：人发起 from → to 的换岗继承
+  async handoverAgent(
+    fromId: string,
+    payload: { toAgentId: string; reason: AgentHandoverReason; triggeredBy?: string },
+  ): Promise<AgentHandover> {
+    const response = await api.post(`/agents/${fromId}/handover`, payload);
+    return response.data;
+  },
+
+  // 交接历史：该 agent 作为 from 或 to 的记录
+  async listAgentHandovers(agentId: string): Promise<AgentHandover[]> {
+    const response = await api.get(`/agents/${agentId}/handovers`);
     return response.data;
   },
 

@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import { useParams } from 'react-router-dom';
-import { LogTab, MemoTab, SessionTab, useAgentDetail } from '../components/agent-detail';
+import { LogTab, MemoTab, SessionTab, HandoverTab, useAgentDetail } from '../components/agent-detail';
 
 const AgentDetail: React.FC = () => {
   const { agentId = '' } = useParams<{ agentId: string }>();
-  const [activeTab, setActiveTab] = useState<'session' | 'log' | 'memo'>('session');
+  const [activeTab, setActiveTab] = useState<'session' | 'log' | 'memo' | 'handover'>('session');
   const [pendingSessionId, setPendingSessionId] = useState('');
 
   const { data: agent, isLoading: isAgentLoading, roleDisplayName, channelName, goBackToList } = useAgentDetail(agentId);
@@ -64,7 +64,13 @@ const AgentDetail: React.FC = () => {
                 agent?.isActive ? 'bg-emerald-50/80 text-emerald-700 ring-emerald-200/60' : 'bg-slate-100/80 text-slate-500 ring-slate-200/60'
               }`}
             >
-              {agent?.isActive ? '活跃' : '非活跃'}
+              {agent?.lifecycleStatus === 'superseded'
+                ? '已交接'
+                : agent?.lifecycleStatus === 'archived'
+                  ? '已归档'
+                  : agent?.isActive
+                    ? '活跃'
+                    : '非活跃'}
             </span>
           </div>
         </div>
@@ -72,13 +78,13 @@ const AgentDetail: React.FC = () => {
 
       <div className="relative">
         <nav className="flex gap-1 border-b border-slate-200/60">
-          {(['session', 'log', 'memo'] as const).map((tab) => (
+          {(['session', 'log', 'memo', 'handover'] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
               className={`relative px-4 py-3 text-sm font-medium transition-all duration-200 ${activeTab === tab ? 'text-primary-600' : 'text-slate-500 hover:text-slate-700'}`}
             >
-              <span className="relative z-10">{tab === 'session' ? 'Session' : tab === 'log' ? '日志' : '备忘录'}</span>
+              <span className="relative z-10">{tab === 'session' ? 'Session' : tab === 'log' ? '日志' : tab === 'memo' ? '备忘录' : '交接'}</span>
               {activeTab === tab && <span className="absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-gradient-to-r from-primary-500 to-primary-600" />}
             </button>
           ))}
@@ -95,6 +101,7 @@ const AgentDetail: React.FC = () => {
       )}
       {activeTab === 'log' && <LogTab agentId={agentId} onViewSession={handleViewSessionFromLog} />}
       {activeTab === 'memo' && <MemoTab agentId={agentId} agentName={agent?.name} />}
+      {activeTab === 'handover' && <HandoverTab agentId={agentId} lifecycleStatus={agent?.lifecycleStatus} />}
     </div>
   );
 };
