@@ -8,6 +8,7 @@
 
 ## 路由分发（当前）
 
+- `/v1/chat/completions` -> Agents 服务（3002，改写为 `/api/v1/chat/completions`，Agent API Key 鉴权，不走员工 JWT/Project Key）
 - `/api/engineering-intelligence/**` -> Engineering Intelligence 服务（3004）
 - `/api/agents/**` -> Agents 服务（3002）
 - `/api/tools/**` -> Agents 服务（3002）

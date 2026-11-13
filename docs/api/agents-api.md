@@ -15,6 +15,15 @@
 - `POST /agents/:id/execute`：执行 Agent 任务（返回 `response` + `runId` + `sessionId`）
 - `POST /agents/:id/test`：测试 Agent 连接
 
+### Agent API Key（`/agents/:id/api-keys`）
+
+- `POST /agents/:id/api-keys`：生成新的 Agent API Key（明文 `key` 仅本次返回；`sk-agent-` 前缀）
+- `GET /agents/:id/api-keys`：列出 Agent API Key（脱敏：`keyPrefix` + 状态，不含 hash/明文）
+- `POST /agents/:id/api-keys/:keyId/rotate`：轮换（旧 key 失效 + 生成新 key，`rotatedFromKeyId` 溯源）
+- `DELETE /agents/:id/api-keys/:keyId`：失效（revoke）指定 key
+
+说明：Agent API Key 为 agent 级代理鉴权凭证（D-019），供外部 agent 工具在 `/v1/chat/completions` 的 `Authorization: Bearer` 使用；与 Project API Key（`sk-proj-`，项目级网关认证）分层。
+
 ### Agent Task SSE（`/agents/tasks`）
 
 - `POST /agents/tasks`：创建异步 Agent 任务，快速返回 `taskId`
