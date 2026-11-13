@@ -8,6 +8,8 @@
 | [SEAGULL_CP_M0_MEMORY_WIRING_PLAN](../plan/SEAGULL_CP_M0_MEMORY_WIRING_PLAN.md) | [REQ-001 记忆接线 + 编排层基座](../requirement/AGENT_MEMO_REQ-001_MEMORY_WIRING_BASE.md) | [开发记录](../development/AGENT_MEMO_REQ-001_DEVELOPMENT.md) | — |
 | [SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN](../plan/SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN.md) | [REQ-001 AgentConnector SPI + registry + internal](../requirement/AGENT_RUNTIME_REQ-001_AGENT_CONNECTOR_SPI.md) | [开发记录](../development/AGENT_RUNTIME_REQ-001_DEVELOPMENT.md) | — |
 | | [REQ-002 LLM Proxy 8 步流水线](../requirement/AGENT_RUNTIME_REQ-002_LLM_PROXY.md) | [开发记录](../development/AGENT_RUNTIME_REQ-002_DEVELOPMENT.md) | — |
+| [SEAGULL_CP_M3_EVENT_INGESTION_PLAN](../plan/SEAGULL_CP_M3_EVENT_INGESTION_PLAN.md) | [REQ-003 Connector Session + Context 端点](../requirement/AGENT_RUNTIME_REQ-003_CONNECTOR_SESSION_CONTEXT.md) | [开发记录](../development/AGENT_RUNTIME_REQ-003_DEVELOPMENT.md) | — |
+| | [REQ-004 SDK 事件上报](../requirement/AGENT_RUNTIME_REQ-004_SDK_EVENT_INGESTION.md) | [开发记录](../development/AGENT_RUNTIME_REQ-004_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

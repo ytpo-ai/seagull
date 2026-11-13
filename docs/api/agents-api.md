@@ -6,6 +6,19 @@
 - 经 Gateway 访问：`http://localhost:3100/api`
 - 负责域：Agent、Tools、Skills、Models、Model Management
 
+## External Agent Connector（`/v1/connectors`，对外）
+
+> 外部 agent 工具「深度接入」通道（M3）：经 Gateway `:3100` 访问（`/v1/*` → `/api/v1/*`），鉴权用 Agent API Key（`Authorization: Bearer sk-agent-*`），返回原始 JSON（不走全局响应包裹）。
+
+- `POST /v1/connectors/sessions`：绑定角色建会话（`connectorType` / `agentId` / `scenario` / 可选 `idempotencyKey`（B3 幂等）/ `startConfig` / `model`）→ 返回 `sessionId + contextLayers`
+- `GET /v1/connectors/sessions/:id/context`：拉取 `RoleContext`（`roleCode` / `tier` / `identity` / `memory` / `contextLayers` / `model` / `skills`）
+- `POST /v1/connectors/sessions/:id/complete`：结束会话（幂等）
+- `POST /v1/connectors/sessions/:id/events`：SDK 事件上报（单条 / 批量数组 / `{ events: [...] }` 三种形态）；四类事件 `session.*` / `llm.*` / `tool.*` / `step.*`（含 `run.complete`）；`eventId` 幂等（B4 来源校验 + S2 去重）
+
+事件去向：`tool.call` / `tool.result` → `agent_action_logs`；`llm.usage` → `agent_messages`（usage 聚合）；`run.complete` → 30s 冲刷窗口（B2）后写 `run.completed` 标记（M4 评价入口预留）。
+
+薄 SDK：`@seagull/agent-sdk`（`libs/agent-sdk`，`SeagullClient` 封装 `sessions.create / getContext / emit / emitBatch / complete`）。
+
 ## Agent（`/agents`）
 
 - `GET /agents`：获取 Agent 列表
