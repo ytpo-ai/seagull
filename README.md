@@ -9,15 +9,15 @@
 
 ## 🌟 核心特色
 
-- 🤖 **多AI模型集成** - 支持OpenAI、Claude、Gemini、Kimi等主流模型
-- 👥 **智能Agent管理** - 个性化配置、工具权限、绩效评估
+- 🤖 **多AI模型集成** - 支持OpenAI、Claude、Gemini、Kimi等主流模型，渠道化（Provider/Adapter）接入
+- 👥 **智能Agent管理** - 个性化配置、工具权限、绩效评估、运行时（runtime）生命周期
 - 💼 **HR管理系统** - 自动绩效评估、团队健康度分析、招聘建议
 - 🛠️ **工具生态** - 代码执行、网络搜索、数据分析等多种工具
 - 🎥 **会议室系统** - 通过会议形式推进日常工作及协作
-- 🧭 **计划编排与会话中台** - 一句话生成执行计划，支持 Agent/Human 分派与统一 Session 管理
 - 🧠 **Skill 管理中台** - AgentSkillManager 自动检索技能、给 Agent 提供能力增强建议，并同步 DB+Markdown
 - 📝 **Memo 长期记忆** - Agent 通过 Memo MCP 记录行为与知识，支持 TODO 备忘录与渐进检索
-- 📚 **研发智能** - 感知现有系统功能及状态，提出优化需求，并下发研发任务
+- 📬 **消息中心** - 系统通知、内部消息与跨服务事件流订阅
+- 📡 **渠道接入（Channel）** - 统一外部渠道网关，飞书为第一个 provider（Webhook 推送 / 自建应用）
 
 ## 🚀 快速开始
 
@@ -78,7 +78,7 @@ pnpm run start:legacy -- --watch   # legacy (3001)
 pnpm run start:gateway -- --watch  # gateway (3100)
 pnpm run start:agents -- --watch   # agents (3002)
 pnpm run start:ws -- --watch       # ws (3003)
-pnpm run start:ei -- --watch       # ei (3004)
+pnpm run start:channel -- --watch  # channel (3006)
 
 cd ../frontend
 pnpm dev  # frontend (3000)
@@ -97,7 +97,7 @@ pnpm dev  # frontend (3000)
 | Agents | 3002 | Agent管理服务 | `cd app/backend && pnpm run start:agents -- --watch` |
 | WS | 3003 | WebSocket服务 | `cd app/backend && pnpm run start:ws -- --watch` |
 | Gateway | 3100 | API网关入口 | `cd app/backend && pnpm run start:gateway -- --watch` |
-| EI | 3004 | 研发智能服务 | `cd app/backend && pnpm run start:ei -- --watch` |
+| Channel | 3006 | 外部渠道网关（飞书等） | `cd app/backend && pnpm run start:channel -- --watch` |
 | MongoDB | 27017 | 数据库 | `docker-compose up -d mongodb` |
 | Redis | 6379 | 缓存 | `docker-compose up -d redis` |
 
@@ -108,7 +108,7 @@ pnpm dev  # frontend (3000)
 ## 🏗️ 技术架构
 
 ### 后端技术栈
-- **框架**: Nest.js + TypeScript
+- **框架**: Nest.js + TypeScript（monorepo 微服务拆分）
 - **数据库**: MongoDB + Mongoose
 - **AI模型**: OpenAI, Anthropic Claude, Google Gemini, Kimi (Moonshot)
 - **认证**: JWT
@@ -125,13 +125,15 @@ pnpm dev  # frontend (3000)
 
 ## 🎯 功能模块
 
-系统功能模块详见 `docs/features/INDEX.md`，主要包括：
-- Agent 管理
-- 任务编排
+系统功能模块详见 `docs/feature/INDEX.md`，主要包括：
+- Agent 管理（含 Memo / Skill / Runtime / 内部消息 / Prompt Registry）
 - 会议协作
-- 工程智能
 - HR 管理
-- 网关/API管理
+- 网关 / API 管理
+- 消息中心
+- 渠道接入（Channel / 飞书）
+- 用量与计费
+- 系统管理（API Key / 操作日志）
 
 ## 🌐 API接口
 
@@ -141,9 +143,8 @@ API 已按微服务拆分，详细接口请查看：
 - `docs/api/gateway-api.md`
 - `docs/api/agents-api.md`
 - `docs/api/legacy-api.md`
-- `docs/api/engineering-intelligence-api.md`
 - `docs/api/ws-api.md`
-
+- `docs/api/opencode-api.md`
 
 ## 🛠️ 开发指南
 
@@ -172,7 +173,7 @@ pnpm run start:legacy -- --watch  # legacy (3001)
 pnpm run start:gateway -- --watch # gateway (3100)
 pnpm run start:agents -- --watch  # agents (3002)
 pnpm run start:ws -- --watch      # ws (3003)
-pnpm run start:ei -- --watch      # ei (3004)
+pnpm run start:channel -- --watch # channel (3006)
 
 # 启动前端
 cd ../frontend
@@ -230,8 +231,8 @@ cd app/backend && pnpm run start:gateway -- --watch
 # 终端4：ws service（流式推送）- 端口 3003
 cd app/backend && pnpm run start:ws -- --watch
 
-# 终端5：ei（研发智能）- 端口 3004
-cd app/backend && pnpm run start:ei -- --watch
+# 终端5：channel（外部渠道网关，飞书等）- 端口 3006
+cd app/backend && pnpm run start:channel -- --watch
 
 # 终端6：frontend - 端口 3000
 cd app/frontend && pnpm dev

@@ -10,29 +10,32 @@
 ## 当前应用拓扑
 
 - `gateway`（3100）：统一入口、鉴权、签名、转发、操作日志
-- `agents`（3002）：Agent/Tools/Models/Skills 核心能力
+- `agents`（3002）：Agent/Tools/Models/Providers/Skills/Memos/Runtime/Prompt-Registry 核心能力
 - `ws`（3003）：WebSocket 推送层（`/ws`）
-- `legacy`（3001）：未迁移模块
-- `engineering-intelligence`（3004）：研发智能独立后端
+- `legacy`（3001）：未迁移模块（auth / hr / employees / meetings / message-center / projects / scheduler 等）
 - `channel`（3006）：消息通道服务（飞书等消息聚合转发）
+- `life-script`（3101，外部独立部署）：八字分析预测孵化项目，由 Gateway 转发
+
+> 研发智能（EI / `engineering-intelligence`，3004）、计划编排（orchestration）、讨论空间（discussion）等模块已于 2026-10-28 删除，不再作为迁移目标。
 
 ## Gateway 路由策略（当前生效）
 
 实现：`app/backend/apps/gateway/src/gateway-proxy.service.ts`
 
-- `/api/ei/**` 或 `/api/engineering-intelligence/**` -> `ENGINEERING_INTELLIGENCE_SERVICE_URL`
 - `/api/agents/**` -> `AGENTS_SERVICE_URL`
 - `/api/tools/**` -> `AGENTS_SERVICE_URL`
 - `/api/skills/**` -> `AGENTS_SERVICE_URL`
 - `/api/memos/**` -> `AGENTS_SERVICE_URL`
 - `/api/models/**` -> `AGENTS_SERVICE_URL`
 - `/api/model-management/**` -> `AGENTS_SERVICE_URL`
+- `/api/providers/**` -> `AGENTS_SERVICE_URL`
 - `/api/usage/**` -> `AGENTS_SERVICE_URL`
 - `/api/prompt-registry/**` -> `AGENTS_SERVICE_URL`
 - `/api/agent-action-logs/**` -> `AGENTS_SERVICE_URL`
 - `/api/inner-messages/**` -> `AGENTS_SERVICE_URL`
 - `/api/inner-message-subscriptions/**` -> `AGENTS_SERVICE_URL`
 - `/api/message-center/inner-messages/**` -> `AGENTS_SERVICE_URL`
+- `/api/life-script/**` -> `LIFE_SCRIPT_BASE_URL`
 - 其他 `/api/**` -> `LEGACY_SERVICE_URL`
 
 ## 服务间安全与上下文
@@ -57,7 +60,6 @@ Gateway 从登录上下文中提取用户身份并签名透传：
 - HTTP 统一走 `http://localhost:3100/api`
 - Agent 模型测试使用 `test-stream` + WS 流式显示
 - Meetings 页面基于 WS 接收消息、状态、总结事件
-- 研发智能前端页面集成在主前端路由中，不独立拆前端项目
 
 ## 与 Legacy 的关系
 
@@ -68,7 +70,7 @@ Gateway 从登录上下文中提取用户身份并签名透传：
 ## 阶段性边界说明
 
 - 组织管理与公司治理模块当前处于下线状态（待重构），不作为迁移优先目标。
-- 研发智能后端已拆分完成，作为独立服务运行。
+- 研发智能（EI）、计划编排（orchestration）、讨论空间（discussion）等模块已删除，不再纳入迁移范围。
 
 ## 推荐本地启动方式
 
@@ -79,7 +81,6 @@ npm run start:legacy -- --watch
 npm run start:agents -- --watch
 npm run start:gateway -- --watch
 npm run start:ws -- --watch
-npm run start:ei -- --watch
 npm run start:channel -- --watch
 ```
 
@@ -89,9 +90,9 @@ npm run start:channel -- --watch
 npm run dev
 ```
 
-说明：`npm run dev` 默认启动前端 + 后端主流程；研发智能服务可按需单独启动。
+说明：`npm run dev` 默认启动前端 + 后端主流程。
 
 ---
 
 **文档状态**: 与当前代码实现对齐
-**最后更新**: 2026-04-13
+**最后更新**: 2026-11-13
