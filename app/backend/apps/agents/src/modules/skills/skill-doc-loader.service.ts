@@ -324,7 +324,13 @@ export class SkillDocLoaderService {
   }
 
   private normalizeStatus(value: unknown): SkillStatus | undefined {
-    if (value !== 'active' && value !== 'experimental' && value !== 'deprecated' && value !== 'disabled') {
+    if (
+      value !== 'active' &&
+      value !== 'experimental' &&
+      value !== 'deprecated' &&
+      value !== 'disabled' &&
+      value !== 'candidate'
+    ) {
       return undefined;
     }
     return value;

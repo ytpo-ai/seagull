@@ -3,6 +3,9 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { SkillController } from './skill.controller';
 import { SkillService } from './skill.service';
 import { SkillDocLoaderService } from './skill-doc-loader.service';
+import { SkillLifecycleService } from './skill-lifecycle.service';
+import { SkillSynthesisService } from './skill-synthesis.service';
+import { SkillLifecycleController } from './skill-lifecycle.controller';
 import { Skill, SkillSchema } from '../../schemas/agent-skill.schema';
 import { Agent, AgentSchema } from '@agent/schemas/agent.schema';
 import { MemoModule } from '../memos/memo.module';
@@ -27,8 +30,8 @@ import { MemoModule } from '../memos/memo.module';
     ]),
     MemoModule,
   ],
-  controllers: [SkillController],
-  providers: [SkillService, SkillDocLoaderService],
-  exports: [SkillService],
+  controllers: [SkillController, SkillLifecycleController],
+  providers: [SkillService, SkillDocLoaderService, SkillLifecycleService, SkillSynthesisService],
+  exports: [SkillService, SkillLifecycleService, SkillSynthesisService],
 })
 export class SkillModule {}

@@ -4,7 +4,10 @@ import { Document } from 'mongoose';
 export type SkillDocument = Skill & Document;
 
 export type SkillSourceType = 'manual' | 'github' | 'web' | 'internal';
-export type SkillStatus = 'active' | 'experimental' | 'deprecated' | 'disabled';
+export type SkillProvenanceSource = 'manual' | 'hr-synthesis';
+// 生命周期（D-025）：candidate → 审核 → active → deprecated。
+// experimental/disabled 为旧发布态，待一次性迁移（experimental→candidate、disabled→deprecated）。
+export type SkillStatus = 'active' | 'experimental' | 'deprecated' | 'disabled' | 'candidate';
 
 @Schema({ timestamps: true, collection: 'agent_skills' })
 export class Skill {
@@ -47,7 +50,7 @@ export class Skill {
   @Prop({ default: '1.0.0' })
   version: string;
 
-  @Prop({ enum: ['active', 'experimental', 'deprecated', 'disabled'], default: 'active' })
+  @Prop({ enum: ['active', 'experimental', 'deprecated', 'disabled', 'candidate'], default: 'active' })
   status: SkillStatus;
 
   @Prop({ default: 50 })
@@ -93,6 +96,19 @@ export class Skill {
   promptTemplateRef?: {
     scene: string;
     role: string;
+  };
+
+  /** 溯源（D-025）：HR 提炼来源 + 提炼来源 run，可打包/可分发 */
+  @Prop({
+    type: {
+      source: { type: String, enum: ['manual', 'hr-synthesis'], default: 'manual' },
+      refRunIds: { type: [String], default: [] },
+    },
+    default: { source: 'manual', refRunIds: [] },
+  })
+  provenance?: {
+    source: SkillProvenanceSource;
+    refRunIds?: string[];
   };
 }
 

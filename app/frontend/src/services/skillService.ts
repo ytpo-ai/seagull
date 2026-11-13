@@ -83,4 +83,26 @@ export const skillService = {
     const response = await api.post('/skills/docs/sync');
     return response.data;
   },
+
+  async reviewSkill(skillId: string, action: 'promote' | 'reject'): Promise<Skill> {
+    const response = await api.post(`/skills/${skillId}/review`, { action });
+    return response.data;
+  },
+
+  async deprecateSkill(skillId: string): Promise<Skill> {
+    const response = await api.post(`/skills/${skillId}/deprecate`);
+    return response.data;
+  },
+
+  async synthesizeSkill(payload: {
+    name: string;
+    description: string;
+    content?: string;
+    category?: string;
+    tags?: string[];
+    refRunIds?: string[];
+  }): Promise<Skill> {
+    const response = await api.post('/skills/synthesize', payload);
+    return response.data;
+  },
 };
