@@ -61,7 +61,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/AGENT_RUNTIME_REQ-005_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/AGENT_RUNTIME_REQ-005_DEVELOPMENT.md) | 已落盘 |
 
 ### 4.2 Fix 记录
 

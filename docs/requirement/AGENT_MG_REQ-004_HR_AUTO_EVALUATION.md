@@ -60,7 +60,7 @@ M3 已把 `run.complete` / `llm.usage` / `tool.call` 等全量细节回流，但
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/AGENT_MG_REQ-004_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/AGENT_MG_REQ-004_DEVELOPMENT.md) | 已落盘 |
 
 ### 4.2 Fix 记录
 
