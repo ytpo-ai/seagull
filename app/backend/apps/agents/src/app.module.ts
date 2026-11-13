@@ -27,6 +27,7 @@ import { ProxyModule } from './modules/proxy/proxy.module';
 import { AgentApiKeyModule } from './modules/agent-api-keys/agent-api-key.module';
 import { ConnectorsModule } from './modules/connectors/connectors.module';
 import { WorkQueueModule } from './modules/work-queue/work-queue.module';
+import { HrEvaluationModule } from './modules/hr-evaluation/hr-evaluation.module';
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { WorkQueueModule } from './modules/work-queue/work-queue.module';
     AgentApiKeyModule,
     ConnectorsModule,
     WorkQueueModule,
+    HrEvaluationModule,
     ApiKeysModule,
     AgentTaskModule,
     PromptRegistryAdminModule,

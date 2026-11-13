@@ -66,6 +66,7 @@ const groupedNavigation: NavigationGroup[] = [
       { name: 'Role', href: '/roles', icon: IdentificationIcon },
       { name: 'Skill', href: '/skills', icon: BoltIcon },
       { name: 'Queue', href: '/work-queue', icon: QueueListIcon },
+      { name: 'Evaluation', href: '/hr-evaluations', icon: ChartBarIcon },
       { name: 'Tools', href: '/tools', icon: WrenchScrewdriverIcon },
       { name: 'LLM', href: '/models', icon: CpuChipIcon },
       { name: 'Channel', href: '/providers', icon: GlobeAltIcon },
