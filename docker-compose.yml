@@ -43,10 +43,28 @@ services:
     networks:
       - harbin-network
 
+  # Mem0 self-hosted memory service (D-013 / D-031: memory content truth source).
+  # NOTE: pin the exact image tag against Mem0's official self-host guide before prod deploy;
+  # telemetry must remain disabled (MEM0_TELEMETRY=false) for compliance (§7.2).
+  mem0:
+    image: mem0ai/mem0:latest
+    container_name: harbin-mem0
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      MEM0_TELEMETRY: "false"
+      TELEMETRY: "false"
+    volumes:
+      - mem0_data:/root/.mem0
+    networks:
+      - harbin-network
+
 volumes:
   mongodb_data:
   redis_data:
   minio_data:
+  mem0_data:
 
 networks:
   harbin-network:

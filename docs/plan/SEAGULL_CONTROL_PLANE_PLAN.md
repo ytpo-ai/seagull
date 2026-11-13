@@ -114,13 +114,15 @@ M5 岗位交接 + 人才市场预留
 | 里程碑 | 阶段内容 | 未来 sub-plan 文档（占位） | 预计 requirement | 状态 |
 |--------|----------|----------------------------|------------------|------|
 | M0 | 记忆接线 + 编排层基座 | [SEAGULL_CP_M0_MEMORY_WIRING_PLAN](./SEAGULL_CP_M0_MEMORY_WIRING_PLAN.md) | 1 | approved（sub-plan 已落盘，1 req） |
-| M1 | 外部 Mem0 接入 | `SEAGULL_CP_M1_MEM0_INTEGRATION_PLAN.md` | 1–2 | draft |
+| M1 | 外部 Mem0 接入 | [SEAGULL_CP_M1_MEM0_INTEGRATION_PLAN](./SEAGULL_CP_M1_MEM0_INTEGRATION_PLAN.md) | 1 | approved（sub-plan 已落盘，1 req） |
 | M2 | Connector SPI + LLM Proxy | `SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN.md` | 2–3 | draft |
 | M3 | SDK 事件上报 | `SEAGULL_CP_M3_EVENT_INGESTION_PLAN.md` | 1–2 | draft |
 | M4 | 工作队列 + 评价/Skill | `SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN.md` | 3 | draft |
 | M5 | 岗位交接 + 人才市场预留 | `SEAGULL_CP_M5_HANDOVER_PLAN.md` | 1–2 | draft |
 
-**首个可开工**：M0（1–2 人日，风险最低、价值最大）——sub-plan 已落盘为 [`SEAGULL_CP_M0_MEMORY_WIRING_PLAN`](./SEAGULL_CP_M0_MEMORY_WIRING_PLAN.md)，并拆 1 个 requirement：[`AGENT_MEMO_REQ-001_MEMORY_WIRING_BASE`](../requirement/AGENT_MEMO_REQ-001_MEMORY_WIRING_BASE.md)。开发前按该 sub-plan §4 执行。
+**首个可开工**：M0（1–2 人日，风险最低、价值最大）——sub-plan 已落盘为 [`SEAGULL_CP_M0_MEMORY_WIRING_PLAN`](./SEAGULL_CP_M0_MEMORY_WIRING_PLAN.md)，并拆 1 个 requirement：[`AGENT_MEMO_REQ-001_MEMORY_WIRING_BASE`](../requirement/AGENT_MEMO_REQ-001_MEMORY_WIRING_BASE.md)，**已完成**。
+
+**当前里程碑**：M1（外部 Mem0 接入 + 护栏 + 降级）——sub-plan 已落盘为 [`SEAGULL_CP_M1_MEM0_INTEGRATION_PLAN`](./SEAGULL_CP_M1_MEM0_INTEGRATION_PLAN.md)，拆 1 个 requirement：[`AGENT_MEMO_REQ-002_MEM0_INTEGRATION`](../requirement/AGENT_MEMO_REQ-002_MEM0_INTEGRATION.md)，开发中。
 
 ## 6. 关键影响点
 

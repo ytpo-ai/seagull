@@ -8,12 +8,14 @@ import appConfig from '../../../src/config/app.config';
 import databaseConfig from '../../../src/config/database.config';
 import aiConfig from '../../../src/config/ai.config';
 import jwtConfig from '../../../src/config/jwt.config';
+import memoryConfig from '../../../src/config/memory.config';
 import { InfraModule } from '@libs/infra';
 import { InternalContextMiddleware } from './security/internal-context.middleware';
 import { AgentStreamController } from './controllers/stream.controller';
 import { HealthController } from './controllers/health.controller';
 import { SkillModule } from './modules/skills/skill.module';
 import { MemoModule } from './modules/memos/memo.module';
+import { MemoryModule } from './modules/memory/memory.module';
 import { AgentTaskModule } from './modules/agent-tasks/agent-task.module';
 import { PromptRegistryAdminModule } from './modules/prompt-registry/prompt-registry-admin.module';
 import { AgentActionLogModule } from './modules/action-logs/agent-action-log.module';
@@ -28,7 +30,7 @@ import { ProxyModule } from './modules/proxy/proxy.module';
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: ['.env.development', '.env'],
-      load: [appConfig, databaseConfig, aiConfig, jwtConfig],
+      load: [appConfig, databaseConfig, aiConfig, jwtConfig, memoryConfig],
     }),
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
@@ -55,6 +57,7 @@ import { ProxyModule } from './modules/proxy/proxy.module';
     AgentModule,
     SkillModule,
     MemoModule,
+    MemoryModule,
   ],
   controllers: [HealthController, AgentStreamController],
 })

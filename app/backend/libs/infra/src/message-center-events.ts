@@ -15,6 +15,7 @@ export type MessageCenterEventType =
   | 'orchestration.task.completed'
   | 'agent.action.completed'
   | 'agent.cost.exceeded'
+  | 'agent.memory.degraded'
   | 'system.alert.scheduler'
   | 'scheduler.report.generated';
 export type MessageCenterMessageType = 'engineering_statistics' | 'orchestration' | 'system_alert';
@@ -118,6 +119,7 @@ export function validateMessageCenterEventEnvelope(payload: unknown): {
     eventType !== 'orchestration.task.completed' &&
     eventType !== 'agent.action.completed' &&
     eventType !== 'agent.cost.exceeded' &&
+    eventType !== 'agent.memory.degraded' &&
     eventType !== 'system.alert.scheduler' &&
     eventType !== 'scheduler.report.generated'
   ) {

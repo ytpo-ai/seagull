@@ -101,6 +101,11 @@ export interface MemoryHit {
 
 export interface MemoryWriteRequest {
   records: Array<Omit<MemoryRecord, 'id' | 'createdAt' | 'updatedAt'>>;
+  /**
+   * 记忆内容（与 records 一一对应，index 对齐），写入外部内容真相源（Mem0）。
+   * D-031：Mongo 编排元数据不存内容，内容只进外部 provider，因此内容单独透传、不进 MemoryRecord。
+   */
+  contents?: string[];
   /** 幂等键：runId/meetingId + attempt，防重复写入（openrig 教训：ready ≠ 已提交） */
   attemptId: string;
   mode: 'append' | 'supersede';
@@ -117,7 +122,7 @@ export interface MemoryProvider {
   readonly capabilities: ReadonlyArray<MemoryCapability>;
   health(): Promise<{ ok: boolean; detail?: string }>;
   recall(req: MemoryRecallRequest): Promise<MemoryHit[]>;
-  write?(req: MemoryWriteRequest): Promise<{ accepted: number; eventId?: string }>;
+  write?(req: MemoryWriteRequest): Promise<{ accepted: number; eventId?: string; memoryIds?: string[] }>;
   forget?(req: { agentId: string; recordIds?: string[]; scope?: MemoryScope }): Promise<void>;
   /** 重建派生索引（D1：外部 provider 必须可重建） */
   rebuild?(req: { agentId?: string; since?: string }): Promise<void>;
