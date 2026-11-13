@@ -6,8 +6,8 @@
 |------|-------------|-------------|-----|
 | [AGENT_DAILY_COST_BUDGET_PLAN](../plan/AGENT_DAILY_COST_BUDGET_PLAN.md) | [REQ-001 Agent 每日 Cost 额度管控](../requirement/AGENT_DAILY_COST_BUDGET_REQ-001_FULL_CHAIN.md) | — | — |
 | [SEAGULL_CP_M0_MEMORY_WIRING_PLAN](../plan/SEAGULL_CP_M0_MEMORY_WIRING_PLAN.md) | [REQ-001 记忆接线 + 编排层基座](../requirement/AGENT_MEMO_REQ-001_MEMORY_WIRING_BASE.md) | [开发记录](../development/AGENT_MEMO_REQ-001_DEVELOPMENT.md) | — |
-| [SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN](../plan/SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN.md) | [REQ-001 AgentConnector SPI + registry + internal](../requirement/AGENT_RUNTIME_REQ-001_AGENT_CONNECTOR_SPI.md) | — | — |
-| | [REQ-002 LLM Proxy 8 步流水线](../requirement/AGENT_RUNTIME_REQ-002_LLM_PROXY.md) | — | — |
+| [SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN](../plan/SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN.md) | [REQ-001 AgentConnector SPI + registry + internal](../requirement/AGENT_RUNTIME_REQ-001_AGENT_CONNECTOR_SPI.md) | [开发记录](../development/AGENT_RUNTIME_REQ-001_DEVELOPMENT.md) | — |
+| | [REQ-002 LLM Proxy 8 步流水线](../requirement/AGENT_RUNTIME_REQ-002_LLM_PROXY.md) | [开发记录](../development/AGENT_RUNTIME_REQ-002_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 
