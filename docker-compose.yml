@@ -44,19 +44,60 @@ services:
       - harbin-network
 
   # Mem0 self-hosted memory service (D-013 / D-031: memory content truth source).
-  # NOTE: pin the exact image tag against Mem0's official self-host guide before prod deploy;
-  # telemetry must remain disabled (MEM0_TELEMETRY=false) for compliance (§7.2).
+  # 从本地源码构建当前版 mem0 v2.2.1（pgvector-only，无 Neo4j；LLM+embedder 走 OpenAI-compatible
+  # 阿里云百炼 DashScope 国内端点）。遥测关闭（§7.2 合规）；AUTH_DISABLED=true 仅限本地开发。
   mem0:
-    image: mem0ai/mem0:latest
+    build:
+      context: ./deploy/mem0/upstream
+      dockerfile: server/Dockerfile.local
     container_name: harbin-mem0
     restart: always
     ports:
-      - "8080:8080"
+      - "8080:8000"
     environment:
       MEM0_TELEMETRY: "false"
-      TELEMETRY: "false"
+      AUTH_DISABLED: "true"
+      JWT_SECRET: "${MEM0_JWT_SECRET:-dev-mem0-jwt-secret-change-me}"
+      ADMIN_API_KEY: ""
+      POSTGRES_HOST: mem0-postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: mem0
+      POSTGRES_USER: mem0
+      POSTGRES_PASSWORD: mem0postgres
+      POSTGRES_COLLECTION_NAME: memories
+      # 本地开发简化：app-db 复用 mem0 库；生产建议独立 mem0_app 库
+      APP_DB_NAME: mem0
+      HISTORY_DB_PATH: /app/history/history.db
+      OPENAI_API_KEY: "${MEM0_OPENAI_API_KEY:-}"
+      OPENAI_BASE_URL: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+      MEM0_DEFAULT_LLM_MODEL: "qwen-plus"
+      MEM0_DEFAULT_EMBEDDER_MODEL: "text-embedding-v3"
+      MEM0_EMBEDDING_DIMS: "1024"
+    depends_on:
+      mem0-postgres:
+        condition: service_healthy
     volumes:
-      - mem0_data:/root/.mem0
+      - mem0_history:/app/history
+    networks:
+      - harbin-network
+
+  # pgvector 向量库（Mem0 语义检索后端）
+  mem0-postgres:
+    image: pgvector/pgvector:pg17
+    container_name: harbin-mem0-postgres
+    restart: always
+    shm_size: "128mb"
+    environment:
+      POSTGRES_USER: mem0
+      POSTGRES_PASSWORD: mem0postgres
+      POSTGRES_DB: mem0
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -d mem0 -U mem0"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - mem0_postgres_data:/var/lib/postgresql/data
     networks:
       - harbin-network
 
@@ -64,7 +105,8 @@ volumes:
   mongodb_data:
   redis_data:
   minio_data:
-  mem0_data:
+  mem0_postgres_data:
+  mem0_history:
 
 networks:
   harbin-network:

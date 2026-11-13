@@ -40,9 +40,9 @@ CEO 评审已明确三条不可让步约束，M1 必须逐条落实：
 
 ## 4. 执行步骤
 
-1. [ ] **Mem0 自托管服务接入 + 配置基座**：`docker-compose.yml` 增加 Mem0（pgvector/Qdrant 后端 + API）；新增 `src/config/memory.config.ts`（`MEM0_API_URL` / `MEM0_API_KEY` / `MEM0_TIMEOUT_MS`(默认 800) / `MEM0_MAX_RETRIES` / `MEM0_TELEMETRY=false` 等），同步更新 `.env.example`。
+1. [x] **Mem0 自托管服务接入 + 配置基座**：`docker-compose.yml` 增加 Mem0（从源码构建 v2.2.1，pgvector-only、无 Neo4j；LLM+embedder 走阿里云百炼 DashScope 国内端点 `qwen-plus` + `text-embedding-v3`）；新增 `src/config/memory.config.ts`（`MEM0_API_URL` / `MEM0_API_KEY` / `MEM0_TIMEOUT_MS`(默认 800) / `MEM0_MAX_RETRIES` / `MEM0_TELEMETRY=false` 等），同步更新 `.env.example`。✅ 已落地并端到端验证（见 `docs/development/AGENT_MEMO_REQ-002_DEVELOPMENT.md`）。
 
-2. [ ] **Mem0 HTTP adapter**：新增 `modules/memory/providers/mem0.provider.ts`，实现 `MemoryProvider`（`id='mem0'`、`capabilities=['vector','extract','team']`，无 `temporal`/`audit`）；`recall` scope 强制放 filter + `explain=true` + 结果映射 `MemoryRecord`（`provenance.provider='mem0'`）；`write` 幂等（`requestId=attemptId`）+ 异步 eventId + 失败抛错；HTTP 复用 axios（对齐 `opencode.adapter.ts` 超时/退避模式）。
+2. [x] **Mem0 HTTP adapter**：新增 `modules/memory/providers/mem0.provider.ts`，实现 `MemoryProvider`（`id='mem0'`、`capabilities=['vector','extract','team']`，无 `temporal`/`audit`）；`recall` scope 强制放 filter + `explain=true` + 结果映射 `MemoryRecord`（`provenance.provider='mem0'`）；`write` 幂等（`requestId=attemptId`）+ 异步 eventId + 失败抛错；HTTP 复用 axios（对齐 `opencode.adapter.ts` 超时/退避模式）。✅ adapter 已对齐 v2.2.1 端点（`/memories` + `/search` + `top_k` + `score_details`）。
 
 3. [ ] **Memory Router + Registry + Module + 护栏**：新增 `memory/memory-provider.registry.ts`（注册 + 启动期 capabilities fail-fast）、`memory/memory-router.service.ts`（召回编排 + 降级入口）、`memory/memory.module.ts`（DI 装配，注册进 `app.module.ts`）。编排层护栏落在 Mongo `agent_memories`：G-5（agent 只写 `candidate`，`core`/team 需 promote → `active`）、provenance 必填、scope 三级 + 读权限校验（D-015）、`memoryRefId` 回填。
 

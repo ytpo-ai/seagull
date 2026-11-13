@@ -22,7 +22,12 @@ interface Mem0SearchResult {
   id: string;
   memory?: string;
   score?: number;
-  explanation?: Record<string, unknown>;
+  score_details?: {
+    semantic_score?: number;
+    bm25_score?: number;
+    entity_boost?: number;
+    final_score?: number;
+  };
 }
 
 interface Mem0SearchResponse {
@@ -36,8 +41,9 @@ const SCOPE_METADATA_KEY: Record<'team' | 'org', string> = {
 };
 
 /**
- * Mem0 HTTP adapter（D-013：独立 Python 服务 + HTTP）。
+ * Mem0 HTTP adapter（D-013：独立 Python 服务 + HTTP，对接 mem0 v2.2.1 REST API）。
  *
+ * v2.2.1 端点：POST /memories、POST /search（参数 top_k）、DELETE /memories/{id}、GET /health。
  * 契约（写进单测）：
  * 1. recall 的 filter 必含 scope（防跨租户泄漏，§7.2）。
  * 2. recall 用 explain=true 拿可解释 scoreDetail（Mem0 explain=True 教训）。
@@ -63,15 +69,12 @@ export class Mem0Provider implements MemoryProvider {
   }
 
   async health(): Promise<{ ok: boolean; detail?: string }> {
-    for (const path of ['/health', '/v2/health']) {
-      try {
-        await this.request('GET', path, { timeoutMs: this.cfg.timeoutMs });
-        return { ok: true };
-      } catch {
-        // try next endpoint
-      }
+    try {
+      await this.request('GET', '/health', { timeoutMs: this.cfg.timeoutMs });
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, detail: `Mem0 health check failed at ${this.cfg.apiUrl}: ${this.errMsg(error)}` };
     }
-    return { ok: false, detail: `Mem0 health check failed at ${this.cfg.apiUrl}` };
   }
 
   async recall(req: MemoryRecallRequest): Promise<MemoryHit[]> {
@@ -80,10 +83,10 @@ export class Mem0Provider implements MemoryProvider {
       query: req.query,
       user_id: req.agentId,
       filters,
-      limit: Math.max(1, req.topK),
+      top_k: Math.max(1, req.topK),
       explain: true,
     };
-    const data = await this.request<Mem0SearchResponse>('POST', '/v2/memories/search', {
+    const data = await this.request<Mem0SearchResponse>('POST', '/search', {
       data: body,
       timeoutMs: this.cfg.timeoutMs,
     });
@@ -111,7 +114,7 @@ export class Mem0Provider implements MemoryProvider {
           attempt_id: req.attemptId,
         },
       };
-      const created = await this.request<unknown>('POST', '/v2/memories', {
+      const created = await this.request<unknown>('POST', '/memories', {
         data: body,
         timeoutMs: this.cfg.timeoutMs,
       });
@@ -125,7 +128,7 @@ export class Mem0Provider implements MemoryProvider {
     if (!req.recordIds?.length) return;
     for (const memoryId of req.recordIds) {
       try {
-        await this.request('DELETE', `/v2/memories/${memoryId}`, { timeoutMs: this.cfg.timeoutMs });
+        await this.request('DELETE', `/memories/${memoryId}`, { timeoutMs: this.cfg.timeoutMs });
       } catch (error) {
         this.logger.warn(`Mem0 forget failed: memoryId=${memoryId} reason=${this.errMsg(error)}`);
       }
@@ -180,17 +183,18 @@ export class Mem0Provider implements MemoryProvider {
 
   private mapScoreDetail(item: Mem0SearchResult): MemoryHit['scoreDetail'] {
     const detail: NonNullable<MemoryHit['scoreDetail']> = {};
-    const explanation = item.explanation;
-    if (explanation && typeof explanation === 'object') {
-      const cosine = Number(explanation.cosine_similarity ?? explanation.cosine);
-      if (Number.isFinite(cosine)) detail.cosine = cosine;
-    }
-    if (Number.isFinite(Number(item.score))) detail.cosine = Number(item.score);
+    // v2.2.1 explain=true 返回 score_details.semantic_score（向量余弦），否则回退 combined score
+    const semantic = Number(item.score_details?.semantic_score);
+    const score = Number(item.score);
+    const cosine = Number.isFinite(semantic) ? semantic : score;
+    if (Number.isFinite(cosine)) detail.cosine = cosine;
     return detail;
   }
 
   private extractMemoryIds(created: unknown): string[] {
-    const list = Array.isArray(created) ? created : [created];
+    // v2.2.1 add 返回 { results: [{ id, ... }] }
+    const results = (created as { results?: unknown })?.results;
+    const list = Array.isArray(results) ? results : Array.isArray(created) ? created : [];
     return list.map((item) => String((item as { id?: unknown })?.id || '')).filter(Boolean);
   }
 

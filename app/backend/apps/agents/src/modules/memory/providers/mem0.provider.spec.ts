@@ -20,10 +20,19 @@ describe('Mem0Provider', () => {
     expect(filters).toEqual({ user_id: 'agent-1' });
   });
 
-  it('recall maps results with scoreDetail and providerId', async () => {
-    jest.spyOn(axios, 'request').mockResolvedValue({
-      data: { results: [{ id: 'm-1', score: 0.82, explanation: { cosine_similarity: 0.82 } }] },
-    } as any);
+  it('recall posts to /search with top_k and maps scoreDetail from score_details', async () => {
+    let captured: any;
+    jest.spyOn(axios, 'request').mockImplementation(async (cfg: any) => {
+      captured = cfg;
+      return {
+        data: {
+          results: [
+            { id: 'm-1', score: 0.82, score_details: { semantic_score: 0.81, bm25_score: 0, final_score: 0.82 } },
+          ],
+        },
+      };
+    });
+
     const provider = new Mem0Provider(makeConfigService() as any);
     const hits = await provider.recall({
       agentId: 'agent-1',
@@ -35,17 +44,29 @@ describe('Mem0Provider', () => {
       maxTokens: 600,
     });
 
+    // v2.2.1 端点 + 参数契约
+    expect(captured.url).toBe('/search');
+    expect(String(captured.method).toLowerCase()).toBe('post');
+    expect(captured.data.top_k).toBe(4);
+    expect(captured.data.explain).toBe(true);
+    expect(captured.data.limit).toBeUndefined();
+    expect(captured.data.filters).toEqual({ user_id: 'agent-1' });
+
     expect(hits).toHaveLength(1);
     expect(hits[0].providerId).toBe('mem0');
     expect(hits[0].record.memoryRefId).toBe('m-1');
-    expect(hits[0].scoreDetail?.cosine).toBe(0.82);
+    expect(hits[0].scoreDetail?.cosine).toBe(0.81);
   });
 
-  it('write is idempotent (eventId = attemptId) and returns memoryIds', async () => {
-    jest
-      .spyOn(axios, 'request')
-      .mockResolvedValueOnce({ data: [{ id: 'm-1' }] } as any)
-      .mockResolvedValueOnce({ data: [{ id: 'm-2' }] } as any);
+  it('write posts to /memories, is idempotent (eventId = attemptId), and parses {results:[...]}', async () => {
+    let captured: any;
+    let call = 0;
+    jest.spyOn(axios, 'request').mockImplementation(async (cfg: any) => {
+      captured = cfg;
+      call += 1;
+      return { data: { results: [{ id: `m-${call}` }] } };
+    });
+
     const provider = new Mem0Provider(makeConfigService() as any);
     const record = {
       agentId: 'a',
@@ -65,8 +86,25 @@ describe('Mem0Provider', () => {
       mode: 'append',
     });
 
+    expect(captured.url).toBe('/memories');
+    expect(String(captured.method).toLowerCase()).toBe('post');
+    expect(captured.data.metadata.attempt_id).toBe('run-1');
     expect(result.eventId).toBe('run-1');
     expect(result.accepted).toBe(2);
     expect(result.memoryIds).toEqual(['m-1', 'm-2']);
+  });
+
+  it('forget deletes /memories/{id}', async () => {
+    let captured: any;
+    jest.spyOn(axios, 'request').mockImplementation(async (cfg: any) => {
+      captured = cfg;
+      return { data: {} };
+    });
+
+    const provider = new Mem0Provider(makeConfigService() as any);
+    await provider.forget!({ agentId: 'a', recordIds: ['m-1'] });
+
+    expect(captured.url).toBe('/memories/m-1');
+    expect(String(captured.method).toLowerCase()).toBe('delete');
   });
 });

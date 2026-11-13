@@ -45,6 +45,7 @@
 详见 [`AGENT_MEMORY_PLUGGABLE_ARCHITECTURE.MD`](../technical/AGENT_MEMORY_PLUGGABLE_ARCHITECTURE.MD) §7（外部接入规范 + 降级回退）与 §3.3/§3.4（Memory SPI + 数据模型）。关键实现点：
 
 - **Mem0 adapter**：`modules/memory/providers/mem0.provider.ts` 实现 `MemoryProvider`（`id='mem0'`、`capabilities=['vector','extract','team']`）；HTTP 复用 axios（对齐 `opencode.adapter.ts` 超时/退避）。
+- **版本对齐**：自托管 Mem0 从源码构建 v2.2.1（pgvector-only、无 Neo4j），REST 端点为 `/memories` + `/search`（`top_k`）+ `/health`（server 补），adapter 已对齐（见 development 文档）。
 - **Router/Registry**：`memory-provider.registry.ts`（启动期 capabilities fail-fast）+ `memory-router.service.ts`（召回编排 + 降级）+ `memory.module.ts`（DI 装配）。
 - **护栏**：落在 Mongo `agent_memories`（G-5 审核态、provenance、scope + D-015 权限）。
 - **降级**：recall 超时 → 身份内核（`identity-kernel.renderer` 产物）+ `memory_degraded` + message-center `system_alert`；写失败 → 重试 3 次 → 死信 + 告警。
@@ -64,7 +65,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/AGENT_MEMO_REQ-002_DEVELOPMENT.md) | 待落盘 |
+| [开发记录](../development/AGENT_MEMO_REQ-002_DEVELOPMENT.md) | 已落盘（部署 + adapter 对齐 v2.2.1） |
 
 ### 4.2 Fix 记录
 

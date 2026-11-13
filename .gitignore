@@ -9,6 +9,11 @@ app/backend/.env
 app/backend/.env.development
 backups/
 
+# Mem0 自托管构建产物与密钥（本地部署，不入库）
+.env
+deploy/mem0/upstream/
+.docker-config/
+
 data/
 data/*
 workspace/
