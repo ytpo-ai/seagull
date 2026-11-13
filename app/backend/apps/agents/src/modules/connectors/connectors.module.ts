@@ -22,6 +22,8 @@ import { ConnectorEventService } from './connector-event.service';
 import { ConnectorEventController } from './connector-event.controller';
 import { TaskAcquisitionService } from './task-acquisition.service';
 import { TaskAcquisitionController } from './task-acquisition.controller';
+import { ConnectorHarnessRegistry } from './harness/connector-harness.registry';
+import { ConnectorDaemon } from './daemon/connector-daemon.service';
 import { WorkQueueModule } from '../work-queue/work-queue.module';
 
 @Module({
@@ -50,7 +52,18 @@ import { WorkQueueModule } from '../work-queue/work-queue.module';
     ConnectorSessionService,
     ConnectorEventService,
     TaskAcquisitionService,
+    ConnectorHarnessRegistry,
+    ConnectorDaemon,
   ],
-  exports: [InternalConnector, ConnectorRegistry, LlmProxyService, ConnectorSessionService, ConnectorEventService, TaskAcquisitionService],
+  exports: [
+    InternalConnector,
+    ConnectorRegistry,
+    LlmProxyService,
+    ConnectorSessionService,
+    ConnectorEventService,
+    TaskAcquisitionService,
+    ConnectorHarnessRegistry,
+    ConnectorDaemon,
+  ],
 })
 export class ConnectorsModule {}
