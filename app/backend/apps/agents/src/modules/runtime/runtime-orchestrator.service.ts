@@ -15,7 +15,6 @@ import { RuntimePersistenceService } from './runtime-persistence.service';
 import { HookDispatcherService } from './hook-dispatcher.service';
 import { HookPipelineService } from './hooks/hook-pipeline.service';
 import { LifecycleHookContext } from './hooks/lifecycle-hook.types';
-import { MemoService } from '../memos/memo.service';
 import { RuntimeMemoSnapshotQueueService } from './runtime-memo-snapshot-queue.service';
 import { DebugTimingProvider } from '@libs/common';
 import { RedisService } from '@libs/infra';
@@ -56,7 +55,6 @@ export class RuntimeOrchestratorService {
     private readonly persistence: RuntimePersistenceService,
     private readonly hookDispatcher: HookDispatcherService,
     private readonly hookPipeline: HookPipelineService,
-    private readonly memoService: MemoService,
     private readonly memoSnapshotQueue: RuntimeMemoSnapshotQueueService,
     private readonly debugTimingProvider: DebugTimingProvider,
     private readonly redisService: RedisService,
@@ -1246,45 +1244,14 @@ export class RuntimeOrchestratorService {
     }
 
     try {
-      const loadMemoDataAt = Date.now();
-      const [identityResult, todoResult, topicResult] = await Promise.all([
-        this.memoService.getIdentityMemos(ownerId),
-        this.memoService.listMemos({ agentId: ownerId, memoKind: 'todo', page: 1, pageSize: 2 }),
-        this.memoService.listMemos({ agentId: ownerId, memoKind: 'topic', page: 1, pageSize: 5 }),
-      ]);
-      this.debugTiming(session.id || ownerId, 'memo_snapshot.fetch_memo_data', loadMemoDataAt, {
-        identityCount: identityResult.length,
-        todoCount: todoResult.items.length,
-        topicCount: topicResult.items.length,
-      });
-
+      // G0-②：memoSnapshot 的 identity/todo/topic 内容从未被 prompt 注入消费（仅 refreshedAt 用于 60s 节流），
+      // 移除冗余的 memo 内容抓取与写入，仅维护节流标记，避免每 60s 无效 IO。
       const snapshot = {
         agentId: ownerId,
         refreshedAt: new Date().toISOString(),
-        identity: identityResult.slice(0, 2).map((m) => ({
-          id: String(m.id || ''),
-          memoKind: 'identity' as const,
-          title: String(m.title || ''),
-          slug: m.slug ? String(m.slug) : undefined,
-          content: String(m.content || '').slice(0, 3000),
-          updatedAt: m.updatedAt ? new Date(m.updatedAt).toISOString() : undefined,
-        })),
-        todo: todoResult.items.slice(0, 2).map((m) => ({
-          id: String(m.id || ''),
-          memoKind: 'todo' as const,
-          title: String(m.title || ''),
-          slug: m.slug ? String(m.slug) : undefined,
-          content: String(m.content || '').slice(0, 3000),
-          updatedAt: m.updatedAt ? new Date(m.updatedAt).toISOString() : undefined,
-        })),
-        topic: topicResult.items.slice(0, 5).map((m) => ({
-          id: String(m.id || ''),
-          memoKind: 'topic' as const,
-          title: String(m.title || ''),
-          slug: m.slug ? String(m.slug) : undefined,
-          content: String(m.content || '').slice(0, 3000),
-          updatedAt: m.updatedAt ? new Date(m.updatedAt).toISOString() : undefined,
-        })),
+        identity: [],
+        todo: [],
+        topic: [],
       };
 
       const enqueueSnapshotAt = Date.now();

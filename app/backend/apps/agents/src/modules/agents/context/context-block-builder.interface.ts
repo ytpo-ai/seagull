@@ -35,7 +35,7 @@ export interface ContextBuildInput {
   enabledSkills: EnabledAgentSkillContext[];
   scenarioType: ScenarioType;
   contextScope: string;
-  identityMemos: Array<{ title?: string; content?: string; payload?: { topic?: string } }>;
+  identityMemos: Array<{ id?: string; title?: string; content?: string; version?: number; payload?: { topic?: string } }>;
   shared: {
     allowedToolIds: string[];
     assignedTools: Array<{ id?: string; canonicalId?: string; name?: string; description?: string; prompt?: string }>;

@@ -342,6 +342,50 @@ export class MemoService {
     });
   }
 
+  /** G1：关键词分路检索（tags/contextKeywords 精确 $in + title/content 短词 $regex），供 getTaskMemoryContext 使用 */
+  private async searchMemosByKeywords(
+    agentId: string,
+    keywords: string[],
+    kinds: MemoKind[],
+    limit: number,
+  ): Promise<Array<Record<string, any>>> {
+    const trimmedAgentId = String(agentId || '').trim();
+    const shortKeywords = (keywords || [])
+      .map((item) => String(item || '').trim())
+      .filter((item) => item.length >= 2 && item.length <= 24);
+    if (!trimmedAgentId || !shortKeywords.length) return [];
+
+    const safeLimit = Math.max(1, Math.min(Number(limit || 4), 30));
+    const filter: Record<string, any> = {
+      agentId: trimmedAgentId,
+      memoKind: { $in: kinds },
+      $or: [
+        { tags: { $in: shortKeywords } },
+        { contextKeywords: { $in: shortKeywords } },
+        { title: { $in: shortKeywords.map((item) => new RegExp(this.escapeRegex(item), 'i')) } },
+        { content: { $in: shortKeywords.map((item) => new RegExp(this.escapeRegex(item), 'i')) } },
+      ],
+    };
+
+    const memos = await this.memoModel.find(filter).sort({ updatedAt: -1 }).limit(safeLimit).exec();
+
+    return memos.map((memo) => {
+      const base = {
+        id: memo.id,
+        title: memo.title,
+        memoType: memo.memoType,
+        memoKind: memo.memoKind,
+        topic: (memo.payload as Record<string, any> | undefined)?.topic,
+        tags: memo.tags || [],
+        updatedAt: memo.updatedAt,
+      };
+      return {
+        ...base,
+        summary: this.toSummary(memo.content, 240),
+      };
+    });
+  }
+
   async recordBehavior(payload: {
     agentId: string;
     event: 'task_start' | 'decision' | 'task_complete' | 'task_failed';
@@ -591,8 +635,12 @@ export class MemoService {
     const normalizedAgentId = String(agentId || '').trim();
     if (!normalizedAgentId) return '';
 
+    // G1 修复：不再把「整段任务文本」当单个正则/子串匹配，而是拆成关键词数组分路检索。
+    const keywords = this.extractQueryKeywords(query);
+    if (!keywords.length) return '';
+
     const candidateKinds: MemoKind[] = ['identity', 'todo', 'history', 'topic', 'custom'];
-    const matched = await this.searchMemosFromCache(normalizedAgentId, query, candidateKinds, 4);
+    const matched = await this.searchMemosFromCache(normalizedAgentId, keywords, candidateKinds, 4);
     if (matched.length) {
       return matched
         .map(
@@ -602,11 +650,7 @@ export class MemoService {
         .join('\n');
     }
 
-    const dbMatched = await this.searchMemos(agentId, query, {
-      limit: 4,
-      progressive: true,
-      detail: false,
-    });
+    const dbMatched = await this.searchMemosByKeywords(agentId, keywords, candidateKinds, 4);
     if (!dbMatched.length) return '';
     return dbMatched
       .map(
@@ -1311,6 +1355,35 @@ export class MemoService {
     return Array.from(new Set(tokens));
   }
 
+  /** G1：把「标题 + 描述 + 末条消息」拆成独立行，再按行分词 + 中文 2-gram，产出关键词数组（避免整段文本当 query） */
+  private extractQueryKeywords(query: string): string[] {
+    const lines = String(query || '')
+      .split(/\n+/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+
+    const tokens = new Set<string>();
+    for (const line of lines) {
+      for (const token of this.extractKeywords(line)) tokens.add(token);
+      for (const bigram of this.extractCjkBigrams(line)) tokens.add(bigram);
+    }
+
+    return Array.from(tokens)
+      .filter((item) => item.length >= 2 && item.length <= 24)
+      .slice(0, 32);
+  }
+
+  /** 中文 2-gram（用于 title/content 子串召回，无需分词器） */
+  private extractCjkBigrams(content: string): string[] {
+    const cjk = String(content || '').replace(/[^\u4e00-\u9fa5]/g, '');
+    if (cjk.length < 2) return [];
+    const bigrams: string[] = [];
+    for (let i = 0; i + 2 <= cjk.length; i += 1) {
+      bigrams.push(cjk.slice(i, i + 2));
+    }
+    return bigrams;
+  }
+
   private compact(content: string, maxLength: number): string {
     const normalized = String(content || '').replace(/\s+/g, ' ').trim();
     if (normalized.length <= maxLength) return normalized;
@@ -1380,12 +1453,14 @@ export class MemoService {
 
   private async searchMemosFromCache(
     agentId: string,
-    query: string,
+    keywords: string[],
     kinds: MemoKind[],
     limit: number,
   ): Promise<Array<{ memoKind: MemoKind; title: string; topic?: string; summary: string }>> {
-    const keyword = String(query || '').trim().toLowerCase();
-    if (!keyword) return [];
+    const shortKeywords = (keywords || [])
+      .map((item) => String(item || '').trim().toLowerCase())
+      .filter((item) => item.length >= 2 && item.length <= 24);
+    if (!shortKeywords.length) return [];
 
     const results: Array<{ memoKind: MemoKind; title: string; topic?: string; summary: string; updatedAt?: string }> = [];
     const uniqueKinds = this.uniqueMemoKinds(kinds);
@@ -1396,8 +1471,9 @@ export class MemoService {
         const content = String(row.content || '');
         const topic = row?.payload?.topic ? String(row.payload.topic) : undefined;
         const tags = Array.isArray(row.tags) ? row.tags.join(' ') : '';
-        const haystack = `${title} ${content} ${topic || ''} ${tags}`.toLowerCase();
-        if (!haystack.includes(keyword)) continue;
+        const contextKeywords = Array.isArray(row.contextKeywords) ? row.contextKeywords.join(' ') : '';
+        const haystack = `${title} ${content} ${topic || ''} ${tags} ${contextKeywords}`.toLowerCase();
+        if (!shortKeywords.some((keyword) => haystack.includes(keyword))) continue;
         results.push({
           memoKind,
           title,

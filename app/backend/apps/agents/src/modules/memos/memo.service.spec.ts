@@ -78,6 +78,30 @@ describe('MemoService', () => {
     expect(result[0].content).toBeUndefined();
   });
 
+  it('retrieves memo by keyword split from multi-line query (G1 fix)', async () => {
+    const { service, memoModel } = createService();
+    memoModel.find.mockReturnValue(
+      queryResult([
+        {
+          id: 'm1',
+          title: '部署端口约定',
+          memoType: 'knowledge',
+          memoKind: 'topic',
+          payload: { topic: 'engineering' },
+          tags: ['deployment'],
+          contextKeywords: ['deployment', 'port'],
+          updatedAt: new Date(),
+          content: '生产环境部署端口是 8080',
+        },
+      ]),
+    );
+
+    const context = await service.getTaskMemoryContext('agent-1', '修复线上故障\n部署服务报错\n部署端口是多少');
+
+    expect(context).toContain('部署端口约定');
+    expect(context).toContain('8080');
+  });
+
   it('rejects todo upsert from meeting chat source', async () => {
     const { service } = createService();
     jest.spyOn(service, 'ensureCoreDocuments').mockResolvedValue(undefined);

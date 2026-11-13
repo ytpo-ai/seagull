@@ -5,6 +5,7 @@ import { ContextBlockBuilder, ContextBuildInput } from './context-block-builder.
 import { ContextFingerprintService } from './context-fingerprint.service';
 import { ContextPromptService } from './context-prompt.service';
 import { PromptResolverService } from '@agent/modules/prompt-registry/prompt-resolver.service';
+import { renderIdentityKernel } from './identity-kernel.renderer';
 
 @Injectable()
 export class IdentityContextBuilder implements ContextBlockBuilder {
@@ -73,9 +74,31 @@ export class IdentityContextBuilder implements ContextBlockBuilder {
       }
     }
 
-    // Identity memo 注入暂停 — identity memo 内容（Agent Profile、技能矩阵等）
-    // 与 system prompt / guideline / toolset context 存在重复，暂停注入以节省 token。
-    // 保留 identity base 部分（guideline + systemPrompt + promptTemplate）。
+    // G0-①：接通「紧凑身份内核」注入。identity memo 全文与 systemPrompt / guideline / toolset 重复，
+    // 因此只渲染去重后的紧凑内核（我是谁/角色/能力域/工作风格，≤400 tok，带 kernelVersion），
+    // 并以独立 blockType 走 fingerprint 增量（kernelVersion 不变则复用 session 缓存，变化则重建）。
+    const identityKernel = renderIdentityKernel(input.identityMemos);
+    if (identityKernel) {
+      const kernelSnapshot = {
+        version: identityKernel.version,
+        contentHash: this.contextFingerprintService.hashFingerprint(identityKernel.content),
+      };
+      const kernelContent = await this.contextFingerprintService.resolveSystemContextBlockContent({
+        scope: input.contextScope,
+        blockType: 'identity-kernel',
+        fullContent: identityKernel.content,
+        snapshot: kernelSnapshot,
+        skipDedup: input.skipDedup,
+      });
+      if (kernelContent) {
+        messages.push({
+          role: 'system',
+          content: kernelContent,
+          timestamp: new Date(),
+        });
+      }
+    }
+
     return messages;
   }
 
