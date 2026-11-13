@@ -16,6 +16,7 @@ import {
   WorkItemType,
 } from '../../schemas/work-item.schema';
 import {
+  ClaimLeaseResult,
   CreateWorkItemInput,
   ListWorkItemsFilter,
   WORK_ITEM_TRANSITIONS,
@@ -105,6 +106,73 @@ export class WorkQueueService {
     return this.transition(item, targetStatus, 'claimed', ctx.owner, ctx.owner, { requireUnowned: true });
   }
 
+  /**
+   * 带租约的 claim（对齐 tirith / agent-queue）：granted / refused / waited + lease TTL。
+   * 用于外部 agent 领取任务端点（REQ-006）。
+   */
+  async claimWithLease(
+    id: string,
+    ctx: { owner: string; roleTier?: string },
+    ttlSecs = 1800,
+  ): Promise<ClaimLeaseResult> {
+    const item = await this.get(id);
+    if (!canClaim(item.type, ctx.roleTier)) {
+      return { outcome: 'claim_refused', reason: `role tier '${ctx.roleTier || 'unknown'}' cannot claim ${item.type}` };
+    }
+
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + Math.max(1, ttlSecs) * 1000);
+    const targetStatus = claimTargetStatus(item.type);
+    const historyEntry = { from: item.owner || '', to: ctx.owner, action: 'claimed' as WorkItemAction, at: now.toISOString() };
+
+    // 1) 无人领（pending + unowned）→ granted
+    const granted = await this.workItemModel
+      .findOneAndUpdate(
+        { id, status: 'pending', $or: [{ owner: null }, { owner: { $exists: false } }] },
+        {
+          $set: { owner: ctx.owner, status: targetStatus, leaseExpiresAt: expiresAt, leaseTtlSecs: ttlSecs },
+          $push: { history: historyEntry },
+        },
+        { new: true },
+      )
+      .exec();
+    if (granted) {
+      return { outcome: 'claim_granted', lease: { expiresAt: expiresAt.toISOString(), ttlSecs } };
+    }
+
+    // 2) 已被持有
+    const fresh = await this.get(id);
+    if (fresh.owner && fresh.owner !== ctx.owner) {
+      const leaseExpired = !fresh.leaseExpiresAt || new Date(fresh.leaseExpiresAt) < now;
+      if (leaseExpired) {
+        const reclaimed = await this.workItemModel
+          .findOneAndUpdate(
+            { id, owner: fresh.owner, status: fresh.status, leaseExpiresAt: { $lt: now } },
+            {
+              $set: { owner: ctx.owner, leaseExpiresAt: expiresAt, leaseTtlSecs: ttlSecs },
+              $push: { history: historyEntry },
+            },
+            { new: true },
+          )
+          .exec();
+        if (reclaimed) {
+          return { outcome: 'claim_granted', lease: { expiresAt: expiresAt.toISOString(), ttlSecs } };
+        }
+        return { outcome: 'claim_waited', reason: 'concurrent claim, retry with backoff' };
+      }
+      return { outcome: 'claim_refused', currentOwner: fresh.owner, reason: `owned by ${fresh.owner}` };
+    }
+
+    // 3) 自己已持有 → 幂等 granted
+    return {
+      outcome: 'claim_granted',
+      lease: {
+        expiresAt: (fresh.leaseExpiresAt || expiresAt).toISOString(),
+        ttlSecs: fresh.leaseTtlSecs || ttlSecs,
+      },
+    };
+  }
+
   /** 强制指派兜底：人/HR 覆盖 owner（不管是否已领取） */
   async assign(id: string, owner: string, by = ''): Promise<WorkItemDocument> {
     const item = await this.get(id);
@@ -172,29 +240,40 @@ export class WorkQueueService {
   }
 
   /**
-   * 停滞超时自动重派（S2）：扫描 planning / in-progress 且 updatedAt 超 TTL 的条目，
+   * 停滞超时自动重派（S2）：扫描 planning / in-progress 且（updatedAt 超 TTL 或 claim 租约过期）的条目，
    * 回收 owner → 重新 pending。返回重派条数。
    */
   async sweepStalled(ttlMs = 30 * 60 * 1000): Promise<number> {
-    const cutoff = new Date(Date.now() - ttlMs);
+    const now = new Date();
+    const cutoff = new Date(now.getTime() - ttlMs);
     const stalled = await this.workItemModel
-      .find({ status: { $in: ['planning', 'in-progress'] }, updatedAt: { $lt: cutoff } })
+      .find({
+        status: { $in: ['planning', 'in-progress'] },
+        $or: [
+          { updatedAt: { $lt: cutoff } },
+          { leaseExpiresAt: { $lt: now } },
+        ],
+      })
       .exec();
 
     let reassigned = 0;
     for (const item of stalled) {
-      const now = new Date().toISOString();
+      const at = now.toISOString();
       const result = await this.workItemModel
         .findOneAndUpdate(
-          { id: item.id, status: item.status, updatedAt: { $lt: cutoff } },
           {
-            $set: { status: 'pending' as WorkItemStatus, owner: null },
+            id: item.id,
+            status: item.status,
+            $or: [{ updatedAt: { $lt: cutoff } }, { leaseExpiresAt: { $lt: now } }],
+          },
+          {
+            $set: { status: 'pending' as WorkItemStatus, owner: null, leaseExpiresAt: null, leaseTtlSecs: null },
             $push: {
               history: {
                 from: item.owner || '',
                 to: '',
                 action: 'stalled-reassign' as WorkItemAction,
-                at: now,
+                at,
               },
             },
           },

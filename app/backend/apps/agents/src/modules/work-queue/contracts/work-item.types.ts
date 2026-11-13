@@ -63,3 +63,19 @@ export function canClaim(type: WorkItemType, roleTier?: string): boolean {
 export function claimTargetStatus(type: WorkItemType): WorkItemStatus {
   return type === 'requirement' ? 'planning' : 'in-progress';
 }
+
+/** 带租约的 claim 结果（EXTERNAL_AGENT_LAUNCH_AND_TASK_ACQUISITION.MD §2.3，对齐 tirith / agent-queue） */
+export type ClaimOutcome = 'claim_granted' | 'claim_refused' | 'claim_waited';
+
+export interface ClaimLease {
+  expiresAt: string;
+  ttlSecs: number;
+}
+
+export interface ClaimLeaseResult {
+  outcome: ClaimOutcome;
+  lease?: ClaimLease;
+  /** claim_refused 时返回当前持有者 */
+  currentOwner?: string;
+  reason?: string;
+}
