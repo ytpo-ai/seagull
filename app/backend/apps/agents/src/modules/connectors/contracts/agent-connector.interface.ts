@@ -16,6 +16,8 @@ export interface CreateSessionInput {
   agentId: string;
   /** 'chat' | 'meeting' | 'plan' | 'inner-message' | ... */
   scenario: string;
+  /** 客户端幂等键（B3）：防重复开会话导致额度/记忆错挂 */
+  idempotencyKey?: string;
   /** 上下文注入启动配置（D-016）：覆盖场景默认 */
   startConfig?: {
     enabledLayers?: string[];

@@ -166,7 +166,9 @@
       "^@libs/infra$": "<rootDir>/libs/infra/src/index",
       "^@libs/infra/(.*)$": "<rootDir>/libs/infra/src/$1",
       "^@libs/models$": "<rootDir>/libs/models/src/index",
-      "^@libs/models/(.*)$": "<rootDir>/libs/models/src/$1"
+      "^@libs/models/(.*)$": "<rootDir>/libs/models/src/$1",
+      "^@libs/agent-sdk$": "<rootDir>/libs/agent-sdk/src/index",
+      "^@libs/agent-sdk/(.*)$": "<rootDir>/libs/agent-sdk/src/$1"
     }
   }
 }

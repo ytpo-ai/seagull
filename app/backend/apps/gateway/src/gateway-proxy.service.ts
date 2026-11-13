@@ -243,7 +243,7 @@ export class GatewayProxyService {
     const sourceService = this.getSourceService(originalUrl);
     const pathOnly = String(originalUrl || '').split('?')[0] || '/';
     const runtimeControl = this.parseRuntimeControlPath(pathOnly);
-    const rewrittenPath = pathOnly.startsWith('/v1/chat/completions')
+    const rewrittenPath = pathOnly.startsWith('/v1/')
       ? `/api${pathOnly}`
       : pathOnly.startsWith('/api/life-script')
         ? pathOnly.replace('/api/life-script', '/api')

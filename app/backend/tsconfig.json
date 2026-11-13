@@ -38,7 +38,9 @@
       "@libs/infra": ["libs/infra/src/index"],
       "@libs/infra/*": ["libs/infra/src/*"],
       "@libs/models": ["libs/models/src/index"],
-      "@libs/models/*": ["libs/models/src/*"]
+      "@libs/models/*": ["libs/models/src/*"],
+      "@libs/agent-sdk": ["libs/agent-sdk/src/index"],
+      "@libs/agent-sdk/*": ["libs/agent-sdk/src/*"]
     },
     "types": ["node"]
   },

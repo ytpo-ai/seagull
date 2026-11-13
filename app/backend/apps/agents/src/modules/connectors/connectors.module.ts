@@ -5,6 +5,9 @@ import { AgentRole, AgentRoleSchema } from '../../schemas/agent-role.schema';
 import { Provider, ProviderSchema } from '../../schemas/provider.schema';
 import { ModelRegistry, ModelRegistrySchema } from '../../schemas/model-registry.schema';
 import { AgentMessage, AgentMessageSchema } from '../../schemas/agent-message.schema';
+import { AgentActionLog, AgentActionLogSchema } from '../../schemas/agent-action-log.schema';
+import { ConnectorSession, ConnectorSessionSchema } from '../../schemas/connector-session.schema';
+import { ConnectorEvent, ConnectorEventSchema } from '../../schemas/connector-event.schema';
 import { AgentApiKeyModule } from '../agent-api-keys/agent-api-key.module';
 import { MemoryModule } from '../memory/memory.module';
 import { ProxyModule } from '../proxy/proxy.module';
@@ -13,6 +16,10 @@ import { ConnectorRegistry } from './connector-registry.service';
 import { InternalConnector } from './internal/internal.connector';
 import { LlmProxyService } from './llm-proxy/llm-proxy.service';
 import { LlmProxyController } from './llm-proxy/llm-proxy.controller';
+import { ConnectorSessionService } from './connector-session.service';
+import { ConnectorSessionController } from './connector-session.controller';
+import { ConnectorEventService } from './connector-event.service';
+import { ConnectorEventController } from './connector-event.controller';
 
 @Module({
   imports: [
@@ -22,14 +29,23 @@ import { LlmProxyController } from './llm-proxy/llm-proxy.controller';
       { name: Provider.name, schema: ProviderSchema },
       { name: ModelRegistry.name, schema: ModelRegistrySchema },
       { name: AgentMessage.name, schema: AgentMessageSchema },
+      { name: AgentActionLog.name, schema: AgentActionLogSchema },
+      { name: ConnectorSession.name, schema: ConnectorSessionSchema },
+      { name: ConnectorEvent.name, schema: ConnectorEventSchema },
     ]),
     AgentApiKeyModule,
     MemoryModule,
     ProxyModule,
     ModelModule,
   ],
-  controllers: [LlmProxyController],
-  providers: [InternalConnector, ConnectorRegistry, LlmProxyService],
-  exports: [InternalConnector, ConnectorRegistry, LlmProxyService],
+  controllers: [LlmProxyController, ConnectorSessionController, ConnectorEventController],
+  providers: [
+    InternalConnector,
+    ConnectorRegistry,
+    LlmProxyService,
+    ConnectorSessionService,
+    ConnectorEventService,
+  ],
+  exports: [InternalConnector, ConnectorRegistry, LlmProxyService, ConnectorSessionService, ConnectorEventService],
 })
 export class ConnectorsModule {}
