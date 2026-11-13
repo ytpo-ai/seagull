@@ -14,7 +14,6 @@ import {
   KeyIcon,
   ShieldCheckIcon,
   // CodeBracketIcon,
-  SparklesIcon,
   BoltIcon,
   DocumentTextIcon,
   // ClipboardDocumentListIcon,
@@ -22,6 +21,7 @@ import {
   BookOpenIcon,
   ClockIcon,
   ChartBarIcon,
+  CircleStackIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   ChevronDownIcon,
@@ -43,7 +43,6 @@ type NavigationItem = {
   name: string;
   href?: string;
   icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
-  action?: 'lifeScriptRedirect';
 };
 
 type NavigationGroup = {
@@ -53,7 +52,6 @@ type NavigationGroup = {
 };
 
 const topLevelNavigation = [
-  { name: '仪表板', href: '/', icon: HomeIcon },
   { name: '项目管理', href: '/projects', icon: FolderIcon },
   { name: '会议室', href: '/meetings', icon: VideoCameraIcon },
 ];
@@ -68,7 +66,7 @@ const groupedNavigation: NavigationGroup[] = [
       { name: 'Skill', href: '/skills', icon: BoltIcon },
       { name: 'Tools', href: '/tools', icon: WrenchScrewdriverIcon },
       { name: 'LLM', href: '/models', icon: CpuChipIcon },
-      { name: '渠道管理', href: '/providers', icon: GlobeAltIcon },
+      { name: 'Channel', href: '/providers', icon: GlobeAltIcon },
       { name: 'Prompt', href: '/prompt-registry', icon: DocumentTextIcon },
       { name: 'Memory', href: '/memos', icon: BookOpenIcon },
     ],
@@ -92,10 +90,16 @@ const groupedNavigation: NavigationGroup[] = [
       { name: '消息中心', href: '/message-center', icon: BellIcon },
       { name: '定时服务', href: '/scheduler', icon: ClockIcon },
       { name: 'API密钥', href: '/api-keys', icon: KeyIcon },
+      { name: '人力资源', href: '/hr', icon: UserGroupIcon },
+    ],
+  },
+  {
+    name: '数据状态',
+    icon: CircleStackIcon,
+    items: [
+      { name: '仪表板', href: '/', icon: HomeIcon },
       { name: '用量与计费', href: '/usage', icon: ChartBarIcon },
       { name: '日志查询', href: '/operation-logs', icon: DocumentTextIcon },
-      { name: 'LifeScript', icon: SparklesIcon, action: 'lifeScriptRedirect' },
-      { name: '人力资源', href: '/hr', icon: UserGroupIcon },
     ],
   },
 ];
@@ -118,7 +122,6 @@ const Layout: React.FC = () => {
   const [loadingUnreadMessages, setLoadingUnreadMessages] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [generatingFeishuBindToken, setGeneratingFeishuBindToken] = useState(false);
-  const [redirectingLifeScript, setRedirectingLifeScript] = useState(false);
   const [feishuBindCommand, setFeishuBindCommand] = useState('');
   const [feishuBindExpiresIn, setFeishuBindExpiresIn] = useState(0);
   const [isFeishuBindDialogOpen, setIsFeishuBindDialogOpen] = useState(false);
@@ -409,26 +412,6 @@ const Layout: React.FC = () => {
     }
   };
 
-  const handleLifeScriptRedirect = async () => {
-    if (redirectingLifeScript) {
-      return;
-    }
-
-    setRedirectingLifeScript(true);
-    try {
-      const result = await authService.generateLifeScriptRedirectToken();
-      const adminBaseUrl = (import.meta.env.VITE_LIFE_SCRIPT_ADMIN_URL || 'http://localhost:3200').replace(/\/$/, '');
-      const targetUrl = `${adminBaseUrl}/auth/callback?token=${encodeURIComponent(result.redirectToken)}`;
-      window.open(targetUrl, '_blank', 'noopener,noreferrer');
-    } catch (error: any) {
-      const backendMessage = error?.response?.data?.message;
-      const message = Array.isArray(backendMessage) ? backendMessage[0] : backendMessage;
-      window.alert(typeof message === 'string' && message ? message : '跳转 LifeScript 失败，请稍后重试');
-    } finally {
-      setRedirectingLifeScript(false);
-    }
-  };
-
   const openChangePasswordDialog = () => {
     setChangePasswordForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
     setChangePasswordError('');
@@ -632,22 +615,6 @@ const Layout: React.FC = () => {
                         const iconClass = `${isSidebarExpanded ? 'mr-3' : ''} h-5 w-5 ${
                           isActive ? 'text-primary-500' : 'text-gray-400 group-hover:text-gray-500'
                         }`;
-
-                        if (item.action === 'lifeScriptRedirect') {
-                          return (
-                            <button
-                              key={`${section.name}-${item.name}`}
-                              type="button"
-                              onClick={handleLifeScriptRedirect}
-                              disabled={redirectingLifeScript}
-                              className={`${className} w-full ${redirectingLifeScript ? 'opacity-60 cursor-not-allowed' : ''}`}
-                              title={!isSidebarExpanded ? item.name : undefined}
-                            >
-                              <item.icon className={iconClass} aria-hidden="true" />
-                              {isSidebarExpanded && (redirectingLifeScript ? 'LifeScript 跳转中...' : item.name)}
-                            </button>
-                          );
-                        }
 
                         return (
                           <Link
