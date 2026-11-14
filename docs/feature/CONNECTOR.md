@@ -14,7 +14,7 @@
 | [SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN](../plan/SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN.md)（revoked） | [REQ-006 领取端点 + claim 租约](../requirement/AGENT_RUNTIME_REQ-006_TASK_CLAIM_ENDPOINT.md)（revoked） | — | — |
 | | [REQ-007 ConnectorHarness + ConnectorDaemon](../requirement/AGENT_RUNTIME_REQ-007_CONNECTOR_HARNESS_DAEMON.md)（revoked） | — | — |
 | | [REQ-008 cli-headless spawn + 进程生命周期](../requirement/AGENT_RUNTIME_REQ-008_CLI_LAUNCH_LIFECYCLE.md)（revoked） | — | — |
-| [SEAGULL_CP_M4B_REPLAN_ROCK_PLAN](../plan/SEAGULL_CP_M4B_REPLAN_ROCK_PLAN.md) | [CONNECTOR_REQ-001 Rock 本地闭环](../requirement/CONNECTOR_REQ-001_ROCK_LOCAL_LOOP.md)（in-progress） | [开发记录](../development/CONNECTOR_REQ-001_DEVELOPMENT.md) | — |
+| [SEAGULL_CP_M4B_REPLAN_ROCK_PLAN](../plan/SEAGULL_CP_M4B_REPLAN_ROCK_PLAN.md) | [CONNECTOR_REQ-001 Rock 本地闭环（含本地 bot 管理 UI + 多 provider LLM + 本地可观测面板）](../requirement/CONNECTOR_REQ-001_ROCK_LOCAL_LOOP.md)（in-progress） | [开发记录](../development/CONNECTOR_REQ-001_DEVELOPMENT.md) | — |
 | | CONNECTOR_REQ-002 认领模型 + ConnectorGateway（pending） | — | — |
 | | CONNECTOR_REQ-003 事件接口改造 + 端到端联调（pending） | — | — |
 | | [CONNECTOR_REQ-004 LLM 中转](../requirement/CONNECTOR_REQ-004_LLM_RELAY.md)（in-progress） | — | — |

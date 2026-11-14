@@ -43,3 +43,21 @@ Phase 1（Rock 本地闭环）的「基于 DSH 改造」路线已落地：clone 
 3. **Web GUI 可见**：`build:artifacts` 8/8 通过（含 Web build）+ host 聚合 `tsc -b` 通过；`start:web` 启动被沙箱阻止（写 `~/.dsh/profiles/web/cordis.yml` EPERM，工作区外），浏览器渲染观察需在宿主机手动执行。
 4. **云端联调**：seagull-identity / gateway-reporter 的端到端验证依赖 Phase 2 的 ConnectorGateway（REQ-002，尚未开发）。
 5. ~~委派器化收尾~~ ✅ 已完成（`seagull-identity.renderAgentLoopPatch()` 配置生成式注入 + `gateway-reporter.mapToM3()` 把 DSH 事件映射为 M3 四类 schema）。
+
+## 6. 本地闭环扩展（2026-11-14 追加）
+
+Phase 1 本地闭环扩展为「自包含本地工作台」：本地 bot 管理 + 多 provider LLM + 本地可观测。**Host 侧已全部落地**（Rock commit `7b29343ab8`），Client UI 页属后续增量。
+
+| 交付物 | 位置 | 状态 |
+|---|---|---|
+| cloud-llm-adapter 泛化（多 provider OpenAI-compatible） | `packages/rock/cloud-llm-adapter/` | ✅ done（5 测试） |
+| rock-bot-manager（BotDefinition JSON 存储 + RockBotService CRUD） | `packages/rock/rock-bot-manager/` | ✅ done（4 测试） |
+| seagull-identity 扩展（认领 ∪ 本地 bot 并集 + per-bot provider/model） | `packages/rock/seagull-identity/` | ✅ done（4 测试） |
+| rock-observability（session/event fold → turns/steps/outputTokens） | `packages/rock/rock-observability/` | ✅ done（3 测试） |
+| rock-app preset 挂载新插件 | `packages/bundle/rock-app/cordis.patch.yml` | ✅ done |
+| Bot 管理 UI（Client 页） | — | ⏳ 待做 |
+| 可观测面板（Client 页） | — | ⏳ 待做 |
+
+验证：`vitest run packages/rock` 25/25 通过；`tsc -b` 6 个 rock 包通过；`oxlint` 0 错误。
+
+**待办（Client UI 增量）**：rock-bot-manager / rock-observability 需各加一个 Client 页（`dsh.client` manifest + tsdown + slot 注册 + React 组件 + Host `@Remote` 查询面）。Host 数据面已就绪（`ctx.rockBots` CRUD + `ctx.rockObservability.rows()`），Client 只做读取与表单。
