@@ -46,20 +46,20 @@ Phase 1（Rock 本地闭环）的「基于 DSH 改造」路线已落地：clone 
 
 ## 6. 本地闭环扩展（2026-11-14 追加）
 
-Phase 1 本地闭环扩展为「自包含本地工作台」：本地 bot 管理 + 多 provider LLM + 本地可观测。**Host 侧已全部落地**（Rock commit `7b29343ab8`），Client UI 页属后续增量。
+Phase 1 本地闭环扩展为「自包含本地工作台」：本地 bot 管理 + 多 provider LLM + 本地可观测。**Host + Client 全部落地**（Rock commits `7b29343ab8` / `cc19a36517` / `01e9d18cdd` / `5009f7684f`）。
 
 | 交付物 | 位置 | 状态 |
 |---|---|---|
 | cloud-llm-adapter 泛化（多 provider OpenAI-compatible） | `packages/rock/cloud-llm-adapter/` | ✅ done（5 测试） |
-| rock-bot-manager（BotDefinition JSON 存储 + RockBotService CRUD） | `packages/rock/rock-bot-manager/` | ✅ done（4 测试） |
+| rock-bot-manager（BotDefinition JSON 存储 + RockBotService CRUD + Remote + Client 管理页） | `packages/rock/rock-bot-manager/` | ✅ done（4 测试） |
 | seagull-identity 扩展（认领 ∪ 本地 bot 并集 + per-bot provider/model） | `packages/rock/seagull-identity/` | ✅ done（4 测试） |
-| rock-observability（session/event fold → turns/steps/outputTokens） | `packages/rock/rock-observability/` | ✅ done（3 测试） |
+| rock-observability（session/event fold → turns/steps/outputTokens + Remote + Client 面板） | `packages/rock/rock-observability/` | ✅ done（3 测试） |
 | rock-app preset 挂载新插件 | `packages/bundle/rock-app/cordis.patch.yml` | ✅ done |
-| Bot 管理 UI（Client 页） | — | ⏳ 待做 |
-| 可观测面板（Client 页） | — | ⏳ 待做 |
+| Bot 管理 UI（`settings.section` Client 页：列表/新增/删除） | `rock-bot-manager/src/client/` | ✅ done |
+| 可观测面板（`settings.section` Client 页：session/turns/steps/tokens 表格） | `rock-observability/src/client/` | ✅ done |
 
-验证：`vitest run packages/rock` 25/25 通过；`tsc -b` 6 个 rock 包通过；`oxlint` 0 错误。
+验证：`vitest run packages/rock` 25/25 通过；host/client `tsc -b` 0 错误；`oxlint` 0 错误；`tsdown bundle` 两包均成功（产出 `lib/client.js`）；`generate-typert` 43 包成功。
 
-**Remote 面（2026-11-14 追加）**：rock-bot-manager / rock-observability 已改为 `TypertRemoteService` Service 插件（Rock commit `cc19a36517`）——`@Remote rows()/rowOf()`（可观测）+ `@Remote listBots/getBot/createBot/updateBot/removeBot`（bot CRUD，错误码 `rockBots/duplicate|unknown|invalid`）；domain service（`RockBotService`/`RockObservabilityService`）保留供单测与 seagull-identity 进程内 `ctx.rockBots.list()` 消费。
+**Remote 面**：rock-bot-manager / rock-observability 为 `TypertRemoteService`（`@Remote rows()/rowOf()` + `@Remote listBots/getBot/createBot/updateBot/removeBot`，错误码 `rockBots/*`）；domain service 保留供单测与 seagull-identity 进程内消费。
 
-**待办（Client UI 增量）**：rock-bot-manager / rock-observability 需各加一个 Client 页——typert `remote-client` 代码生成（tsdown + typert generator）+ `dsh.client` manifest + `mount.ts`（Remote contribution）+ slot 注册 + locale 字典 + React 组件。Host Remote 面已就绪，Client 只做读取与表单。
+**待验证（需宿主机手动）**：`start:web` 实际启动被沙箱阻止（写 `~/.dsh/profiles/` EPERM），浏览器渲染观察与端到端（UI 建 bot → 官方 LLM → spawn Codex → 面板可见）需在宿主机手动执行。`web-app`/`rock-app` bundle 的 `dsh.client` 行已通过 package manifest 声明，运行时加载待 boot 验证。

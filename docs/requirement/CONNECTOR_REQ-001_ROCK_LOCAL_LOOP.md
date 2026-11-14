@@ -9,7 +9,7 @@
 | 所属 Plan | [SEAGULL_CP_M4B_REPLAN_ROCK_PLAN](../plan/SEAGULL_CP_M4B_REPLAN_ROCK_PLAN.md) |
 | 需求管理 ID | — |
 | OpenCode Session | — |
-| 状态 | in-progress（3 插件 + 委派器化 done；P0 spawn Codex + 事件回流已验证，Web GUI 可见待全量 build；**本地闭环扩展 Host 侧 done：多 provider LLM + bot 管理服务 + 可观测 fold；Client UI 页待做**） |
+| 状态 | in-progress（Host + Client 已落地：多 provider LLM + bot 管理服务/UI + 可观测 fold/UI；待宿主机手动 boot 验证端到端） |
 | 创建日期 | 2026-11-14 |
 | 最后更新 | 2026-11-14 |
 
@@ -39,11 +39,11 @@ M4 B 轨旧实现（云端 `ConnectorDaemon` spawn）因「云-端分离拓扑�
 - [ ] P0：`subagent-codex` 委派可 spawn Codex 进程，完成通知/事件回落到本地 session log，Web GUI 可见。
 - [ ] 插件①：`ctx.llm` 经 `seagull-cloud` provider 路由到云端 base_url（可配置 `baseUrl` + `agentApiKey`）。
 - [x] 插件①（扩展）：adapter 支持多 provider 注册，每个 provider 独立 `baseUrl` + `apiKey` + 模型列表，官方 OpenAI-compatible 端点可直连（`seagull-cloud` 为其中之一）。
-- [ ] 插件②：从云端认领关系生成 agent-loop `agents: []` 条目，每个 bot 绑定一个 subagent provider；standalone 分支可本地自定义 bot。
+- [x] 插件②：从云端认领关系生成 agent-loop `agents: []` 条目，每个 bot 绑定一个 subagent provider；standalone 分支可本地自定义 bot。
 - [ ] 插件③：session 事件可出站批量上报；断网时本地缓冲、恢复后补传（幂等 eventId）。
 - [ ] 委派器化：parent agent 唯一工具为 `tool-subagent`，委托给绑定工具，不直接 call model。
-- [ ] Bot 管理 UI：Rock UI 可新增/编辑/删除自定义 bot，`BotDefinition`（id/name/llm/tool）持久化，per-bot `provider/model` 热生效到 agent-loop `agents`。（**Host 侧 done**：`ctx.rockBots` CRUD + JSON 持久化；Client UI 页待做）
-- [ ] 本地可观测面板：Rock UI 按 bot 聚合展示 session 列表及「轮数/步数/token」；events 落本地 SQLite，不依赖 Seagull。（**Host 侧 done**：`ctx.rockObservability.rows()` fold；Client UI 页待做）
+- [x] Bot 管理 UI：Rock UI 可新增/编辑/删除自定义 bot，`BotDefinition`（id/name/llm/tool）持久化，per-bot `provider/model` 热生效到 agent-loop `agents`。（Host Remote CRUD + `settings.section` Client 管理页 done；编辑用 `updateBot` 已备、UI 首版仅新增/删除）
+- [x] 本地可观测面板：Rock UI 按 bot 聚合展示 session 列表及「轮数/步数/token」；events 落本地 SQLite，不依赖 Seagull。（Host `ctx.rockObservability.rows()` fold + `settings.section` Client 表格 done）
 - [x] 相关 DSH 单元测试通过；`CONNECTOR` 追溯表登记。（Rock `packages/rock` 25/25）
 
 ## 3. 技术方案摘要
