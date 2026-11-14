@@ -131,6 +131,16 @@ describe('GatewayProxyService', () => {
     expect(service.resolveTarget('/api/auth/issue-redirect-token')).toBe('http://localhost:3101');
   });
 
+  it('routes hr/evaluations and work-queue to agents backend, legacy hr to legacy', () => {
+    const service = createService();
+
+    expect(service.resolveTarget('/api/hr/evaluations')).toBe('http://localhost:3002');
+    expect(service.resolveTarget('/api/hr/evaluations/evaluate')).toBe('http://localhost:3002');
+    expect(service.resolveTarget('/api/work-queue')).toBe('http://localhost:3002');
+    expect(service.resolveTarget('/api/hr/low-performers')).toBe('http://localhost:3001');
+    expect(service.resolveTarget('/api/hr/team-health')).toBe('http://localhost:3001');
+  });
+
   it('rewrites /api/life-script prefix before proxy forwarding', async () => {
     process.env.LIFE_SCRIPT_BASE_URL = 'http://localhost:3101';
     const service = createService();
