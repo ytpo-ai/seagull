@@ -110,13 +110,6 @@ export class WorkItem {
   @Prop({ index: true })
   projectId?: string;
 
-  /** claim 租约（对齐 tirith/agent-queue）：领取成功后授予，过期未推进则回收 */
-  @Prop()
-  leaseExpiresAt?: Date;
-
-  @Prop()
-  leaseTtlSecs?: number;
-
   @Prop()
   createdAt?: Date;
 

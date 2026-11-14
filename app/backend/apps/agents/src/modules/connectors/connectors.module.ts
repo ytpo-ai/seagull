@@ -20,9 +20,6 @@ import { ConnectorSessionService } from './connector-session.service';
 import { ConnectorSessionController } from './connector-session.controller';
 import { ConnectorEventService } from './connector-event.service';
 import { ConnectorEventController } from './connector-event.controller';
-import { TaskAcquisitionService } from './task-acquisition.service';
-import { TaskAcquisitionController } from './task-acquisition.controller';
-import { WorkQueueModule } from '../work-queue/work-queue.module';
 
 @Module({
   imports: [
@@ -40,17 +37,15 @@ import { WorkQueueModule } from '../work-queue/work-queue.module';
     MemoryModule,
     ProxyModule,
     ModelModule,
-    WorkQueueModule,
   ],
-  controllers: [LlmProxyController, ConnectorSessionController, ConnectorEventController, TaskAcquisitionController],
+  controllers: [LlmProxyController, ConnectorSessionController, ConnectorEventController],
   providers: [
     InternalConnector,
     ConnectorRegistry,
     LlmProxyService,
     ConnectorSessionService,
     ConnectorEventService,
-    TaskAcquisitionService,
   ],
-  exports: [InternalConnector, ConnectorRegistry, LlmProxyService, ConnectorSessionService, ConnectorEventService, TaskAcquisitionService],
+  exports: [InternalConnector, ConnectorRegistry, LlmProxyService, ConnectorSessionService, ConnectorEventService],
 })
 export class ConnectorsModule {}
