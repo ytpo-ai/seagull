@@ -9,7 +9,8 @@
 | 所属 Plan | [SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN](../plan/SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN.md) |
 | 需求管理 ID | — |
 | OpenCode Session | — |
-| 状态 | done |
+| 状态 | revoked（已回退） |
+| 回退原因 | 方向调整：云端 spawn 子进程改为本地 ConnectorClient（Rock，基于 DSH）本地 spawn + 出站上报，见 `EXTERNAL_AGENT_LAUNCH_AND_TASK_ACQUISITION.MD` v6 |
 | 创建日期 | 2026-11-14 |
 | 最后更新 | 2026-11-14 |
 

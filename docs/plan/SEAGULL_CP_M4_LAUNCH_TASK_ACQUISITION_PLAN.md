@@ -18,7 +18,7 @@
 | 需求管理 ID | — |
 | 所属项目 | — |
 | OpenCode Session | — |
-| 状态 | approved |
+| 状态 | revoked（已回退） |
 | 优先级 | high |
 | 创建日期 | 2026-11-14 |
 
@@ -60,9 +60,9 @@ A 轨落地了 Work Queue（义务本体），但外部 agent「如何获取任�
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| AGENT_RUNTIME_REQ-006 | 领取端点 + claim 幂等/冲突/租约 + owner sweep（形态 A） | [AGENT_RUNTIME_REQ-006_TASK_CLAIM_ENDPOINT](../requirement/AGENT_RUNTIME_REQ-006_TASK_CLAIM_ENDPOINT.md) | done |
-| AGENT_RUNTIME_REQ-007 | ConnectorHarness/HarnessPreset 契约 + registry + ConnectorDaemon（形态 B 契约层） | [AGENT_RUNTIME_REQ-007_CONNECTOR_HARNESS_DAEMON](../requirement/AGENT_RUNTIME_REQ-007_CONNECTOR_HARNESS_DAEMON.md) | done |
-| AGENT_RUNTIME_REQ-008 | cli-headless spawn + 进程生命周期兜底 + 分布式调度 + 形态 C 收敛 | [AGENT_RUNTIME_REQ-008_CLI_LAUNCH_LIFECYCLE](../requirement/AGENT_RUNTIME_REQ-008_CLI_LAUNCH_LIFECYCLE.md) | done |
+| AGENT_RUNTIME_REQ-006 | 领取端点 + claim 幂等/冲突/租约 + owner sweep（形态 A） | [AGENT_RUNTIME_REQ-006_TASK_CLAIM_ENDPOINT](../requirement/AGENT_RUNTIME_REQ-006_TASK_CLAIM_ENDPOINT.md) | revoked |
+| AGENT_RUNTIME_REQ-007 | ConnectorHarness/HarnessPreset 契约 + registry + ConnectorDaemon（形态 B 契约层） | [AGENT_RUNTIME_REQ-007_CONNECTOR_HARNESS_DAEMON](../requirement/AGENT_RUNTIME_REQ-007_CONNECTOR_HARNESS_DAEMON.md) | revoked |
+| AGENT_RUNTIME_REQ-008 | cli-headless spawn + 进程生命周期兜底 + 分布式调度 + 形态 C 收敛 | [AGENT_RUNTIME_REQ-008_CLI_LAUNCH_LIFECYCLE](../requirement/AGENT_RUNTIME_REQ-008_CLI_LAUNCH_LIFECYCLE.md) | revoked |
 
 ## 6. 关键影响点
 

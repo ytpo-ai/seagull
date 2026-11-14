@@ -97,7 +97,7 @@ M5 岗位交接 + 人才市场预留
 - **目标**：多 agent 协作的「义务传递」+「外部 agent 领任务并启动执行」+ 行为改进闭环。
 - **交付物**：
   - **工作队列**：需求/任务两种条目，领取为主 + 强制指派 + 停滞超时重派（owner/history/handoff/wake 状态机）。
-  - **任务获取与拉起**（技术设计见 [`EXTERNAL_AGENT_LAUNCH_AND_TASK_ACQUISITION.MD`](../technical/EXTERNAL_AGENT_LAUNCH_AND_TASK_ACQUISITION.MD)，落地步骤 P0–P7）：
+  - **任务获取与拉起**（**已回退**，方向调整为本地 ConnectorClient(Rock，基于 DSH) + 认领模型 D-033，技术设计见 [`EXTERNAL_AGENT_LAUNCH_AND_TASK_ACQUISITION.MD`](../technical/EXTERNAL_AGENT_LAUNCH_AND_TASK_ACQUISITION.MD) v6）：
     - **形态 A**：领取任务端点 `GET /connectors/sessions/:id/tasks` + `POST .../tasks/:taskId/claim`，claim 幂等/冲突/租约 + owner sweep（对齐 tirith / agent-queue）；
     - **形态 B**：`HarnessPreset` / `ConnectorHarness` 两层契约 + registry（在 M2 `AgentConnector` SPI 之上扩展）+ 常驻 `ConnectorDaemon`（wake/probe/sweepStalled）+ cli-headless spawn + 进程生命周期兜底（exit/超时/崩溃/取消）+ 分布式调度；
     - **预留**：ACP / A2A transport、session token 级隔离（D-019 后续）；
@@ -125,14 +125,14 @@ M5 岗位交接 + 人才市场预留
 | M2 | Connector SPI + LLM Proxy | [SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN](./SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN.md) | 3 | approved（sub-plan 已落盘，3 req） |
 | M3 | SDK 事件上报 | [SEAGULL_CP_M3_EVENT_INGESTION_PLAN](./SEAGULL_CP_M3_EVENT_INGESTION_PLAN.md) | 2 | done（sub-plan 已落盘，2 req 均 done） |
 | M4 | 工作队列 + 评价/Skill 闭环 | [SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN](./SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN.md) | 3 | done（sub-plan 已落盘，3 req 均 done） |
-| M4 | 外部 agent 领取/拉起（技术文档 §8 P0–P7） | [SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN](./SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN.md) | 3 | done（sub-plan 已落盘，3 req 均 done） |
+| M4 | 外部 agent 领取/拉起（技术文档 §8 P0–P7） | [SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN](./SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN.md) | 3 | revoked（方向调整为本地 ConnectorClient(Rock) + 认领模型 D-033，3 req 已回退） |
 | M5 | 岗位交接 + 人才市场预留 | [SEAGULL_CP_M5_HANDOVER_PLAN](./SEAGULL_CP_M5_HANDOVER_PLAN.md) | 2 | done（sub-plan 已落盘，2 req 均 done） |
 
 **首个可开工**：M0（1–2 人日，风险最低、价值最大）——sub-plan 已落盘为 [`SEAGULL_CP_M0_MEMORY_WIRING_PLAN`](./SEAGULL_CP_M0_MEMORY_WIRING_PLAN.md)，并拆 1 个 requirement：[`AGENT_MEMO_REQ-001_MEMORY_WIRING_BASE`](../requirement/AGENT_MEMO_REQ-001_MEMORY_WIRING_BASE.md)，**已完成**。
 
 **当前里程碑**：M5（岗位交接 + 人才市场预留）——已拆 1 个 sub-plan、2 个 requirement 并**全部交付**（roadmap M0–M5 全部完成）。
 
-> M4（工作队列 + 评价/Skill 闭环 + 外部 agent 领取/拉起）已拆 2 个 sub-plan、6 个 requirement 并**全部交付**。
+> M4（工作队列 + 评价/Skill 闭环 + 外部 agent 领取/拉起）已拆 2 个 sub-plan、6 个 requirement。其中**工作队列 + 评价/Skill 闭环（A 轨）3 req 已交付；外部 agent 领取/拉起（B 轨）3 req 已回退**（方向调整为本地 ConnectorClient(Rock) + 认领模型 D-033）。
 
 > M2（Connector SPI + LLM Proxy）已交付（commit `01469f5` + `1c3122d` + `0268fe5`，sub-plan 已落盘为 [`SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN`](./SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN.md)，3 个 requirement 均 done）。
 
