@@ -9,7 +9,7 @@
 | 所属 Plan | [SEAGULL_CP_M4B_REPLAN_ROCK_PLAN](../plan/SEAGULL_CP_M4B_REPLAN_ROCK_PLAN.md) |
 | 需求管理 ID | — |
 | OpenCode Session | — |
-| 状态 | in-progress |
+| 状态 | in-progress（3 插件 done，P0 阻塞于 Codex 未安装） |
 | 创建日期 | 2026-11-14 |
 | 最后更新 | 2026-11-14 |
 
@@ -65,7 +65,7 @@ M4 B 轨旧实现（云端 `ConnectorDaemon` spawn）因「云-端分离拓扑�
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/CONNECTOR_REQ-001_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/CONNECTOR_REQ-001_DEVELOPMENT.md) | 已落盘 |
 
 ### 4.2 Fix 记录
 

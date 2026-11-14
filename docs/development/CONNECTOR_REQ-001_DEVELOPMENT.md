@@ -1,0 +1,44 @@
+# Development: CONNECTOR_REQ-001_ROCK_LOCAL_LOOP
+
+> 日期：2026-11-14
+> Requirement：[CONNECTOR_REQ-001](../requirement/CONNECTOR_REQ-001_ROCK_LOCAL_LOOP.md)
+> Plan：[SEAGULL_CP_M4B_REPLAN_ROCK_PLAN](../plan/SEAGULL_CP_M4B_REPLAN_ROCK_PLAN.md)
+
+## 1. 实现摘要
+
+Phase 1（Rock 本地闭环）的「基于 DSH 改造」路线已落地：clone DSH 独立仓库 + 3 插件 + 委派器化 preset 均已实现并通过类型检查与单元测试。
+
+| 交付物 | 位置 | 状态 |
+|---|---|---|
+| Rock 独立仓库（clone DSH） | `workspace/rock`（分支 `rock/connector-client`，基线 DSH 0.2.2-rc.3） | ✅ done |
+| 插件① cloud-llm-adapter | `packages/rock/cloud-llm-adapter/` | ✅ 2 测试通过 |
+| 插件② seagull-identity | `packages/rock/seagull-identity/` | ✅ 2 测试通过 |
+| 插件③ gateway-reporter | `packages/rock/gateway-reporter/` | ✅ 2 测试通过 |
+| 委派器化 preset | `packages/rock/rock-preset/` | ✅ 示例落盘（待运行时验证） |
+| P0 subagent-codex spawn Codex | — | ⏳ 阻塞（本地未安装 Codex） |
+
+## 2. 关键代码改动
+
+- **`@rock/cloud-llm-adapter`**：实现 `@deepseek-ai/dsh-llm` 的抽象类 `LlmAdapter`，`stream()` 把 `GenerateOptions` 翻译为 OpenAI `/v1/chat/completions` 请求（Bearer agent key + `attributionHeaders()`），SSE 流式解析回 `StreamChunk`（text/reasoning/tool-call 增量 + usage + finish）。
+- **`@rock/seagull-identity`**：`SeagullIdentityService.sync()` 从云端认领端点拉 `SeatClaim[]`（离线降级读本地 JSON），`toolBindingOf()` 解析本地工具绑定，`renderAgents()` 渲染 agent-loop `agents` 条目；`apply` 中 `ctx.provide('seagullIdentity', service)`。
+- **`@rock/gateway-reporter`**：订阅 `session/event`，`GatewayReporter` 内存队列 + JSONL 缓冲（同步写，消除竞态），批量 POST 云端 gateway + 失败重试 + 重启补传；出站事件带溯源字段（`employeeId`/`connectorClientId`/`relayed`）。
+- **`@rock/rock-preset`**：委派器化组合示例（thin-relay persona + 唯一 `tool-subagent` + LLM 走云端）。
+- **tsconfig 注册**：`tsconfig.base.json` paths + `tsconfig.host.json` references 增加 3 个 `@rock/*` 包。
+
+## 3. 验证
+
+- `tsc -b packages/rock/{cloud-llm-adapter,gateway-reporter,seagull-identity}` → exit 0。
+- `vitest run` 三插件 → 6/6 通过。
+- 全仓 `pnpm run typecheck`/`lint` 未跑（需 node ≥24.9，见 §5 阻塞）。
+
+## 4. 提交
+
+- seagull：`f1cc6df` docs(connector) M4B Rock 重规划落盘 + CONNECTOR_REQ-001 拆解。
+- rock：`b3e9d0e` cloud-llm-adapter；`af7d157` seagull-identity + gateway-reporter + rock-preset（分支 `rock/connector-client`）。
+
+## 5. 阻塞项 / 待办
+
+1. **Codex 未安装**：P0「subagent-codex spawn Codex + 事件回流」运行态验证需要 `@openai/codex` 可用（`dsh-subagent-codex` 的 payload 或全局安装）+ Codex 账号登录。
+2. **Node 版本**：Rock 要求 `node >=24.9.0`，本机 nvm 最高 v22.22.3；`nvm install 24` 被沙箱禁止写 `~/.nvm/.cache` 而失败（`tsc`/`vitest` 在 node 22 上可用）。
+3. **云端联调**：seagull-identity / gateway-reporter 的端到端验证依赖 Phase 2 的 ConnectorGateway（REQ-002，尚未开发）。
+4. **委派器化收尾**：`seagull-identity.renderAgents()` 结果动态注入 `dsh-agent-loop.Config.agents`（launcher 注入）为后续细化；`gateway-reporter` 的 `type` 到 M3 四类事件 schema 的映射为后续细化。
