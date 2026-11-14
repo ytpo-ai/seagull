@@ -19,6 +19,9 @@
 | | [CONNECTOR_REQ-003 事件接口改造 + 端到端联调](../requirement/CONNECTOR_REQ-003_EVENT_PROVENANCE_E2E.md)（done） | [开发记录](../development/CONNECTOR_REQ-003_DEVELOPMENT.md) | — |
 | | [CONNECTOR_REQ-004 LLM 中转](../requirement/CONNECTOR_REQ-004_LLM_RELAY.md)（done） | [开发记录](../development/CONNECTOR_REQ-004_DEVELOPMENT.md) | — |
 | [CONNECTOR_UI_KEY_AND_CLAIM_PLAN](../plan/CONNECTOR_UI_KEY_AND_CLAIM_PLAN.md) | [CONNECTOR_REQ-005 Web UI：Connector Key + 认领交互](../requirement/CONNECTOR_REQ-005_UI_KEY_AND_CLAIM.md)（in-progress） | [开发记录](../development/CONNECTOR_REQ-005_DEVELOPMENT.md) | — |
+| [ROCK_CONSOLE_UI_REFACTOR_PLAN](../plan/ROCK_CONSOLE_UI_REFACTOR_PLAN.md) | [CONNECTOR_REQ-006 Rock 控制台导航壳](../requirement/CONNECTOR_REQ-006_ROCK_CONSOLE_SHELL.md)（in-progress：品牌/新建会话行隐藏待收尾） | [开发记录](../development/CONNECTOR_REQ-006_DEVELOPMENT.md) | — |
+| | [CONNECTOR_REQ-007 Rock 控制台面板](../requirement/CONNECTOR_REQ-007_ROCK_CONSOLE_PANELS.md)（done） | — | — |
+| | [CONNECTOR_REQ-008 Rock 概览与任务](../requirement/CONNECTOR_REQ-008_ROCK_OVERVIEW_TASK.md)（done） | — | — |
 
 ## 1. 功能设计
 
