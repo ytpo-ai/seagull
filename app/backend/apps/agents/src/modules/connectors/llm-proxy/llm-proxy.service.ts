@@ -20,7 +20,7 @@ import {
 } from '@libs/infra';
 import { resolveRoleTier } from '../contracts/role-tier.resolver';
 import type { RoleTier } from '../../memory/memory-guardrail.service';
-import type { ChatCompletionMessage, ChatCompletionRequest, ChatCompletionResponse, ChatCompletionChunk } from './llm-proxy.types';
+import type { ChatCompletionMessage, ChatCompletionRequest, ChatCompletionResponse, ChatCompletionChunk, ConnectorProvenance } from './llm-proxy.types';
 
 /** tier → 档位（D-022 静态映射，M2 v1 无 scenario 调整） */
 const TIER_LEVEL: Record<RoleTier, 'high' | 'medium' | 'low'> = {
@@ -42,6 +42,7 @@ interface ResolvedPipeline {
   routingReason: string;
   quotaExceeded: boolean;
   memoryDegraded: boolean;
+  provenance?: ConnectorProvenance;
 }
 
 /**
@@ -66,8 +67,8 @@ export class LlmProxyService {
   ) {}
 
   /** 非流式完成（内部完成 usage 回收，返回 OpenAI-compatible 响应） */
-  async complete(agentApiKey: string, body: ChatCompletionRequest): Promise<ChatCompletionResponse> {
-    const ctx = await this.resolvePipeline(agentApiKey, body);
+  async complete(agentApiKey: string, body: ChatCompletionRequest, provenance?: ConnectorProvenance): Promise<ChatCompletionResponse> {
+    const ctx = await this.resolvePipeline(agentApiKey, body, provenance);
     const start = Date.now();
 
     const result = await this.proxyService.chat(ctx.model, ctx.provider, ctx.messages, {
@@ -111,8 +112,9 @@ export class LlmProxyService {
     agentApiKey: string,
     body: ChatCompletionRequest,
     onChunk: (chunk: ChatCompletionChunk) => void,
+    provenance?: ConnectorProvenance,
   ): Promise<void> {
-    const ctx = await this.resolvePipeline(agentApiKey, body);
+    const ctx = await this.resolvePipeline(agentApiKey, body, provenance);
     const start = Date.now();
     const id = `chatcmpl-${randomUUID()}`;
     const created = Math.floor(Date.now() / 1000);
@@ -160,7 +162,7 @@ export class LlmProxyService {
 
   // ---- 流水线 1-5 ----
 
-  private async resolvePipeline(agentApiKey: string, body: ChatCompletionRequest): Promise<ResolvedPipeline> {
+  private async resolvePipeline(agentApiKey: string, body: ChatCompletionRequest, provenance?: ConnectorProvenance): Promise<ResolvedPipeline> {
     // 1. 鉴权
     const auth = await this.agentApiKeyService.resolveAgentByKey(agentApiKey);
     if (!auth) {
@@ -199,6 +201,7 @@ export class LlmProxyService {
       routingReason,
       quotaExceeded,
       memoryDegraded: degraded,
+      ...provenance === undefined ? {} : { provenance },
     };
   }
 
@@ -392,7 +395,12 @@ export class LlmProxyService {
         ? { input: usage.prompt_tokens, output: usage.completion_tokens, total: usage.total_tokens }
         : undefined,
       cost,
-      metadata: { source: 'llm-proxy', routingReason: ctx.routingReason, memoryDegraded: ctx.memoryDegraded },
+      metadata: {
+        source: 'llm-proxy',
+        routingReason: ctx.routingReason,
+        memoryDegraded: ctx.memoryDegraded,
+        ...ctx.provenance?.relayed ? { provenance: ctx.provenance } : {},
+      },
       timestamp: new Date(),
     } as unknown as AgentMessage);
   }

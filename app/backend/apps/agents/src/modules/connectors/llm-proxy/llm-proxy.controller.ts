@@ -1,11 +1,12 @@
 import { Body, Controller, Post, Req, Res } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { LlmProxyService } from './llm-proxy.service';
-import type { ChatCompletionRequest } from './llm-proxy.types';
+import type { ChatCompletionRequest, ConnectorProvenance } from './llm-proxy.types';
 
 /**
  * LLM Proxy 对外端点（D-001/D-018）：OpenAI-compatible `/v1/chat/completions`。
  * - 外部 agent 把 base_url 指向 Seagull、api_key 填 agent API Key，即可零改造接入。
+ * - 经 Rock 中转（D-034）时，请求带 `x-seagull-*` 溯源 header，本控制器提取后透传 service 落库。
  * - 本控制器用 `@Res()` 直接写响应，绕过全局 ResponseInterceptor（返回原始 OpenAI 格式）。
  */
 @Controller('v1/chat/completions')
@@ -18,13 +19,14 @@ export class LlmProxyController {
     if (!agentApiKey) {
       return this.writeError(res, 401, 'Missing Agent API Key');
     }
+    const provenance = this.extractProvenance(req);
 
     try {
       if (body?.stream) {
-        await this.handleStream(res, agentApiKey, body);
+        await this.handleStream(res, agentApiKey, body, provenance);
         return;
       }
-      const response = await this.llmProxyService.complete(agentApiKey, body);
+      const response = await this.llmProxyService.complete(agentApiKey, body, provenance);
       res.status(200).json(response);
     } catch (error) {
       const status = this.resolveErrorStatus(error);
@@ -32,7 +34,7 @@ export class LlmProxyController {
     }
   }
 
-  private async handleStream(res: Response, agentApiKey: string, body: ChatCompletionRequest): Promise<void> {
+  private async handleStream(res: Response, agentApiKey: string, body: ChatCompletionRequest, provenance: ConnectorProvenance): Promise<void> {
     res.status(200);
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -43,7 +45,7 @@ export class LlmProxyController {
     try {
       await this.llmProxyService.stream(agentApiKey, body, (chunk) => {
         res.write(`data: ${JSON.stringify(chunk)}\n\n`);
-      });
+      }, provenance);
       res.write('data: [DONE]\n\n');
       res.end();
     } catch (error) {
@@ -61,6 +63,19 @@ export class LlmProxyController {
       return authHeader.slice(7).trim();
     }
     return '';
+  }
+
+  private extractProvenance(req: Request): ConnectorProvenance {
+    const headers = req.headers;
+    const relayed = String(headers['x-seagull-relayed'] ?? '').trim() === 'true';
+    const provenance: ConnectorProvenance = { relayed };
+    const agentBotId = String(headers['x-seagull-agent-bot-id'] ?? '').trim();
+    const employeeId = String(headers['x-seagull-employee-id'] ?? '').trim();
+    const connectorClientId = String(headers['x-seagull-connector-client-id'] ?? '').trim();
+    if (agentBotId) provenance.agentBotId = agentBotId;
+    if (employeeId) provenance.employeeId = employeeId;
+    if (connectorClientId) provenance.connectorClientId = connectorClientId;
+    return provenance;
   }
 
   private resolveErrorStatus(error: unknown): number {

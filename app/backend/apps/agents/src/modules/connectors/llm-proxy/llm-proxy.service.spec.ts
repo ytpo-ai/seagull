@@ -95,4 +95,26 @@ describe('LlmProxyService', () => {
     await service.complete('sk-agent-good', { model: 'requested-model', messages: [{ role: 'user', content: 'hi' }] });
     expect(lookupQuery.$or).toContainEqual({ id: 'requested-model' });
   });
+
+  it('经 Rock 中转（relayed）时把溯源写入 usage 元数据', async () => {
+    let created: any;
+    const service = buildService({
+      agentMessageModel: {
+        create: async (doc: any) => { created = doc; return doc; },
+        aggregate: async () => [],
+      },
+    });
+    await service.complete('sk-agent-good', { messages: [{ role: 'user', content: 'hi' }] }, {
+      agentBotId: 'agent-bot-C',
+      employeeId: 'employee-a',
+      connectorClientId: 'rock-a',
+      relayed: true,
+    });
+    expect(created.metadata.provenance).toEqual({
+      agentBotId: 'agent-bot-C',
+      employeeId: 'employee-a',
+      connectorClientId: 'rock-a',
+      relayed: true,
+    });
+  });
 });

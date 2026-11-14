@@ -51,3 +51,18 @@ export interface ChatCompletionChunk {
     finish_reason: string | null;
   }>;
 }
+
+/**
+ * Rock 中转溯源（D-034）：外部工具经 Rock 转发 LLM 调用时携带。
+ * 对应 Rock `rock-llm-relay` 注入的 `x-seagull-*` header。
+ */
+export interface ConnectorProvenance {
+  /** 认领的 agent bot（Rock 从 base_url 路径解析）。 */
+  agentBotId?: string;
+  /** 认领员工（Rock 查 seat_claims 得到）。 */
+  employeeId?: string;
+  /** Rock 实例身份。 */
+  connectorClientId?: string;
+  /** 是否经 Rock 转发（`relayed=true`）。 */
+  relayed?: boolean;
+}
