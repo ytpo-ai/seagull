@@ -10,6 +10,7 @@
 | **meeting** | 会议协作 | ✅ |
 | **hr** | HR 管理 | ⚠️ 精简中 |
 | **gateway** | 网关 | ✅ |
+| **connector** | 外部 Agent 接入（Rock / ConnectorGateway / 认领） | 🔲 规划中 |
 | **message-center** | 消息中心 | ✅ |
 | **channel** | 渠道接入（飞书等） | ✅ |
 | **system** | 系统管理 | ✅ |
@@ -53,6 +54,14 @@
 |---------|------|----------|
 | `gateway/api_management` | API 管理 | `docs/feature/GATEWAY_API_MANAGEMENT.md` |
 | `gateway/auth` | 认证授权 | (待完善) |
+
+### 4b. Connector 模块 (connector)
+
+| 2级功能 | 说明 | 功能文档 |
+|---------|------|----------|
+| `connector/connector_client` | Rock 员工工作台（clone DSH，本地调度工具） | `docs/feature/CONNECTOR.md` |
+| `connector/connector_gateway` | 云端网关（上报 / 反向推送 / 认领下发） | `docs/feature/CONNECTOR.md` |
+| `connector/seat_claim` | agent bot 认领模型（D-033） | `docs/feature/CONNECTOR.md` |
 
 ### 5. 消息中心模块 (message-center)
 
@@ -99,6 +108,7 @@
 | `docs/feature/INNER_MESSAGE.md` | agent/agent_message |
 | `docs/feature/MEETING_CHAT.md` | meeting/meeting_chat |
 | `docs/feature/GATEWAY_API_MANAGEMENT.md` | gateway/api_management |
+| `docs/feature/CONNECTOR.md` | connector/connector_client, connector/connector_gateway, connector/seat_claim |
 | `docs/feature/MESSAGE_CENTER.md` | message-center/system_notifications |
 | `docs/feature/CHANNEL.md` | channel/feishu |
 | `docs/feature/USAGE_BILLING.md` | system/usage_billing |

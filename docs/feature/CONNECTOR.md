@@ -1,0 +1,66 @@
+# Connector（外部 Agent 接入）
+
+> 独立功能模块：Seagull 与外部 agent 工具（Pi / OpenCode / Codex / DeepSeek Harness）之间的接入层。
+> 上游产品文档：[CONNECTOR_CLIENT_AND_GATEWAY](../product/CONNECTOR_CLIENT_AND_GATEWAY.md) · [DECISIONS D-033](../product/DECISIONS.md)
+
+## 需求追溯
+
+| Plan | Requirement | Development | Fix |
+|------|-------------|-------------|-----|
+| [SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN](../plan/SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN.md) | [REQ-001 AgentConnector SPI + registry + internal](../requirement/AGENT_RUNTIME_REQ-001_AGENT_CONNECTOR_SPI.md) | [开发记录](../development/AGENT_RUNTIME_REQ-001_DEVELOPMENT.md) | — |
+| | [REQ-002 LLM Proxy 8 步流水线](../requirement/AGENT_RUNTIME_REQ-002_LLM_PROXY.md) | [开发记录](../development/AGENT_RUNTIME_REQ-002_DEVELOPMENT.md) | — |
+| [SEAGULL_CP_M3_EVENT_INGESTION_PLAN](../plan/SEAGULL_CP_M3_EVENT_INGESTION_PLAN.md) | [REQ-003 Connector Session + Context 端点](../requirement/AGENT_RUNTIME_REQ-003_CONNECTOR_SESSION_CONTEXT.md) | [开发记录](../development/AGENT_RUNTIME_REQ-003_DEVELOPMENT.md) | — |
+| | [REQ-004 SDK 事件上报](../requirement/AGENT_RUNTIME_REQ-004_SDK_EVENT_INGESTION.md) | [开发记录](../development/AGENT_RUNTIME_REQ-004_DEVELOPMENT.md) | — |
+| [SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN](../plan/SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN.md)（revoked） | [REQ-006 领取端点 + claim 租约](../requirement/AGENT_RUNTIME_REQ-006_TASK_CLAIM_ENDPOINT.md)（revoked） | — | — |
+| | [REQ-007 ConnectorHarness + ConnectorDaemon](../requirement/AGENT_RUNTIME_REQ-007_CONNECTOR_HARNESS_DAEMON.md)（revoked） | — | — |
+| | [REQ-008 cli-headless spawn + 进程生命周期](../requirement/AGENT_RUNTIME_REQ-008_CLI_LAUNCH_LIFECYCLE.md)（revoked） | — | — |
+| [SEAGULL_CP_M4B_REPLAN_ROCK_PLAN](../plan/SEAGULL_CP_M4B_REPLAN_ROCK_PLAN.md) | [CONNECTOR_REQ-001 Rock 本地闭环](../requirement/CONNECTOR_REQ-001_ROCK_LOCAL_LOOP.md)（in-progress） | — | — |
+| | CONNECTOR_REQ-002 认领模型 + ConnectorGateway（pending） | — | — |
+| | CONNECTOR_REQ-003 事件接口改造 + 端到端联调（pending） | — | — |
+
+## 1. 功能设计
+
+### 1.1 目标
+
+- 让外部 agent 工具（Pi / OpenCode / Codex / DSH）以 seagull 注册的 agent 身份接入并执行任务。
+- 通过本地 **Rock（ConnectorClient）** 承载认领的 agent bot，调度本地工具执行；通过云端 **ConnectorGateway** 接收上报、反向推送任务、下发认领关系。
+- 统一 LLM 通路（走云端 LLM Proxy）+ 事件回流（走 M3 事件 schema，经 Rock 转发）。
+
+### 1.2 核心概念
+
+| 概念 | 含义 | 位置 |
+|---|---|---|
+| **agent bot** | Seagull 注册的虚拟席位（无执行能力） | 云端 |
+| **认领（claim）** | 员工排他认领 agent bot（D-033） | 云端 |
+| **Rock（ConnectorClient）** | 员工工作台，clone DSH 独立仓库 | 本地 |
+| **ConnectorGateway** | 云端网关（接收上报 + 反向推送 + 下发认领） | 云端 |
+| **agent 工具** | Codex / Pi / DSH 等真实执行引擎 | 本地 |
+
+### 1.3 数据流
+
+```
+任务 → owner=agentBot → 认领员工 → Rock（本地）→ spawn 工具 → 事件回流
+                                                        │
+                                    LLM 调用 → 云端 LLM Proxy（记忆/额度/路由）
+```
+
+### 1.4 数据结构（规划）
+
+| 集合 | 说明 |
+|------|------|
+| `connector_sessions` | 连接会话（M2，已实现） |
+| `connector_events` | 事件（M3，已实现，将扩展溯源字段） |
+| `agent_api_keys` | agent 级长期 key（M2，已实现） |
+| `seat_claims` | agent bot ↔ 员工认领关系（D-033，待实现） |
+| `work_items` | 工作队列条目（M4a，已实现） |
+
+## 2. 相关文档
+
+- 产品：`docs/product/CONNECTOR_CLIENT_AND_GATEWAY.md`（Rock/Gateway 功能 + 认领模型）
+- 技术：`docs/technical/AGENT_CONNECTOR_PROTOCOL.MD`（接入协议）· `docs/technical/EXTERNAL_AGENT_LAUNCH_AND_TASK_ACQUISITION.MD`（任务获取/启动，v6）
+- 计划：`docs/plan/SEAGULL_CONTROL_PLANE_PLAN.md`（roadmap）· `docs/plan/SEAGULL_CP_M4B_REPLAN_ROCK_PLAN.md`（Rock 重规划）
+
+## 3. 相关代码文件
+
+- 后端：`app/backend/apps/agents/src/modules/connectors/`（connector-session / llm-proxy / connector-event / connector-registry / internal）
+- Rock（独立仓库）：`workspace/rock/`（clone 自 `deepseek-ai/deepseek-harness`）

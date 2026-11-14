@@ -19,6 +19,9 @@ data/*
 workspace/
 workspace/*
 
+# pnpm 本地 store（Rock 仓库 install 产物，不入库）
+.pnpm-store/
+
 # Playwright
 app/test-results/
 app/playwright-report/
