@@ -9,7 +9,7 @@
 | 所属 Plan | [ROCK_CONSOLE_UI_REFACTOR_PLAN](../plan/ROCK_CONSOLE_UI_REFACTOR_PLAN.md) |
 | 需求管理 ID | — |
 | OpenCode Session | — |
-| 状态 | in-progress |
+| 状态 | done |
 | 创建日期 | 2026-11-15 |
 | 最后更新 | 2026-11-15 |
 | 分支 | rock/connector-client（Rock 仓库） |
