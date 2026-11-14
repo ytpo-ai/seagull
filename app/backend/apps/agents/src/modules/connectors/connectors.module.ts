@@ -24,7 +24,6 @@ import { TaskAcquisitionService } from './task-acquisition.service';
 import { TaskAcquisitionController } from './task-acquisition.controller';
 import { ConnectorHarnessRegistry } from './harness/connector-harness.registry';
 import { ConnectorDaemon } from './daemon/connector-daemon.service';
-import { ConnectorProcessService } from './daemon/connector-process.service';
 import { WorkQueueModule } from '../work-queue/work-queue.module';
 
 @Module({
@@ -55,7 +54,6 @@ import { WorkQueueModule } from '../work-queue/work-queue.module';
     TaskAcquisitionService,
     ConnectorHarnessRegistry,
     ConnectorDaemon,
-    ConnectorProcessService,
   ],
   exports: [
     InternalConnector,
@@ -66,7 +64,6 @@ import { WorkQueueModule } from '../work-queue/work-queue.module';
     TaskAcquisitionService,
     ConnectorHarnessRegistry,
     ConnectorDaemon,
-    ConnectorProcessService,
   ],
 })
 export class ConnectorsModule {}
