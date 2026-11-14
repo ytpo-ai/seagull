@@ -15,7 +15,7 @@ Phase 1（Rock 本地闭环）的「基于 DSH 改造」路线已落地：clone 
 | 插件② seagull-identity | `packages/rock/seagull-identity/` | ✅ 2 测试通过 |
 | 插件③ gateway-reporter | `packages/rock/gateway-reporter/` | ✅ 2 测试通过 |
 | 委派器化 preset | `packages/rock/rock-preset/` | ✅ 示例落盘（待运行时验证） |
-| P0 subagent-codex spawn Codex | — | ⏳ 阻塞（本地未安装 Codex） |
+| P0 subagent-codex spawn Codex | `real-product.spec.ts` | ✅ 7/7 通过（真实 spawn `@openai/codex@0.153.4` app-server + 任务→答案往返） |
 
 ## 2. 关键代码改动
 
@@ -38,7 +38,8 @@ Phase 1（Rock 本地闭环）的「基于 DSH 改造」路线已落地：clone 
 
 ## 5. 阻塞项 / 待办
 
-1. **Codex 未安装**：P0「subagent-codex spawn Codex + 事件回流」运行态验证需要 `@openai/codex` 可用（`dsh-subagent-codex` 的 payload 或全局安装）+ Codex 账号登录。
-2. **Node 版本**：Rock 要求 `node >=24.9.0`，本机 nvm 最高 v22.22.3；`nvm install 24` 被沙箱禁止写 `~/.nvm/.cache` 而失败（`tsc`/`vitest` 在 node 22 上可用）。
-3. **云端联调**：seagull-identity / gateway-reporter 的端到端验证依赖 Phase 2 的 ConnectorGateway（REQ-002，尚未开发）。
-4. **委派器化收尾**：`seagull-identity.renderAgents()` 结果动态注入 `dsh-agent-loop.Config.agents`（launcher 注入）为后续细化；`gateway-reporter` 的 `type` 到 M3 四类事件 schema 的映射为后续细化。
+1. ~~Codex 未安装~~ ✅ 已解除（node 24 + `@openai/codex` 已就绪；P0 用 subagent-codex 打包的 `@openai/codex@0.153.4` 通过 `real-product.spec.ts` 7/7 验证）。
+2. ~~Node 版本~~ ✅ 已解除（node 24.22.3 已安装，`pnpm install` + 原生模块重建通过）。
+3. **Web GUI 可见**：P0 的「事件回流 Web GUI 可见」仍需 `pnpm run dev:web` 全量 build + 浏览器验证（未跑）。
+4. **云端联调**：seagull-identity / gateway-reporter 的端到端验证依赖 Phase 2 的 ConnectorGateway（REQ-002，尚未开发）。
+5. **委派器化收尾**：`seagull-identity.renderAgents()` 结果动态注入 `dsh-agent-loop.Config.agents`（launcher 注入）+ `gateway-reporter` 的 `type` 到 M3 四类事件 schema 映射，均为后续细化。

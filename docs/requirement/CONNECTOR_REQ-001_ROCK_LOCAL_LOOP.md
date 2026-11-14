@@ -9,7 +9,7 @@
 | 所属 Plan | [SEAGULL_CP_M4B_REPLAN_ROCK_PLAN](../plan/SEAGULL_CP_M4B_REPLAN_ROCK_PLAN.md) |
 | 需求管理 ID | — |
 | OpenCode Session | — |
-| 状态 | in-progress（3 插件 done，P0 阻塞于 Codex 未安装） |
+| 状态 | in-progress（3 插件 + 委派器化 done；P0 spawn Codex + 事件回流已验证，Web GUI 可见待全量 build） |
 | 创建日期 | 2026-11-14 |
 | 最后更新 | 2026-11-14 |
 
