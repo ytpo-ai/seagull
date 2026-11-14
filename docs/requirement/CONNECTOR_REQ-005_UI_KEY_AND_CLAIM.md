@@ -21,17 +21,19 @@
 
 ### 2.2 目标
 
-1. **Connector Key 自助**：员工在用户菜单生成 / 查看 / 吊销 `sk-connector-*` key。
+1. **Connector Key 自助**：员工在「个人中心」页生成 / 查看 / 吊销 `sk-connector-*` key。
 2. **认领 agent bot**：员工在 Agent 卡片上认领 / 释放 agent bot。
-3. **认领范围**：`manager` + `executor` + `intern` 可认领，`core_kernel` 不可认领。
-4. **安全**：内部端点从签名上下文 `req.userContext.employeeId` 解析身份。
+3. **管理员分配**：系统管理员（founder/co_founder/ceo/cto）点击认领时可选择其他成员，把 bot 分配给成员；普通成员只能为自己认领。
+4. **认领范围**：`manager` + `executor` + `intern` 可认领，`core_kernel` 不可认领。
+5. **安全**：内部端点从签名上下文 `req.userContext.employeeId` 解析身份；代他人分配需管理员角色。
 
 ### 2.3 验收条件
 
-- [ ] 员工可从用户菜单生成 Connector Key（明文仅一次返回），可复制；列表仅展示 `keyPrefix/clientId/name/isActive/lastSeenAt`；可吊销自己的 key（`isActive=false`）。
+- [ ] 员工可从「个人中心」页生成 Connector Key（明文仅一次返回），可复制；列表仅展示 `keyPrefix/clientId/name/isActive/lastSeenAt`；可吊销自己的 key（`isActive=false`）。
 - [ ] 员工可在 Agent 卡片上认领 agent bot（排他、幂等）；释放仅限本人认领；他人认领的 bot 显示占用态。
+- [ ] 管理员点击认领弹出成员选择，可把 bot 分配给任一成员；普通成员点击认领仅认领给自己；普通成员代他人分配后端拒绝（403）。
 - [ ] 认领范围校验：`core_kernel`（`executive-lead` / `human-resources-manager`）拒绝认领，`manager/executor/intern` 放行。
-- [ ] 内部端点全程从 `req.userContext` 取 `employeeId`，不接受 body 透传。
+- [ ] 内部端点全程从 `req.userContext` 取 `employeeId`，不接受 body 透传（除管理员代分配的目标 `employeeId`）。
 - [ ] 相关单测通过；CONNECTOR 追溯表登记。
 
 ## 3. 技术方案摘要

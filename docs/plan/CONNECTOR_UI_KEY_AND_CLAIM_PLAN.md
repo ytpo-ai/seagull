@@ -31,8 +31,8 @@ Connector（Rock 工作台 + ConnectorGateway + 认领模型）的云端侧（RE
 2. [ ] 后端（agents）：新增 `ConnectorsInternalController`（`@Controller('connectors')`），`employeeId` 一律取自 `req.userContext`，暴露 clients 生成/列表/吊销 + claims 认领/释放/列表；认领时按 `resolveRoleTier(roleCode) !== 'core_kernel'` 做范围校验。
 3. [ ] 后端（gateway）：`resolveTarget` 增加 `/api/connectors` → agents。
 4. [ ] 前端：新增 `connectorService`（registerClient/listClients/revokeClient/listClaims/claim/release/listAllClaims）。
-5. [ ] 前端：导航栏用户菜单「修改密码」下方新增「Connector Key」入口 + 管理弹窗。
-6. [ ] 前端：Agent 卡片新增认领/释放交互（仅对可认领 agent 展示）。
+5. [ ] 前端：新增「个人中心」页（Connector Key 生成/列表/吊销），用户菜单入口指向该页。
+6. [ ] 前端：Agent 卡片新增认领/释放交互（仅对可认领 agent 展示）；管理员认领时弹成员选择可代分配。
 7. [ ] 测试 + feature 追溯表 + commit。
 
 ## 5. Requirement 拆解

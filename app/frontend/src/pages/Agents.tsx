@@ -6,6 +6,7 @@ import { authService } from '../services/authService';
 import { meetingService } from '../services/meetingService';
 import projectService from '../services/projectService';
 import { connectorService } from '../services/connectorService';
+import { employeeService, EmployeeType } from '../services/employeeService';
 import type { Agent } from '../types';
 import {
   AgentCard,
@@ -22,6 +23,7 @@ import {
 
 const AGENTS_FILTER_STORAGE_KEY = 'agents:list:filters:v1';
 const TIER_FILTER_ALLOWLIST: TierFilter[] = ['all', 'leadership', 'operations', 'temporary'];
+const ADMIN_ROLES = ['founder', 'co_founder', 'ceo', 'cto'];
 
 type AgentListPersistedFilters = {
   tierFilter?: string;
@@ -75,7 +77,7 @@ const Agents: React.FC = () => {
   const { data: claimContext } = useQuery('connector-claims-all', connectorService.listAllClaims);
 
   const claimMutation = useMutation(
-    (agentBotId: string) => connectorService.claim(agentBotId),
+    (payload: { agentBotId: string; employeeId?: string }) => connectorService.claim(payload),
     { onSuccess: () => queryClient.invalidateQueries('connector-claims-all') },
   );
   const releaseMutation = useMutation(
@@ -84,6 +86,12 @@ const Agents: React.FC = () => {
   );
 
   const myEmployeeId = currentUser?.id || '';
+  const isAdmin = ADMIN_ROLES.includes(currentUser?.role || '');
+  const { data: members = [] } = useQuery('employees-organization', () => employeeService.getEmployees());
+  const humanMembers = useMemo(
+    () => members.filter((member) => member.type === EmployeeType.HUMAN),
+    [members],
+  );
   const claimableSet = useMemo(
     () => new Set(claimContext?.claimableAgentIds || []),
     [claimContext],
@@ -102,6 +110,7 @@ const Agents: React.FC = () => {
   const [startingChatAgentId, setStartingChatAgentId] = useState('');
   const [avatarLoadErrors, setAvatarLoadErrors] = useState<Record<string, boolean>>({});
   const [tierFilter, setTierFilter] = useState<TierFilter>(persistedFilters.tierFilter);
+  const [claimAssignAgent, setClaimAssignAgent] = useState<Agent | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -204,12 +213,37 @@ const Agents: React.FC = () => {
       alert('Agent ID 无效，无法认领');
       return;
     }
-    claimMutation.mutate(agentId, {
+    if (isAdmin) {
+      setClaimAssignAgent(agent);
+      return;
+    }
+    claimMutation.mutate({ agentBotId: agentId }, {
       onError: (error: any) => {
         const message = error?.response?.data?.message;
         alert(typeof message === 'string' && message ? message : '认领失败，请稍后重试');
       },
     });
+  };
+
+  const handleAssignClaim = (targetEmployeeId: string) => {
+    if (!claimAssignAgent) {
+      return;
+    }
+    const agentId = getAgentId(claimAssignAgent);
+    if (!agentId) {
+      alert('Agent ID 无效，无法分配');
+      return;
+    }
+    claimMutation.mutate(
+      { agentBotId: agentId, employeeId: targetEmployeeId },
+      {
+        onSuccess: () => setClaimAssignAgent(null),
+        onError: (error: any) => {
+          const message = error?.response?.data?.message;
+          alert(typeof message === 'string' && message ? message : '分配失败，请稍后重试');
+        },
+      },
+    );
   };
 
   const handleRelease = (agent: Agent) => {
@@ -359,6 +393,48 @@ const Agents: React.FC = () => {
             );
           }}
         />
+      )}
+
+      {claimAssignAgent && (
+        <div className="fixed inset-0 z-[66] bg-black/30 flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-lg border border-gray-200 bg-white shadow-xl p-5">
+            <h3 className="text-base font-semibold text-gray-900">分配 bot 给成员</h3>
+            <p className="mt-1 text-sm text-gray-600">为「{claimAssignAgent.name}」选择认领成员。</p>
+
+            <ul className="mt-4 max-h-80 overflow-y-auto divide-y divide-gray-100 rounded-md border border-gray-200">
+              {humanMembers.map((member) => (
+                <li key={member.id}>
+                  <button
+                    type="button"
+                    onClick={() => handleAssignClaim(member.id)}
+                    disabled={claimMutation.isLoading}
+                    className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-gray-50 disabled:opacity-50"
+                  >
+                    <span className="truncate text-sm text-gray-900">
+                      {member.name || member.email || member.id}
+                    </span>
+                    {member.id === myEmployeeId && (
+                      <span className="text-xs text-gray-400">自己</span>
+                    )}
+                  </button>
+                </li>
+              ))}
+              {humanMembers.length === 0 && (
+                <li className="px-3 py-4 text-center text-sm text-gray-400">暂无成员</li>
+              )}
+            </ul>
+
+            <div className="mt-5 flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => setClaimAssignAgent(null)}
+                className="px-3 py-1.5 text-sm rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50"
+              >
+                取消
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

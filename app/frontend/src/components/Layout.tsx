@@ -39,7 +39,6 @@ import {
   MessageCenterUpdatedDetail,
 } from '../services/messageCenterService';
 import { wsService } from '../services/wsService';
-import { connectorService, ConnectorClientInfo, RegisteredConnectorClient } from '../services/connectorService';
 
 type NavigationItem = {
   name: string;
@@ -134,13 +133,6 @@ const Layout: React.FC = () => {
   const [changePasswordLoading, setChangePasswordLoading] = useState(false);
   const [changePasswordError, setChangePasswordError] = useState('');
   const [changePasswordSuccess, setChangePasswordSuccess] = useState(false);
-  const [isConnectorKeyOpen, setIsConnectorKeyOpen] = useState(false);
-  const [connectorClients, setConnectorClients] = useState<ConnectorClientInfo[]>([]);
-  const [connectorClientsLoading, setConnectorClientsLoading] = useState(false);
-  const [generatingClient, setGeneratingClient] = useState(false);
-  const [revokingClientId, setRevokingClientId] = useState('');
-  const [generatedKey, setGeneratedKey] = useState<RegisteredConnectorClient | null>(null);
-  const [connectorKeyError, setConnectorKeyError] = useState('');
 
   useEffect(() => {
     const loadCurrentUserAndEmployee = async () => {
@@ -466,65 +458,6 @@ const Layout: React.FC = () => {
     }
   };
 
-  const loadConnectorClients = async () => {
-    setConnectorClientsLoading(true);
-    try {
-      setConnectorClients(await connectorService.listClients());
-    } catch {
-      setConnectorClients([]);
-    } finally {
-      setConnectorClientsLoading(false);
-    }
-  };
-
-  const openConnectorKeyDialog = () => {
-    setConnectorKeyError('');
-    setGeneratedKey(null);
-    setIsConnectorKeyOpen(true);
-    setIsUserMenuOpen(false);
-    void loadConnectorClients();
-  };
-
-  const handleGenerateConnectorKey = async () => {
-    if (generatingClient) {
-      return;
-    }
-    setConnectorKeyError('');
-    setGeneratingClient(true);
-    try {
-      const registered = await connectorService.registerClient();
-      setGeneratedKey(registered);
-      await loadConnectorClients();
-    } catch (error: any) {
-      const backendMessage = error?.response?.data?.message;
-      setConnectorKeyError(
-        typeof backendMessage === 'string' && backendMessage
-          ? backendMessage
-          : '生成 Connector Key 失败，请稍后重试。',
-      );
-    } finally {
-      setGeneratingClient(false);
-    }
-  };
-
-  const handleRevokeConnectorClient = async (clientId: string) => {
-    setConnectorKeyError('');
-    setRevokingClientId(clientId);
-    try {
-      await connectorService.revokeClient(clientId);
-      await loadConnectorClients();
-    } catch (error: any) {
-      const backendMessage = error?.response?.data?.message;
-      setConnectorKeyError(
-        typeof backendMessage === 'string' && backendMessage
-          ? backendMessage
-          : '吊销失败，请稍后重试。',
-      );
-    } finally {
-      setRevokingClientId('');
-    }
-  };
-
   const isItemActive = (href?: string) => {
     if (!href) {
       return false;
@@ -765,10 +698,13 @@ const Layout: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={openConnectorKeyDialog}
+                      onClick={() => {
+                        setIsUserMenuOpen(false);
+                        navigate('/profile');
+                      }}
                       className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded"
                     >
-                      Connector Key
+                      个人中心
                     </button>
                     <button
                       type="button"
@@ -985,104 +921,6 @@ const Layout: React.FC = () => {
                 </div>
               </div>
             )}
-          </div>
-        </div>
-      )}
-
-      {isConnectorKeyOpen && (
-        <div className="fixed inset-0 z-[66] bg-black/30 flex items-center justify-center p-4">
-          <div className="w-full max-w-xl rounded-lg border border-gray-200 bg-white shadow-xl p-5">
-            <h3 className="text-base font-semibold text-gray-900">Connector Key</h3>
-            <p className="mt-2 text-sm text-gray-600">
-              生成并管理你本地 Rock 工作台使用的员工级密钥（sk-connector-*）。
-            </p>
-
-            {connectorKeyError && (
-              <div className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-                {connectorKeyError}
-              </div>
-            )}
-
-            {generatedKey && (
-              <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2">
-                <p className="text-xs font-medium text-amber-800">新 Key 已生成（仅显示一次，请立即复制保存）</p>
-                <p className="mt-1 break-all font-mono text-sm text-gray-900">{generatedKey.key}</p>
-                <div className="mt-2 flex items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const copied = await copyText(generatedKey.key);
-                      window.alert(copied ? '已复制' : '复制失败，请手动复制');
-                    }}
-                    className="px-3 py-1.5 text-xs rounded-md bg-primary-600 text-white hover:bg-primary-700"
-                  >
-                    复制 Key
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setGeneratedKey(null)}
-                    className="px-3 py-1.5 text-xs rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50"
-                  >
-                    我已保存
-                  </button>
-                </div>
-              </div>
-            )}
-
-            <div className="mt-4">
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-gray-700">我的客户端</p>
-                <button
-                  type="button"
-                  onClick={handleGenerateConnectorKey}
-                  disabled={generatingClient}
-                  className="px-3 py-1.5 text-xs rounded-md bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50"
-                >
-                  {generatingClient ? '生成中...' : '生成 Key'}
-                </button>
-              </div>
-
-              {connectorClientsLoading ? (
-                <p className="mt-3 text-sm text-gray-400">加载中...</p>
-              ) : connectorClients.length === 0 ? (
-                <p className="mt-3 text-sm text-gray-400">暂无 Connector Key，点击右上角生成。</p>
-              ) : (
-                <ul className="mt-2 divide-y divide-gray-100 rounded-md border border-gray-200">
-                  {connectorClients.map((client) => (
-                    <li key={client.clientId} className="flex items-center justify-between gap-3 px-3 py-2">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-gray-900">{client.name}</p>
-                        <p className="truncate font-mono text-xs text-gray-500">{client.keyPrefix}…</p>
-                        <p className="text-xs text-gray-400">
-                          {client.isActive ? '有效' : '已吊销'}
-                          {client.lastSeenAt ? ` · 最近使用 ${new Date(client.lastSeenAt).toLocaleString()}` : ''}
-                        </p>
-                      </div>
-                      {client.isActive && (
-                        <button
-                          type="button"
-                          onClick={() => handleRevokeConnectorClient(client.clientId)}
-                          disabled={revokingClientId === client.clientId}
-                          className="px-2.5 py-1 text-xs rounded-md border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-50"
-                        >
-                          {revokingClientId === client.clientId ? '吊销中...' : '吊销'}
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            <div className="mt-5 flex items-center justify-end">
-              <button
-                type="button"
-                onClick={() => setIsConnectorKeyOpen(false)}
-                className="px-3 py-1.5 text-sm rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50"
-              >
-                关闭
-              </button>
-            </div>
           </div>
         </div>
       )}

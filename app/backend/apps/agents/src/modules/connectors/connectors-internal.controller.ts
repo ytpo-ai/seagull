@@ -30,6 +30,9 @@ type InternalRequest = Request & { userContext?: GatewayUserContext };
  */
 @Controller('connectors')
 export class ConnectorsInternalController {
+  /** 系统管理员角色：可代其他成员分配 bot。 */
+  private static readonly ADMIN_ROLES = new Set(['founder', 'co_founder', 'ceo', 'cto']);
+
   constructor(
     private readonly connectorClientService: ConnectorClientService,
     private readonly seatClaimService: SeatClaimService,
@@ -71,10 +74,14 @@ export class ConnectorsInternalController {
   }
 
   @Post('claims')
-  async claim(@Body() body: { agentBotId: string }, @Req() req: InternalRequest) {
-    const employeeId = this.resolveEmployeeId(req);
+  async claim(@Body() body: { agentBotId: string; employeeId?: string }, @Req() req: InternalRequest) {
+    const requesterId = this.resolveEmployeeId(req);
+    const targetId = String(body?.employeeId || '').trim() || requesterId;
+    if (targetId !== requesterId) {
+      this.assertAdmin(req);
+    }
     await this.assertClaimable(body?.agentBotId);
-    return this.seatClaimService.claim(body.agentBotId, employeeId);
+    return this.seatClaimService.claim(body.agentBotId, targetId);
   }
 
   @Delete('claims/:agentBotId')
@@ -90,6 +97,14 @@ export class ConnectorsInternalController {
       throw new ForbiddenException('Missing employee identity in internal context');
     }
     return employeeId;
+  }
+
+  /** 系统管理员校验：非管理员代他人分配时拒绝。 */
+  private assertAdmin(req: InternalRequest): void {
+    const role = String(req.userContext?.role || '').trim();
+    if (!ConnectorsInternalController.ADMIN_ROLES.has(role)) {
+      throw new ForbiddenException('Only system admin can assign a bot to another member');
+    }
   }
 
   /** 认领范围校验（CONNECTOR_REQ-005）：core_kernel 不可认领。 */

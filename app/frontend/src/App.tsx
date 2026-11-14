@@ -19,6 +19,7 @@ import HrEvaluations from './pages/HrEvaluations';
 import OperationLogs from './pages/OperationLogs';
 import Memos from './pages/Memos';
 import MessageCenter from './pages/MessageCenter';
+import PersonalCenter from './pages/PersonalCenter';
 import PromptRegistry from './pages/PromptRegistry';
 import PromptRegistryDetail from './pages/PromptRegistryDetail';
 import ProjectList from './pages/ProjectList';
@@ -100,6 +101,7 @@ function App() {
             <Route path="/projects/:id" element={<ProtectedRoute><ProjectDetail /></ProtectedRoute>} />
             <Route path="/projects/:id/edit" element={<ProtectedRoute><ProjectForm /></ProtectedRoute>} />
             <Route path="/message-center" element={<ProtectedRoute><MessageCenter /></ProtectedRoute>} />
+            <Route path="/profile" element={<ProtectedRoute><PersonalCenter /></ProtectedRoute>} />
             <Route path="/engineering-intelligence" element={<Navigate to="/ei" replace />} />
             <Route path="/engineering-intelligence/*" element={<Navigate to="/ei" replace />} />
           </Route>

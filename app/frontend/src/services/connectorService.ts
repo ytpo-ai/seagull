@@ -52,8 +52,8 @@ export const connectorService = {
     return response.data;
   },
 
-  async claim(agentBotId: string): Promise<SeatClaimInfo> {
-    const response = await api.post('/connectors/claims', { agentBotId });
+  async claim(payload: { agentBotId: string; employeeId?: string }): Promise<SeatClaimInfo> {
+    const response = await api.post('/connectors/claims', payload);
     return response.data;
   },
 
