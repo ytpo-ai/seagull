@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { PlusIcon, UserGroupIcon } from '@heroicons/react/24/outline';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from 'react-query';
+import { useMutation, useQuery, useQueryClient } from 'react-query';
 import { authService } from '../services/authService';
 import { meetingService } from '../services/meetingService';
 import projectService from '../services/projectService';
+import { connectorService } from '../services/connectorService';
 import type { Agent } from '../types';
 import {
   AgentCard,
@@ -68,6 +69,32 @@ const Agents: React.FC = () => {
   } = useAgentListData(projectIdFilter);
 
   const { data: projects = [] } = useQuery('projects', projectService.getProjects);
+
+  const queryClient = useQueryClient();
+  const { data: currentUser } = useQuery('current-user', () => authService.getCurrentUser());
+  const { data: claimContext } = useQuery('connector-claims-all', connectorService.listAllClaims);
+
+  const claimMutation = useMutation(
+    (agentBotId: string) => connectorService.claim(agentBotId),
+    { onSuccess: () => queryClient.invalidateQueries('connector-claims-all') },
+  );
+  const releaseMutation = useMutation(
+    (agentBotId: string) => connectorService.release(agentBotId),
+    { onSuccess: () => queryClient.invalidateQueries('connector-claims-all') },
+  );
+
+  const myEmployeeId = currentUser?.id || '';
+  const claimableSet = useMemo(
+    () => new Set(claimContext?.claimableAgentIds || []),
+    [claimContext],
+  );
+  const claimByAgentId = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const claim of claimContext?.claims || []) {
+      map.set(claim.agentBotId, claim.employeeId);
+    }
+    return map;
+  }, [claimContext]);
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -171,6 +198,37 @@ const Agents: React.FC = () => {
     navigate(`/agents/${encodeURIComponent(agentId)}`);
   };
 
+  const handleClaim = (agent: Agent) => {
+    const agentId = getAgentId(agent);
+    if (!agentId) {
+      alert('Agent ID 无效，无法认领');
+      return;
+    }
+    claimMutation.mutate(agentId, {
+      onError: (error: any) => {
+        const message = error?.response?.data?.message;
+        alert(typeof message === 'string' && message ? message : '认领失败，请稍后重试');
+      },
+    });
+  };
+
+  const handleRelease = (agent: Agent) => {
+    const agentId = getAgentId(agent);
+    if (!agentId) {
+      alert('Agent ID 无效，无法释放');
+      return;
+    }
+    if (!window.confirm('确定释放该 agent bot 的认领？')) {
+      return;
+    }
+    releaseMutation.mutate(agentId, {
+      onError: (error: any) => {
+        const message = error?.response?.data?.message;
+        alert(typeof message === 'string' && message ? message : '释放失败，请稍后重试');
+      },
+    });
+  };
+
   if (isLoading) {
     return (
       <div className="flex justify-center items-center h-64">
@@ -195,6 +253,13 @@ const Agents: React.FC = () => {
           const agentId = getAgentId(agent) || agent.name;
           const role = roleMap.get(agent.roleId);
           const agentTier = normalizeTier(agent.tier || role?.tier);
+          const resolvedId = getAgentId(agent);
+          const isClaimable = claimableSet.has(resolvedId);
+          const claimedBy = claimByAgentId.get(resolvedId);
+          const claimState = claimedBy
+            ? (claimedBy === myEmployeeId ? 'mine' : 'others')
+            : 'unclaimed';
+          const isClaiming = claimMutation.isLoading || releaseMutation.isLoading;
 
           return (
             <AgentCard
@@ -214,6 +279,11 @@ const Agents: React.FC = () => {
                 setIsEditModalOpen(true);
               }}
               onDelete={() => handleDelete(agent)}
+              isClaimable={isClaimable}
+              claimState={claimState}
+              isClaiming={isClaiming}
+              onClaim={() => handleClaim(agent)}
+              onRelease={() => handleRelease(agent)}
             />
           );
         })}

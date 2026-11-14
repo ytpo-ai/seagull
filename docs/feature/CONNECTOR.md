@@ -18,6 +18,7 @@
 | | [CONNECTOR_REQ-002 认领模型 + ConnectorGateway](../requirement/CONNECTOR_REQ-002_SEAT_CLAIM_GATEWAY.md)（done） | [开发记录](../development/CONNECTOR_REQ-002_DEVELOPMENT.md) | — |
 | | [CONNECTOR_REQ-003 事件接口改造 + 端到端联调](../requirement/CONNECTOR_REQ-003_EVENT_PROVENANCE_E2E.md)（done） | [开发记录](../development/CONNECTOR_REQ-003_DEVELOPMENT.md) | — |
 | | [CONNECTOR_REQ-004 LLM 中转](../requirement/CONNECTOR_REQ-004_LLM_RELAY.md)（done） | [开发记录](../development/CONNECTOR_REQ-004_DEVELOPMENT.md) | — |
+| [CONNECTOR_UI_KEY_AND_CLAIM_PLAN](../plan/CONNECTOR_UI_KEY_AND_CLAIM_PLAN.md) | [CONNECTOR_REQ-005 Web UI：Connector Key + 认领交互](../requirement/CONNECTOR_REQ-005_UI_KEY_AND_CLAIM.md)（in-progress） | [开发记录](../development/CONNECTOR_REQ-005_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

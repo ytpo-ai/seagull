@@ -19,6 +19,16 @@ export function resolveRoleTier(roleCode?: string): RoleTier {
   return ROLE_CODE_TIER_MAP[normalized] || 'executor';
 }
 
+/**
+ * 认领范围（CONNECTOR_REQ-005）：默认仅 manager / executor / intern 可被认领，
+ * core_kernel（核心层：executive-lead / human-resources-manager）不可认领。
+ * 注：intern 不由 roleCode 派生（D-008 显式传入），本判定以「非 core_kernel」为准，
+ * 使 manager/executor 及临时工均放行。
+ */
+export function isClaimableRoleTier(roleCode?: string): boolean {
+  return resolveRoleTier(roleCode) !== 'core_kernel';
+}
+
 /** 场景默认上下文层（D-016）：优先级 = 启动配置 → 场景默认 → 全局默认 */
 const SCENARIO_DEFAULT_LAYERS: Record<string, string[]> = {
   chat: ['identity', 'memory'],

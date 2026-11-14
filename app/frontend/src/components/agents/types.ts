@@ -79,4 +79,10 @@ export interface AgentCardProps {
   onToggleActive: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  /** 认领交互（CONNECTOR_REQ-005） */
+  isClaimable: boolean;
+  claimState: 'mine' | 'others' | 'unclaimed';
+  isClaiming: boolean;
+  onClaim: () => void;
+  onRelease: () => void;
 }

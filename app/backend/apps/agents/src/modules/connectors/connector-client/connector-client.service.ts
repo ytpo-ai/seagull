@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { createHash, randomBytes } from 'crypto';
@@ -15,6 +15,17 @@ export interface RegisteredConnectorClient {
   /** 明文 key，仅本次返回。 */
   key: string;
   createdAt: Date;
+}
+
+/** 列表用脱敏信息：不含明文 key / keyHash。 */
+export interface ConnectorClientInfo {
+  clientId: string;
+  employeeId: string;
+  name: string;
+  keyPrefix: string;
+  isActive: boolean;
+  lastSeenAt?: Date;
+  createdAt?: Date;
 }
 
 /**
@@ -82,7 +93,41 @@ export class ConnectorClientService {
     return { clientId: doc.clientId, employeeId: doc.employeeId };
   }
 
+  /** 列出某员工的全部客户端（脱敏，不含明文 key / keyHash）。 */
+  async listByEmployee(employeeId: string): Promise<ConnectorClientInfo[]> {
+    const docs = await this.connectorClientModel
+      .find({ employeeId })
+      .sort({ createdAt: 1 })
+      .lean()
+      .exec();
+    return docs.map((doc) => this.toInfo(doc));
+  }
+
+  /** 吊销指定客户端（仅本人），置 isActive=false。 */
+  async revoke(clientId: string, employeeId: string): Promise<ConnectorClientInfo> {
+    const doc = await this.connectorClientModel.findOne({ clientId, employeeId }).exec();
+    if (!doc) {
+      throw new NotFoundException(`Connector client not found: ${clientId}`);
+    }
+    doc.isActive = false;
+    await doc.save();
+    this.logger.log(`Connector client revoked: clientId=${clientId} employee=${employeeId}`);
+    return this.toInfo(doc);
+  }
+
   // ---- helpers ----
+
+  private toInfo(doc: ConnectorClientDocument | (ConnectorClient & { _id?: unknown })): ConnectorClientInfo {
+    return {
+      clientId: doc.clientId,
+      employeeId: doc.employeeId,
+      name: doc.name,
+      keyPrefix: doc.keyPrefix,
+      isActive: doc.isActive,
+      lastSeenAt: doc.lastSeenAt,
+      createdAt: doc.createdAt,
+    };
+  }
 
   private buildRawKey(): string {
     return `${CONNECTOR_CLIENT_KEY_PREFIX}${randomBytes(24).toString('hex')}`;

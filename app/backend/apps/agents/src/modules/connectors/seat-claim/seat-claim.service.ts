@@ -111,6 +111,12 @@ export class SeatClaimService {
     return docs.map((doc) => this.toInfo(doc));
   }
 
+  /** 全部认领关系（UI 渲染占用状态用）。 */
+  async listAll(): Promise<SeatClaimInfo[]> {
+    const docs = await this.seatClaimModel.find().sort({ claimedAt: 1 }).lean().exec();
+    return docs.map((doc) => this.toInfo(doc));
+  }
+
   /** 按 bot 查认领关系（任务路由用）。 */
   async findByBot(agentBotId: string): Promise<SeatClaimInfo | null> {
     const doc = await this.seatClaimModel.findOne({ agentBotId }).lean().exec();

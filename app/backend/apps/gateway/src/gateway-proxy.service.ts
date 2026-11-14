@@ -56,7 +56,8 @@ export class GatewayProxyService {
       originalUrl.startsWith('/api/inner-message-subscriptions') ||
       originalUrl.startsWith('/api/message-center/inner-messages') ||
       originalUrl.startsWith('/api/work-queue') ||
-      originalUrl.startsWith('/api/hr/evaluations')
+      originalUrl.startsWith('/api/hr/evaluations') ||
+      originalUrl.startsWith('/api/connectors')
     ) {
       return this.agentsBaseUrl;
     }

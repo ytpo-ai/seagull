@@ -31,6 +31,11 @@ export const AgentCard: React.FC<AgentCardProps> = ({
   onToggleActive,
   onEdit,
   onDelete,
+  isClaimable,
+  claimState,
+  isClaiming,
+  onClaim,
+  onRelease,
 }) => {
   const avatarUrl = getAgentAvatarUrl(agent);
   const showAvatarImage = !!avatarUrl && !hasAvatarLoadError;
@@ -59,11 +64,23 @@ export const AgentCard: React.FC<AgentCardProps> = ({
             <p className="mt-0.5 text-xs text-gray-500">{roleName}</p>
           </div>
         </div>
-        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-          agent.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
-        }`}>
-          {agent.isActive ? '活跃' : '非活跃'}
-        </span>
+        <div className="flex flex-col items-end gap-1.5">
+          <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+            agent.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+          }`}>
+            {agent.isActive ? '活跃' : '非活跃'}
+          </span>
+          {claimState === 'mine' && (
+            <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-800">
+              已认领
+            </span>
+          )}
+          {claimState === 'others' && (
+            <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-amber-100 text-amber-800">
+              已被认领
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="mt-3 flex flex-wrap gap-2">
@@ -112,6 +129,32 @@ export const AgentCard: React.FC<AgentCardProps> = ({
           详情
         </button>
       </div>
+
+      {isClaimable && (
+        <div className="mt-2">
+          {claimState === 'mine' ? (
+            <button
+              onClick={onRelease}
+              disabled={isClaiming}
+              className="w-full inline-flex items-center justify-center rounded-md border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-100 disabled:opacity-50"
+            >
+              {isClaiming ? '释放中...' : '释放认领'}
+            </button>
+          ) : claimState === 'others' ? (
+            <div className="w-full rounded-md bg-gray-50 px-3 py-1.5 text-center text-xs text-gray-400">
+              已被其他员工认领
+            </div>
+          ) : (
+            <button
+              onClick={onClaim}
+              disabled={isClaiming}
+              className="w-full inline-flex items-center justify-center rounded-md bg-primary-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-primary-700 disabled:opacity-50"
+            >
+              {isClaiming ? '认领中...' : '认领'}
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="mt-2 flex items-center justify-end gap-1 border-t border-gray-100 pt-2">
         <button

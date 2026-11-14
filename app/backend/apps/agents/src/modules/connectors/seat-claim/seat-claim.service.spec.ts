@@ -40,14 +40,17 @@ describe('SeatClaimService', () => {
         store.set(filter.agentBotId, next);
         return { exec: async () => makeDoc(next) };
       },
-      find: ({ employeeId }: { employeeId?: string }) => ({
-        sort: () => ({
-          lean: () => ({
-            exec: async () =>
-              [...store.values()].filter((rec) => !employeeId || rec.employeeId === employeeId),
+      find: (filter: { employeeId?: string } = {}) => {
+        const employeeId = filter?.employeeId;
+        return {
+          sort: () => ({
+            lean: () => ({
+              exec: async () =>
+                [...store.values()].filter((rec) => !employeeId || rec.employeeId === employeeId),
+            }),
           }),
-        }),
-      }),
+        };
+      },
     };
     return { model, store };
   }
@@ -114,6 +117,15 @@ describe('SeatClaimService', () => {
     await service.claim('bot-2', 'emp-a');
     await service.claim('bot-3', 'emp-b');
     const claims = await service.listByEmployee('emp-a');
+    expect(claims.map((c) => c.agentBotId).sort()).toEqual(['bot-1', 'bot-2']);
+  });
+
+  it('listAll：返回全部认领关系（UI 占用状态）', async () => {
+    const { model } = buildModel();
+    const service = new SeatClaimService(model);
+    await service.claim('bot-1', 'emp-a');
+    await service.claim('bot-2', 'emp-b');
+    const claims = await service.listAll();
     expect(claims.map((c) => c.agentBotId).sort()).toEqual(['bot-1', 'bot-2']);
   });
 });

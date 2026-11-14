@@ -1,0 +1,138 @@
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  ForbiddenException,
+  Get,
+  NotFoundException,
+  Param,
+  Post,
+  Req,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model, isValidObjectId } from 'mongoose';
+import type { Request } from 'express';
+import type { GatewayUserContext } from '@libs/contracts';
+import { Agent, AgentDocument } from '../../schemas/agent.schema';
+import { AgentRole, AgentRoleDocument } from '../../schemas/agent-role.schema';
+import { ConnectorClientService } from './connector-client/connector-client.service';
+import { SeatClaimService } from './seat-claim/seat-claim.service';
+import { isClaimableRoleTier } from './contracts/role-tier.resolver';
+
+type InternalRequest = Request & { userContext?: GatewayUserContext };
+
+/**
+ * Connector 内部管理端点（Web UI 用，经 gateway 员工 JWT 鉴权 + 签名上下文）。
+ * - 与外部 `/v1/connectors/*` 区分：employeeId 一律取自 `req.userContext`，不接受 body 透传。
+ * - clients：员工级 Connector Key 的生成 / 列表 / 吊销。
+ * - claims：agent bot 的认领 / 释放 / 查询（认领范围受 isClaimableRoleTier 约束）。
+ */
+@Controller('connectors')
+export class ConnectorsInternalController {
+  constructor(
+    private readonly connectorClientService: ConnectorClientService,
+    private readonly seatClaimService: SeatClaimService,
+    @InjectModel(Agent.name) private readonly agentModel: Model<AgentDocument>,
+    @InjectModel(AgentRole.name) private readonly agentRoleModel: Model<AgentRoleDocument>,
+  ) {}
+
+  // ---- Connector Key (clients) ----
+
+  @Post('clients')
+  register(@Body() body: { name?: string }, @Req() req: InternalRequest) {
+    return this.connectorClientService.register(this.resolveEmployeeId(req), body?.name || '');
+  }
+
+  @Get('clients')
+  listClients(@Req() req: InternalRequest) {
+    return this.connectorClientService.listByEmployee(this.resolveEmployeeId(req));
+  }
+
+  @Delete('clients/:clientId')
+  revoke(@Param('clientId') clientId: string, @Req() req: InternalRequest) {
+    return this.connectorClientService.revoke(clientId, this.resolveEmployeeId(req));
+  }
+
+  // ---- 认领 (claims) ----
+
+  @Get('claims')
+  listMyClaims(@Req() req: InternalRequest) {
+    return this.seatClaimService.listByEmployee(this.resolveEmployeeId(req));
+  }
+
+  @Get('claims/all')
+  async listAllClaims() {
+    const [claims, claimableAgentIds] = await Promise.all([
+      this.seatClaimService.listAll(),
+      this.listClaimableAgentIds(),
+    ]);
+    return { claims, claimableAgentIds };
+  }
+
+  @Post('claims')
+  async claim(@Body() body: { agentBotId: string }, @Req() req: InternalRequest) {
+    const employeeId = this.resolveEmployeeId(req);
+    await this.assertClaimable(body?.agentBotId);
+    return this.seatClaimService.claim(body.agentBotId, employeeId);
+  }
+
+  @Delete('claims/:agentBotId')
+  release(@Param('agentBotId') agentBotId: string, @Req() req: InternalRequest) {
+    return this.seatClaimService.release(agentBotId, this.resolveEmployeeId(req));
+  }
+
+  // ---- helpers ----
+
+  private resolveEmployeeId(req: InternalRequest): string {
+    const employeeId = String(req.userContext?.employeeId || '').trim();
+    if (!employeeId) {
+      throw new ForbiddenException('Missing employee identity in internal context');
+    }
+    return employeeId;
+  }
+
+  /** 认领范围校验（CONNECTOR_REQ-005）：core_kernel 不可认领。 */
+  private async assertClaimable(agentBotId?: string): Promise<void> {
+    const agentId = String(agentBotId || '').trim();
+    if (!agentId) {
+      throw new BadRequestException('agentBotId is required');
+    }
+    const agent = await this.agentModel.findOne(this.buildAgentLookup(agentId)).lean().exec();
+    if (!agent) {
+      throw new NotFoundException(`Agent not found: ${agentId}`);
+    }
+    const role = await this.agentRoleModel.findOne({ id: agent.roleId }).lean().exec();
+    if (!role || !isClaimableRoleTier(role.code)) {
+      throw new ForbiddenException(`Agent '${agentId}' is not claimable`);
+    }
+  }
+
+  private async listClaimableAgentIds(): Promise<string[]> {
+    const [agents, roles] = await Promise.all([
+      this.agentModel.find({ isActive: { $ne: false } }).lean().exec(),
+      this.agentRoleModel.find().lean().exec(),
+    ]);
+    const roleCodeById = new Map<string, string>();
+    for (const role of roles) {
+      if (role.id) roleCodeById.set(role.id, role.code);
+    }
+    return agents
+      .filter((agent) => isClaimableRoleTier(roleCodeById.get(agent.roleId)))
+      .map((agent) => this.publicAgentId(agent))
+      .filter((id): id is string => Boolean(id));
+  }
+
+  private buildAgentLookup(agentId: string): Record<string, unknown> {
+    if (isValidObjectId(agentId)) {
+      return { $or: [{ _id: agentId }, { id: agentId }] };
+    }
+    return { id: agentId };
+  }
+
+  private publicAgentId(agent: { id?: string; _id?: unknown }): string {
+    if (agent.id) return agent.id;
+    const objectId = (agent as { _id?: { toString?: () => string } })._id;
+    return objectId?.toString?.() || '';
+  }
+}

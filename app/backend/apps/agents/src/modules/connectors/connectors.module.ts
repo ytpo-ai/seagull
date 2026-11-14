@@ -28,6 +28,7 @@ import { SeatClaimController } from './seat-claim/seat-claim.controller';
 import { ConnectorClientService } from './connector-client/connector-client.service';
 import { ConnectorGatewayService } from './gateway/connector-gateway.service';
 import { ConnectorGatewayController } from './gateway/connector-gateway.controller';
+import { ConnectorsInternalController } from './connectors-internal.controller';
 
 @Module({
   imports: [
@@ -55,6 +56,7 @@ import { ConnectorGatewayController } from './gateway/connector-gateway.controll
     ConnectorEventController,
     SeatClaimController,
     ConnectorGatewayController,
+    ConnectorsInternalController,
   ],
   providers: [
     InternalConnector,

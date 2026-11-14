@@ -1,4 +1,4 @@
-import { resolveContextLayers, resolveRoleTier } from './role-tier.resolver';
+import { isClaimableRoleTier, resolveContextLayers, resolveRoleTier } from './role-tier.resolver';
 
 describe('role-tier.resolver', () => {
   it('resolveRoleTier maps D-007', () => {
@@ -11,8 +11,17 @@ describe('role-tier.resolver', () => {
     expect(resolveRoleTier()).toBe('executor');
   });
 
-  it('resolveContextLayers: 场景默认 + 启动配置覆盖（D-016）', () => {
-    expect(resolveContextLayers('chat')).toEqual(['identity', 'memory']);
+  it('isClaimableRoleTier: 仅 core_kernel 不可认领（manager/executor/intern 放行）', () => {
+    expect(isClaimableRoleTier('executive-lead')).toBe(false);
+    expect(isClaimableRoleTier('human-resources-manager')).toBe(false);
+    expect(isClaimableRoleTier('product-manager')).toBe(true);
+    expect(isClaimableRoleTier('technical-architect')).toBe(true);
+    expect(isClaimableRoleTier('fullstack-engineer')).toBe(true);
+    expect(isClaimableRoleTier('temporary-worker')).toBe(true);
+    expect(isClaimableRoleTier()).toBe(true);
+  });
+
+  it('resolveContextLayers: 场景默认 + 启动配置覆盖（D-016）', () => {    expect(resolveContextLayers('chat')).toEqual(['identity', 'memory']);
     expect(resolveContextLayers('plan')).toEqual(['identity', 'memory', 'plan']);
     // 未知场景回退全局默认
     expect(resolveContextLayers('unknown')).toEqual(['identity', 'memory']);
