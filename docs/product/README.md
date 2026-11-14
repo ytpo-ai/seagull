@@ -13,6 +13,7 @@
 | `MEMORY.md` | **记忆落地设计** | 记忆策略 / 编排层 / 外部系统选型 / 角色映射 |
 | `DECISIONS.md` | **已决策文档** | 讨论后已确认、作为定案的决策 |
 | `PENDING_DECISIONS.md` | **待讨论决策文档** | 尚未确定、待讨论的决策点 |
+| `CONNECTOR_CLIENT_AND_GATEWAY.md` | **Connector 产品设计** | ConnectorClient / ConnectorGateway 功能 + 与员工/agent bot 的关系（✅ 已确认，D-033） |
 
 ## 约定
 
@@ -36,3 +37,4 @@
 - [x] 岗位交接机制已确认 → `docs/technical/AGENT_HANDOVER.MD`
 - [x] openrig 借鉴（任务队列 / 团队文化两层 / 完成=验收 / 面向团队）已吸收 → `docs/technical/WORK_QUEUE.MD`
 - [x] 产品重新定位（定位 / 团队角色 / 记忆 / 四个改造细节点 / openrig 借鉴）全部聊完
+- [x] Connector 产品设计（ConnectorClient 员工工作台 / ConnectorGateway / 认领模型）已确认 → `CONNECTOR_CLIENT_AND_GATEWAY.md` + D-033
