@@ -40,6 +40,6 @@ Phase 1（Rock 本地闭环）的「基于 DSH 改造」路线已落地：clone 
 
 1. ~~Codex 未安装~~ ✅ 已解除（node 24 + `@openai/codex` 已就绪；P0 用 subagent-codex 打包的 `@openai/codex@0.153.4` 通过 `real-product.spec.ts` 7/7 验证）。
 2. ~~Node 版本~~ ✅ 已解除（node 24.22.3 已安装，`pnpm install` + 原生模块重建通过）。
-3. **Web GUI 可见**：P0 的「事件回流 Web GUI 可见」仍需 `pnpm run dev:web` 全量 build + 浏览器验证（未跑）。
+3. **Web GUI 可见**：`build:artifacts` 8/8 通过（含 Web build）+ host 聚合 `tsc -b` 通过；`start:web` 启动被沙箱阻止（写 `~/.dsh/profiles/web/cordis.yml` EPERM，工作区外），浏览器渲染观察需在宿主机手动执行。
 4. **云端联调**：seagull-identity / gateway-reporter 的端到端验证依赖 Phase 2 的 ConnectorGateway（REQ-002，尚未开发）。
-5. **委派器化收尾**：`seagull-identity.renderAgents()` 结果动态注入 `dsh-agent-loop.Config.agents`（launcher 注入）+ `gateway-reporter` 的 `type` 到 M3 四类事件 schema 映射，均为后续细化。
+5. ~~委派器化收尾~~ ✅ 已完成（`seagull-identity.renderAgentLoopPatch()` 配置生成式注入 + `gateway-reporter.mapToM3()` 把 DSH 事件映射为 M3 四类 schema）。
