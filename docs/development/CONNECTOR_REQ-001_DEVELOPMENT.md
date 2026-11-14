@@ -60,4 +60,6 @@ Phase 1 本地闭环扩展为「自包含本地工作台」：本地 bot 管理 
 
 验证：`vitest run packages/rock` 25/25 通过；`tsc -b` 6 个 rock 包通过；`oxlint` 0 错误。
 
-**待办（Client UI 增量）**：rock-bot-manager / rock-observability 需各加一个 Client 页（`dsh.client` manifest + tsdown + slot 注册 + React 组件 + Host `@Remote` 查询面）。Host 数据面已就绪（`ctx.rockBots` CRUD + `ctx.rockObservability.rows()`），Client 只做读取与表单。
+**Remote 面（2026-11-14 追加）**：rock-bot-manager / rock-observability 已改为 `TypertRemoteService` Service 插件（Rock commit `cc19a36517`）——`@Remote rows()/rowOf()`（可观测）+ `@Remote listBots/getBot/createBot/updateBot/removeBot`（bot CRUD，错误码 `rockBots/duplicate|unknown|invalid`）；domain service（`RockBotService`/`RockObservabilityService`）保留供单测与 seagull-identity 进程内 `ctx.rockBots.list()` 消费。
+
+**待办（Client UI 增量）**：rock-bot-manager / rock-observability 需各加一个 Client 页——typert `remote-client` 代码生成（tsdown + typert generator）+ `dsh.client` manifest + `mount.ts`（Remote contribution）+ slot 注册 + locale 字典 + React 组件。Host Remote 面已就绪，Client 只做读取与表单。
