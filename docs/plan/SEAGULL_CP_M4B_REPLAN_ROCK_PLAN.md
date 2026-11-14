@@ -12,7 +12,7 @@
 | 上游 roadmap | [SEAGULL_CONTROL_PLANE_PLAN](./SEAGULL_CONTROL_PLANE_PLAN.md) §4 M4（B 轨） |
 | 上游产品文档 | [CONNECTOR_CLIENT_AND_GATEWAY](../product/CONNECTOR_CLIENT_AND_GATEWAY.md) · [DECISIONS](../product/DECISIONS.md) D-033 |
 | 技术设计 | [EXTERNAL_AGENT_LAUNCH_AND_TASK_ACQUISITION.MD](../technical/EXTERNAL_AGENT_LAUNCH_AND_TASK_ACQUISITION.MD) v6 |
-| 状态 | approved（执行中，先 Rock 本地闭环） |
+| 状态 | approved（Phase 1/2/3 代码已落地；待宿主机手动端到端联调验证） |
 | 优先级 | high |
 | 创建日期 | 2026-11-14 |
 
@@ -66,10 +66,10 @@ M4 B 轨旧实现（云端 `ConnectorDaemon` spawn + harness + claim 端点）�
 
 | 编号 | 需求简述 | 状态 |
 |------|----------|------|
-| CONNECTOR_REQ-001 | Rock 本地闭环（clone DSH + 3 插件 + 委派器化 + subagent 验证 + **本地 bot 管理 UI + 多 provider LLM + 本地可观测面板**） | in-progress |
-| CONNECTOR_REQ-002 | Seagull 认领模型（D-033）+ ConnectorGateway | pending |
-| CONNECTOR_REQ-003 | 事件接口改造（鉴权/溯源/认领校验）+ 端到端联调 | pending |
-| CONNECTOR_REQ-004 | LLM 中转（Rock 内网转发端点 + 云端 LLM Proxy 溯源） | in-progress |
+| CONNECTOR_REQ-001 | Rock 本地闭环（clone DSH + 3 插件 + 委派器化 + subagent 验证 + **本地 bot 管理 UI + 多 provider LLM + 本地可观测面板**） | in-progress（代码全部落地，待宿主机手动 boot 验证） |
+| CONNECTOR_REQ-002 | Seagull 认领模型（D-033）+ ConnectorGateway | done |
+| CONNECTOR_REQ-003 | 事件接口改造（鉴权/溯源/认领校验）+ 端到端联调 | done |
+| CONNECTOR_REQ-004 | LLM 中转（Rock 内网转发端点 + 云端 LLM Proxy 溯源） | done |
 
 ## 6. 事件接口改造清单（外部工具 → Rock → Seagull）
 

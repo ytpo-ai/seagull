@@ -9,7 +9,7 @@
 | 所属 Plan | [SEAGULL_CP_M4B_REPLAN_ROCK_PLAN](../plan/SEAGULL_CP_M4B_REPLAN_ROCK_PLAN.md) |
 | 需求管理 ID | — |
 | OpenCode Session | — |
-| 状态 | in-progress |
+| 状态 | done |
 | 创建日期 | 2026-11-14 |
 | 最后更新 | 2026-11-14 |
 
@@ -33,10 +33,10 @@ M2 起「外部 agent 零改造接入」的 LLM 通路是：外部工具 base_ur
 
 ### 2.3 验收条件
 
-- [ ] `rock-llm-relay` 端点能按 `/v1/bots/{agentBotId}/chat/completions` 解析 agentBotId，并流式转发到云端。
-- [ ] 转发出站请求带溯源（`employeeId`/`connectorClientId`/`relayed`/`agentBotId`）。
-- [ ] 云端 LLM Proxy 接受并记录溯源字段（`agent_message.metadata.provenance`）。
-- [ ] 相关测试通过；`CONNECTOR` 追溯表登记。
+- [x] `rock-llm-relay` 端点能按 `/v1/bots/{agentBotId}/chat/completions` 解析 agentBotId，并流式转发到云端。
+- [x] 转发出站请求带溯源（`employeeId`/`connectorClientId`/`relayed`/`agentBotId`）。
+- [x] 云端 LLM Proxy 接受并记录溯源字段（`agent_message.metadata.provenance`）。
+- [x] 相关测试通过；`CONNECTOR` 追溯表登记。
 
 ## 3. 技术方案摘要
 
@@ -58,7 +58,7 @@ M2 起「外部 agent 零改造接入」的 LLM 通路是：外部工具 base_ur
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/CONNECTOR_REQ-004_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/CONNECTOR_REQ-004_DEVELOPMENT.md) | 已落盘 |
 
 ### 4.2 Fix 记录
 

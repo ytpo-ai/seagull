@@ -17,6 +17,19 @@
 
 事件去向：`tool.call` / `tool.result` → `agent_action_logs`；`llm.usage` → `agent_messages`（usage 聚合）；`run.complete` → 30s 冲刷窗口（B2）后写 `run.completed` 标记（M4 评价入口预留）。
 
+### 认领模型 + ConnectorGateway（M4B，`/v1/connectors`）
+
+> Rock 经 `/v1/*` 通道访问；事件溯源（`employeeId` / `connectorClientId` / `relayed`）与认领校验（D-033）见 REQ-002/003。
+
+- `POST /v1/connectors/claims`：认领 agent bot（`{ agentBotId, employeeId }`，排他；同员工幂等，异员工 409）
+- `GET /v1/connectors/claims?employeeId=`：下发认领关系（返回 `{ claims: SeatClaim[] }`，Rock `seagull-identity` 契约）
+- `GET /v1/connectors/claims/resolve?agentBotId=`：任务路由（bot → 认领员工）
+- `DELETE /v1/connectors/claims/:agentBotId`：释放认领（`{ employeeId }`，仅认领员工可释放，他人 403）
+- `POST /v1/connectors/claims/:agentBotId/handoff`：显式交接（`{ fromEmployeeId, toEmployeeId }`，from 不符 409）
+- `POST /v1/connectors/clients/register`：注册 Rock 客户端（`{ employeeId, name? }` → 员工级 `sk-connector-*` key，明文仅返回一次）
+- `POST /v1/connectors/report`：接收 Rock 出站上报（`{ events: RockReportEvent[] }`，`relayed=true` + 溯源字段）；认领校验 403 中止，`eventId` 幂等
+- `GET /v1/connectors/gateway/tasks?employeeId=`：反向推送任务（认领 bot 的活跃工作队列）
+
 薄 SDK：`@seagull/agent-sdk`（`libs/agent-sdk`，`SeagullClient` 封装 `sessions.create / getContext / emit / emitBatch / complete`）。
 
 ## Agent（`/agents`）
