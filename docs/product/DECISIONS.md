@@ -265,3 +265,17 @@
   3. ConnectorClient 上每个 agent bot 对应**独立的本地工具会话**（如 DSH subagent 每 bot 独立子 agent）。
   4. 任务分配链固化：`任务 → owner=agentBotId → 查认领 → 员工 → ConnectorClient → 绑定工具 → 执行`。
 - **日期**：2026-11-14
+
+## D-034 LLM 链路经 Rock 中转（Relay），统一溯源与鉴权
+
+- **结论**：外部工具（Codex/Pi/DSH）的 LLM 调用**不再直连** Seagull 云端 LLM Proxy，而是 `base_url → Rock 内网转发端点 → Seagull`。Rock 在转发时统一注入溯源（`agentBotId` / `employeeId` / `connectorClientId` / `relayed=true`），并统一持有云端 AgentApiKey。
+- **理由**：
+  1. **认领闭环**：直连时 AgentApiKey 只能解析到 `agentId`（bot），解析不出 `employeeId`（员工）；经 Rock 中转后，LLM 链路也能带认领信息，云端可强制「只有认领者能以该 bot 身份调 LLM」。
+  2. **安全收敛**：AgentApiKey 不再暴露给每个本地工具，只由 Rock 统一持有。
+  3. **统一治理**：LLM 链路的监控/限流/离线缓冲收敛到 Rock 一个点。
+- **身份映射**：**每 bot 独立 base_url 路径** `/v1/bots/{agentBotId}/chat/completions`，由 Rock spawn 工具时按 bot 配置 base_url。
+- **影响**：
+  1. Rock 新增内网转发端点（`rock-llm-relay`），多一跳 + Rock 单点（127.0.0.1 回环，延迟可忽略）。
+  2. Seagull 云端 `/v1/chat/completions` 需接受并记录溯源 header。
+  3. 外部工具保持「零改造」（仅改 base_url），但 `wire_api` 需为 `chat`（`/chat/completions`）。
+- **日期**：2026-11-14

@@ -56,13 +56,14 @@ M4 B 轨旧实现（云端 `ConnectorDaemon` spawn + harness + claim 端点）�
 
 ## 5. Requirement 拆解
 
-> 依 `docs/rules/REQUIREMENT.md`：本 plan 拆 3 个 requirement（Rock 本地闭环 / 云端认领+Gateway / 事件改造+联调），各自独立验收。
+> 依 `docs/rules/REQUIREMENT.md`：本 plan 拆 3 个 requirement（Rock 本地闭环 / 云端认领+Gateway / 事件改造+联调）。**追加 CONNECTOR_REQ-004（LLM 中转）**——经用户明确要求「先实现中转」而增补的第 4 个 requirement，超出「1 plan ≤ 3 requirement」默认约束，属显式豁免。
 
 | 编号 | 需求简述 | 状态 |
 |------|----------|------|
 | CONNECTOR_REQ-001 | Rock 本地闭环（clone DSH + 3 插件 + 委派器化 + subagent 验证） | in-progress |
 | CONNECTOR_REQ-002 | Seagull 认领模型（D-033）+ ConnectorGateway | pending |
 | CONNECTOR_REQ-003 | 事件接口改造（鉴权/溯源/认领校验）+ 端到端联调 | pending |
+| CONNECTOR_REQ-004 | LLM 中转（Rock 内网转发端点 + 云端 LLM Proxy 溯源） | in-progress |
 
 ## 6. 事件接口改造清单（外部工具 → Rock → Seagull）
 

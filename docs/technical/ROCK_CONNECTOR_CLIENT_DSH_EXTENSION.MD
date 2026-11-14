@@ -104,6 +104,27 @@ interface RockReportEvent extends ConnectorEvent {
 
 ---
 
+## 4.5 插件④ rock-llm-relay（`packages/rock/rock-llm-relay/`，D-034）
+
+**职责**：提供 OpenAI-compatible 内网转发端点。外部工具 base_url 指向它，Rock 注入溯源后转发云端 LLM Proxy，使 LLM 链路也带认领信息（统一鉴权 + 认领校验闭环）。
+
+**扩展点**：Node `http` 模块起本地服务（`127.0.0.1`，可配端口），`POST /v1/bots/{agentBotId}/chat/completions` 解析 agentBotId → 查 `seagull-identity` 认领 → 追加溯源 header → 转发 `${cloudBaseUrl}/v1/chat/completions` → SSE 透传回外部工具。
+
+**契约（冻结）**：溯源 header 约定：
+
+| Header | 含义 |
+|---|---|
+| `X-Seagull-Agent-Bot-Id` | agent bot（从 base_url 路径解析） |
+| `X-Seagull-Employee-Id` | 认领员工（查 seagull-identity） |
+| `X-Seagull-Connector-Client-Id` | Rock 实例 |
+| `X-Seagull-Relayed: true` | 经 Rock 转发 |
+
+**Config**：`port`、`host`、`cloudBaseUrl`、`agentApiKey`（云端 Bearer）、`connectorClientId`。
+
+**身份映射（D-034 定案）**：每 bot 独立 base_url 路径 `/v1/bots/{agentBotId}`，外部工具 spawn 时由 Rock 按 bot 配置 base_url。
+
+---
+
 ## 5. agent-loop 委派器化
 
 **做法**（v6 §4.3）：
@@ -121,14 +142,15 @@ interface RockReportEvent extends ConnectorEvent {
 | 步骤 | 交付物 | 状态 |
 |---|---|---|
 | clone DSH → Rock | `workspace/rock` | ✅ done |
-| P0 验证 | subagent-codex spawn Codex + 事件回流 | ⏳ 需 Codex（未安装）+ pnpm install/build |
-| 插件① | cloud-llm-adapter | 实现中 |
-| 插件② | seagull-identity | 待实现 |
-| 插件③ | gateway-reporter | 待实现 |
-| 委派器化 | Rock preset + thin relay | 待实现 |
+| P0 验证 | subagent-codex spawn Codex + 事件回流 | ✅ done（real-product 7/7） |
+| 插件① | cloud-llm-adapter | ✅ done |
+| 插件② | seagull-identity | ✅ done |
+| 插件③ | gateway-reporter | ✅ done |
+| 委派器化 | Rock preset + thin relay | ✅ done |
+| 插件④ | rock-llm-relay（LLM 中转，D-034） | 实现中 |
 
-## 7. 环境阻塞项（本 session 记录）
+## 7. 环境状态（本 session）
 
-1. **Node 版本**：Rock 要求 `node >=24.9.0`，本机 nvm 最高已装 v22.22.3；`nvm install 24` 因沙箱禁止写 `~/.nvm/.cache` 失败。需在宿主机安装 node 24 或放宽沙箱后重装。
-2. **Codex**：本机未安装 Codex（`codex` 命令不存在）。P0 运行态验证需 `npm i -g @openai/codex`（或由 `dsh-subagent-codex` 的 `@openai/codex@0.153.4` payload 安装）+ Codex 账号登录。
-3. **pnpm install**：`--frozen-lockfile` 在 node 22 上仍在进行（2.2GB+），完成后需在 node 24 上重跑以匹配 `engines`。
+1. **Node 版本**：✅ 已装 node 24.22.3（`nvm use 24`）。
+2. **Codex**：✅ 已可用（`@openai/codex` v0.169.0，且 subagent-codex 打包的 `@openai/codex@0.153.4` 经 real-product 7/7 验证）。
+3. **待办**：`pnpm run dev:web` 全量 build + Web GUI 可见（未跑）。

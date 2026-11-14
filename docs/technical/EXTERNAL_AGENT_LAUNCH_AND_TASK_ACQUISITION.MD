@@ -89,7 +89,7 @@ interface ToolBinding {
 | 2 | **绑定 agent bot ↔ 工具** | 本地配置每个 bot 用 Codex/Pi/DSH 还是其他 |
 | 3 | **spawn 工具 + 事件回流** | 按绑定 spawn 外部工具，接收事件回流云端 |
 | 4 | **换掉 agent loop** | 不自己「call model 思考」，委派给外部工具 |
-| 5 | **LLM 路由云端** | 外部工具 LLM 调用 base_url 指向云端 |
+| 5 | **LLM 路由云端（经 Rock 中转）** | 外部工具 LLM 调用 base_url 指向 Rock 内网转发端点，Rock 注入溯源后转发云端（D-034） |
 | 6 | **本地委派** | agent 之间本地相互委派 |
 | 7 | **本地自定义 agent bot** | standalone 下自定义 bot + 绑定工具 |
 
@@ -114,7 +114,7 @@ interface ToolBinding {
 └─────────────────────────────────────┘        └───────────────────────────────┘
 ```
 
-**LLM 流向**：外部工具（Codex/Pi）→ base_url 指向云端 → 云端注入记忆/额度/路由 → 转发上游。
+**LLM 流向（D-034，经 Rock 中转）**：外部工具（Codex/Pi）→ base_url 指向 Rock 内网转发端点 → Rock 注入溯源（agentBotId/employeeId/relayed）→ 云端注入记忆/额度/路由 → 转发上游。
 
 ---
 
@@ -171,6 +171,7 @@ ConnectorClient = DSH（web profile）
   ├─ 插件① cloud-llm-adapter    —— ctx.llm 路由到云端 LLM Proxy
   ├─ 插件② seagull-identity     —— 认领关系同步 + agent bot ↔ 工具绑定
   ├─ 插件③ gateway-reporter     —— session 事件出站上报 + 反向推送接收
+  ├─ 插件④ rock-llm-relay       —— 外部工具 LLM 内网转发端点 + 溯源注入（D-034）
   └─ 配置   agent-loop 委派器化   —— 不 call model，委派外部工具
 ```
 

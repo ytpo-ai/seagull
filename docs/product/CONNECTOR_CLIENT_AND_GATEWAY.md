@@ -73,7 +73,7 @@ ConnectorClient 是跑在员工个人电脑上的工作台，**与「人类员�
 | 2 | **绑定工具** | 配置每个 agent bot 用 Codex / Pi / DSH 还是其他 |
 | 3 | **调度执行** | 以 agent bot 的身份，spawn 对应工具执行任务 |
 | 4 | **事件回流** | 接收工具执行过程，回流传给云端 |
-| 5 | **LLM 路由云端** | 工具的模型调用 base_url 指向云端 Seagull |
+| 5 | **LLM 路由云端（经 Rock 中转）** | 工具的模型调用 base_url 指向 Rock 内网转发端点（每 bot 独立路径），Rock 注入溯源后转发云端 Seagull |
 | 6 | **本地委派** | agent 之间本地相互委派任务 |
 | 7 | **本地自定义 agent bot** | 不连云端时，自定义 bot + 绑定工具，本地闭环 |
 
@@ -133,7 +133,7 @@ ConnectorGateway 不 spawn 进程、不调度工具、不做记忆编排 / 成�
 3. ConnectorGateway 反向推送任务到员工 A 的 ConnectorClient
 4. 员工 A 的 ConnectorClient 查绑定 → agent bot C 绑定 Codex
 5. ConnectorClient spawn Codex，以 agent bot C 的身份执行
-6. Codex 的 LLM 调用走云端 LLM Proxy（记忆注入 + 额度 + 路由）
+6. Codex 的 LLM 调用 base_url 指向 Rock 内网转发端点 → Rock 注入溯源（agentBotId/employeeId/relayed）→ 转发云端 LLM Proxy（记忆注入 + 额度 + 路由）
 7. 执行过程事件回流 ConnectorClient → 上报云端 → 记忆整理 + 评价
 ```
 

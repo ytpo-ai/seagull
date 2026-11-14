@@ -17,6 +17,7 @@
 | [SEAGULL_CP_M4B_REPLAN_ROCK_PLAN](../plan/SEAGULL_CP_M4B_REPLAN_ROCK_PLAN.md) | [CONNECTOR_REQ-001 Rock 本地闭环](../requirement/CONNECTOR_REQ-001_ROCK_LOCAL_LOOP.md)（in-progress） | [开发记录](../development/CONNECTOR_REQ-001_DEVELOPMENT.md) | — |
 | | CONNECTOR_REQ-002 认领模型 + ConnectorGateway（pending） | — | — |
 | | CONNECTOR_REQ-003 事件接口改造 + 端到端联调（pending） | — | — |
+| | [CONNECTOR_REQ-004 LLM 中转](../requirement/CONNECTOR_REQ-004_LLM_RELAY.md)（in-progress） | — | — |
 
 ## 1. 功能设计
 
