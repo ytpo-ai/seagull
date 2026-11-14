@@ -77,3 +77,13 @@ export interface IngestResult {
   rejected: number;
   eventIds: string[];
 }
+
+/**
+ * 事件溯源（REQ-003）：经 Rock 转发时由 gateway 注入。
+ * 直接外部工具（agent-key）路径无溯源，字段缺省。
+ */
+export interface ConnectorEventProvenance {
+  employeeId?: string;
+  connectorClientId?: string;
+  relayed?: boolean;
+}

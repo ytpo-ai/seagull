@@ -290,4 +290,20 @@ export class WorkQueueService {
     const items = await this.workItemModel.find(query).sort({ createdAt: 1 }).limit(50).exec();
     return items.filter((item) => canClaim(item.type, filter.roleTier));
   }
+
+  /**
+   * 供 ConnectorGateway 反向推送任务用：按 owner 集合拉取条目（owner=agentBotId → 认领员工）。
+   * 返回归属任一 owner 的条目（不含 owner 为空）。
+   */
+  async listByOwners(
+    owners: string[],
+    statuses: WorkItemStatus[] = ['pending', 'planning', 'in-progress'],
+  ): Promise<WorkItemDocument[]> {
+    if (!owners.length) return [];
+    return this.workItemModel
+      .find({ owner: { $in: owners }, status: { $in: statuses } })
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .exec();
+  }
 }

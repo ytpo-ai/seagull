@@ -8,10 +8,13 @@ import { AgentMessage, AgentMessageSchema } from '../../schemas/agent-message.sc
 import { AgentActionLog, AgentActionLogSchema } from '../../schemas/agent-action-log.schema';
 import { ConnectorSession, ConnectorSessionSchema } from '../../schemas/connector-session.schema';
 import { ConnectorEvent, ConnectorEventSchema } from '../../schemas/connector-event.schema';
+import { SeatClaim, SeatClaimSchema } from '../../schemas/seat-claim.schema';
+import { ConnectorClient, ConnectorClientSchema } from '../../schemas/connector-client.schema';
 import { AgentApiKeyModule } from '../agent-api-keys/agent-api-key.module';
 import { MemoryModule } from '../memory/memory.module';
 import { ProxyModule } from '../proxy/proxy.module';
 import { ModelModule } from '../models/model.module';
+import { WorkQueueModule } from '../work-queue/work-queue.module';
 import { ConnectorRegistry } from './connector-registry.service';
 import { InternalConnector } from './internal/internal.connector';
 import { LlmProxyService } from './llm-proxy/llm-proxy.service';
@@ -20,6 +23,11 @@ import { ConnectorSessionService } from './connector-session.service';
 import { ConnectorSessionController } from './connector-session.controller';
 import { ConnectorEventService } from './connector-event.service';
 import { ConnectorEventController } from './connector-event.controller';
+import { SeatClaimService } from './seat-claim/seat-claim.service';
+import { SeatClaimController } from './seat-claim/seat-claim.controller';
+import { ConnectorClientService } from './connector-client/connector-client.service';
+import { ConnectorGatewayService } from './gateway/connector-gateway.service';
+import { ConnectorGatewayController } from './gateway/connector-gateway.controller';
 
 @Module({
   imports: [
@@ -32,20 +40,41 @@ import { ConnectorEventController } from './connector-event.controller';
       { name: AgentActionLog.name, schema: AgentActionLogSchema },
       { name: ConnectorSession.name, schema: ConnectorSessionSchema },
       { name: ConnectorEvent.name, schema: ConnectorEventSchema },
+      { name: SeatClaim.name, schema: SeatClaimSchema },
+      { name: ConnectorClient.name, schema: ConnectorClientSchema },
     ]),
     AgentApiKeyModule,
     MemoryModule,
     ProxyModule,
     ModelModule,
+    WorkQueueModule,
   ],
-  controllers: [LlmProxyController, ConnectorSessionController, ConnectorEventController],
+  controllers: [
+    LlmProxyController,
+    ConnectorSessionController,
+    ConnectorEventController,
+    SeatClaimController,
+    ConnectorGatewayController,
+  ],
   providers: [
     InternalConnector,
     ConnectorRegistry,
     LlmProxyService,
     ConnectorSessionService,
     ConnectorEventService,
+    SeatClaimService,
+    ConnectorClientService,
+    ConnectorGatewayService,
   ],
-  exports: [InternalConnector, ConnectorRegistry, LlmProxyService, ConnectorSessionService, ConnectorEventService],
+  exports: [
+    InternalConnector,
+    ConnectorRegistry,
+    LlmProxyService,
+    ConnectorSessionService,
+    ConnectorEventService,
+    SeatClaimService,
+    ConnectorClientService,
+    ConnectorGatewayService,
+  ],
 })
 export class ConnectorsModule {}

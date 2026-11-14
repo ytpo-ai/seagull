@@ -30,6 +30,16 @@ export class ConnectorEvent {
   @Prop({ type: Object, default: {} })
   payload: Record<string, unknown>;
 
+  /** 事件溯源（REQ-003）：经 Rock 转发时记录认领员工 / Rock 实例 / 是否转发。 */
+  @Prop()
+  employeeId?: string;
+
+  @Prop()
+  connectorClientId?: string;
+
+  @Prop({ default: false })
+  relayed?: boolean;
+
   @Prop({ enum: ['stored', 'routed'], default: 'stored' })
   status: ConnectorEventStatus;
 

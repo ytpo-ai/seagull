@@ -6,7 +6,7 @@ import { ConnectorEvent, ConnectorEventDocument } from '../../schemas/connector-
 import { AgentActionLog, AgentActionLogDocument } from '../../schemas/agent-action-log.schema';
 import { AgentMessage, AgentMessageDocument } from '../../schemas/agent-message.schema';
 import { ConnectorSessionService } from './connector-session.service';
-import type { IngestResult } from './contracts/connector-event.types';
+import type { ConnectorEventProvenance, IngestResult } from './contracts/connector-event.types';
 
 const FLUSH_WINDOW_MS = 30_000;
 
@@ -38,6 +38,7 @@ export class ConnectorEventService {
     agentId: string,
     sessionId: string,
     events: Array<{ eventId: string; type: string; timestamp: string; payload?: Record<string, unknown> }>,
+    provenance?: ConnectorEventProvenance,
   ): Promise<IngestResult> {
     // B4 来源校验：session 归属校验（鉴权已由 controller 完成）
     const session = await this.connectorSessionService.assertOwnedSession(agentId, sessionId);
@@ -49,7 +50,7 @@ export class ConnectorEventService {
         result.rejected += 1;
         continue;
       }
-      const stored = await this.tryStoreEvent(agentId, sessionId, event);
+      const stored = await this.tryStoreEvent(agentId, sessionId, event, provenance);
       if (!stored) {
         result.duplicates += 1;
         continue;
@@ -69,6 +70,7 @@ export class ConnectorEventService {
     agentId: string,
     sessionId: string,
     event: { eventId: string; type: string; timestamp: string; payload?: Record<string, unknown> },
+    provenance?: ConnectorEventProvenance,
   ): Promise<boolean> {
     try {
       await this.connectorEventModel.create({
@@ -78,6 +80,9 @@ export class ConnectorEventService {
         type: event.type,
         timestamp: event.timestamp || new Date().toISOString(),
         payload: event.payload || {},
+        ...(provenance?.employeeId ? { employeeId: provenance.employeeId } : {}),
+        ...(provenance?.connectorClientId ? { connectorClientId: provenance.connectorClientId } : {}),
+        relayed: Boolean(provenance?.relayed),
         status: 'stored',
       });
       return true;
