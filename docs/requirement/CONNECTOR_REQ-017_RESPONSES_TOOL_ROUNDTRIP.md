@@ -9,7 +9,7 @@
 | 所属 Plan | [CONNECTOR_LLM_PROXY_RESPONSES_PLAN](../plan/CONNECTOR_LLM_PROXY_RESPONSES_PLAN.md) |
 | 需求管理 ID | — |
 | OpenCode Session | — |
-| 状态 | draft |
+| 状态 | in-review |
 | 创建日期 | 2026-11-16 |
 | 最后更新 | 2026-11-16 |
 
