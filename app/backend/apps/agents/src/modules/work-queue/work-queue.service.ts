@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, isValidObjectId } from 'mongoose';
 import { randomUUID } from 'crypto';
 import {
   WorkItem,
@@ -239,7 +239,8 @@ export class WorkQueueService {
   // ---- helpers ----
 
   private async findById(id: string): Promise<WorkItemDocument | null> {
-    return this.workItemModel.findOne({ $or: [{ _id: id }, { id }] }).exec();
+    const lookup = isValidObjectId(id) ? { $or: [{ _id: id }, { id }] } : { id };
+    return this.workItemModel.findOne(lookup).exec();
   }
 
   private assertAcceptor(item: WorkItemDocument, by: string): void {
