@@ -1,10 +1,11 @@
 import api from './api';
+import type { AgentTier } from '../types';
 
 export interface HRAgentRole {
   id: string;
   code: string;
   name: string;
-  tier: 'leadership' | 'operations' | 'temporary';
+  tier: AgentTier;
   description?: string;
   capabilities: string[];
   tools: string[];
@@ -59,7 +60,7 @@ export const hrService = {
     tools?: string[];
     promptTemplate?: string;
     status?: 'active' | 'inactive';
-    tier?: 'leadership' | 'operations' | 'temporary';
+    tier?: AgentTier;
   }): Promise<HRAgentRole> {
     const response = await api.post('/agents/roles', payload);
     return response.data;
@@ -75,7 +76,7 @@ export const hrService = {
       tools?: string[];
       promptTemplate?: string;
       status?: 'active' | 'inactive';
-      tier?: 'leadership' | 'operations' | 'temporary';
+      tier?: AgentTier;
     },
   ): Promise<HRAgentRole> {
     const response = await api.put(`/agents/roles/${encodeURIComponent(roleId)}`, payload);

@@ -35,8 +35,7 @@ const TIER_BADGE_CLASS_MAP: Record<EmployeeTier, string> = {
 };
 
 const normalizeTier = (tier?: string): EmployeeTier => {
-  if (tier === 'admin' || tier === 'leadership') return 'admin';
-  return 'employee';
+  return tier === 'admin' ? 'admin' : 'employee';
 };
 
 // 邀请表单仍在用的历史角色列表（员工层级已改为 admin/employee，邀请角色迁移另行处理）

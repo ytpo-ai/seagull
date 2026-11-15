@@ -120,7 +120,7 @@ export class AgentRoleService {
 
     const normalizedTier = normalizeAgentTier(input?.tier);
     if (input?.tier !== undefined && !normalizedTier) {
-      throw new BadRequestException('Role tier must be one of leadership, operations, temporary');
+      throw new BadRequestException('Role tier must be one of core_kernel, manager, executor, intern');
     }
     if (normalizedTier && hasPresetTierByAgentRoleCode(code) && normalizedTier !== getTierByAgentRoleCode(code)) {
       throw new BadRequestException(`Role tier mismatch with code ${code}: expected ${getTierByAgentRoleCode(code)}`);
@@ -188,7 +188,7 @@ export class AgentRoleService {
     if (Object.prototype.hasOwnProperty.call(updates, 'tier')) {
       const nextTier = normalizeAgentTier(updates.tier);
       if (!nextTier) {
-        throw new BadRequestException('Role tier must be one of leadership, operations, temporary');
+        throw new BadRequestException('Role tier must be one of core_kernel, manager, executor, intern');
       }
       if (hasPresetTierByAgentRoleCode(role.code) && nextTier !== getTierByAgentRoleCode(role.code)) {
         throw new BadRequestException(`Role tier mismatch with code ${role.code}: expected ${getTierByAgentRoleCode(role.code)}`);

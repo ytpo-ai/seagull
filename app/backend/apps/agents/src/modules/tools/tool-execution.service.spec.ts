@@ -34,7 +34,7 @@ describe('ToolExecutionService', () => {
     const agentModel = createLeanModel({
       id: 'agent-1',
       roleId: 'role-1',
-      tier: 'operations',
+      tier: 'executor',
       tools: [],
       permissions: [],
       isActive: true,
@@ -73,7 +73,7 @@ describe('ToolExecutionService', () => {
     const agentModel = createLeanModel({
       id: 'agent-1',
       roleId: 'role-1',
-      tier: 'operations',
+      tier: 'executor',
       tools: [],
       permissions: [],
       isActive: true,

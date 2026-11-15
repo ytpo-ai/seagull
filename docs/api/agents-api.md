@@ -151,7 +151,7 @@ OpenCode 相关（规划中）：
 硬切换约束：
 
 - `roleId` 为必填字段（创建与更新均需满足）。
-- `tier` 枚举：`leadership | operations | temporary`。
+- `tier` 枚举：`core_kernel | manager | executor | intern`。
 - 未显式传入 `tier` 时按 `role.code -> tier` 映射自动回填。
 - 若显式传入 `tier` 与角色映射不一致，后端返回 `400 Bad Request`。
 - 角色主数据来源为 agents 服务内 `agent_roles` 集合（`/agents/roles*`）。
@@ -229,7 +229,7 @@ Profile 字段说明：
 说明：
 
 - 此接口由 agents 服务直接持有与管理角色主数据（不再依赖 legacy `/roles` 代理）。
-- 返回结构中包含 `tier` 字段（`leadership | operations | temporary`）。
+- 返回结构中包含 `tier` 字段（`core_kernel | manager | executor | intern`）。
 
 ## Skills（`/skills`）
 
@@ -300,7 +300,7 @@ Skill 渐进式加载（DB + Redis）契约：
 - `POST /tools/:id/execute` 仅面向 canonical tool id；执行链路内统一记录 `requestedToolId/resolvedToolId/traceId`。
 - `POST /tools/:id/execute` 支持 Bearer token（`TOOLS_AUTH_MODE=hybrid|jwt-strict`）与内部签名上下文混合模式。
 - 响应新增：`requestedToolId`、`resolvedToolId`、`resolvedLegacyToolId`、`traceId`、`executionChannel`。
-- 当执行 Agent 的 `tier=temporary` 且调用系统管理类工具时，返回错误码 `TEMPORARY_WORKER_TOOL_VIOLATION`。
+- 当执行 Agent 的 `tier=intern` 且调用系统管理类工具时，返回错误码 `INTERN_WORKER_TOOL_VIOLATION`。
 - 执行审计字段：`authMode`、`tokenJti`、`originSessionId`（用于跨链路追踪 JWT 主体与会话）。
 - `GET /tools/executions/history` 统一返回 `toolId`（canonical）与 `legacyToolId`，并包含 `executionChannel`。
 - `GET /tools/executions/stats` 统一使用 `toolId` 字段（不再依赖 `_id`），并返回 `failureReasons` 与 `healthScore`。

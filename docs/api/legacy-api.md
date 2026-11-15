@@ -37,7 +37,7 @@
 
 Roles 字段补充：
 
-- `tier`：`leadership | operations | temporary`
+- `tier`：`core_kernel | manager | executor | intern`
 - 未显式传入时按系统 roleCode 映射自动回填。
 - 显式传入与预置 roleCode 映射冲突时返回 `400 Bad Request`。
 
@@ -56,7 +56,7 @@ Roles 字段补充：
 
 Employees 字段补充：
 
-- `tier`：`leadership | operations | temporary`
+- `tier`：`admin | employee`
 - 支持在创建/更新接口显式传入 `tier`。
 - 未传入时按 `role -> tier` 映射自动回填。
 - `tier` 与 `role` 层级冲突时返回 `400 Bad Request`。

@@ -191,7 +191,7 @@ export class ToolExecutionService {
     const resolvedToolId = String(tool.canonicalId || tool.id || '').trim() || String(tool.id || '').trim();
     const agentTier = normalizeAgentTier((agent as any)?.tier);
     if (agentTier === 'intern' && isSystemManagementTool(resolvedToolId)) {
-      throw new Error(`temporary_worker_tool_violation: ${resolvedToolId}`);
+      throw new Error(`intern_worker_tool_violation: ${resolvedToolId}`);
     }
     const scopeSet = new Set((executionContext?.auth?.scopes || []).map((scope) => String(scope || '').trim()).filter(Boolean));
     if (scopeSet.size > 0 && !scopeSet.has('tool:execute:*') && !scopeSet.has(`tool:execute:${resolvedToolId}`)) {
@@ -461,7 +461,7 @@ export class ToolExecutionService {
     if (message.includes('scope denied')) return 'TOOL_SCOPE_DENIED';
     if (message.includes('not assigned')) return 'TOOL_NOT_ASSIGNED';
     if (message.includes('permission denied')) return 'TOOL_PERMISSION_DENIED';
-    if (message.includes('temporary_worker_tool_violation')) return 'TEMPORARY_WORKER_TOOL_VIOLATION';
+    if (message.includes('intern_worker_tool_violation')) return 'INTERN_WORKER_TOOL_VIOLATION';
     if (message.includes('invalid tool parameters')) return 'TOOL_INPUT_INVALID';
     if (message.includes('rate limit')) return 'TOOL_RATE_LIMITED';
     if (message.includes('circuit open')) return 'TOOL_CIRCUIT_OPEN';

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from 'react-query';
 import { hrService, HRAgentRole } from '../services/hrService';
 import { agentService, AgentToolPermissionSet } from '../services/agentService';
+import type { AgentTier } from '../types';
 import { toolService } from '../services/toolService';
 import ToolPermissionSetEditor, { ToolPermissionSetEditorData } from '../components/agents/ToolPermissionSetEditor';
 import { 
@@ -33,7 +34,7 @@ const HRManagement: React.FC = () => {
   const [roleForm, setRoleForm] = useState({
     code: '',
     name: '',
-    tier: 'operations' as 'leadership' | 'operations' | 'temporary',
+    tier: 'executor' as AgentTier,
     description: '',
     promptTemplate: '',
     status: 'active' as 'active' | 'inactive',
@@ -85,7 +86,7 @@ const HRManagement: React.FC = () => {
     setRoleForm({
       code: '',
       name: '',
-      tier: 'operations',
+      tier: 'executor',
       description: '',
       promptTemplate: '',
       status: 'active',
@@ -188,7 +189,7 @@ const HRManagement: React.FC = () => {
     setRoleForm({
       code: role.code || '',
       name: role.name || '',
-      tier: role.tier || 'operations',
+      tier: role.tier || 'executor',
       description: role.description || '',
       promptTemplate: role.promptTemplate || '',
       status: role.status || 'active',
@@ -299,7 +300,7 @@ const HRManagement: React.FC = () => {
                   <tr key={role.id}>
                     <td className="px-4 py-3 text-gray-800 font-medium">{role.code}</td>
                     <td className="px-4 py-3 text-gray-700">{role.name}</td>
-                    <td className="px-4 py-3 text-gray-700">{role.tier || 'operations'}</td>
+                    <td className="px-4 py-3 text-gray-700">{role.tier || 'executor'}</td>
                     <td className="px-4 py-3 text-gray-700">{role.status}</td>
                     <td className="px-4 py-3 text-gray-700">{(permissionSet?.permissions || role.capabilities || []).length}</td>
                     <td className="px-4 py-3 text-gray-700">{(permissionSet?.tools || role.tools || []).length}</td>
@@ -558,14 +559,15 @@ const HRManagement: React.FC = () => {
                       onChange={(e) =>
                         setRoleForm((prev) => ({
                           ...prev,
-                          tier: e.target.value as 'leadership' | 'operations' | 'temporary',
+                          tier: e.target.value as AgentTier,
                         }))
                       }
                       className="block w-full border border-gray-300 rounded-md px-3 py-2"
                     >
-                      <option value="leadership">leadership（高管层）</option>
-                      <option value="operations">operations（执行层）</option>
-                      <option value="temporary">temporary（临时工）</option>
+                      <option value="core_kernel">core_kernel（高管层）</option>
+                      <option value="manager">manager（经理层）</option>
+                      <option value="executor">executor（执行层）</option>
+                      <option value="intern">intern（实习生）</option>
                     </select>
                   </div>
                   <div>

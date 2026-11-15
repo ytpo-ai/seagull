@@ -84,7 +84,7 @@ async function seedInitialAdminUser(args: SeedArgs): Promise<void> {
       name: args.name,
       passwordHash: hashPassword(args.password),
       role: EmployeeRole.FOUNDER,
-      tier: 'leadership',
+      tier: 'admin',
       title: '系统管理员',
       status: EmployeeStatus.ACTIVE,
       joinDate: now,

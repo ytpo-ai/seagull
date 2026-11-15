@@ -3,7 +3,7 @@ import type { CreateSessionInput } from './agent-connector.interface';
 
 /**
  * 职级映射（D-007/D-032）：roleCode → 4 级能力模型（core_kernel/manager/executor/intern）。
- * - 旧 3 级 `role-tier.ts`（leadership/operations/temporary）为待迁移实现，本助手只做「能力轴」映射，不迁移旧代码。
+ * - 历史 3 级职级已迁移为 4 级，本助手负责「能力轴」映射。
  * - `intern` = 临时拉起的外部 agent 工具（D-008），不由 roleCode 决定，由调用方显式传入。
  */
 
