@@ -8,6 +8,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { AVAILABLE_MODELS } from '../../config/models';
 import type { AIModel, Agent } from '../../shared/types';
 import { AgentRoleTier, getTierByEmployeeRole, normalizeAgentRoleTier } from '../../shared/role-tier';
+import { Position, normalizePosition } from '../../shared/position';
 
 export interface CreateEmployeeDto {
   type: EmployeeType;
@@ -22,6 +23,7 @@ export interface CreateEmployeeDto {
   departmentId?: string;
   title?: string;
   description?: string;
+  position?: Position;
   salary?: number;
   shares?: number;
   stockOptions?: number;
@@ -40,6 +42,7 @@ export interface UpdateEmployeeDto {
   departmentId?: string;
   title?: string;
   description?: string;
+  position?: Position;
   status?: EmployeeStatus;
   salary?: number;
   shares?: number;
@@ -120,6 +123,16 @@ export class EmployeeService implements OnModuleInit {
       return '专属助理';
     }
     return `${normalized} 的专属助理`;
+  }
+
+  /** 查找某岗位的助理模版 Bot（每岗位至多一个，取首个 active）。 */
+  private async findAssistantTemplate(position: Position): Promise<Agent | null> {
+    const agents = await this.agentClientService.getAllAgents();
+    return (
+      (agents || []).find(
+        (agent) => agent.assistantTemplatePosition === position && agent.isActive !== false,
+      ) || null
+    );
   }
 
   private async attachAssistantNames(employees: EmployeeDocument[]): Promise<Array<Employee & { exclusiveAssistantName?: string }>> {
@@ -215,6 +228,7 @@ export class EmployeeService implements OnModuleInit {
       departmentId: dto.departmentId,
       title: dto.title || this.getDefaultTitle(dto.role),
       description: dto.description,
+      position: normalizePosition(dto.position),
       joinDate: new Date(),
       status: dto.role === EmployeeRole.FOUNDER || dto.role === EmployeeRole.CO_FOUNDER 
         ? EmployeeStatus.ACTIVE 
@@ -316,6 +330,9 @@ export class EmployeeService implements OnModuleInit {
     const nextRole = dto.role || existing.role;
     if (dto.role !== undefined || dto.tier !== undefined) {
       normalizedUpdate.tier = this.resolveEmployeeTierOrThrow(dto.tier, nextRole);
+    }
+    if (dto.position !== undefined) {
+      normalizedUpdate.position = normalizePosition(dto.position);
     }
     if (dto.exclusiveAssistantAgentId !== undefined) {
       if (dto.exclusiveAssistantAgentId) {
@@ -559,32 +576,57 @@ export class EmployeeService implements OnModuleInit {
 
     const ownerDisplayName = employee.name || employee.email || employee.id;
     const assistantName = await this.buildAssistantName(this.buildAssistantDisplayName(ownerDisplayName));
-    const model = this.pickDefaultAssistantModel();
     const assistantRoleId = process.env.DEFAULT_EXCLUSIVE_ASSISTANT_ROLE_ID || 'role-human-exclusive-assistant';
+
+    // 按岗位继承：优先复用该岗位的助理模版 Bot（每岗位至多一个）。
+    const position = normalizePosition(employee.position);
+    const templateAgent = position
+      ? await this.findAssistantTemplate(position)
+      : null;
+    if (position && templateAgent) {
+      this.logger.log(`Found assistant template for position ${position}: ${templateAgent.id}`);
+    }
+
+    const model = templateAgent?.model || this.pickDefaultAssistantModel();
+    const description = templateAgent?.description?.trim() || `人类成员 ${ownerDisplayName} 的专属助理`;
+    const capabilities = templateAgent?.capabilities?.length
+      ? templateAgent.capabilities
+      : ['personal_schedule_management', 'task_followup', 'communication_drafting'];
+    const systemPrompt = templateAgent?.systemPrompt?.trim()
+      || `你是 ${ownerDisplayName} 的专属助理。你在会议中默认保持被动，仅在该人类明确 @ 你时响应。请保持简洁、专业，并优先执行个人事务协调与行动跟进。`;
+    const tools = templateAgent?.tools?.length
+      ? templateAgent.tools
+      : [
+          'builtin.data-gathering.internal.web.search-exa',
+          'builtin.data-gathering.internal.web.fetch',
+          'builtin.data-gathering.internal.content.extract',
+        ];
+    const permissions = templateAgent?.permissions || [];
+    const personality = templateAgent?.personality || {
+      workEthic: 90,
+      creativity: 70,
+      leadership: 55,
+      teamwork: 92,
+    };
+    const learningAbility = templateAgent?.learningAbility ?? 85;
+    const config = templateAgent?.config;
 
     let createdAssistant: Agent;
     try {
       createdAssistant = await this.agentClientService.createAgent({
         name: assistantName,
         roleId: assistantRoleId,
-        description: `人类成员 ${ownerDisplayName} 的专属助理`,
+        description,
         model,
-        capabilities: ['personal_schedule_management', 'task_followup', 'communication_drafting'],
-        systemPrompt: `你是 ${ownerDisplayName} 的专属助理。你在会议中默认保持被动，仅在该人类明确 @ 你时响应。请保持简洁、专业，并优先执行个人事务协调与行动跟进。`,
+        capabilities,
+        systemPrompt,
         isActive: true,
-        tools: [
-          'builtin.data-gathering.internal.web.search-exa',
-          'builtin.data-gathering.internal.web.fetch',
-          'builtin.data-gathering.internal.content.extract',
-        ],
-        permissions: [],
-        personality: {
-          workEthic: 90,
-          creativity: 70,
-          leadership: 55,
-          teamwork: 92,
-        },
-        learningAbility: 85,
+        tools,
+        permissions,
+        personality,
+        learningAbility,
+        position,
+        ...(config && Object.keys(config).length ? { config } : {}),
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'unknown error';

@@ -6,7 +6,7 @@ import { Tool, ToolDocument } from '../../schemas/tool.schema';
 import { ToolExecution, ToolExecutionDocument } from '../../schemas/tool-execution.schema';
 import { Agent, AgentDocument } from '@agent/schemas/agent.schema';
 import { AgentRole, AgentRoleDocument } from '../../schemas/agent-role.schema';
-import { getTierByAgentRoleCode, normalizeAgentRoleTier } from '../../../../../src/shared/role-tier';
+import { normalizeAgentTier } from '../../../../../src/shared/agent-tier';
 import { ToolExecutionContext } from './tool-execution-context.type';
 import { ToolGovernanceService } from './tool-governance.service';
 import { ToolRegistryService } from './tool-registry.service';
@@ -189,8 +189,8 @@ export class ToolExecutionService {
     }
 
     const resolvedToolId = String(tool.canonicalId || tool.id || '').trim() || String(tool.id || '').trim();
-    const agentTier = normalizeAgentRoleTier((agent as any)?.tier);
-    if (agentTier === 'temporary' && isSystemManagementTool(resolvedToolId)) {
+    const agentTier = normalizeAgentTier((agent as any)?.tier);
+    if (agentTier === 'intern' && isSystemManagementTool(resolvedToolId)) {
       throw new Error(`temporary_worker_tool_violation: ${resolvedToolId}`);
     }
     const scopeSet = new Set((executionContext?.auth?.scopes || []).map((scope) => String(scope || '').trim()).filter(Boolean));

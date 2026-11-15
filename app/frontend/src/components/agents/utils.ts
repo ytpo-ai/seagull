@@ -116,10 +116,10 @@ export const getRoleDisplayName = (role?: AgentBusinessRole): string => {
 };
 
 export const normalizeTier = (value?: string): AgentTier => {
-  if (value === 'leadership' || value === 'operations' || value === 'temporary') {
+  if (value === 'core_kernel' || value === 'manager' || value === 'executor' || value === 'intern') {
     return value;
   }
-  return 'operations';
+  return 'executor';
 };
 
 export const getTierLabel = (value?: string): string => TIER_LABEL_MAP[normalizeTier(value)];

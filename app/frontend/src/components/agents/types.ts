@@ -85,4 +85,10 @@ export interface AgentCardProps {
   isClaiming: boolean;
   onClaim: () => void;
   onRelease: () => void;
+  /** 助理模版（AGENT_MG_REQ-006）：仅专属助理角色展示 */
+  isExclusiveAssistant: boolean;
+  assistantTemplatePosition?: string;
+  isUpdatingTemplate: boolean;
+  onSetTemplate: (position: string) => void;
+  onClearTemplate: () => void;
 }

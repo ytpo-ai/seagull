@@ -1,12 +1,13 @@
+/**
+ * 员工层级（旧 3 级）—— 员工侧使用，与 Agent 能力职级（4 级，见 agent-tier.ts）是两套独立体系。
+ *
+ * 注意：D-037 已将员工层级收敛为 `admin/employee` 2 级，本 3 级实现是旧代码、待迁移退役；
+ * 本次任务仅迁移 Agent tier，员工 tier 保持现状以控制范围。
+ */
+
 export const AGENT_ROLE_TIERS = ['leadership', 'operations', 'temporary'] as const;
 
 export type AgentRoleTier = (typeof AGENT_ROLE_TIERS)[number];
-
-const ALLOWED_DELEGATION_DIRECTIONS = new Set<string>([
-  'leadership>operations',
-  'leadership>temporary',
-  'operations>temporary',
-]);
 
 const EMPLOYEE_ROLE_TIER_MAP: Record<string, AgentRoleTier> = {
   founder: 'leadership',
@@ -18,31 +19,6 @@ const EMPLOYEE_ROLE_TIER_MAP: Record<string, AgentRoleTier> = {
   junior: 'operations',
   intern: 'temporary',
 };
-
-const AGENT_ROLE_CODE_TIER_MAP: Record<string, AgentRoleTier> = {
-  'executive-lead': 'leadership',
-  'human-exclusive-assistant': 'leadership',
-  'management-assistant': 'operations',
-  'technical-architect': 'operations',
-  'fullstack-engineer': 'operations',
-  'devops-engineer': 'operations',
-  'data-analyst': 'operations',
-  'product-manager': 'operations',
-  'human-resources-manager': 'operations',
-  'administrative-assistant': 'operations',
-  'marketing-strategist': 'operations',
-  'system-builtin-agent': 'operations',
-  'meeting-assistant': 'operations',
-  'temporary-worker': 'temporary',
-};
-
-export function hasPresetTierByAgentRoleCode(roleCode?: string): boolean {
-  const normalized = String(roleCode || '').trim().toLowerCase();
-  if (!normalized) {
-    return false;
-  }
-  return Object.prototype.hasOwnProperty.call(AGENT_ROLE_CODE_TIER_MAP, normalized);
-}
 
 export function isAgentRoleTier(value: unknown): value is AgentRoleTier {
   return typeof value === 'string' && AGENT_ROLE_TIERS.includes(value as AgentRoleTier);
@@ -65,16 +41,4 @@ export function getTierByEmployeeRole(role?: string): AgentRoleTier {
     return 'operations';
   }
   return EMPLOYEE_ROLE_TIER_MAP[normalized] || 'operations';
-}
-
-export function getTierByAgentRoleCode(roleCode?: string): AgentRoleTier {
-  const normalized = String(roleCode || '').trim().toLowerCase();
-  if (!normalized) {
-    return 'operations';
-  }
-  return AGENT_ROLE_CODE_TIER_MAP[normalized] || 'operations';
-}
-
-export function canDelegateAcrossTier(sourceTier: AgentRoleTier, targetTier: AgentRoleTier): boolean {
-  return ALLOWED_DELEGATION_DIRECTIONS.has(`${sourceTier}>${targetTier}`);
 }

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InternalApiClient } from '../internal-api-client.service';
-import { getTierByAgentRoleCode, normalizeAgentRoleTier } from '../../../../../../src/shared/role-tier';
+import { getTierByAgentRoleCode, normalizeAgentTier } from '../../../../../../src/shared/agent-tier';
 import { normalizeStringArray } from '../tool-identity.util';
 
 @Injectable()
@@ -28,7 +28,7 @@ export class AgentRoleToolHandler {
       tools: normalizeStringArray(role?.tools),
       promptTemplate: String(role?.promptTemplate || '').trim(),
       status: role?.status === 'inactive' ? 'inactive' : 'active',
-      tier: normalizeAgentRoleTier(role?.tier) || getTierByAgentRoleCode(code),
+      tier: normalizeAgentTier(role?.tier) || getTierByAgentRoleCode(code),
     };
   }
   async listAgentRolesByMcp(params: {

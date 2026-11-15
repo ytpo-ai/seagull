@@ -39,6 +39,7 @@ export interface Employee {
   departmentId?: string;
   title?: string;
   description?: string;
+  position?: string;
   joinDate: string;
   probationEndDate?: string;
   status: EmployeeStatus;
@@ -90,6 +91,7 @@ export interface CreateEmployeeDto {
   departmentId?: string;
   title?: string;
   description?: string;
+  position?: string;
   salary?: number;
   shares?: number;
   stockOptions?: number;
@@ -108,6 +110,7 @@ export interface UpdateEmployeeDto {
   departmentId?: string;
   title?: string;
   description?: string;
+  position?: string;
   status?: EmployeeStatus;
   salary?: number;
   shares?: number;

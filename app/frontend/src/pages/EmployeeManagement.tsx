@@ -12,6 +12,7 @@ import {
 } from '../services/employeeService';
 import { invitationService, Invitation, InvitationRole, CreateInvitationDto } from '../services/invitationService';
 import { authService } from '../services/authService';
+import { POSITION_OPTIONS } from '../components/agents/constants';
 import { 
   UserGroupIcon,
   UserPlusIcon,
@@ -136,6 +137,19 @@ const EmployeeManagement: React.FC = () => {
       onSuccess: () => {
         queryClient.invalidateQueries(['employees']);
         queryClient.invalidateQueries(['employee-stats']);
+      },
+    }
+  );
+
+  const generateAssistantMutation = useMutation(
+    (id: string) => employeeService.createAndBindExclusiveAssistant(id),
+    {
+      onSuccess: () => {
+        queryClient.invalidateQueries(['employees']);
+      },
+      onError: (error: any) => {
+        const message = error?.response?.data?.message;
+        alert(typeof message === 'string' && message ? message : '生成专属助理失败，请稍后重试');
       },
     }
   );
@@ -295,6 +309,9 @@ const EmployeeManagement: React.FC = () => {
           isAdding={createEmployeeMutation.isLoading}
           isUpdating={updateEmployeeMutation.isLoading}
           updatingEmployeeId={updateEmployeeMutation.variables?.id}
+          onGenerateAssistant={(id) => generateAssistantMutation.mutate(id)}
+          isGenerating={generateAssistantMutation.isLoading}
+          generatingEmployeeId={generateAssistantMutation.variables}
         />
       ) : (
         <InvitationManagement
@@ -383,6 +400,9 @@ const EmployeeList: React.FC<{
   isAdding: boolean;
   isUpdating: boolean;
   updatingEmployeeId?: string;
+  onGenerateAssistant: (id: string) => void;
+  isGenerating: boolean;
+  generatingEmployeeId?: string;
 }> = ({
   humanEmployees,
   onAdd,
@@ -390,6 +410,9 @@ const EmployeeList: React.FC<{
   isAdding,
   isUpdating,
   updatingEmployeeId,
+  onGenerateAssistant,
+  isGenerating,
+  generatingEmployeeId,
 }) => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [formData, setFormData] = useState<Partial<CreateEmployeeDto>>({
@@ -433,6 +456,8 @@ const EmployeeList: React.FC<{
                 employee={employee}
                 onUpdate={onUpdate}
                 isUpdating={isUpdating && updatingEmployeeId === employee.id}
+                onGenerateAssistant={onGenerateAssistant}
+                isGenerating={isGenerating && generatingEmployeeId === employee.id}
               />
             ))
           )}
@@ -536,7 +561,9 @@ const EmployeeRow: React.FC<{
   employee: Employee;
   onUpdate: (id: string, data: UpdateEmployeeDto) => void;
   isUpdating: boolean;
-}> = ({ employee, onUpdate, isUpdating }) => {
+  onGenerateAssistant: (id: string) => void;
+  isGenerating: boolean;
+}> = ({ employee, onUpdate, isUpdating, onGenerateAssistant, isGenerating }) => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [formData, setFormData] = useState<UpdateEmployeeDto>({});
   const editRoleOptions = getRoleOptionsByTier(normalizeTier(formData.tier || employee.tier || resolveTierByRole(employee.role)));
@@ -551,6 +578,7 @@ const EmployeeRow: React.FC<{
       tier: normalizeTier(employee.tier || resolveTierByRole(employee.role)),
       departmentId: employee.departmentId || '',
       title: employee.title || '',
+      position: employee.position || '',
       status: employee.status,
     });
     setShowEditModal(true);
@@ -572,6 +600,7 @@ const EmployeeRow: React.FC<{
       tier: formData.tier,
       departmentId: trimmedDepartmentId || undefined,
       title: trimmedTitle || undefined,
+      position: formData.position || undefined,
       status: formData.status,
     };
 
@@ -637,6 +666,17 @@ const EmployeeRow: React.FC<{
           <PencilSquareIcon className="h-4 w-4 mr-1" />
           编辑
         </button>
+        {!employee.exclusiveAssistantAgentId && !employee.aiProxyAgentId && (
+          <button
+            onClick={() => onGenerateAssistant(employee.id)}
+            disabled={isGenerating}
+            className="inline-flex items-center px-2 py-1 text-sm text-purple-600 hover:text-purple-800 disabled:opacity-50"
+            title="按岗位生成专属助理"
+          >
+            <ArrowPathIcon className="h-4 w-4 mr-1" />
+            {isGenerating ? '生成中...' : '生成助理'}
+          </button>
+        )}
       </div>
 
       {showEditModal && (
@@ -745,6 +785,19 @@ const EmployeeRow: React.FC<{
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100"
                     placeholder="请输入职位"
                   />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">岗位（专属助理继承）</label>
+                  <select
+                    value={formData.position || ''}
+                    onChange={(e) => setFormData({ ...formData, position: e.target.value })}
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100"
+                  >
+                    <option value="">未设置</option>
+                    {POSITION_OPTIONS.map((p) => (
+                      <option key={p.value} value={p.value}>{p.label}</option>
+                    ))}
+                  </select>
                 </div>
               </div>
               </div>

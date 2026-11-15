@@ -14,7 +14,8 @@ import {
   normalizeToolId,
   uniqueStrings,
 } from './agent.constants';
-import { AgentRoleTier, getTierByAgentRoleCode, normalizeAgentRoleTier } from '../../../../../src/shared/role-tier';
+import { AgentTier, getTierByAgentRoleCode, normalizeAgentTier } from '../../../../../src/shared/agent-tier';
+import { normalizePosition } from '../../../../../src/shared/position';
 
 // Re-export shared types for backward compatibility
 export {
@@ -150,6 +151,54 @@ export class AgentService {
       query.projectId = filters.projectId || { $in: [null, '', undefined] };
     }
     return this.agentModel.find(query).exec();
+  }
+
+  /** 将专属助理角色 Bot 设为某岗位的助理模版（每岗位至多一个）。 */
+  async setAssistantTemplate(agentId: string, position: string): Promise<Agent> {
+    const agent = await this.agentModel.findOne(this.buildAgentLookupQuery(agentId)).exec();
+    if (!agent) {
+      throw new NotFoundException(`Agent not found: ${agentId}`);
+    }
+
+    const role = await this.agentRoleService.getRoleById(String(agent.roleId || '').trim());
+    if (role?.code !== 'human-exclusive-assistant') {
+      throw new BadRequestException('Only exclusive assistant agents can be set as assistant template');
+    }
+
+    const normalizedPosition = normalizePosition(position);
+    if (!normalizedPosition) {
+      throw new BadRequestException('Invalid position');
+    }
+
+    const conflict = await this.agentModel
+      .findOne({
+        _id: { $ne: agent._id },
+        assistantTemplatePosition: normalizedPosition,
+      })
+      .exec();
+    if (conflict) {
+      throw new BadRequestException(`Position ${normalizedPosition} already has an assistant template`);
+    }
+
+    agent.assistantTemplatePosition = normalizedPosition;
+    agent.position = normalizedPosition;
+    agent.updatedAt = new Date();
+    await agent.save();
+    this.logger.log(`Set assistant template for agent ${agentId}: ${normalizedPosition}`);
+    return agent;
+  }
+
+  /** 取消某 Bot 的助理模版身份。 */
+  async clearAssistantTemplate(agentId: string): Promise<Agent | null> {
+    const agent = await this.agentModel.findOne(this.buildAgentLookupQuery(agentId)).exec();
+    if (!agent) {
+      throw new NotFoundException(`Agent not found: ${agentId}`);
+    }
+    agent.assistantTemplatePosition = undefined;
+    agent.updatedAt = new Date();
+    await agent.save();
+    this.logger.log(`Cleared assistant template for agent ${agentId}`);
+    return agent;
   }
 
   async updateAgent(agentId: string, updates: Partial<Agent>): Promise<Agent | null> {
@@ -399,7 +448,7 @@ export class AgentService {
       tools?: string[];
       promptTemplate?: string;
       status?: 'active' | 'inactive';
-      tier?: AgentRoleTier;
+      tier?: AgentTier;
     },
   ) {
     return this.agentRoleService.createRole(input);
@@ -415,7 +464,7 @@ export class AgentService {
       tools?: string[];
       promptTemplate?: string;
       status?: 'active' | 'inactive';
-      tier?: AgentRoleTier;
+      tier?: AgentTier;
     },
   ) {
     return this.agentRoleService.updateRole(roleId, updates);
@@ -521,13 +570,13 @@ export class AgentService {
     roleTier?: unknown,
     allowTierCoercion = false,
     enforceRoleTierConstraint = true,
-  ): AgentRoleTier {
-    const normalizedRequestedTier = normalizeAgentRoleTier(requestedTier);
+  ): AgentTier {
+    const normalizedRequestedTier = normalizeAgentTier(requestedTier);
     if (requestedTier !== undefined && !normalizedRequestedTier) {
-      throw new BadRequestException('tier must be one of leadership, operations, temporary');
+      throw new BadRequestException('tier must be one of core_kernel, manager, executor, intern');
     }
 
-    const mappedTier = normalizeAgentRoleTier(roleTier) || getTierByAgentRoleCode(roleCode);
+    const mappedTier = normalizeAgentTier(roleTier) || getTierByAgentRoleCode(roleCode);
     const resolvedTier = normalizedRequestedTier || mappedTier;
 
     if (enforceRoleTierConstraint && normalizedRequestedTier && normalizedRequestedTier !== mappedTier) {

@@ -1,9 +1,7 @@
 import { Prop, Schema, SchemaFactory, raw } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
-
-export const AGENT_ROLE_TIERS = ['leadership', 'operations', 'temporary'] as const;
-
-export type AgentRoleTier = (typeof AGENT_ROLE_TIERS)[number];
+import { Position } from '../../../../src/shared/position';
+import { AGENT_TIERS, AgentTier } from '../../../../src/shared/agent-tier';
 
 export const AGENT_LIFECYCLE_STATUSES = ['active', 'superseded', 'archived'] as const;
 
@@ -27,8 +25,8 @@ export class Agent {
   @Prop({ required: true, trim: true })
   roleId: string;
 
-  @Prop({ enum: AGENT_ROLE_TIERS, default: 'operations', index: true })
-  tier?: AgentRoleTier;
+  @Prop({ enum: AGENT_TIERS, default: 'executor', index: true })
+  tier?: AgentTier;
 
   @Prop({ required: true })
   description: string;
@@ -127,6 +125,12 @@ export class Agent {
 
   @Prop({ index: true })
   projectId?: string; // 所属项目ID，为空表示全局 Agent
+
+  @Prop({ type: String, index: true })
+  position?: Position; // 岗位（专属助理继承维度，与 role/tier 解耦）
+
+  @Prop({ type: String })
+  assistantTemplatePosition?: string; // 若此 Bot 是某岗位的助理模版，记录岗位 code；每岗位至多一个模版
 }
 
 export const AgentSchema = SchemaFactory.createForClass(Agent);
@@ -134,3 +138,12 @@ export const AgentSchema = SchemaFactory.createForClass(Agent);
 // Create index on apiKeyId for efficient queries
 AgentSchema.index({ apiKeyId: 1 });
 AgentSchema.index({ projectId: 1, isActive: 1 });
+
+// 每岗位至多一个助理模版（assistantTemplatePosition 非空才参与唯一约束）
+AgentSchema.index(
+  { assistantTemplatePosition: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { assistantTemplatePosition: { $type: 'string' } },
+  },
+);

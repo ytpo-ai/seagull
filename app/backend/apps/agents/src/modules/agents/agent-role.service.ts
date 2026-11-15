@@ -18,11 +18,11 @@ import {
 } from './agent.constants';
 import { AUTH_FREE_TOOL_IDS } from '@agent/modules/tools/builtin-tool-catalog';
 import {
-  AgentRoleTier,
+  AgentTier,
   getTierByAgentRoleCode,
   hasPresetTierByAgentRoleCode,
-  normalizeAgentRoleTier,
-} from '../../../../../src/shared/role-tier';
+  normalizeAgentTier,
+} from '../../../../../src/shared/agent-tier';
 
 interface RoleLike {
   id: string;
@@ -102,7 +102,7 @@ export class AgentRoleService {
     exposed?: boolean;
     promptTemplate?: string;
     status?: AgentRoleStatus;
-    tier?: AgentRoleTier;
+    tier?: AgentTier;
   }): Promise<AgentBusinessRole> {
     const code = String(input?.code || '').trim();
     const name = String(input?.name || '').trim();
@@ -118,7 +118,7 @@ export class AgentRoleService {
       throw new BadRequestException(`Role code already exists: ${code}`);
     }
 
-    const normalizedTier = normalizeAgentRoleTier(input?.tier);
+    const normalizedTier = normalizeAgentTier(input?.tier);
     if (input?.tier !== undefined && !normalizedTier) {
       throw new BadRequestException('Role tier must be one of leadership, operations, temporary');
     }
@@ -157,7 +157,7 @@ export class AgentRoleService {
       exposed?: boolean;
       promptTemplate?: string;
       status?: AgentRoleStatus;
-      tier?: AgentRoleTier;
+      tier?: AgentTier;
     },
   ): Promise<AgentBusinessRole> {
     const normalizedRoleId = String(roleId || '').trim();
@@ -186,7 +186,7 @@ export class AgentRoleService {
     }
 
     if (Object.prototype.hasOwnProperty.call(updates, 'tier')) {
-      const nextTier = normalizeAgentRoleTier(updates.tier);
+      const nextTier = normalizeAgentTier(updates.tier);
       if (!nextTier) {
         throw new BadRequestException('Role tier must be one of leadership, operations, temporary');
       }

@@ -2,7 +2,7 @@ import { INestApplicationContext } from '@nestjs/common';
 import { getModelToken } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { AgentRole, AgentRoleDocument } from '../../apps/agents/src/schemas/agent-role.schema';
-import { getTierByAgentRoleCode } from '../../src/shared/role-tier';
+import { getTierByAgentRoleCode } from '../../src/shared/agent-tier';
 
 interface AgentTypeRoleSeed {
   agentType: string;

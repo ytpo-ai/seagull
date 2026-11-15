@@ -2,6 +2,7 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
 import { AGENT_ROLE_TIERS, AgentRoleTier } from '../role-tier';
+import { Position } from '../position';
 
 export type EmployeeDocument = Employee & Document;
 
@@ -70,6 +71,9 @@ export class Employee {
 
   @Prop()
   title?: string;            // 职位名称
+
+  @Prop({ type: String, index: true })
+  position?: Position;       // 岗位（专属助理继承维度，与 role/tier 解耦）
 
   @Prop()
   description?: string;      // 职位描述

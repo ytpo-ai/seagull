@@ -18,7 +18,7 @@ const AgentDetail: React.FC = () => {
   if (!agentId) {
     return (
       <div className="rounded-lg bg-white p-6 shadow">
-        <p className="text-sm text-gray-600">未找到 Agent ID，请从 Agent 列表进入。</p>
+        <p className="text-sm text-gray-600">未找到 AgentBot ID，请从 AgentBot 列表进入。</p>
         <button
           onClick={goBackToList}
           className="mt-3 inline-flex items-center rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700"

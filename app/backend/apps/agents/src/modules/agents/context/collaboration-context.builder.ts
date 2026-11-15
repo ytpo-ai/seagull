@@ -86,12 +86,12 @@ export class CollaborationContextBuilder implements ContextBlockBuilder {
       const upstreamOutputs = orchestration.upstreamOutputs || orchestration.dependencyContext || '';
       const contentParts: string[] = [
         `Working Environment Context (Orchestration): ${JSON.stringify({
-          agentTier: orchestration.agentTier || 'operations',
+          agentTier: orchestration.agentTier || 'executor',
           roleInPlan: orchestration.roleInPlan || 'executor',
           collaborators: orchestration.collaborators || [],
           delegationRules: orchestration.delegationRules || {
-            canDelegateTo: ['operations', 'temporary'],
-            cannotDelegateTo: ['leadership'],
+            canDelegateTo: ['executor', 'intern'],
+            cannotDelegateTo: ['core_kernel'],
           },
           upstreamOutputs,
         })}`,

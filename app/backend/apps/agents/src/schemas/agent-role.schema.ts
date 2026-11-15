@@ -1,7 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
-import { AGENT_ROLE_TIERS, AgentRoleTier } from '../../../../src/shared/role-tier';
+import { AGENT_TIERS, AgentTier } from '../../../../src/shared/agent-tier';
 
 export type AgentRoleDocument = AgentRole & Document;
 
@@ -18,8 +18,8 @@ export class AgentRole {
   @Prop({ required: true, trim: true })
   name: string;
 
-  @Prop({ enum: AGENT_ROLE_TIERS, default: 'operations', index: true })
-  tier: AgentRoleTier;
+  @Prop({ enum: AGENT_TIERS, default: 'executor', index: true })
+  tier: AgentTier;
 
   @Prop({ default: '', trim: true })
   description?: string;

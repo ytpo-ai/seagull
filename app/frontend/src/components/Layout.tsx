@@ -62,7 +62,7 @@ const groupedNavigation: NavigationGroup[] = [
     name: '智能体管理',
     icon: Squares2X2Icon,
     items: [
-      { name: 'Agent', href: '/agents', icon: CommandLineIcon },
+      { name: 'AgentBot', href: '/agents', icon: CommandLineIcon },
       { name: 'Role', href: '/roles', icon: IdentificationIcon },
       { name: 'Skill', href: '/skills', icon: BoltIcon },
       { name: 'Queue', href: '/work-queue', icon: QueueListIcon },

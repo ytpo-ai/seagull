@@ -1,7 +1,7 @@
 import api from './api';
 import { Agent, AIModel } from '../types';
 
-export type AgentTier = 'leadership' | 'operations' | 'temporary';
+export type AgentTier = 'core_kernel' | 'manager' | 'executor' | 'intern';
 
 export interface AgentMcpProfile {
   roleCode: string;
@@ -461,6 +461,18 @@ export const agentService = {
   // 交接历史：该 agent 作为 from 或 to 的记录
   async listAgentHandovers(agentId: string): Promise<AgentHandover[]> {
     const response = await api.get(`/agents/${agentId}/handovers`);
+    return response.data;
+  },
+
+  // 设为岗位助理模版（每岗位至多一个，仅专属助理角色）
+  async setAssistantTemplate(id: string, position: string): Promise<Agent> {
+    const response = await api.post(`/agents/${id}/assistant-template`, { position });
+    return response.data;
+  },
+
+  // 取消岗位助理模版
+  async clearAssistantTemplate(id: string): Promise<Agent> {
+    const response = await api.delete(`/agents/${id}/assistant-template`);
     return response.data;
   },
 

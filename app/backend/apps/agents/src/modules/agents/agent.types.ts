@@ -1,5 +1,6 @@
 import { ChatMessage, Task } from '../../../../../src/shared/types';
 import { CollaborationContext } from '@libs/contracts';
+import { AgentTier } from '../../../../../src/shared/agent-tier';
 
 export interface ProjectBinding {
   projectId?: string;
@@ -70,7 +71,7 @@ export interface AgentBusinessRole {
   id: string;
   code: string;
   name: string;
-  tier: 'leadership' | 'operations' | 'temporary';
+  tier: AgentTier;
   description?: string;
   status: 'active' | 'inactive';
   capabilities?: string[];

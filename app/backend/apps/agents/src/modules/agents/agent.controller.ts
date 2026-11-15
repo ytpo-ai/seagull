@@ -6,7 +6,7 @@ import { AgentHandoverService } from './agent-handover.service';
 import { Agent, Task, AIModel } from '../../../../../src/shared/types';
 import { AgentActionLogService } from '../action-logs/agent-action-log.service';
 import { AgentActionContextType } from '../../schemas/agent-action-log.schema';
-import { AgentRoleTier } from '../../../../../src/shared/role-tier';
+import { AgentTier } from '../../../../../src/shared/agent-tier';
 
 @Controller('agents')
 export class AgentController {
@@ -245,7 +245,7 @@ export class AgentController {
       tools?: string[];
       promptTemplate?: string;
       status?: 'active' | 'inactive';
-      tier?: AgentRoleTier;
+      tier?: AgentTier;
     },
   ) {
     return this.agentService.createRole(body);
@@ -263,7 +263,7 @@ export class AgentController {
       tools?: string[];
       promptTemplate?: string;
       status?: 'active' | 'inactive';
-      tier?: AgentRoleTier;
+      tier?: AgentTier;
     },
   ) {
     return this.agentService.updateRole(id, body);
@@ -431,5 +431,30 @@ export class AgentController {
   @Get(':id/handovers')
   listHandovers(@Param('id') id: string) {
     return this.agentHandoverService.listForAgent(id);
+  }
+
+  /** 将专属助理角色 Bot 设为某岗位的助理模版（每岗位至多一个） */
+  @Post(':id/assistant-template')
+  async setAssistantTemplate(
+    @Param('id') id: string,
+    @Body() body: { position?: string },
+  ) {
+    const agent = await this.agentService.setAssistantTemplate(id, String(body?.position || '').trim());
+    return {
+      success: true,
+      data: agent,
+      message: '助理模版设置成功',
+    };
+  }
+
+  /** 取消某 Bot 的助理模版身份 */
+  @Delete(':id/assistant-template')
+  async clearAssistantTemplate(@Param('id') id: string) {
+    const agent = await this.agentService.clearAssistantTemplate(id);
+    return {
+      success: !!agent,
+      data: agent,
+      message: agent ? '助理模版已取消' : 'Agent 不存在',
+    };
   }
 }

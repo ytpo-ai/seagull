@@ -27,7 +27,7 @@ describe('AgentService tier resolution', () => {
     const service = Object.create(AgentService.prototype) as AgentService;
 
     expect(() =>
-      service['resolveAgentTierOrThrow']('operations', 'executive-lead', 'leadership'),
+      service['resolveAgentTierOrThrow']('manager', 'executive-lead', 'core_kernel'),
     ).toThrow(BadRequestException);
   });
 
@@ -36,9 +36,9 @@ describe('AgentService tier resolution', () => {
     (service as any).logger = new Logger('AgentServiceTest');
     jest.spyOn((service as any).logger, 'warn').mockImplementation(() => undefined);
 
-    const tier = service['resolveAgentTierOrThrow']('operations', 'executive-lead', 'leadership', true);
+    const tier = service['resolveAgentTierOrThrow']('manager', 'executive-lead', 'core_kernel', true);
 
-    expect(tier).toBe('leadership');
+    expect(tier).toBe('core_kernel');
     expect((service as any).logger.warn).toHaveBeenCalled();
   });
 
@@ -46,14 +46,14 @@ describe('AgentService tier resolution', () => {
     const service = Object.create(AgentService.prototype) as AgentService;
 
     const tier = service['resolveAgentTierOrThrow'](
-      'operations',
+      'manager',
       'temporary-worker',
-      'temporary',
+      'intern',
       false,
       false,
     );
 
-    expect(tier).toBe('operations');
+    expect(tier).toBe('manager');
   });
 });
 
@@ -103,9 +103,7 @@ describe('AgentService updateAgent tier behavior', () => {
       agentModel,
       {} as any,
       {} as any,
-      {} as any,
       memoEventBus,
-      {} as any,
       agentRoleService,
       {} as any,
     );
@@ -119,25 +117,25 @@ describe('AgentService updateAgent tier behavior', () => {
       _id: 'mongo-id',
       id: 'agent-1',
       roleId: 'role-1',
-      tier: 'temporary',
+      tier: 'intern',
     } as any;
 
     jest.spyOn(service, 'getAgent').mockResolvedValue(existingAgent);
     agentRoleService.getRoleById.mockResolvedValue({
       id: 'role-1',
       code: 'temporary-worker',
-      tier: 'temporary',
+      tier: 'intern',
       status: 'active',
     });
     agentModel.findByIdAndUpdate.mockReturnValue({
-      exec: jest.fn().mockResolvedValue({ ...existingAgent, tier: 'operations' }),
+      exec: jest.fn().mockResolvedValue({ ...existingAgent, tier: 'executor' }),
     });
 
-    await service.updateAgent('agent-1', { tier: 'operations' } as any);
+    await service.updateAgent('agent-1', { tier: 'executor' } as any);
 
     expect(agentModel.findByIdAndUpdate).toHaveBeenCalledWith(
       'mongo-id',
-      expect.objectContaining({ tier: 'operations' }),
+      expect.objectContaining({ tier: 'executor' }),
       { new: true },
     );
     expect(agentRoleService.assertRoleExists).not.toHaveBeenCalled();
@@ -149,14 +147,14 @@ describe('AgentService updateAgent tier behavior', () => {
       _id: 'mongo-id',
       id: 'agent-2',
       roleId: 'role-1',
-      tier: 'temporary',
+      tier: 'intern',
     } as any;
 
     jest.spyOn(service, 'getAgent').mockResolvedValue(existingAgent);
     agentRoleService.getRoleById.mockResolvedValue({
       id: 'role-1',
       code: 'temporary-worker',
-      tier: 'temporary',
+      tier: 'intern',
       status: 'active',
     });
     agentModel.findByIdAndUpdate.mockReturnValue({

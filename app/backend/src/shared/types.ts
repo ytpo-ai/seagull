@@ -1,5 +1,7 @@
 import type { AIModel, ChatMessage } from '@libs/contracts';
 import type { AgentRoleTier } from './role-tier';
+import type { AgentTier } from './agent-tier';
+import type { Position } from './position';
 
 export type { AIModel, ChatMessage };
 
@@ -7,7 +9,7 @@ export interface Agent {
 	id?: string;
 	name: string;
 	roleId: string;
-	tier?: AgentRoleTier;
+	tier?: AgentTier;
 	description: string;
 	model: AIModel;
 	config?: Record<string, unknown>;
@@ -28,6 +30,8 @@ export interface Agent {
 	performanceScore?: number;
 	apiKeyId?: string; // 关联的API密钥ID
 	projectId?: string; // 所属孵化项目ID，为空表示全局 Agent
+	position?: Position; // 岗位（专属助理继承维度）
+	assistantTemplatePosition?: string; // 助理模版岗位 code（仅专属助理角色）
 	createdAt?: Date;
 	updatedAt?: Date;
 }

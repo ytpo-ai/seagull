@@ -252,7 +252,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
     if (!agentId) {
       setTestResult({
         success: false,
-        error: 'Agent ID 无效，无法测试',
+        error: 'AgentBot ID 无效，无法测试',
         timestamp: new Date().toISOString(),
       });
       return;
@@ -630,9 +630,10 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                 onChange={(e) => setTier(normalizeTier(e.target.value))}
                 className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
               >
-                <option value="leadership">leadership（高管层）</option>
-                <option value="operations">operations（执行层）</option>
-                <option value="temporary">temporary（临时工）</option>
+                <option value="core_kernel">core_kernel（高管层）</option>
+                <option value="manager">manager（经理层）</option>
+                <option value="executor">executor（执行层）</option>
+                <option value="intern">intern（实习生）</option>
               </select>
               <p className="mt-1 text-xs text-gray-500">建议与角色默认层级保持一致；不一致会被后端校验拒绝。</p>
             </div>
@@ -644,7 +645,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                 onChange={(e) => setDescription(e.target.value)}
                 className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
                 rows={2}
-                placeholder="简要描述这个Agent的职责和能力..."
+                placeholder="简要描述这个AgentBot的职责和能力..."
               />
             </div>
 

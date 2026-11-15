@@ -10,6 +10,7 @@ import {
   WrenchScrewdriverIcon,
 } from '@heroicons/react/24/outline';
 import { getAgentAvatarUrl } from './utils';
+import { POSITION_OPTIONS } from './constants';
 import type { AgentCardProps } from './types';
 
 const getFounderRole = (agentName: string) => {
@@ -36,6 +37,11 @@ export const AgentCard: React.FC<AgentCardProps> = ({
   isClaiming,
   onClaim,
   onRelease,
+  isExclusiveAssistant,
+  assistantTemplatePosition,
+  isUpdatingTemplate,
+  onSetTemplate,
+  onClearTemplate,
 }) => {
   const avatarUrl = getAgentAvatarUrl(agent);
   const showAvatarImage = !!avatarUrl && !hasAvatarLoadError;
@@ -109,6 +115,45 @@ export const AgentCard: React.FC<AgentCardProps> = ({
       <p className="mt-2 text-xs text-gray-500">
         能力: {agent.capabilities?.length ? `${agent.capabilities.slice(0, 3).join('、')}${agent.capabilities.length > 3 ? '...' : ''}` : '未配置'}
       </p>
+
+      {isExclusiveAssistant && (
+        <div className="mt-3 rounded-md border border-indigo-100 bg-indigo-50/60 p-3">
+          {assistantTemplatePosition ? (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-gray-700">
+                岗位模版：
+                <span className="font-medium text-indigo-700">
+                  {POSITION_OPTIONS.find((p) => p.value === assistantTemplatePosition)?.label || assistantTemplatePosition}
+                </span>
+              </span>
+              <button
+                onClick={onClearTemplate}
+                disabled={isUpdatingTemplate}
+                className="text-xs text-red-500 hover:text-red-700 disabled:opacity-50"
+              >
+                取消模版
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-gray-700">设为岗位模版</label>
+              <select
+                value=""
+                onChange={(e) => {
+                  if (e.target.value) onSetTemplate(e.target.value);
+                }}
+                disabled={isUpdatingTemplate}
+                className="flex-1 rounded-md border border-gray-300 px-2 py-1 text-xs text-gray-700 disabled:opacity-50"
+              >
+                <option value="">选择岗位…</option>
+                {POSITION_OPTIONS.map((p) => (
+                  <option key={p.value} value={p.value}>{p.label}</option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="mt-4 grid grid-cols-2 gap-2">
         <button

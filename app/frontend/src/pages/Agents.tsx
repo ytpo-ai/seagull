@@ -7,6 +7,7 @@ import { meetingService } from '../services/meetingService';
 import projectService from '../services/projectService';
 import { connectorService } from '../services/connectorService';
 import { employeeService, EmployeeType } from '../services/employeeService';
+import { agentService } from '../services/agentService';
 import type { Agent } from '../types';
 import {
   AgentCard,
@@ -22,7 +23,7 @@ import {
 } from '../components/agents';
 
 const AGENTS_FILTER_STORAGE_KEY = 'agents:list:filters:v1';
-const TIER_FILTER_ALLOWLIST: TierFilter[] = ['all', 'leadership', 'operations', 'temporary'];
+const TIER_FILTER_ALLOWLIST: TierFilter[] = ['all', 'core_kernel', 'manager', 'executor', 'intern'];
 const ADMIN_ROLES = ['founder', 'co_founder', 'ceo', 'cto'];
 
 type AgentListPersistedFilters = {
@@ -84,6 +85,26 @@ const Agents: React.FC = () => {
     (agentBotId: string) => connectorService.release(agentBotId),
     { onSuccess: () => queryClient.invalidateQueries('connector-claims-all') },
   );
+  const setTemplateMutation = useMutation(
+    ({ id, position }: { id: string; position: string }) => agentService.setAssistantTemplate(id, position),
+    {
+      onSuccess: () => queryClient.invalidateQueries('agents'),
+      onError: (error: any) => {
+        const message = error?.response?.data?.message;
+        alert(typeof message === 'string' && message ? message : '设置岗位模版失败');
+      },
+    },
+  );
+  const clearTemplateMutation = useMutation(
+    (id: string) => agentService.clearAssistantTemplate(id),
+    {
+      onSuccess: () => queryClient.invalidateQueries('agents'),
+      onError: (error: any) => {
+        const message = error?.response?.data?.message;
+        alert(typeof message === 'string' && message ? message : '取消岗位模版失败');
+      },
+    },
+  );
 
   const myEmployeeId = currentUser?.id || '';
   const isAdmin = ADMIN_ROLES.includes(currentUser?.role || '');
@@ -110,6 +131,7 @@ const Agents: React.FC = () => {
   const [startingChatAgentId, setStartingChatAgentId] = useState('');
   const [avatarLoadErrors, setAvatarLoadErrors] = useState<Record<string, boolean>>({});
   const [tierFilter, setTierFilter] = useState<TierFilter>(persistedFilters.tierFilter);
+  const [searchKeyword, setSearchKeyword] = useState('');
   const [claimAssignAgent, setClaimAssignAgent] = useState<Agent | null>(null);
 
   useEffect(() => {
@@ -138,21 +160,40 @@ const Agents: React.FC = () => {
   };
 
   const filteredAgents = useMemo(() => {
-    if (tierFilter === 'all') return agents;
+    const normalizedKeyword = searchKeyword.trim().toLowerCase();
     return agents.filter((agent) => {
-      const role = roleMap.get(agent.roleId);
-      const tier = normalizeTier(agent.tier || role?.tier);
-      return tier === tierFilter;
+      if (tierFilter !== 'all') {
+        const role = roleMap.get(agent.roleId);
+        const tier = normalizeTier(agent.tier || role?.tier);
+        if (tier !== tierFilter) return false;
+      }
+
+      if (normalizedKeyword) {
+        const role = roleMap.get(agent.roleId);
+        const haystack = [
+          agent.name,
+          agent.description,
+          ...(agent.capabilities || []),
+          role?.name,
+          role?.code,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(normalizedKeyword)) return false;
+      }
+
+      return true;
     });
-  }, [agents, roleMap, tierFilter]);
+  }, [agents, roleMap, tierFilter, searchKeyword]);
 
   const handleDelete = (agent: Agent) => {
     const id = getAgentId(agent);
     if (!id) {
-      alert('Agent ID 无效，无法删除');
+      alert('AgentBot ID 无效，无法删除');
       return;
     }
-    if (window.confirm('确定要删除这个Agent吗？')) {
+    if (window.confirm('确定要删除这个AgentBot吗？')) {
       deleteAgentMutation.mutate(id);
     }
   };
@@ -160,7 +201,7 @@ const Agents: React.FC = () => {
   const handleToggleActive = (agent: Agent) => {
     const id = getAgentId(agent);
     if (!id) {
-      alert('Agent ID 无效，无法更新状态');
+      alert('AgentBot ID 无效，无法更新状态');
       return;
     }
     toggleAgentMutation.mutate({ id, isActive: !agent.isActive });
@@ -169,11 +210,11 @@ const Agents: React.FC = () => {
   const handleStartChat = async (agent: Agent) => {
     const agentId = getAgentId(agent);
     if (!agentId) {
-      alert('Agent ID 无效，无法开始聊天');
+      alert('AgentBot ID 无效，无法开始聊天');
       return;
     }
     if (!agent.isActive) {
-      alert('该 Agent 当前未激活，请先启用后再开始聊天');
+      alert('该 AgentBot 当前未激活，请先启用后再开始聊天');
       return;
     }
 
@@ -201,7 +242,7 @@ const Agents: React.FC = () => {
   const handleViewDetail = (agent: Agent) => {
     const agentId = getAgentId(agent);
     if (!agentId) {
-      alert('Agent ID 无效，无法查看详情');
+      alert('AgentBot ID 无效，无法查看详情');
       return;
     }
     navigate(`/agents/${encodeURIComponent(agentId)}`);
@@ -210,7 +251,7 @@ const Agents: React.FC = () => {
   const handleClaim = (agent: Agent) => {
     const agentId = getAgentId(agent);
     if (!agentId) {
-      alert('Agent ID 无效，无法认领');
+      alert('AgentBot ID 无效，无法认领');
       return;
     }
     if (isAdmin) {
@@ -231,7 +272,7 @@ const Agents: React.FC = () => {
     }
     const agentId = getAgentId(claimAssignAgent);
     if (!agentId) {
-      alert('Agent ID 无效，无法分配');
+      alert('AgentBot ID 无效，无法分配');
       return;
     }
     claimMutation.mutate(
@@ -249,7 +290,7 @@ const Agents: React.FC = () => {
   const handleRelease = (agent: Agent) => {
     const agentId = getAgentId(agent);
     if (!agentId) {
-      alert('Agent ID 无效，无法释放');
+      alert('AgentBot ID 无效，无法释放');
       return;
     }
     if (!window.confirm('确定释放该 agent bot 的认领？')) {
@@ -276,6 +317,8 @@ const Agents: React.FC = () => {
       <AgentListHeader
         tierFilter={tierFilter}
         onTierFilterChange={setTierFilter}
+        searchKeyword={searchKeyword}
+        onSearchKeywordChange={setSearchKeyword}
         onOpenCreate={() => setIsCreateModalOpen(true)}
         projectIdFilter={projectIdFilter}
         onProjectIdFilterChange={setProjectIdFilter}
@@ -294,6 +337,7 @@ const Agents: React.FC = () => {
             ? (claimedBy === myEmployeeId ? 'mine' : 'others')
             : 'unclaimed';
           const isClaiming = claimMutation.isLoading || releaseMutation.isLoading;
+          const isExclusiveAssistant = role?.code === 'human-exclusive-assistant';
 
           return (
             <AgentCard
@@ -318,6 +362,11 @@ const Agents: React.FC = () => {
               isClaiming={isClaiming}
               onClaim={() => handleClaim(agent)}
               onRelease={() => handleRelease(agent)}
+              isExclusiveAssistant={isExclusiveAssistant}
+              assistantTemplatePosition={agent.assistantTemplatePosition}
+              isUpdatingTemplate={setTemplateMutation.isLoading || clearTemplateMutation.isLoading}
+              onSetTemplate={(position) => setTemplateMutation.mutate({ id: getAgentId(agent), position })}
+              onClearTemplate={() => clearTemplateMutation.mutate(getAgentId(agent))}
             />
           );
         })}
@@ -326,22 +375,22 @@ const Agents: React.FC = () => {
           <div className="col-span-full py-12 text-center">
             <UserGroupIcon className="mx-auto h-12 w-12 text-gray-400" />
             <h3 className="mt-2 text-sm font-medium text-gray-900">暂无匹配结果</h3>
-            <p className="mt-1 text-sm text-gray-500">当前筛选条件下暂无 Agent</p>
+            <p className="mt-1 text-sm text-gray-500">当前筛选条件下暂无 AgentBot</p>
           </div>
         )}
 
         {agents.length === 0 && (
           <div className="col-span-full py-12 text-center">
             <UserGroupIcon className="mx-auto h-12 w-12 text-gray-400" />
-            <h3 className="mt-2 text-sm font-medium text-gray-900">没有Agent</h3>
-            <p className="mt-1 text-sm text-gray-500">开始创建你的第一个AI Agent</p>
+            <h3 className="mt-2 text-sm font-medium text-gray-900">没有AgentBot</h3>
+            <p className="mt-1 text-sm text-gray-500">开始创建你的第一个AI AgentBot</p>
             <div className="mt-6">
               <button
                 onClick={() => setIsCreateModalOpen(true)}
                 className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
               >
                 <PlusIcon className="h-4 w-4 mr-2" />
-                创建Agent
+                创建AgentBot
               </button>
             </div>
           </div>
@@ -379,7 +428,7 @@ const Agents: React.FC = () => {
           onSave={(updates) => {
             const id = getAgentId(editingAgent);
             if (!id) {
-              alert('Agent ID 无效，无法保存配置');
+              alert('AgentBot ID 无效，无法保存配置');
               return;
             }
             updateAgentMutation.mutate(
