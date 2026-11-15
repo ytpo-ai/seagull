@@ -1,15 +1,41 @@
 import { ProviderType } from '@libs/contracts';
 
+/** 标准化 function call（始终使用 OpenAI 格式作为内部标准）。 */
+export interface StandardToolCall {
+  id: string;
+  type: 'function';
+  function: { name: string; arguments: string };
+}
+
+/** 标准化工具声明（透传上游）。 */
+export interface StandardTool {
+  type: 'function';
+  function: { name: string; description?: string; parameters?: Record<string, unknown> };
+}
+
+/** 标准化对话消息（支持 tool 角色与 assistant tool_calls）。 */
+export interface StandardChatMessage {
+  role: 'system' | 'user' | 'assistant' | 'tool';
+  content:
+    | string
+    | Array<{ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string; detail?: 'auto' | 'low' | 'high' } }>
+    | null;
+  name?: string;
+  /** tool 角色的关联 tool_call id。 */
+  tool_call_id?: string;
+  /** assistant 角色的工具调用。 */
+  tool_calls?: StandardToolCall[];
+}
+
 /**
  * 标准化请求体（始终使用 OpenAI 格式作为内部标准）
  */
 export interface StandardRequestBody {
   model: string;
-  messages: Array<{
-    role: 'system' | 'user' | 'assistant';
-    content: string | Array<{ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string; detail?: 'auto' | 'low' | 'high' } }>;
-  }>;
+  messages: StandardChatMessage[];
   stream?: boolean;
+  tools?: StandardTool[];
+  tool_choice?: 'auto' | 'none' | string;
   max_tokens?: number;
   temperature?: number;
   top_p?: number;
@@ -58,7 +84,8 @@ export interface ChatResponse {
     index: number;
     message: {
       role: 'assistant';
-      content: string;
+      content: string | null;
+      tool_calls?: StandardToolCall[];
     };
     finish_reason: 'stop' | 'length' | 'tool_calls' | 'content_filter' | null;
   }>;

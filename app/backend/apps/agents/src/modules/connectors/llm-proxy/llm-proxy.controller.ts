@@ -3,6 +3,7 @@ import { Request, Response } from 'express';
 import { LlmProxyService } from './llm-proxy.service';
 import { ConnectorClientService } from '../connector-client/connector-client.service';
 import type { ChatCompletionRequest, ConnectorProvenance } from './llm-proxy.types';
+import type { ResponsesRequest, ResponsesStreamEvent } from './llm-proxy-responses.types';
 
 /**
  * LLM Proxy 对外端点（D-001/D-018）：OpenAI-compatible `/v1/chat/completions`。
@@ -38,6 +39,28 @@ export class LlmProxyController {
     }
   }
 
+  /** Responses API（agent key 直连）。 */
+  @Post('responses')
+  async responses(@Req() req: Request, @Res() res: Response, @Body() body: ResponsesRequest): Promise<void> {
+    const agentApiKey = this.extractBearerToken(req);
+    if (!agentApiKey) {
+      return this.writeError(res, 401, 'Missing Agent API Key');
+    }
+    const provenance = this.extractProvenance(req);
+
+    try {
+      if (body?.stream) {
+        await this.handleResponsesStream(res, (onChunk) => this.llmProxyService.streamResponses(agentApiKey, body, onChunk, provenance));
+        return;
+      }
+      const response = await this.llmProxyService.completeResponses(agentApiKey, body, provenance);
+      res.status(200).json(response);
+    } catch (error) {
+      const status = this.resolveErrorStatus(error);
+      this.writeError(res, status, this.errMsg(error));
+    }
+  }
+
   /** Rock 中转（D-034）：connector key 鉴权 → employeeId，URL `agentBotId` 定位 agent，ownership 校验在 service。 */
   @Post('bots/:agentBotId/chat/completions')
   async chatForBot(
@@ -46,8 +69,7 @@ export class LlmProxyController {
     @Param('agentBotId') agentBotId: string,
     @Body() body: ChatCompletionRequest,
   ): Promise<void> {
-    const connectorKey = this.extractBearerToken(req);
-    const identity = connectorKey ? await this.connectorClientService.resolveClientByKey(connectorKey) : null;
+    const identity = await this.resolveConnectorIdentity(req);
     if (!identity) {
       return this.writeError(res, 401, 'Invalid Connector Key');
     }
@@ -59,6 +81,33 @@ export class LlmProxyController {
         return;
       }
       const response = await this.llmProxyService.completeForBot(identity.employeeId, agentBotId, body, provenance);
+      res.status(200).json(response);
+    } catch (error) {
+      const status = this.resolveErrorStatus(error);
+      this.writeError(res, status, this.errMsg(error));
+    }
+  }
+
+  /** Responses API（Rock 中转：connector key 鉴权 + URL agent id，ownership 校验在 service）。 */
+  @Post('bots/:agentBotId/responses')
+  async responsesForBot(
+    @Req() req: Request,
+    @Res() res: Response,
+    @Param('agentBotId') agentBotId: string,
+    @Body() body: ResponsesRequest,
+  ): Promise<void> {
+    const identity = await this.resolveConnectorIdentity(req);
+    if (!identity) {
+      return this.writeError(res, 401, 'Invalid Connector Key');
+    }
+    const provenance = this.extractProvenance(req);
+
+    try {
+      if (body?.stream) {
+        await this.handleResponsesStream(res, (onChunk) => this.llmProxyService.streamForBotResponses(identity.employeeId, agentBotId, body, onChunk, provenance));
+        return;
+      }
+      const response = await this.llmProxyService.completeForBotResponses(identity.employeeId, agentBotId, body, provenance);
       res.status(200).json(response);
     } catch (error) {
       const status = this.resolveErrorStatus(error);
@@ -115,6 +164,37 @@ export class LlmProxyController {
       );
       res.end();
     }
+  }
+
+  private async handleResponsesStream(res: Response, run: (onChunk: (chunk: ResponsesStreamEvent) => void) => Promise<void>): Promise<void> {
+    res.status(200);
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+
+    try {
+      await run((chunk) => {
+        res.write(`event: ${chunk.type}\n`);
+        res.write(`data: ${JSON.stringify(chunk)}\n\n`);
+      });
+      res.write('data: [DONE]\n\n');
+      res.end();
+    } catch (error) {
+      res.write('event: error\n');
+      res.write(
+        `data: ${JSON.stringify({ type: 'error', error: { message: this.errMsg(error), type: 'proxy_error' } })}\n\n`,
+      );
+      res.end();
+    }
+  }
+
+  /** connector key → employeeId（与 agent key 分层）。 */
+  private async resolveConnectorIdentity(req: Request): Promise<{ employeeId: string } | null> {
+    const connectorKey = this.extractBearerToken(req);
+    const identity = connectorKey ? await this.connectorClientService.resolveClientByKey(connectorKey) : null;
+    return identity ? { employeeId: identity.employeeId } : null;
   }
 
   private extractBearerToken(req: Request): string {

@@ -11,7 +11,7 @@ import { Skill, SkillDocument } from '../../../schemas/agent-skill.schema';
 import { AgentApiKeyService } from '../../agent-api-keys/agent-api-key.service';
 import { MemoryRouterService } from '../../memory/memory-router.service';
 import { MemoryScope, MemoryTier } from '../../memory/contracts/memory-provider.interface';
-import { ProxyService } from '../../proxy';
+import { ProxyService, type ProxyChatResult } from '../../proxy';
 import { ModelPricingService } from '../../models/model-pricing.service';
 import { SeatClaimService } from '../seat-claim/seat-claim.service';
 import { SKILL_CONTENT_MAX_INJECT_LENGTH } from '../../agents/agent.constants';
@@ -23,7 +23,19 @@ import {
 } from '@libs/infra';
 import { resolveRoleTier } from '../contracts/role-tier.resolver';
 import type { RoleTier } from '../../memory/memory-guardrail.service';
-import type { ChatCompletionMessage, ChatCompletionRequest, ChatCompletionResponse, ChatCompletionChunk, ConnectorProvenance } from './llm-proxy.types';
+import type { ChatCompletionMessage, ChatCompletionRequest, ChatCompletionResponse, ChatCompletionChunk, ChatCompletionTool, ConnectorProvenance } from './llm-proxy.types';
+import type {
+  ResponsesFunctionCall,
+  ResponsesFunctionCallOutput,
+  ResponsesInputMessage,
+  ResponsesInputItem,
+  ResponsesOutputItem,
+  ResponsesRequest,
+  ResponsesResponse,
+  ResponsesStreamEvent,
+  ResponsesTool,
+  ResponsesUsage,
+} from './llm-proxy-responses.types';
 
 /** tier → 档位（D-022 静态映射，M2 v1 无 scenario 调整） */
 const TIER_LEVEL: Record<RoleTier, 'high' | 'medium' | 'low'> = {
@@ -47,7 +59,7 @@ interface ResolvedPipeline {
   provider: ProviderDocument;
   model: ModelRegistryDocument;
   modelKey: string;
-  messages: Array<{ role: string; content: string | Array<{ type: string; [key: string]: unknown }> }>;
+  messages: ChatCompletionMessage[];
   routingReason: string;
   quotaExceeded: boolean;
   memoryDegraded: boolean;
@@ -87,6 +99,39 @@ export class LlmProxyService {
   async completeForBot(employeeId: string, agentBotId: string, body: ChatCompletionRequest, provenance?: ConnectorProvenance): Promise<ChatCompletionResponse> {
     const ctx = await this.resolvePipelineByBotId(employeeId, agentBotId, body, provenance);
     return this.completeWith(ctx, body);
+  }
+
+  /** Responses 非流式完成（agent key 直连）。 */
+  async completeResponses(agentApiKey: string, body: ResponsesRequest, provenance?: ConnectorProvenance): Promise<ResponsesResponse> {
+    const chatRequest = responsesToChatRequest(body);
+    const ctx = await this.resolvePipeline(agentApiKey, chatRequest, provenance);
+    return this.completeResponsesWith(ctx, chatRequest);
+  }
+
+  /** Responses 非流式完成（Rock 中转：connector key 已解析出 employeeId）。 */
+  async completeForBotResponses(employeeId: string, agentBotId: string, body: ResponsesRequest, provenance?: ConnectorProvenance): Promise<ResponsesResponse> {
+    const chatRequest = responsesToChatRequest(body);
+    const ctx = await this.resolvePipelineByBotId(employeeId, agentBotId, chatRequest, provenance);
+    return this.completeResponsesWith(ctx, chatRequest);
+  }
+
+  /** Responses 非流式完成尾段：复用 ProxyService + usage 回收，输出 Responses 格式。 */
+  private async completeResponsesWith(ctx: ResolvedPipeline, chatRequest: ChatCompletionRequest): Promise<ResponsesResponse> {
+    const start = Date.now();
+    const result = await this.proxyService.chat(ctx.model, ctx.provider, ctx.messages, {
+      maxTokens: chatRequest.max_tokens,
+      temperature: chatRequest.temperature,
+      topP: chatRequest.top_p,
+      stop: chatRequest.stop,
+      tools: chatRequest.tools,
+      toolChoice: chatRequest.tool_choice,
+    });
+
+    this.emitRoutedMetric(ctx, result.model || ctx.modelKey);
+    this.logInjectLatency(start);
+
+    await this.recordUsage(ctx, result.content, internalUsageOf(result.usage));
+    return chatResultToResponses(result, ctx.modelKey, responsesUsageOf(result.usage));
   }
 
   /** 非流式完成尾段：模型转发 + 路由度量 + usage 回收。 */
@@ -152,6 +197,94 @@ export class LlmProxyService {
     await this.streamWith(ctx, body, onChunk);
   }
 
+  /** Responses 流式完成（agent key 直连）。 */
+  async streamResponses(agentApiKey: string, body: ResponsesRequest, onChunk: (chunk: ResponsesStreamEvent) => void, provenance?: ConnectorProvenance): Promise<void> {
+    const chatRequest = responsesToChatRequest(body);
+    const ctx = await this.resolvePipeline(agentApiKey, chatRequest, provenance);
+    await this.streamResponsesWith(ctx, chatRequest, onChunk);
+  }
+
+  /** Responses 流式完成（Rock 中转：connector key 已解析出 employeeId）。 */
+  async streamForBotResponses(employeeId: string, agentBotId: string, body: ResponsesRequest, onChunk: (chunk: ResponsesStreamEvent) => void, provenance?: ConnectorProvenance): Promise<void> {
+    const chatRequest = responsesToChatRequest(body);
+    const ctx = await this.resolvePipelineByBotId(employeeId, agentBotId, chatRequest, provenance);
+    await this.streamResponsesWith(ctx, chatRequest, onChunk);
+  }
+
+  /** Responses 流式完成尾段：文本按 token 流式，工具调用原子输出，usage 回收。 */
+  private async streamResponsesWith(ctx: ResolvedPipeline, chatRequest: ChatCompletionRequest, onChunk: (chunk: ResponsesStreamEvent) => void): Promise<void> {
+    const start = Date.now();
+    const id = `resp_${randomUUID()}`;
+    const created = Math.floor(Date.now() / 1000);
+    const modelKey = ctx.modelKey;
+    const messageItemId = `msg_${randomUUID()}`;
+    let fullContent = '';
+    let textStarted = false;
+
+    onChunk({ type: 'response.created', response: { id, object: 'response', created_at: created, model: modelKey, status: 'in_progress', output: [] } });
+
+    const result = await this.proxyService.streamChat(ctx.model, ctx.provider, ctx.messages, {
+      onToken: (token) => {
+        if (!textStarted) {
+          textStarted = true;
+          onChunk({ type: 'response.output_item.added', output_index: 0, item: { type: 'message', id: messageItemId, status: 'in_progress', role: 'assistant', content: [] } });
+        }
+        fullContent += token;
+        onChunk({ type: 'response.output_text.delta', item_id: messageItemId, output_index: 0, content_index: 0, delta: token });
+      },
+      maxTokens: chatRequest.max_tokens,
+      temperature: chatRequest.temperature,
+      topP: chatRequest.top_p,
+      stop: chatRequest.stop,
+      tools: chatRequest.tools,
+      toolChoice: chatRequest.tool_choice,
+    });
+
+    const toolCallItems = (result.toolCalls ?? []).map((call) => ({
+      type: 'function_call' as const,
+      id: call.id,
+      status: 'completed' as const,
+      call_id: call.id,
+      name: call.name,
+      arguments: call.arguments,
+    }));
+
+    let outputIndex = 0;
+    const output: ResponsesOutputItem[] = [];
+    if (fullContent.length > 0) {
+      onChunk({ type: 'response.output_text.done', item_id: messageItemId, output_index: outputIndex, content_index: 0, text: fullContent });
+      const messageItem = { type: 'message' as const, id: messageItemId, status: 'completed' as const, role: 'assistant' as const, content: [{ type: 'output_text' as const, text: fullContent, annotations: [] }] };
+      onChunk({ type: 'response.output_item.done', output_index: outputIndex, item: messageItem });
+      output.push(messageItem);
+      outputIndex += 1;
+    }
+    for (const call of toolCallItems) {
+      onChunk({ type: 'response.output_item.added', output_index: outputIndex, item: { ...call, arguments: '' } });
+      onChunk({ type: 'response.function_call_arguments.done', item_id: call.id, output_index: outputIndex, arguments: call.arguments });
+      onChunk({ type: 'response.output_item.done', output_index: outputIndex, item: call });
+      output.push(call);
+      outputIndex += 1;
+    }
+
+    this.emitRoutedMetric(ctx, result.model || modelKey);
+    this.logInjectLatency(start);
+
+    await this.recordUsage(ctx, fullContent, internalUsageOf(result.usage));
+
+    onChunk({
+      type: 'response.completed',
+      response: {
+        id,
+        object: 'response',
+        created_at: created,
+        model: modelKey,
+        status: 'completed',
+        output,
+        ...(responsesUsageOf(result.usage) === undefined ? {} : { usage: responsesUsageOf(result.usage) }),
+      },
+    });
+  }
+
   /** 流式完成尾段：SSE 流式转发 + 路由度量 + usage 回收。 */
   private async streamWith(
     ctx: ResolvedPipeline,
@@ -164,13 +297,8 @@ export class LlmProxyService {
     const modelKey = ctx.modelKey;
 
     let fullContent = '';
-    const usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number } = {
-      prompt_tokens: 0,
-      completion_tokens: 0,
-      total_tokens: 0,
-    };
 
-    await this.proxyService.streamChat(ctx.model, ctx.provider, ctx.messages, {
+    const result = await this.proxyService.streamChat(ctx.model, ctx.provider, ctx.messages, {
       onToken: (token) => {
         fullContent += token;
         onChunk({
@@ -185,6 +313,8 @@ export class LlmProxyService {
       temperature: body.temperature,
       topP: body.top_p,
       stop: body.stop,
+      tools: body.tools,
+      toolChoice: body.tool_choice,
     });
 
     // 结束 chunk
@@ -196,11 +326,10 @@ export class LlmProxyService {
       choices: [{ index: 0, delta: {}, finish_reason: 'stop' }],
     });
 
-    this.emitRoutedMetric(ctx, modelKey);
+    this.emitRoutedMetric(ctx, result.model || modelKey);
     this.logInjectLatency(start);
 
-    // usage 回收（流式 ProxyService 不返回 usage，按内容长度估算 token 不可靠，仅落成本为 0 的明细）
-    await this.recordUsage(ctx, fullContent, undefined);
+    await this.recordUsage(ctx, fullContent, internalUsageOf(result.usage));
   }
 
   // ---- 流水线 1-5 ----
@@ -364,7 +493,7 @@ export class LlmProxyService {
     roleCode: string,
     tier: RoleTier,
     messages: ChatCompletionMessage[],
-  ): Promise<{ messages: Array<{ role: string; content: string | Array<{ type: string; [key: string]: unknown }> }>; degraded: boolean }> {
+  ): Promise<{ messages: ChatCompletionMessage[]; degraded: boolean }> {
     const identityBlock = this.renderIdentityBlock(agent, roleCode);
     const skillBlock = await this.renderSkillBlock(agent, roleCode);
 
@@ -400,6 +529,8 @@ export class LlmProxyService {
     const normalized = messages.map((m) => ({
       role: m.role,
       content: m.content,
+      ...(m.tool_call_id === undefined ? {} : { tool_call_id: m.tool_call_id }),
+      ...(m.tool_calls === undefined ? {} : { tool_calls: m.tool_calls }),
     }));
 
     if (prefix) {
@@ -585,4 +716,125 @@ export class LlmProxyService {
   private errMsg(error: unknown): string {
     return error instanceof Error ? error.message : String(error || 'unknown');
   }
+}
+
+/** 把 ProxyChatResult 的 usage（camelCase）映射为 recordUsage 需要的 snake_case。 */
+function internalUsageOf(usage?: { promptTokens: number; completionTokens: number; totalTokens: number }): { prompt_tokens: number; completion_tokens: number; total_tokens: number } | undefined {
+  return usage === undefined
+    ? undefined
+    : { prompt_tokens: usage.promptTokens, completion_tokens: usage.completionTokens, total_tokens: usage.totalTokens };
+}
+
+/** 把 ProxyChatResult 的 usage 映射为 Responses 口径。 */
+function responsesUsageOf(usage?: { promptTokens: number; completionTokens: number; totalTokens: number }): ResponsesUsage | undefined {
+  return usage === undefined
+    ? undefined
+    : { input_tokens: usage.promptTokens, output_tokens: usage.completionTokens, total_tokens: usage.totalTokens };
+}
+
+/** 拍平 Responses content parts 为纯文本。 */
+function flattenResponsesContent(content: unknown): string {
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => (part !== null && typeof part === 'object' && 'text' in part ? String((part as { text?: unknown }).text ?? '') : ''))
+      .filter(Boolean)
+      .join('\n');
+  }
+  return '';
+}
+
+/**
+ * Responses 请求 → 内部 chat 请求（含工具往返翻译）。
+ * `function_call` → assistant tool_calls；`function_call_output` → tool role。
+ */
+function responsesToChatRequest(body: ResponsesRequest): ChatCompletionRequest {
+  const messages: ChatCompletionMessage[] = [];
+  if (body.instructions !== undefined && body.instructions.trim().length > 0) {
+    messages.push({ role: 'system', content: body.instructions });
+  }
+  for (const item of body.input) {
+    if (typeof item === 'string') {
+      messages.push({ role: 'user', content: item });
+      continue;
+    }
+    const inputItem = item as ResponsesInputItem;
+    switch (inputItem.type) {
+      case 'message': {
+        const msg = inputItem as ResponsesInputMessage;
+        const role = msg.role === 'developer' ? 'system' : msg.role;
+        messages.push({ role, content: flattenResponsesContent(msg.content) });
+        break;
+      }
+      case 'function_call': {
+        const call = inputItem as ResponsesFunctionCall;
+        messages.push({
+          role: 'assistant',
+          content: null,
+          tool_calls: [{ id: call.call_id || call.id || '', type: 'function', function: { name: call.name, arguments: call.arguments } }],
+        });
+        break;
+      }
+      case 'function_call_output': {
+        const output = inputItem as ResponsesFunctionCallOutput;
+        messages.push({ role: 'tool', tool_call_id: output.call_id, content: output.output });
+        break;
+      }
+      default:
+        break;
+    }
+  }
+  return {
+    ...(body.model === undefined ? {} : { model: body.model }),
+    messages,
+    ...(body.max_output_tokens === undefined ? {} : { max_tokens: body.max_output_tokens }),
+    ...(body.temperature === undefined ? {} : { temperature: body.temperature }),
+    ...(body.top_p === undefined ? {} : { top_p: body.top_p }),
+    ...(body.tools === undefined || body.tools.length === 0
+      ? {}
+      : { tools: responsesToolsToChatTools(body.tools) }),
+  };
+}
+
+/** 把 Responses tools 透传为上游 function tools：只保留 function，递归展开 namespace，跳过 web_search 等。 */
+function responsesToolsToChatTools(tools: ResponsesTool[]): ChatCompletionTool[] {
+  const out: ChatCompletionTool[] = [];
+  const walk = (list: ResponsesTool[]): void => {
+    for (const tool of list) {
+      if (tool.type === 'function' && typeof tool.name === 'string' && tool.name.length > 0) {
+        out.push({
+          type: 'function',
+          function: {
+            name: tool.name,
+            ...(tool.description === undefined ? {} : { description: tool.description }),
+            ...(tool.parameters === undefined ? {} : { parameters: tool.parameters }),
+          },
+        });
+      } else if (tool.type === 'namespace' && Array.isArray(tool.tools)) {
+        walk(tool.tools);
+      }
+      // 跳过 web_search / custom / 未知类型
+    }
+  };
+  walk(tools);
+  return out;
+}
+
+/** 把 ProxyChatResult 映射为 Responses 非流式响应。 */
+function chatResultToResponses(result: ProxyChatResult, modelKey: string, usage?: ResponsesUsage): ResponsesResponse {
+  const output: ResponsesOutputItem[] = [];
+  if (result.content !== undefined && result.content.trim().length > 0) {
+    output.push({ type: 'message', status: 'completed', role: 'assistant', content: [{ type: 'output_text', text: result.content, annotations: [] }] });
+  }
+  for (const call of result.toolCalls ?? []) {
+    output.push({ type: 'function_call', id: call.id, status: 'completed', call_id: call.id, name: call.name, arguments: call.arguments });
+  }
+  return {
+    id: `resp_${randomUUID()}`,
+    object: 'response',
+    created_at: Math.floor(Date.now() / 1000),
+    model: result.model || modelKey,
+    output,
+    ...(usage === undefined ? {} : { usage }),
+  };
 }

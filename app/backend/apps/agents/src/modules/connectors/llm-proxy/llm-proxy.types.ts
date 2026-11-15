@@ -2,16 +2,33 @@
  * OpenAI-compatible `/v1/chat/completions` 请求/响应类型（外部 agent 零改造接入）。
  */
 
+export interface ChatCompletionToolCall {
+  id: string;
+  type: 'function';
+  function: { name: string; arguments: string };
+}
+
+export interface ChatCompletionTool {
+  type: 'function';
+  function: { name: string; description?: string; parameters?: Record<string, unknown> };
+}
+
 export interface ChatCompletionMessage {
   role: 'system' | 'user' | 'assistant' | 'tool';
-  content: string | Array<{ type: string; [key: string]: unknown }>;
+  content: string | Array<{ type: string; [key: string]: unknown }> | null;
   name?: string;
+  /** tool 角色的关联 tool_call id。 */
+  tool_call_id?: string;
+  /** assistant 角色的工具调用。 */
+  tool_calls?: ChatCompletionToolCall[];
 }
 
 export interface ChatCompletionRequest {
   model?: string;
   messages: ChatCompletionMessage[];
   stream?: boolean;
+  tools?: ChatCompletionTool[];
+  tool_choice?: 'auto' | 'none' | string;
   max_tokens?: number;
   temperature?: number;
   top_p?: number;

@@ -84,12 +84,14 @@ export async function inlineRemoteImage(imageUrl: string): Promise<string> {
 export async function inlineRemoteImages(
   messages: Array<{
     role: string;
-    content: string | Array<{ type: string; [key: string]: unknown }>;
+    content: string | Array<{ type: string; [key: string]: unknown }> | null;
+    [key: string]: unknown;
   }>,
 ): Promise<
   Array<{
     role: string;
-    content: string | Array<{ type: string; [key: string]: unknown }>;
+    content: string | Array<{ type: string; [key: string]: unknown }> | null;
+    [key: string]: unknown;
   }>
 > {
   const result = await Promise.all(

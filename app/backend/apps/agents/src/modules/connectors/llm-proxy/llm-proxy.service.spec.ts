@@ -165,4 +165,27 @@ describe('LlmProxyService', () => {
     expect(system.content).toContain('Rock 入职引导');
     expect(system.content).toContain('检测 codex/pi 并安装');
   });
+
+  it('Responses 工具翻译：function 透传、namespace 展开、web_search 跳过', async () => {
+    let capturedTools: any;
+    const service = buildService({
+      proxyService: {
+        chat: async (_m: any, _p: any, _messages: any, options: any) => {
+          capturedTools = options?.tools;
+          return { content: 'ok', usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 }, finishReason: 'stop', model: 'deepseek-v4' };
+        },
+      },
+    });
+    const res = await service.completeForBotResponses('employee-a', 'agent-1', {
+      input: [{ type: 'message', role: 'user', content: [{ type: 'input_text', text: 'hi' }] }],
+      tools: [
+        { type: 'function', name: 'exec_command', parameters: {} },
+        { type: 'namespace', name: 'multi_agent_v1', tools: [{ type: 'function', name: 'spawn_agent', parameters: {} }] },
+        { type: 'web_search', external_web_access: false },
+      ],
+    });
+    expect(res.object).toBe('response');
+    expect(res.output).toEqual([{ type: 'message', status: 'completed', role: 'assistant', content: [{ type: 'output_text', text: 'ok', annotations: [] }] }]);
+    expect(capturedTools.map((t: any) => t.function.name)).toEqual(['exec_command', 'spawn_agent']);
+  });
 });

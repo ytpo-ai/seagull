@@ -13,10 +13,21 @@ import {
   ChatResponse,
   StreamTransformer,
 } from './adapters';
+import type { StandardTool, StandardToolCall } from './adapters/adapter.interface';
+
+/** 内部对话消息（含工具调用），与 StandardChatMessage 对齐。 */
+type ChatMessage = {
+  role: string;
+  content: string | Array<{ type: string; [key: string]: unknown }> | null;
+  name?: string;
+  tool_call_id?: string;
+  tool_calls?: StandardToolCall[];
+};
 
 /** 非流式聊天结果 */
 export interface ProxyChatResult {
   content: string;
+  toolCalls?: Array<{ id: string; name: string; arguments: string }>;
   usage?: {
     promptTokens: number;
     completionTokens: number;
@@ -45,15 +56,14 @@ export class ProxyService {
   async chat(
     model: ModelRegistry,
     provider: ProviderDocument,
-    messages: Array<{
-      role: string;
-      content: string | Array<{ type: string; [key: string]: unknown }>;
-    }>,
+    messages: ChatMessage[],
     options?: {
       maxTokens?: number;
       temperature?: number;
       topP?: number;
       stop?: string[];
+      tools?: StandardTool[];
+      toolChoice?: string;
       reasoning?: {
         enabled?: boolean;
         effort?: string;
@@ -102,6 +112,8 @@ export class ProxyService {
     else if (model.topP !== undefined) body.top_p = model.topP;
 
     if (options?.stop) body.stop = options.stop;
+    if (options?.tools !== undefined && options.tools.length > 0) body.tools = options.tools;
+    if (options?.toolChoice !== undefined) body.tool_choice = options.toolChoice;
 
     // 5. 构建适配器请求
     const request = adapter.buildRequest({
@@ -133,8 +145,18 @@ export class ProxyService {
     const responseText = await response.text();
     const parsed = adapter.parseResponse(responseText, model.model);
 
+    const choice = parsed.choices[0];
     return {
-      content: parsed.choices[0]?.message?.content || '',
+      content: choice?.message?.content || '',
+      ...(choice?.message?.tool_calls
+        ? {
+            toolCalls: choice.message.tool_calls.map((call) => ({
+              id: call.id,
+              name: call.function.name,
+              arguments: call.function.arguments,
+            })),
+          }
+        : {}),
       usage: parsed.usage
         ? {
             promptTokens: parsed.usage.prompt_tokens,
@@ -142,7 +164,7 @@ export class ProxyService {
             totalTokens: parsed.usage.total_tokens,
           }
         : undefined,
-      finishReason: parsed.choices[0]?.finish_reason || null,
+      finishReason: choice?.finish_reason || null,
       model: parsed.model,
     };
   }
@@ -153,15 +175,14 @@ export class ProxyService {
   async streamChat(
     model: ModelRegistry,
     provider: ProviderDocument,
-    messages: Array<{
-      role: string;
-      content: string | Array<{ type: string; [key: string]: unknown }>;
-    }>,
+    messages: ChatMessage[],
     options: StreamOptions & {
       maxTokens?: number;
       temperature?: number;
       topP?: number;
       stop?: string[];
+      tools?: StandardTool[];
+      toolChoice?: string;
       reasoning?: {
         enabled?: boolean;
         effort?: string;
@@ -187,6 +208,7 @@ export class ProxyService {
       model: model.model,
       messages,
       stream: true,
+      stream_options: { include_usage: true },
     };
 
     if (options?.reasoning?.enabled) {
@@ -204,6 +226,8 @@ export class ProxyService {
     if (options?.topP !== undefined) body.top_p = options.topP;
     else if (model.topP !== undefined) body.top_p = model.topP;
     if (options?.stop) body.stop = options.stop;
+    if (options?.tools !== undefined && options.tools.length > 0) body.tools = options.tools;
+    if (options?.toolChoice !== undefined) body.tool_choice = options.toolChoice;
 
     const request = adapter.buildRequest({
       baseUrl: provider.baseUrl,
@@ -235,6 +259,7 @@ export class ProxyService {
     let fullContent = '';
     let usage: { promptTokens: number; completionTokens: number; totalTokens: number } | undefined;
     let finishReason: string | null = null;
+    const toolCalls = new Map<number, { id: string; name: string; arguments: string }>();
 
     const bodyStream = response.body;
     if (!bodyStream) {
@@ -282,6 +307,7 @@ export class ProxyService {
                 if (choice?.finish_reason) {
                   finishReason = choice.finish_reason;
                 }
+                this.accumulateToolCalls(choice?.delta?.tool_calls, toolCalls);
                 if (parsed.usage) {
                   usage = {
                     promptTokens: parsed.usage.prompt_tokens || 0,
@@ -312,6 +338,7 @@ export class ProxyService {
                 options.onToken(token);
               }
               if (choice?.finish_reason) finishReason = choice.finish_reason;
+              this.accumulateToolCalls(choice?.delta?.tool_calls, toolCalls);
               if (parsed.usage) {
                 usage = {
                   promptTokens: parsed.usage.prompt_tokens || 0,
@@ -334,10 +361,32 @@ export class ProxyService {
 
     return {
       content: fullContent,
+      ...(toolCalls.size > 0
+        ? { toolCalls: [...toolCalls.values()].map((call) => ({ id: call.id, name: call.name, arguments: call.arguments })) }
+        : {}),
       usage,
       finishReason: finishReason || 'stop',
       model: model.model,
     };
+  }
+
+  /**
+   * 累加一个 SSE chunk 里的 tool_calls delta（按 index 归并 id/name/arguments）。
+   */
+  private accumulateToolCalls(
+    deltas: unknown,
+    acc: Map<number, { id: string; name: string; arguments: string }>,
+  ): void {
+    if (!Array.isArray(deltas)) return;
+    for (const delta of deltas) {
+      const call = delta as { index?: number; id?: string; function?: { name?: string; arguments?: string } };
+      const index = typeof call.index === 'number' ? call.index : 0;
+      const current = acc.get(index) ?? { id: '', name: '', arguments: '' };
+      if (call.id) current.id = call.id;
+      if (call.function?.name) current.name += call.function.name;
+      if (call.function?.arguments) current.arguments += call.function.arguments;
+      acc.set(index, current);
+    }
   }
 
   /**

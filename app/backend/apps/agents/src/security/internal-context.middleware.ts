@@ -34,6 +34,12 @@ export class InternalContextMiddleware implements NestMiddleware {
       return;
     }
 
+    // Rock 中转 LLM 端点（D-034）：connector key 鉴权（controller 内），不要求内部上下文
+    if (path.startsWith('/api/v1/bots/')) {
+      next();
+      return;
+    }
+
     const authMode = String(process.env.TOOLS_AUTH_MODE || 'legacy').trim().toLowerCase();
     if (path === '/api/tools/auth/agent-token' && (authMode === 'hybrid' || authMode === 'jwt-strict')) {
       next();

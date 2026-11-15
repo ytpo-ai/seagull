@@ -218,6 +218,9 @@ export class GatewayProxyService {
     if (/^\/v1\/chat\/completions$/.test(path)) {
       return this.sseProxyTimeoutMs;
     }
+    if (/^\/v1\/responses$/.test(path) || /^\/v1\/bots\/[^/]+\/responses$/.test(path)) {
+      return this.sseProxyTimeoutMs;
+    }
     if (/^\/api\/orchestration\/tasks\/[^/]+\/debug-run$/.test(path)) {
       return this.debugRunTimeoutMs;
     }
@@ -272,10 +275,12 @@ export class GatewayProxyService {
     }
 
     const timeoutMs = this.resolveTimeoutMs(pathOnly);
+    const isResponsesPath = pathOnly === '/v1/responses' || /^\/v1\/bots\/[^/]+\/responses$/.test(pathOnly);
     const wantsSse =
       this.isSseTaskEventsPath(pathOnly) ||
       String(req.headers.accept || '').toLowerCase().includes('text/event-stream') ||
-      (pathOnly === '/v1/chat/completions' && (req.body as { stream?: boolean } | undefined)?.stream === true);
+      (pathOnly === '/v1/chat/completions' && (req.body as { stream?: boolean } | undefined)?.stream === true) ||
+      (isResponsesPath && (req.body as { stream?: boolean } | undefined)?.stream === true);
     const config: AxiosRequestConfig = {
       url: targetUrl,
       method: req.method,

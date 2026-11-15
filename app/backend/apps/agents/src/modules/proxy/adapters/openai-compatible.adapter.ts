@@ -6,6 +6,7 @@ import {
   ChatResponse,
   StreamTransformer,
   StandardRequestBody,
+  StandardToolCall,
 } from './adapter.interface';
 
 /**
@@ -51,10 +52,8 @@ export class OpenAICompatibleAdapter implements UpstreamAdapter {
       index: choice.index ?? 0,
       message: {
         role: 'assistant' as const,
-        content:
-          typeof choice.message?.content === 'string'
-            ? choice.message.content
-            : JSON.stringify(choice.message?.content || choice.text || ''),
+        content: this.normalizeContent(choice.message),
+        tool_calls: this.normalizeToolCalls(choice.message?.tool_calls),
       },
       finish_reason: choice.finish_reason || null,
     }));
@@ -93,5 +92,27 @@ export class OpenAICompatibleAdapter implements UpstreamAdapter {
         return null;
       },
     };
+  }
+
+  private normalizeContent(message: any): string | null {
+    const content = message?.content;
+    if (typeof content === 'string') return content;
+    if (content === null || content === undefined) return null;
+    return JSON.stringify(content);
+  }
+
+  private normalizeToolCalls(raw: unknown): StandardToolCall[] | undefined {
+    if (!Array.isArray(raw) || raw.length === 0) return undefined;
+    const calls = raw
+      .filter((call: any) => call?.type === 'function' && call?.function?.name)
+      .map((call: any) => ({
+        id: String(call.id ?? ''),
+        type: 'function' as const,
+        function: {
+          name: String(call.function.name),
+          arguments: typeof call.function.arguments === 'string' ? call.function.arguments : JSON.stringify(call.function.arguments ?? {}),
+        },
+      }));
+    return calls.length > 0 ? calls : undefined;
   }
 }
