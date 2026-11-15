@@ -116,6 +116,33 @@ export class WorkQueueService {
     return this.transition(item, nextStatus, 'assigned', by, owner, { allowSameOwner: true });
   }
 
+  /** 执行：把任务分配给执行 bot 并进入 in-progress（可覆盖原 owner 实现换 bot）。 */
+  async run(id: string, owner: string): Promise<WorkItemDocument> {
+    const item = await this.get(id);
+    if (item.type !== 'task') {
+      throw new ConflictException(`Only task can be run, got ${item.type}`);
+    }
+    const runnable: WorkItemStatus[] = ['pending', 'in-progress', 'rejected', 'blocked'];
+    if (!runnable.includes(item.status)) {
+      throw new ConflictException(`Task in status '${item.status}' cannot be run: ${item.id}`);
+    }
+    const now = new Date().toISOString();
+    const updated = await this.workItemModel
+      .findOneAndUpdate(
+        { id: item.id, status: { $in: runnable } },
+        {
+          $set: { status: 'in-progress' as WorkItemStatus, owner },
+          $push: { history: { from: item.owner || '', to: owner, action: 'assigned' as WorkItemAction, at: now } },
+        },
+        { new: true },
+      )
+      .exec();
+    if (!updated) {
+      throw new ConflictException(`Task status changed concurrently: ${item.id}`);
+    }
+    return updated;
+  }
+
   /** 义务交接：换 owner */
   async handoff(id: string, from: string, to: string): Promise<WorkItemDocument> {
     const item = await this.get(id);
@@ -295,16 +322,28 @@ export class WorkQueueService {
   }
 
   /**
-   * 供 ConnectorGateway 反向推送任务用：按 owner 集合拉取条目（owner=agentBotId → 认领员工）。
-   * 返回归属任一 owner 的条目（不含 owner 为空）。
+   * 供 ConnectorGateway 反向推送任务用：返回归属该员工的活跃工作队列条目。
+   * - owner ∈ owners（员工认领 bot / 专属助理 bot）
+   * - 或 未分配执行者（owner 为空）且负责人为该员工（acceptedBy）
+   * 归属任一 owner 或该员工的条目均返回；owner 已指派给其他 bot/员工的不返回。
    */
-  async listByOwners(
+  async listForEmployee(
     owners: string[],
-    statuses: WorkItemStatus[] = ['pending', 'planning', 'in-progress'],
+    employeeId: string,
+    statuses: WorkItemStatus[] = [
+      'pending', 'planning', 'planned', 'in-progress', 'awaiting-review', 'accepted', 'rejected', 'blocked', 'done',
+    ],
   ): Promise<WorkItemDocument[]> {
-    if (!owners.length) return [];
+    const or: Array<Record<string, unknown>> = [];
+    if (owners.length > 0) {
+      or.push({ owner: { $in: owners } });
+    }
+    if (employeeId) {
+      or.push({ owner: { $in: [null, ''] }, acceptedBy: employeeId });
+    }
+    if (or.length === 0) return [];
     return this.workItemModel
-      .find({ owner: { $in: owners }, status: { $in: statuses } })
+      .find({ status: { $in: statuses }, $or: or })
       .sort({ createdAt: -1 })
       .limit(100)
       .exec();

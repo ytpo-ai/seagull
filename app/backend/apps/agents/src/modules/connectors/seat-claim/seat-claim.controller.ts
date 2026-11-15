@@ -16,13 +16,16 @@ export class SeatClaimController {
   }
 
   @Get()
-  list(@Query('employeeId') employeeId?: string) {
+  async list(@Query('employeeId') employeeId?: string) {
     if (!employeeId) {
-      return { claims: [] };
+      return { claims: [], assistants: [], onboarding: null };
     }
-    return this.seatClaimService
-      .listByEmployee(employeeId)
-      .then((claims) => ({ claims }));
+    const [claims, assistants, onboarding] = await Promise.all([
+      this.seatClaimService.listByEmployee(employeeId),
+      this.seatClaimService.listAssistants(employeeId),
+      this.seatClaimService.getOnboarding(employeeId),
+    ]);
+    return { claims, assistants, onboarding };
   }
 
   @Get('resolve')

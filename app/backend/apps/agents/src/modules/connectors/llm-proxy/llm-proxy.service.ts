@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger, UnauthorizedException, HttpException, HttpStatus } from '@nestjs/common';
+import { Inject, Injectable, Logger, UnauthorizedException, ForbiddenException, HttpException, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { randomUUID } from 'crypto';
@@ -7,11 +7,14 @@ import { AgentRole, AgentRoleDocument } from '../../../schemas/agent-role.schema
 import { Provider, ProviderDocument } from '../../../schemas/provider.schema';
 import { ModelRegistry, ModelRegistryDocument } from '../../../schemas/model-registry.schema';
 import { AgentMessage, AgentMessageDocument } from '../../../schemas/agent-message.schema';
+import { Skill, SkillDocument } from '../../../schemas/agent-skill.schema';
 import { AgentApiKeyService } from '../../agent-api-keys/agent-api-key.service';
 import { MemoryRouterService } from '../../memory/memory-router.service';
 import { MemoryScope, MemoryTier } from '../../memory/contracts/memory-provider.interface';
 import { ProxyService } from '../../proxy';
 import { ModelPricingService } from '../../models/model-pricing.service';
+import { SeatClaimService } from '../seat-claim/seat-claim.service';
+import { SKILL_CONTENT_MAX_INJECT_LENGTH } from '../../agents/agent.constants';
 import {
   buildMessageCenterEvent,
   MESSAGE_BUS,
@@ -29,6 +32,12 @@ const TIER_LEVEL: Record<RoleTier, 'high' | 'medium' | 'low'> = {
   executor: 'medium',
   intern: 'low',
 };
+
+/** 专属助理角色 code（D-035），其 LLM 调用常驻注入入职 skill。 */
+const ASSISTANT_ROLE_CODE = 'human-exclusive-assistant';
+
+/** 入职 skill 的稳定 slug，来自 `docs/skill/rock-onboarding-tool-install.md` 同步。 */
+const ONBOARDING_SKILL_SLUG = 'rock-onboarding-tool-install';
 
 interface ResolvedPipeline {
   agent: AgentDocument;
@@ -55,6 +64,7 @@ export class LlmProxyService {
 
   constructor(
     private readonly agentApiKeyService: AgentApiKeyService,
+    private readonly seatClaimService: SeatClaimService,
     private readonly memoryRouter: MemoryRouterService,
     private readonly proxyService: ProxyService,
     private readonly modelPricingService: ModelPricingService,
@@ -63,12 +73,24 @@ export class LlmProxyService {
     @InjectModel(Provider.name) private readonly providerModel: Model<ProviderDocument>,
     @InjectModel(ModelRegistry.name) private readonly modelRegistryModel: Model<ModelRegistryDocument>,
     @InjectModel(AgentMessage.name) private readonly agentMessageModel: Model<AgentMessageDocument>,
+    @InjectModel(Skill.name) private readonly skillModel: Model<SkillDocument>,
     @Inject(MESSAGE_BUS) private readonly messageBus: MessageBus,
   ) {}
 
   /** 非流式完成（内部完成 usage 回收，返回 OpenAI-compatible 响应） */
   async complete(agentApiKey: string, body: ChatCompletionRequest, provenance?: ConnectorProvenance): Promise<ChatCompletionResponse> {
     const ctx = await this.resolvePipeline(agentApiKey, body, provenance);
+    return this.completeWith(ctx, body);
+  }
+
+  /** Rock 中转非流式完成：connector key 鉴权 + URL agent id，走同一流水线。 */
+  async completeForBot(employeeId: string, agentBotId: string, body: ChatCompletionRequest, provenance?: ConnectorProvenance): Promise<ChatCompletionResponse> {
+    const ctx = await this.resolvePipelineByBotId(employeeId, agentBotId, body, provenance);
+    return this.completeWith(ctx, body);
+  }
+
+  /** 非流式完成尾段：模型转发 + 路由度量 + usage 回收。 */
+  private async completeWith(ctx: ResolvedPipeline, body: ChatCompletionRequest): Promise<ChatCompletionResponse> {
     const start = Date.now();
 
     const result = await this.proxyService.chat(ctx.model, ctx.provider, ctx.messages, {
@@ -115,6 +137,27 @@ export class LlmProxyService {
     provenance?: ConnectorProvenance,
   ): Promise<void> {
     const ctx = await this.resolvePipeline(agentApiKey, body, provenance);
+    await this.streamWith(ctx, body, onChunk);
+  }
+
+  /** Rock 中转流式完成：connector key 鉴权 + URL agent id，走同一流水线。 */
+  async streamForBot(
+    employeeId: string,
+    agentBotId: string,
+    body: ChatCompletionRequest,
+    onChunk: (chunk: ChatCompletionChunk) => void,
+    provenance?: ConnectorProvenance,
+  ): Promise<void> {
+    const ctx = await this.resolvePipelineByBotId(employeeId, agentBotId, body, provenance);
+    await this.streamWith(ctx, body, onChunk);
+  }
+
+  /** 流式完成尾段：SSE 流式转发 + 路由度量 + usage 回收。 */
+  private async streamWith(
+    ctx: ResolvedPipeline,
+    body: ChatCompletionRequest,
+    onChunk: (chunk: ChatCompletionChunk) => void,
+  ): Promise<void> {
     const start = Date.now();
     const id = `chatcmpl-${randomUUID()}`;
     const created = Math.floor(Date.now() / 1000);
@@ -163,7 +206,7 @@ export class LlmProxyService {
   // ---- 流水线 1-5 ----
 
   private async resolvePipeline(agentApiKey: string, body: ChatCompletionRequest, provenance?: ConnectorProvenance): Promise<ResolvedPipeline> {
-    // 1. 鉴权
+    // 1. 鉴权（外部 agent 直连：sk-agent- key → agentId）
     const auth = await this.agentApiKeyService.resolveAgentByKey(agentApiKey);
     if (!auth) {
       throw new UnauthorizedException('Invalid Agent API Key');
@@ -172,7 +215,24 @@ export class LlmProxyService {
     if (!agent || agent.isActive === false) {
       throw new UnauthorizedException('Agent not found or inactive');
     }
+    return this.buildPipeline(agent, auth.agentId, body, provenance);
+  }
 
+  /** Rock 中转流水线：connector key 已在 controller 解析出 employeeId，这里校验 ownership 后按 bot id 定位 agent。 */
+  private async resolvePipelineByBotId(employeeId: string, agentBotId: string, body: ChatCompletionRequest, provenance?: ConnectorProvenance): Promise<ResolvedPipeline> {
+    const ownedBotIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
+    if (!ownedBotIds.includes(agentBotId)) {
+      throw new ForbiddenException(`Employee '${employeeId}' does not own bot '${agentBotId}'`);
+    }
+    const agent = await this.findAgent(agentBotId);
+    if (!agent || agent.isActive === false) {
+      throw new UnauthorizedException('Agent not found or inactive');
+    }
+    return this.buildPipeline(agent, agentBotId, body, provenance);
+  }
+
+  /** 渠道解析 → 额度校验 → 记忆+skill 注入 → 模型路由（鉴权与 agent 定位已由调用方完成）。 */
+  private async buildPipeline(agent: AgentDocument, agentId: string, body: ChatCompletionRequest, provenance?: ConnectorProvenance): Promise<ResolvedPipeline> {
     const role = await this.agentRoleModel.findOne({ id: agent.roleId }).lean().exec();
     const roleCode = String(role?.code || '').trim();
     const tier = resolveRoleTier(roleCode);
@@ -181,17 +241,17 @@ export class LlmProxyService {
     const provider = await this.resolveProvider(agent);
 
     // 3. 额度校验（B5：只告警不阻断）
-    const quotaExceeded = await this.checkQuota(auth.agentId, agent);
+    const quotaExceeded = await this.checkQuota(agentId, agent);
 
-    // 4. 记忆注入
-    const { messages, degraded } = await this.injectMemory(agent, roleCode, tier, body.messages);
+    // 4. 记忆 + skill 注入
+    const { messages, degraded } = await this.injectContext(agent, roleCode, tier, body.messages);
 
     // 5. 模型路由
     const { model, modelKey, routingReason } = await this.routeModel(agent, tier, body.model);
 
     return {
       agent,
-      agentId: auth.agentId,
+      agentId,
       roleCode,
       tier,
       provider,
@@ -299,13 +359,14 @@ export class LlmProxyService {
     return Number(row?.total || 0);
   }
 
-  private async injectMemory(
+  private async injectContext(
     agent: AgentDocument,
     roleCode: string,
     tier: RoleTier,
     messages: ChatCompletionMessage[],
   ): Promise<{ messages: Array<{ role: string; content: string | Array<{ type: string; [key: string]: unknown }> }>; degraded: boolean }> {
     const identityBlock = this.renderIdentityBlock(agent, roleCode);
+    const skillBlock = await this.renderSkillBlock(agent, roleCode);
 
     let memoryBlock = '';
     let degraded = false;
@@ -335,7 +396,7 @@ export class LlmProxyService {
       this.logger.warn(`Memory injection failed: ${this.errMsg(error)}`);
     }
 
-    const prefix = [identityBlock, memoryBlock].filter(Boolean).join('\n\n');
+    const prefix = [identityBlock, skillBlock, memoryBlock].filter(Boolean).join('\n\n');
     const normalized = messages.map((m) => ({
       role: m.role,
       content: m.content,
@@ -352,6 +413,38 @@ export class LlmProxyService {
     }
 
     return { messages: normalized, degraded };
+  }
+
+  /**
+   * 该 agent 可注入的 skill 指引块：`Agent.skills` 绑定的 skill + 专属助理角色的入职 skill（按稳定 slug）。
+   * 只注入 active 且带正文的 skill，正文受 `SKILL_CONTENT_MAX_INJECT_LENGTH` 截断。
+   */
+  private async renderSkillBlock(agent: AgentDocument, roleCode: string): Promise<string> {
+    const skillIds = (agent.skills || []).map((id) => String(id).trim()).filter(Boolean);
+    const slugs = roleCode === ASSISTANT_ROLE_CODE ? [ONBOARDING_SKILL_SLUG] : [];
+
+    const skills = await this.skillModel
+      .find({
+        status: { $ne: 'disabled' },
+        $or: [
+          ...(skillIds.length ? [{ id: { $in: skillIds } }] : []),
+          ...(slugs.length ? [{ slug: { $in: slugs } }] : []),
+        ],
+      })
+      .select({ name: 1, slug: 1, content: 1 })
+      .lean()
+      .exec();
+
+    const lines = ['[技能·指引]'];
+    for (const skill of skills) {
+      const content = String(skill.content || '').trim();
+      if (!content) continue;
+      const capped = content.length > SKILL_CONTENT_MAX_INJECT_LENGTH
+        ? `${content.slice(0, SKILL_CONTENT_MAX_INJECT_LENGTH)}\n…（内容过长已截断）`
+        : content;
+      lines.push(`### ${skill.name}\n${capped}`);
+    }
+    return lines.length > 1 ? lines.join('\n') : '';
   }
 
   private renderIdentityBlock(agent: AgentDocument, roleCode: string): string {

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Query, Req, Res } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, Post, Query, Req, Res } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { ConnectorGatewayService, RockReportEvent, RockIdentity } from './connector-gateway.service';
 import { ConnectorClientService } from '../connector-client/connector-client.service';
@@ -61,6 +61,17 @@ export class ConnectorGatewayController {
       return { tasks: [] };
     }
     return this.connectorGatewayService.pollTasks(employeeId);
+  }
+
+  /** 执行任务：把任务分配给员工可见的 bot 并进入 in-progress。 */
+  @Post('gateway/tasks/:id/run')
+  runTask(@Param('id') id: string, @Body() body: { employeeId?: string; agentBotId?: string }) {
+    const employeeId = String(body?.employeeId || '').trim();
+    const agentBotId = String(body?.agentBotId || '').trim();
+    if (!employeeId || !agentBotId) {
+      throw new BadRequestException('employeeId and agentBotId are required');
+    }
+    return this.connectorGatewayService.runTask(id, employeeId, agentBotId);
   }
 
   // ---- helpers ----

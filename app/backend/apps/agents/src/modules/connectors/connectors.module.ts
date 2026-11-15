@@ -10,6 +10,8 @@ import { ConnectorSession, ConnectorSessionSchema } from '../../schemas/connecto
 import { ConnectorEvent, ConnectorEventSchema } from '../../schemas/connector-event.schema';
 import { SeatClaim, SeatClaimSchema } from '../../schemas/seat-claim.schema';
 import { ConnectorClient, ConnectorClientSchema } from '../../schemas/connector-client.schema';
+import { Skill, SkillSchema } from '../../schemas/agent-skill.schema';
+import { Employee, EmployeeSchema } from '../../../../../src/shared/schemas/employee.schema';
 import { AgentApiKeyModule } from '../agent-api-keys/agent-api-key.module';
 import { MemoryModule } from '../memory/memory.module';
 import { ProxyModule } from '../proxy/proxy.module';
@@ -44,6 +46,8 @@ import { ConnectorsInternalController } from './connectors-internal.controller';
       { name: ConnectorEvent.name, schema: ConnectorEventSchema },
       { name: SeatClaim.name, schema: SeatClaimSchema },
       { name: ConnectorClient.name, schema: ConnectorClientSchema },
+      { name: Employee.name, schema: EmployeeSchema },
+      { name: Skill.name, schema: SkillSchema },
     ]),
     AgentApiKeyModule,
     MemoryModule,

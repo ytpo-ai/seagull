@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { LlmProxyService } from './llm-proxy.service';
 
 describe('LlmProxyService', () => {
@@ -21,6 +21,9 @@ describe('LlmProxyService', () => {
       agentApiKeyService: {
         resolveAgentByKey: async () => ({ agentId: 'agent-1', keyId: 'key-1' }),
       },
+      seatClaimService: {
+        listEmployeeBotIds: async () => ['agent-1'],
+      },
       memoryRouter: { recall: async () => ({ hits: [], degraded: true }) },
       proxyService: {
         chat: async () => ({ content: 'hello', usage: { promptTokens: 10, completionTokens: 5, totalTokens: 15 }, finishReason: 'stop', model: 'deepseek-v4' }),
@@ -32,11 +35,13 @@ describe('LlmProxyService', () => {
       providerModel: { findById: () => ({ exec: async () => provider }), findOne: () => ({ exec: async () => provider }) },
       modelRegistryModel: { findOne: () => ({ exec: async () => modelDoc }) },
       agentMessageModel: { create: async (doc: any) => doc, aggregate: async () => [] },
+      skillModel: { find: () => ({ select: () => ({ lean: () => ({ exec: async () => [] }) }) }) },
       messageBus: { publish: async () => undefined },
       ...overrides,
     };
     return new LlmProxyService(
       deps.agentApiKeyService as any,
+      deps.seatClaimService as any,
       deps.memoryRouter as any,
       deps.proxyService as any,
       deps.modelPricingService as any,
@@ -45,6 +50,7 @@ describe('LlmProxyService', () => {
       deps.providerModel as any,
       deps.modelRegistryModel as any,
       deps.agentMessageModel as any,
+      deps.skillModel as any,
       deps.messageBus as any,
     );
   }
@@ -116,5 +122,47 @@ describe('LlmProxyService', () => {
       connectorClientId: 'rock-a',
       relayed: true,
     });
+  });
+
+  it('bot 中转：员工拥有该 bot 时走同一流水线', async () => {
+    const service = buildService();
+    const res = await service.completeForBot('employee-a', 'agent-1', { messages: [{ role: 'user', content: 'hi' }] });
+    expect(res.choices[0].message.content).toBe('hello');
+  });
+
+  it('bot 中转：员工不拥有该 bot 时抛 403', async () => {
+    const service = buildService({ seatClaimService: { listEmployeeBotIds: async () => [] } });
+    await expect(
+      service.completeForBot('employee-a', 'agent-1', { messages: [{ role: 'user', content: 'hi' }] }),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('专属助理角色常驻注入入职 skill', async () => {
+    let capturedMessages: any;
+    const assistant = { ...agent, roleId: 'role-assistant' };
+    const service = buildService({
+      agentRoleModel: { findOne: () => ({ lean: () => ({ exec: async () => ({ code: 'human-exclusive-assistant' }) }) }) },
+      agentModel: { findOne: () => ({ exec: async () => assistant }) },
+      skillModel: {
+        find: () => ({
+          select: () => ({
+            lean: () => ({
+              exec: async () => [{ name: 'Rock 入职引导', slug: 'rock-onboarding-tool-install', content: '检测 codex/pi 并安装' }],
+            }),
+          }),
+        }),
+      },
+      proxyService: {
+        chat: async (_m: any, _p: any, messages: any) => {
+          capturedMessages = messages;
+          return { content: 'ok', usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 }, finishReason: 'stop', model: 'deepseek-v4' };
+        },
+      },
+    });
+    await service.complete('sk-agent-good', { messages: [{ role: 'user', content: 'hi' }] });
+    const system = capturedMessages.find((m: any) => m.role === 'system');
+    expect(system.content).toContain('[技能·指引]');
+    expect(system.content).toContain('Rock 入职引导');
+    expect(system.content).toContain('检测 codex/pi 并安装');
   });
 });

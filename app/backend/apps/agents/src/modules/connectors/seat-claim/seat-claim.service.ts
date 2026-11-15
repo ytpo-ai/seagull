@@ -6,13 +6,28 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, isValidObjectId } from 'mongoose';
 import { SeatClaim, SeatClaimDocument } from '../../../schemas/seat-claim.schema';
+import { Agent, AgentDocument } from '../../../schemas/agent.schema';
+import { AgentRole, AgentRoleDocument } from '../../../schemas/agent-role.schema';
+import { Employee, EmployeeDocument, EmployeeType } from '../../../../../../src/shared/schemas/employee.schema';
+import { InternalApiClient } from '../../tools/internal-api-client.service';
 
 export interface SeatClaimInfo {
   agentBotId: string;
   employeeId: string;
   claimedAt: string;
+  /** Human-readable bot name resolved from the agent; absent when the agent is unavailable. */
+  name?: string;
+  /** Human-readable role name resolved from the agent's role; absent when the role is unavailable. */
+  role?: string;
+}
+
+/** One employee's dedicated (exclusive) assistant bot, resolved for the Rock workbench. */
+export interface AssistantInfo {
+  agentBotId: string;
+  name?: string;
+  role?: string;
 }
 
 /**
@@ -27,6 +42,10 @@ export class SeatClaimService {
 
   constructor(
     @InjectModel(SeatClaim.name) private readonly seatClaimModel: Model<SeatClaimDocument>,
+    @InjectModel(Agent.name) private readonly agentModel: Model<AgentDocument>,
+    @InjectModel(AgentRole.name) private readonly agentRoleModel: Model<AgentRoleDocument>,
+    @InjectModel(Employee.name) private readonly employeeModel: Model<EmployeeDocument>,
+    private readonly internalApiClient: InternalApiClient,
   ) {}
 
   /** 认领（排他）：同一员工重复认领幂等；不同员工认领已被占的 bot 抛冲突。 */
@@ -108,7 +127,55 @@ export class SeatClaimService {
   /** 员工认领的 bot 列表（下发认领关系给 Rock 用）。 */
   async listByEmployee(employeeId: string): Promise<SeatClaimInfo[]> {
     const docs = await this.seatClaimModel.find({ employeeId }).sort({ claimedAt: 1 }).lean().exec();
-    return docs.map((doc) => this.toInfo(doc));
+    return this.enrichList(docs.map((doc) => this.toInfo(doc)));
+  }
+
+  /** 员工的专属助理 bot（D-035）：员工 → exclusiveAssistantAgentId → Agent 名称/角色。 */
+  async listAssistants(employeeId: string): Promise<AssistantInfo[]> {
+    const employee = await this.employeeModel
+      .findOne({ id: employeeId, type: EmployeeType.HUMAN })
+      .select({ exclusiveAssistantAgentId: 1 })
+      .lean()
+      .exec();
+    const agentBotId = employee?.exclusiveAssistantAgentId;
+    if (!agentBotId) return [];
+
+    const agent = await this.findAgentByBotId(agentBotId);
+    if (!agent) return [];
+
+    const role = agent.roleId
+      ? await this.agentRoleModel.findOne({ id: agent.roleId }).lean().exec()
+      : null;
+    return [{
+      agentBotId,
+      ...agent.name === undefined ? {} : { name: agent.name },
+      ...role?.name === undefined ? {} : { role: role.name },
+    }];
+  }
+
+  /** 员工 onboarding 状态（REQ-011）：经根后端 `employee_onboarding` 读取；无记录返回 null。 */
+  async getOnboarding(employeeId: string): Promise<{ status?: string } | null> {
+    return this.internalApiClient.getEmployeeOnboarding(employeeId);
+  }
+
+  /**
+   * 员工可见的执行 bot id 集合（认领 bot ∪ 专属助理 ∪ AI 代理 agent），
+   * 供 ConnectorGateway 反向推送任务（pollTasks）确定 owner 过滤集合。去重并过滤空值。
+   */
+  async listEmployeeBotIds(employeeId: string): Promise<string[]> {
+    const claims = await this.listByEmployee(employeeId);
+    const claimed = claims.map((claim) => claim.agentBotId);
+
+    const employee = await this.employeeModel
+      .findOne({ id: employeeId, type: EmployeeType.HUMAN })
+      .select({ exclusiveAssistantAgentId: 1, aiProxyAgentId: 1 })
+      .lean()
+      .exec();
+
+    const bound = [employee?.exclusiveAssistantAgentId, employee?.aiProxyAgentId]
+      .filter((id): id is string => Boolean(id));
+
+    return [...new Set([...claimed, ...bound])];
   }
 
   /** 全部认领关系（UI 渲染占用状态用）。 */
@@ -146,6 +213,74 @@ export class SeatClaimService {
   }
 
   // ---- helpers ----
+
+  /**
+   * Attach each claimed bot's display name and role name to the claim list.
+   * The seat claim stores only the agent id, so the Rock workbench renders
+   * `agentBotId` as the fallback name and no role without this join.
+   */
+  private async enrichList(infos: SeatClaimInfo[]): Promise<SeatClaimInfo[]> {
+    if (infos.length === 0) return infos;
+
+    const agentBotIds = infos.map((info) => info.agentBotId);
+    const objectIds = agentBotIds.filter(isValidObjectId);
+    const agents = await this.agentModel
+      .find({
+        $or: [
+          { _id: { $in: objectIds } },
+          { id: { $in: agentBotIds } },
+        ],
+      })
+      .lean()
+      .exec();
+
+    const agentByBotId = new Map<string, { name?: string; roleId?: string }>();
+    for (const agent of agents) {
+      const entry = { name: agent.name, roleId: agent.roleId };
+      const publicId = this.publicAgentId(agent);
+      if (publicId) agentByBotId.set(publicId, entry);
+      const objectId = this.objectIdOf(agent);
+      if (objectId) agentByBotId.set(objectId, entry);
+    }
+
+    const roleIds = [...new Set(
+      [...agentByBotId.values()]
+        .map((entry) => entry.roleId)
+        .filter((roleId): roleId is string => Boolean(roleId)),
+    )];
+    const roles = await this.agentRoleModel.find({ id: { $in: roleIds } }).lean().exec();
+    const roleNameByRoleId = new Map(roles.map((role) => [role.id, role.name]));
+
+    return infos.map((info) => {
+      const agent = agentByBotId.get(info.agentBotId);
+      if (agent === undefined) return info;
+      const role = agent.roleId === undefined ? undefined : roleNameByRoleId.get(agent.roleId);
+      return {
+        ...info,
+        ...agent.name === undefined ? {} : { name: agent.name },
+        ...role === undefined ? {} : { role },
+      };
+    });
+  }
+
+  /** The stable public agent id (custom `id` field, else the Mongo object id). */
+  private publicAgentId(agent: { id?: string; _id?: unknown }): string {
+    if (agent.id) return agent.id;
+    return this.objectIdOf(agent);
+  }
+
+  /** Resolve one agent by its public agent-bot id (`id` field or Mongo object id). */
+  private async findAgentByBotId(agentBotId: string): Promise<(Agent & { _id?: unknown }) | null> {
+    const lookup = isValidObjectId(agentBotId)
+      ? { $or: [{ _id: agentBotId }, { id: agentBotId }] }
+      : { id: agentBotId };
+    return this.agentModel.findOne(lookup).lean().exec() as unknown as Promise<(Agent & { _id?: unknown }) | null>;
+  }
+
+  private objectIdOf(agent: { _id?: unknown }): string {
+    const objectId = (agent as { _id?: { toString?: () => string } })._id;
+    return objectId?.toString?.() || '';
+  }
 
   private toInfo(doc: SeatClaimDocument | (SeatClaim & { _id?: unknown })): SeatClaimInfo {
     return {

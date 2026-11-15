@@ -146,4 +146,59 @@ describe('WorkQueueService', () => {
     const items = await service.listClaimable({ roleTier: 'executor' });
     expect(items.map((i) => i.id)).toEqual(['task-1']);
   });
+
+  it('listForEmployee：owner 归属任一 bot 或未分配且负责人为该员工', async () => {
+    let capturedQuery: any = null;
+    const rows = [
+      item({ id: 't1', owner: 'bot-1', status: 'in-progress' }),
+      item({ id: 't2', owner: null, acceptedBy: 'emp-a', status: 'pending' }),
+    ];
+    const model: any = {
+      create: async (doc: any) => doc,
+      findOne: () => ({ exec: async () => null }),
+      find: (query: any) => {
+        capturedQuery = query;
+        return { sort: () => ({ limit: () => ({ exec: async () => rows }) }) };
+      },
+      countDocuments: () => ({ exec: async () => 0 }),
+      findOneAndUpdate: () => ({ exec: async () => null }),
+      updateOne: () => ({ exec: async () => undefined }),
+    };
+    const service = new WorkQueueService(model);
+    const result = await service.listForEmployee(['bot-1'], 'emp-a');
+    expect(result).toHaveLength(2);
+    expect(capturedQuery.status).toEqual({
+      $in: ['pending', 'planning', 'planned', 'in-progress', 'awaiting-review', 'accepted', 'rejected', 'blocked', 'done'],
+    });
+    expect(capturedQuery.$or).toEqual([
+      { owner: { $in: ['bot-1'] } },
+      { owner: { $in: [null, ''] }, acceptedBy: 'emp-a' },
+    ]);
+  });
+
+  it('listForEmployee：无 owners 且无 employeeId 时返回空列表', async () => {
+    const service = buildService();
+    expect(await service.listForEmployee([], '')).toEqual([]);
+  });
+
+  it('run：任务 pending → in-progress 且 owner 设为执行 bot', async () => {
+    const target = item({ type: 'task', status: 'in-progress', owner: 'bot-1' });
+    const service = buildService({
+      findOneResult: item({ type: 'task', status: 'pending' }),
+      findOneAndUpdateResult: target,
+    });
+    const run = await service.run('item-1', 'bot-1');
+    expect(run.status).toBe('in-progress');
+    expect(run.owner).toBe('bot-1');
+  });
+
+  it('run：需求不能执行', async () => {
+    const service = buildService({ findOneResult: item({ type: 'requirement' }) });
+    await expect(service.run('item-1', 'bot-1')).rejects.toThrow(/Only task can be run/);
+  });
+
+  it('run：终态任务不能执行', async () => {
+    const service = buildService({ findOneResult: item({ type: 'task', status: 'accepted' }) });
+    await expect(service.run('item-1', 'bot-1')).rejects.toThrow(/cannot be run/);
+  });
 });

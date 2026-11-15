@@ -2,6 +2,8 @@ import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { SeatClaimService } from './seat-claim.service';
 
 type Rec = { agentBotId: string; employeeId: string; claimedAt: string };
+type AgentRec = { id: string; name: string; roleId: string };
+type RoleRec = { id: string; name: string };
 
 describe('SeatClaimService', () => {
   function buildModel() {
@@ -52,12 +54,62 @@ describe('SeatClaimService', () => {
         };
       },
     };
-    return { model, store };
+
+    // Agent / role stores used only by the claim-list enrichment.
+    const agents = new Map<string, AgentRec>();
+    const roles = new Map<string, RoleRec>();
+    const employees = new Map<string, { id: string; exclusiveAssistantAgentId?: string; aiProxyAgentId?: string }>();
+
+    const agentModel: any = {
+      find: () => ({
+        lean: () => ({ exec: async () => [...agents.values()].map((agent) => ({ ...agent })) }),
+      }),
+      findOne: (filter: { id?: string } = {}) => {
+        const id = String(filter?.id ?? '');
+        const agent = [...agents.values()].find((entry) => entry.id === id);
+        return { lean: () => ({ exec: async () => (agent ? { ...agent } : null) }) };
+      },
+    };
+    const agentRoleModel: any = {
+      find: () => ({
+        lean: () => ({ exec: async () => [...roles.values()].map((role) => ({ ...role })) }),
+      }),
+      findOne: (filter: { id?: string } = {}) => {
+        const id = String(filter?.id ?? '');
+        const role = [...roles.values()].find((entry) => entry.id === id);
+        return { lean: () => ({ exec: async () => (role ? { ...role } : null) }) };
+      },
+    };
+    const employeeModel: any = {
+      findOne: (filter: { id?: string } = {}) => {
+        const id = String(filter?.id ?? '');
+        const employee = employees.get(id);
+        return {
+          select: () => ({ lean: () => ({ exec: async () => (employee ? { ...employee } : null) }) }),
+        };
+      },
+    };
+
+    return { model, agentModel, agentRoleModel, employeeModel, store, agents, roles, employees };
+  }
+
+  function buildService() {
+    const fixtures = buildModel();
+    const internalApiClient: any = {
+      getEmployeeOnboarding: async () => null,
+    };
+    const service = new SeatClaimService(
+      fixtures.model,
+      fixtures.agentModel,
+      fixtures.agentRoleModel,
+      fixtures.employeeModel,
+      internalApiClient,
+    );
+    return { service, ...fixtures, internalApiClient };
   }
 
   it('认领排他：同一员工重复认领幂等', async () => {
-    const { model } = buildModel();
-    const service = new SeatClaimService(model);
+    const { service } = buildService();
     const first = await service.claim('bot-1', 'emp-a');
     const second = await service.claim('bot-1', 'emp-a');
     expect(first.agentBotId).toBe('bot-1');
@@ -65,15 +117,13 @@ describe('SeatClaimService', () => {
   });
 
   it('认领排他：不同员工认领已占 bot 抛冲突', async () => {
-    const { model } = buildModel();
-    const service = new SeatClaimService(model);
+    const { service } = buildService();
     await service.claim('bot-1', 'emp-a');
     await expect(service.claim('bot-1', 'emp-b')).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('并发认领竞争：唯一索引兜底后按排他仲裁', async () => {
-    const { model, store } = buildModel();
-    const service = new SeatClaimService(model);
+    const { service, model, store } = buildService();
     // 模拟并发：第一次 findOne 空，但 create 前另一请求已写入 emp-b
     model.create = async (input: Rec) => {
       store.set(input.agentBotId, { ...input, employeeId: 'emp-b' });
@@ -83,8 +133,7 @@ describe('SeatClaimService', () => {
   });
 
   it('释放：仅认领员工可释放，他人释放抛 403', async () => {
-    const { model } = buildModel();
-    const service = new SeatClaimService(model);
+    const { service } = buildService();
     await service.claim('bot-1', 'emp-a');
     await expect(service.release('bot-1', 'emp-b')).rejects.toBeInstanceOf(ForbiddenException);
     await service.release('bot-1', 'emp-a');
@@ -92,8 +141,7 @@ describe('SeatClaimService', () => {
   });
 
   it('交接：from 员工把认领交给 to 员工，from 不符抛冲突', async () => {
-    const { model } = buildModel();
-    const service = new SeatClaimService(model);
+    const { service } = buildService();
     await service.claim('bot-1', 'emp-a');
     await expect(service.handoff('bot-1', 'emp-x', 'emp-b')).rejects.toBeInstanceOf(ConflictException);
     const handed = await service.handoff('bot-1', 'emp-a', 'emp-b');
@@ -101,8 +149,7 @@ describe('SeatClaimService', () => {
   });
 
   it('resolveEmployeeByBot / assertClaimedBy：任务路由与认领校验', async () => {
-    const { model } = buildModel();
-    const service = new SeatClaimService(model);
+    const { service } = buildService();
     await service.claim('bot-1', 'emp-a');
     expect(await service.resolveEmployeeByBot('bot-1')).toBe('emp-a');
     await expect(service.assertClaimedBy('bot-1', 'emp-a')).resolves.toBeUndefined();
@@ -110,22 +157,66 @@ describe('SeatClaimService', () => {
     await expect(service.assertClaimedBy('bot-missing', 'emp-a')).rejects.toBeInstanceOf(ForbiddenException);
   });
 
-  it('listByEmployee：返回员工认领的 bot 列表', async () => {
-    const { model } = buildModel();
-    const service = new SeatClaimService(model);
+  it('listByEmployee：返回员工认领的 bot 列表，并附带名称与角色', async () => {
+    const { service, agents, roles } = buildService();
+    agents.set('bot-1', { id: 'bot-1', name: '前端开发助手', roleId: 'role-frontend' });
+    agents.set('bot-2', { id: 'bot-2', name: '数据分析助手', roleId: 'role-data' });
+    roles.set('role-frontend', { id: 'role-frontend', name: '前端开发' });
+    roles.set('role-data', { id: 'role-data', name: '数据分析' });
+
     await service.claim('bot-1', 'emp-a');
     await service.claim('bot-2', 'emp-a');
     await service.claim('bot-3', 'emp-b');
     const claims = await service.listByEmployee('emp-a');
     expect(claims.map((c) => c.agentBotId).sort()).toEqual(['bot-1', 'bot-2']);
+    expect(claims.find((c) => c.agentBotId === 'bot-1')).toMatchObject({ name: '前端开发助手', role: '前端开发' });
+    expect(claims.find((c) => c.agentBotId === 'bot-2')).toMatchObject({ name: '数据分析助手', role: '数据分析' });
   });
 
   it('listAll：返回全部认领关系（UI 占用状态）', async () => {
-    const { model } = buildModel();
-    const service = new SeatClaimService(model);
+    const { service } = buildService();
     await service.claim('bot-1', 'emp-a');
     await service.claim('bot-2', 'emp-b');
     const claims = await service.listAll();
     expect(claims.map((c) => c.agentBotId).sort()).toEqual(['bot-1', 'bot-2']);
+  });
+
+  it('listAssistants：返回员工专属助理的名称与角色', async () => {
+    const { service, agents, roles, employees } = buildService();
+    employees.set('emp-a', { id: 'emp-a', exclusiveAssistantAgentId: 'assistant-1' });
+    agents.set('assistant-1', { id: 'assistant-1', name: 'Van的专属助理', roleId: 'role-assistant' });
+    roles.set('role-assistant', { id: 'role-assistant', name: '专属助理' });
+
+    const assistants = await service.listAssistants('emp-a');
+    expect(assistants).toEqual([{ agentBotId: 'assistant-1', name: 'Van的专属助理', role: '专属助理' }]);
+  });
+
+  it('listAssistants：无专属助理绑定时返回空列表', async () => {
+    const { service } = buildService();
+    expect(await service.listAssistants('emp-a')).toEqual([]);
+  });
+
+  it('listEmployeeBotIds：返回认领 bot 与专属助理/AI 代理的并集（去重）', async () => {
+    const { service, employees } = buildService();
+    await service.claim('bot-1', 'emp-a');
+    await service.claim('bot-2', 'emp-a');
+    employees.set('emp-a', { id: 'emp-a', exclusiveAssistantAgentId: 'assistant-1', aiProxyAgentId: 'bot-2' });
+    expect((await service.listEmployeeBotIds('emp-a')).sort()).toEqual(['assistant-1', 'bot-1', 'bot-2']);
+  });
+
+  it('listEmployeeBotIds：无认领且无专属助理/AI 代理时返回空列表', async () => {
+    const { service } = buildService();
+    expect(await service.listEmployeeBotIds('emp-a')).toEqual([]);
+  });
+
+  it('getOnboarding：转发根后端 onboarding 状态', async () => {
+    const { service, internalApiClient } = buildService();
+    internalApiClient.getEmployeeOnboarding = async () => ({ status: 'in-progress' });
+    expect(await service.getOnboarding('emp-a')).toEqual({ status: 'in-progress' });
+  });
+
+  it('getOnboarding：无记录返回 null', async () => {
+    const { service } = buildService();
+    expect(await service.getOnboarding('emp-a')).toBeNull();
   });
 });

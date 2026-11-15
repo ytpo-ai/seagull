@@ -11,9 +11,10 @@ describe('role-tier.resolver', () => {
     expect(resolveRoleTier()).toBe('executor');
   });
 
-  it('isClaimableRoleTier: 仅 core_kernel 不可认领（manager/executor/intern 放行）', () => {
+  it('isClaimableRoleTier: 仅 core_kernel 与专属助理不可认领（manager/executor/intern 放行）', () => {
     expect(isClaimableRoleTier('executive-lead')).toBe(false);
     expect(isClaimableRoleTier('human-resources-manager')).toBe(false);
+    expect(isClaimableRoleTier('human-exclusive-assistant')).toBe(false);
     expect(isClaimableRoleTier('product-manager')).toBe(true);
     expect(isClaimableRoleTier('technical-architect')).toBe(true);
     expect(isClaimableRoleTier('fullstack-engineer')).toBe(true);

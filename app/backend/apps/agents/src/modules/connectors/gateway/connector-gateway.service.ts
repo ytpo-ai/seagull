@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { SeatClaimService, SeatClaimInfo } from '../seat-claim/seat-claim.service';
 import { ConnectorSessionService } from '../connector-session.service';
 import { ConnectorEventService } from '../connector-event.service';
@@ -27,7 +27,7 @@ export interface RockIdentity {
  * ConnectorGateway 云端网关（REQ-002）：
  * - 接收上报：Rock 出站事件（relayed=true）→ 认领校验 → 复用 ConnectorEventService 路由。
  * - 下发认领关系：syncClaims 返回 { claims }（与 Rock seagull-identity 契约一致）。
- * - 反向推送任务：pollTasks 把 owner=agentBotId 的任务路由到认领员工。
+ * - 反向推送任务：pollTasks 把归属员工的任务（含终态历史）下发；runTask 分配 bot 并进入 in-progress。
  */
 @Injectable()
 export class ConnectorGatewayService {
@@ -82,23 +82,49 @@ export class ConnectorGatewayService {
     return { claims };
   }
 
-  /** 反向推送任务：owner=agentBotId（认领员工）的活跃工作队列条目。 */
+  /** 反向推送任务：归属该员工（认领 bot ∪ 专属助理，或负责人为其且未分配执行 bot）的工作队列条目（含终态历史）。 */
   async pollTasks(employeeId: string): Promise<{ tasks: Array<Record<string, unknown>> }> {
-    const claims = await this.seatClaimService.listByEmployee(employeeId);
-    const botIds = claims.map((claim) => claim.agentBotId);
-    const tasks = await this.workQueueService.listByOwners(botIds);
+    const botIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
+    const tasks = await this.workQueueService.listForEmployee(botIds, employeeId);
+    this.logger.log(
+      `pollTasks employee=${employeeId} botIds=${botIds.join(',') || '(none)'} matched=${tasks.length}`,
+    );
+    return { tasks: tasks.map((item) => this.toTaskDto(item)) };
+  }
+
+  /** 执行任务：把任务分配给员工可见的 bot 并进入 in-progress（越权 bot 抛 403）。 */
+  async runTask(taskId: string, employeeId: string, agentBotId: string): Promise<Record<string, unknown>> {
+    const botIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
+    if (!botIds.includes(agentBotId)) {
+      throw new ForbiddenException(`Bot '${agentBotId}' is not visible to employee '${employeeId}'`);
+    }
+    const item = await this.workQueueService.run(taskId, agentBotId);
+    this.logger.log(`runTask task=${taskId} employee=${employeeId} bot=${agentBotId}`);
+    return this.toTaskDto(item);
+  }
+
+  /** 工作队列条目 → Rock 任务面板 DTO。 */
+  private toTaskDto(item: {
+    id: string;
+    type: string;
+    title: string;
+    description: string;
+    status: string;
+    owner?: string | null;
+    acceptedBy?: string;
+    projectId?: string;
+    parentId?: string;
+  }): Record<string, unknown> {
     return {
-      tasks: tasks.map((item) => ({
-        id: item.id,
-        type: item.type,
-        title: item.title,
-        description: item.description,
-        status: item.status,
-        owner: item.owner,
-        acceptedBy: item.acceptedBy,
-        projectId: item.projectId,
-        parentId: item.parentId,
-      })),
+      id: item.id,
+      type: item.type,
+      title: item.title,
+      description: item.description,
+      status: item.status,
+      owner: item.owner,
+      acceptedBy: item.acceptedBy,
+      projectId: item.projectId,
+      parentId: item.parentId,
     };
   }
 }

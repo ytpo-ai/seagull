@@ -11,6 +11,7 @@ describe('ConnectorGatewayService', () => {
     const seatClaimService = overrides.seatClaimService || {
       assertClaimedBy: async () => undefined,
       listByEmployee: async () => [{ agentBotId: 'bot-1', employeeId: 'emp-a', claimedAt: '2026-11-14T00:00:00Z' }],
+      listEmployeeBotIds: async () => ['bot-1'],
     };
     const sessionService = overrides.sessionService || {
       findSession: async () => ({ sessionId: 's1', agentId: 'bot-1' }),
@@ -19,7 +20,7 @@ describe('ConnectorGatewayService', () => {
       ingest: async () => ({ accepted: 1, duplicates: 0, rejected: 0, eventIds: ['e1'] }),
     };
     const workQueueService = overrides.workQueueService || {
-      listByOwners: async () => [{ id: 'w1', type: 'task', title: 'T', owner: 'bot-1', status: 'pending' }],
+      listForEmployee: async () => [{ id: 'w1', type: 'task', title: 'T', owner: 'bot-1', status: 'pending' }],
     };
     return new ConnectorGatewayService(seatClaimService, sessionService, eventService, workQueueService);
   }
@@ -81,10 +82,58 @@ describe('ConnectorGatewayService', () => {
     expect(result.claims).toEqual([{ agentBotId: 'bot-1', employeeId: 'emp-a', claimedAt: '2026-11-14T00:00:00Z' }]);
   });
 
-  it('反向推送任务：按认领 bot 拉取工作队列', async () => {
-    const service = buildService();
+  it('反向推送任务：按员工可见 bot 集合拉取工作队列并透传 employeeId', async () => {
+    let ownersArg: string[] | undefined;
+    let employeeArg: string | undefined;
+    const service = buildService({
+      workQueueService: {
+        listForEmployee: async (owners: string[], employeeId: string) => {
+          ownersArg = owners;
+          employeeArg = employeeId;
+          return [{ id: 'w1', type: 'task', title: 'T', owner: 'bot-1', status: 'pending' }];
+        },
+      },
+    });
     const result = await service.pollTasks('emp-a');
     expect(result.tasks).toHaveLength(1);
     expect(result.tasks[0].owner).toBe('bot-1');
+    expect(ownersArg).toEqual(['bot-1']);
+    expect(employeeArg).toBe('emp-a');
+  });
+
+  it('执行任务：分配员工可见 bot 并进入 in-progress', async () => {
+    let runArg: string | undefined;
+    let runOwner: string | undefined;
+    const service = buildService({
+      seatClaimService: {
+        assertClaimedBy: async () => undefined,
+        listByEmployee: async () => [],
+        listEmployeeBotIds: async () => ['bot-1'],
+      },
+      workQueueService: {
+        listForEmployee: async () => [],
+        run: async (id: string, owner: string) => {
+          runArg = id;
+          runOwner = owner;
+          return { id, type: 'task', title: 'T', description: '', status: 'in-progress', owner };
+        },
+      },
+    });
+    const result = await service.runTask('w1', 'emp-a', 'bot-1');
+    expect(result.status).toBe('in-progress');
+    expect(result.owner).toBe('bot-1');
+    expect(runArg).toBe('w1');
+    expect(runOwner).toBe('bot-1');
+  });
+
+  it('执行任务：bot 不属于员工可见集合 → 403', async () => {
+    const service = buildService({
+      seatClaimService: {
+        assertClaimedBy: async () => undefined,
+        listByEmployee: async () => [],
+        listEmployeeBotIds: async () => ['bot-1'],
+      },
+    });
+    await expect(service.runTask('w1', 'emp-a', 'bot-2')).rejects.toBeInstanceOf(ForbiddenException);
   });
 });
