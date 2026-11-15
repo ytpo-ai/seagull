@@ -17,14 +17,17 @@
 | `modules/employees/employee.module.ts` | 注册 `EmployeeOnboarding` schema |
 | `modules/employees/employee.service.ts` | 注入 onboarding model；`createEmployee` 内 best-effort `provisionOnboarding`（落 pending + 自动专属助理）；新增 `getOnboarding`/`markOnboardingInProgress`/`markOnboardingDone`/`markOnboardingSkipped` |
 | `modules/employees/employee.controller.ts` | 新增 4 个 onboarding 端点（GET/`in-progress`/`done`/`skip`） |
+| `apps/agents/.../tools/internal-api-client.service.ts` | 新增 `markEmployeeOnboardingInProgress(employeeId)`（agents→root 反向调用） |
+| `apps/agents/.../connector-client/connector-client.service.ts` | `register()` 加 key 后 best-effort 触发 onboarding in-progress |
+| `apps/agents/.../connectors.module.ts` | 导入 `ToolModule` 提供 `InternalApiClient` |
 
 ## 4. 验证
 
-- `jest src/modules/employees/employee.service.spec.ts`：1/1 通过。
+- `jest`（employee + connector-client）：5/5 通过。
 - `tsc --noEmit`：0 错误。
 - `eslint`（改动文件）：0 错误。
 
 ## 5. 待办 / 限制
 
-- 跨 app 触发：agents app `connector-client.register`（加 connector key）→ 根后端置 `onboardingStatus=in-progress` 的反向回调，未实现（依赖两 app 通信通道，下一步）。
-- `provisionOnboarding` 为 best-effort：专属助理创建失败不阻断开户，可通过既有 auto-create 端点重试。
+- 跨 app 触发已实现：`connector-client.register` → 根后端 `onboardingStatus=in-progress`（经 `InternalApiClient`）。
+- `provisionOnboarding` 与 in-progress 触发均为 best-effort：失败不阻断主流程，可重试。

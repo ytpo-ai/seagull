@@ -25,7 +25,7 @@
 | [ROCK_ONBOARDING_BOT_MGMT_PLAN](../plan/ROCK_ONBOARDING_BOT_MGMT_PLAN.md) | [CONNECTOR_REQ-009 bot 管理统一清单](../requirement/CONNECTOR_REQ-009_BOT_MGMT_UNIFIED.md)（done） | [开发记录](../development/CONNECTOR_REQ-009_DEVELOPMENT.md) | — |
 | | [CONNECTOR_REQ-010 专属助理会话 UI](../requirement/CONNECTOR_REQ-010_ASSISTANT_SESSION_UI.md)（done） | — | — |
 | | [CONNECTOR_REQ-011 专属助理 preset + 入职 skill](../requirement/CONNECTOR_REQ-011_ASSISTANT_PRESET_SKILL.md)（in-progress） | — | — |
-| | [CONNECTOR_REQ-012 Seagull 自动分配](../requirement/CONNECTOR_REQ-012_SEAGULL_AUTO_ASSIGN.md)（in-progress） | [开发记录](../development/CONNECTOR_REQ-012_DEVELOPMENT.md) | — |
+| | [CONNECTOR_REQ-012 Seagull 自动分配](../requirement/CONNECTOR_REQ-012_SEAGULL_AUTO_ASSIGN.md)（done） | [开发记录](../development/CONNECTOR_REQ-012_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

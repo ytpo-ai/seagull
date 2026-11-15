@@ -9,7 +9,7 @@
 | 所属 Plan | [ROCK_ONBOARDING_BOT_MGMT_PLAN](../plan/ROCK_ONBOARDING_BOT_MGMT_PLAN.md) |
 | 需求管理 ID | — |
 | OpenCode Session | — |
-| 状态 | in-progress |
+| 状态 | done |
 | 创建日期 | 2026-11-15 |
 | 最后更新 | 2026-11-15 |
 | 分支 | seagull 后端（app/backend） |
@@ -50,7 +50,7 @@ D-035：系统在 Seagull 新增员工时按默认配置生成专属助理 Bot �
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/CONNECTOR_REQ-012_DEVELOPMENT.md) | 根后端侧 done（跨 app 触发待办） |
+| [开发记录](../development/CONNECTOR_REQ-012_DEVELOPMENT.md) | done |
 
 ### 4.2 Fix 记录
 
