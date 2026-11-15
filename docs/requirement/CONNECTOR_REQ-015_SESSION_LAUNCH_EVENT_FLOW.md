@@ -51,7 +51,7 @@ REQ-014 落地了任务卡片化 + 执行按钮，但「执行」按兜底回退
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/CONNECTOR_REQ-015_DEVELOPMENT.md) | 进行中 |
+| [开发记录](../development/CONNECTOR_REQ-015_DEVELOPMENT.md) | 进行中（会话/注册/事件回流已通，thin-relay 委派 codex 待后续） |
 
 ### 4.2 Fix 记录
 

@@ -9,7 +9,7 @@
 | 所属 Plan | [ROCK_TASK_CARD_EXECUTE_PLAN](../plan/ROCK_TASK_CARD_EXECUTE_PLAN.md) |
 | 需求管理 ID | — |
 | OpenCode Session | — |
-| 状态 | in-progress |
+| 状态 | done |
 | 创建日期 | 2026-11-16 |
 | 最后更新 | 2026-11-16 |
 
@@ -57,7 +57,7 @@ REQ-008 落地了 Rock 概览 + 任务管理面板（只读平铺表格）。当
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/CONNECTOR_REQ-014_DEVELOPMENT.md) | 进行中 |
+| [开发记录](../development/CONNECTOR_REQ-014_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
