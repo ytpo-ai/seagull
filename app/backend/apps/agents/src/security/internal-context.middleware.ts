@@ -28,6 +28,12 @@ export class InternalContextMiddleware implements NestMiddleware {
       return;
     }
 
+    // 外部 Connector 端点（Rock 客户端）：用 client key 鉴权，不要求内部上下文
+    if (path.startsWith('/api/v1/connectors')) {
+      next();
+      return;
+    }
+
     const authMode = String(process.env.TOOLS_AUTH_MODE || 'legacy').trim().toLowerCase();
     if (path === '/api/tools/auth/agent-token' && (authMode === 'hybrid' || authMode === 'jwt-strict')) {
       next();
