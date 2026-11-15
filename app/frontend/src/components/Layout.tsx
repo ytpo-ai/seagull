@@ -16,7 +16,7 @@ import {
   // CodeBracketIcon,
   BoltIcon,
   DocumentTextIcon,
-  // ClipboardDocumentListIcon,
+  ClipboardDocumentListIcon,
   // PresentationChartLineIcon,
   BookOpenIcon,
   ClockIcon,
@@ -59,13 +59,19 @@ const topLevelNavigation = [
 
 const groupedNavigation: NavigationGroup[] = [
   {
+    name: '任务管理',
+    icon: ClipboardDocumentListIcon,
+    items: [
+      { name: '任务队列', href: '/work-queue', icon: QueueListIcon },
+    ],
+  },
+  {
     name: '智能体管理',
     icon: Squares2X2Icon,
     items: [
       { name: 'AgentBot', href: '/agents', icon: CommandLineIcon },
       { name: 'Role', href: '/roles', icon: IdentificationIcon },
       { name: 'Skill', href: '/skills', icon: BoltIcon },
-      { name: 'Queue', href: '/work-queue', icon: QueueListIcon },
       { name: 'Evaluation', href: '/hr-evaluations', icon: ChartBarIcon },
       { name: 'Tools', href: '/tools', icon: WrenchScrewdriverIcon },
       { name: 'LLM', href: '/models', icon: CpuChipIcon },

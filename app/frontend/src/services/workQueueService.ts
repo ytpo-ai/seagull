@@ -73,6 +73,7 @@ export const workQueueService = {
     acceptedBy?: string;
     projectId?: string;
     createdBy?: string;
+    owner?: string;
   }): Promise<WorkItem> {
     const response = await api.post('/work-queue', payload);
     return response.data;

@@ -38,13 +38,16 @@ export class WorkQueueService {
 
   async create(input: CreateWorkItemInput): Promise<WorkItemDocument> {
     const now = new Date().toISOString();
+    // 创建时指定了 owner → 直接分配执行中；否则 pending 等待领取
+    const hasOwner = !!input.owner;
+    const initialStatus: WorkItemStatus = hasOwner ? 'in-progress' : 'pending';
     const doc = await this.workItemModel.create({
       id: randomUUID(),
       type: input.type,
       title: input.title,
       description: input.description || '',
-      status: 'pending' as WorkItemStatus,
-      owner: null,
+      status: initialStatus,
+      owner: input.owner || null,
       parentId: input.parentId,
       planId: input.planId,
       acceptedBy: input.acceptedBy,
@@ -54,8 +57,8 @@ export class WorkQueueService {
       history: [
         {
           from: input.createdBy || '',
-          to: '',
-          action: 'created' as WorkItemAction,
+          to: input.owner || '',
+          action: hasOwner ? ('assigned' as WorkItemAction) : ('created' as WorkItemAction),
           at: now,
         },
       ],

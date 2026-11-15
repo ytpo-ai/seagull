@@ -22,6 +22,8 @@ export interface CreateWorkItemInput {
   wakeEvent?: string;
   /** 创建者（写 history created 的 from） */
   createdBy?: string;
+  /** 执行者（Bot ID）：创建时指定则直接分配，状态设为 in-progress */
+  owner?: string;
 }
 
 export interface ListWorkItemsFilter {
