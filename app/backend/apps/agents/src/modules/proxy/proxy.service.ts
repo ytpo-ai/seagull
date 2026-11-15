@@ -37,9 +37,18 @@ export interface ProxyChatResult {
   model: string;
 }
 
+/** 一个流式 tool_calls delta（OpenAI 格式，按 index 归并前的原始片段）。 */
+export interface StreamToolCallDelta {
+  index?: number;
+  id?: string;
+  type?: 'function';
+  function?: { name?: string; arguments?: string };
+}
+
 /** 流式输出选项 */
 export interface StreamOptions {
   onToken: (token: string) => void;
+  onToolCall?: (delta: StreamToolCallDelta) => void;
   signal?: AbortSignal;
 }
 
@@ -307,7 +316,11 @@ export class ProxyService {
                 if (choice?.finish_reason) {
                   finishReason = choice.finish_reason;
                 }
-                this.accumulateToolCalls(choice?.delta?.tool_calls, toolCalls);
+                const toolCallDeltas = choice?.delta?.tool_calls;
+                this.accumulateToolCalls(toolCallDeltas, toolCalls);
+                if (toolCallDeltas !== undefined && options.onToolCall !== undefined) {
+                  for (const delta of toolCallDeltas) options.onToolCall(delta);
+                }
                 if (parsed.usage) {
                   usage = {
                     promptTokens: parsed.usage.prompt_tokens || 0,
@@ -338,7 +351,11 @@ export class ProxyService {
                 options.onToken(token);
               }
               if (choice?.finish_reason) finishReason = choice.finish_reason;
-              this.accumulateToolCalls(choice?.delta?.tool_calls, toolCalls);
+              const toolCallDeltas = choice?.delta?.tool_calls;
+              this.accumulateToolCalls(toolCallDeltas, toolCalls);
+              if (toolCallDeltas !== undefined && options.onToolCall !== undefined) {
+                for (const delta of toolCallDeltas) options.onToolCall(delta);
+              }
               if (parsed.usage) {
                 usage = {
                   promptTokens: parsed.usage.prompt_tokens || 0,

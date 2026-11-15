@@ -102,6 +102,48 @@ describe('LlmProxyService', () => {
     expect(lookupQuery.$or).toContainEqual({ id: 'requested-model' });
   });
 
+  it('模型路由：中继占位模型 seagull-relay 回落到 bot 绑定模型', async () => {
+    let lookupQuery: any;
+    const service = buildService({
+      modelRegistryModel: {
+        findOne: (q: any) => {
+          lookupQuery = q;
+          return { exec: async () => ({ ...modelDoc, id: 'model-1', model: 'deepseek-v4' }) };
+        },
+      },
+    });
+    const res = await service.completeForBot('employee-a', 'agent-1', {
+      model: 'seagull-relay',
+      messages: [{ role: 'user', content: 'hi' }],
+    });
+    expect(lookupQuery.$or).toContainEqual({ id: 'model-1' });
+    expect(lookupQuery.$or).not.toContainEqual({ id: 'seagull-relay' });
+    expect(res.choices[0].message.content).toBe('hello');
+  });
+
+  it('流式回传 tool_calls delta 与 tool_calls finish_reason', async () => {
+    const chunks: any[] = [];
+    const service = buildService({
+      proxyService: {
+        streamChat: async (_m: any, _p: any, _messages: any, options: any) => {
+          options.onToolCall?.({ index: 0, id: 'call-1', type: 'function', function: { name: 'subagent_codex', arguments: '{"prompt":"x"}' } });
+          return {
+            content: '',
+            toolCalls: [{ id: 'call-1', name: 'subagent_codex', arguments: '{"prompt":"x"}' }],
+            usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 },
+            finishReason: 'tool_calls',
+            model: 'deepseek-v4',
+          };
+        },
+      },
+    });
+    await service.streamForBot('employee-a', 'agent-1', { messages: [{ role: 'user', content: 'hi' }] }, (chunk) => chunks.push(chunk));
+    const toolChunk = chunks.find((c) => c.choices?.[0]?.delta?.tool_calls);
+    expect(toolChunk).toBeTruthy();
+    expect(toolChunk.choices[0].delta.tool_calls[0].function.name).toBe('subagent_codex');
+    expect(chunks[chunks.length - 1].choices[0].finish_reason).toBe('tool_calls');
+  });
+
   it('经 Rock 中转（relayed）时把溯源写入 usage 元数据', async () => {
     let created: any;
     const service = buildService({

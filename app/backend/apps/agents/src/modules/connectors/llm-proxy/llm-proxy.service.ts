@@ -51,6 +51,9 @@ const ASSISTANT_ROLE_CODE = 'human-exclusive-assistant';
 /** 入职 skill 的稳定 slug，来自 `docs/skill/rock-onboarding-tool-install.md` 同步。 */
 const ONBOARDING_SKILL_SLUG = 'rock-onboarding-tool-install';
 
+/** Rock 中继请求的占位模型 id：表示「由 Seagull 按 bot 绑定模型路由」，不当作显式模型覆盖。 */
+const RELAY_PLACEHOLDER_MODEL = 'seagull-relay';
+
 interface ResolvedPipeline {
   agent: AgentDocument;
   agentId: string;
@@ -309,6 +312,15 @@ export class LlmProxyService {
           choices: [{ index: 0, delta: { content: token }, finish_reason: null }],
         });
       },
+      onToolCall: (delta) => {
+        onChunk({
+          id,
+          object: 'chat.completion.chunk',
+          created,
+          model: modelKey,
+          choices: [{ index: 0, delta: { tool_calls: [delta] }, finish_reason: null }],
+        });
+      },
       maxTokens: body.max_tokens,
       temperature: body.temperature,
       topP: body.top_p,
@@ -317,13 +329,13 @@ export class LlmProxyService {
       toolChoice: body.tool_choice,
     });
 
-    // 结束 chunk
+    // 结束 chunk（finish_reason 跟随上游，工具调用时为 tool_calls）
     onChunk({
       id,
       object: 'chat.completion.chunk',
       created,
       model: modelKey,
-      choices: [{ index: 0, delta: {}, finish_reason: 'stop' }],
+      choices: [{ index: 0, delta: {}, finish_reason: result.finishReason || 'stop' }],
     });
 
     this.emitRoutedMetric(ctx, result.model || modelKey);
@@ -425,7 +437,7 @@ export class LlmProxyService {
     const tierLevel = TIER_LEVEL[tier];
     const tierModel = routingConfig.tiers?.[tierLevel]?.modelId;
 
-    if (requestModel && allowOverride) {
+    if (requestModel && requestModel !== RELAY_PLACEHOLDER_MODEL && allowOverride) {
       modelKey = requestModel;
       routingReason = 'explicit_override';
     } else if (tierModel) {

@@ -57,6 +57,13 @@ export interface ChatCompletionResponse {
   usage?: ChatCompletionUsage;
 }
 
+export interface ChatCompletionToolCallDelta {
+  index?: number;
+  id?: string;
+  type?: 'function';
+  function?: { name?: string; arguments?: string };
+}
+
 export interface ChatCompletionChunk {
   id: string;
   object: 'chat.completion.chunk';
@@ -64,7 +71,7 @@ export interface ChatCompletionChunk {
   model: string;
   choices: Array<{
     index: number;
-    delta: { role?: 'assistant'; content?: string };
+    delta: { role?: 'assistant'; content?: string; tool_calls?: ChatCompletionToolCallDelta[] };
     finish_reason: string | null;
   }>;
 }
