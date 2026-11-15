@@ -1,7 +1,7 @@
 # CONNECTOR 任务分发链路调试（thin-relay → codex 委派）
 
 > 定位：Rock（ConnectorClient）任务分发「最后一环」的调试交接文档。
-> 状态：**未完成**——thin-relay 的 LLM 调用未触发 codex 委派。
+> 状态：**已修复（2026-11-16）**——根因见 §9；代码已提交（seagull `34cdd02`、rock `ca2355c4a3`）。
 > 关联 feature：`docs/feature/CONNECTOR.md`；requirement：`CONNECTOR_REQ-014/015`。
 
 ---
@@ -42,7 +42,7 @@ codex 结果 → thin-relay → 回复 → run.complete → 事件回流
 | rock-llm-relay（D-034）挂载 | ✅ | 已提交（workspace/rock 仓库 `a192c96691`）；重启后 4090 监听；relay→Seagull 自测返回「你好」 |
 | codex 命令执行（pwd） | ✅ | `subagent_codex`（web profile 3080）跑通，返回 `/Users/van/Workspace/seagull` |
 | chat/completions 端点（非流式/流式/带 tools） | ✅ | 直测均 200 返回正常 |
-| **thin-relay LLM → 触发 codex 委派** | ❌ **卡点** | 05:54:16 的 thin-relay LLM 请求后，**没有 `/responses` 请求**（codex 未执行），任务仍 in-progress |
+| **thin-relay LLM → 触发 codex 委派** | ✅ **已修复** | 根因是「模型路由 + 工具调用流式丢弃」两处，见 §9；直测已回传 `delta.tool_calls` |
 
 ---
 
@@ -130,5 +130,26 @@ codex 结果 → thin-relay → 回复 → run.complete → 事件回流
 
 ## 8. 已完成的提交（避免重复工作）
 
-- **seagull 仓库**（分支 `feat/connector-ui-key-claim`）：`d0fff29`（Responses 端点 + 工具往返 + 流式 usage 修复）、`171fbaf`（REQ-016/017 状态 in-review）。
-- **workspace/rock 仓库**（分支 `rock/connector-client`）：`a192c96691`（rock-llm-relay 挂载 + 插件/核心更新）。
+- **seagull 仓库**（分支 `feat/connector-ui-key-claim`）：`d0fff29`（Responses 端点 + 工具往返 + 流式 usage 修复）、`171fbaf`（REQ-016/017 状态 in-review）、**`34cdd02`（本修复：中继占位模型路由 + 流式工具调用回传）**。
+- **workspace/rock 仓库**（分支 `rock/connector-client`）：`a192c96691`（rock-llm-relay 挂载 + 插件/核心更新）、**`ca2355c4a3`（本修复：run.complete outcome 枚举化）**。
+
+---
+
+## 9. 根因与修复（2026-11-16）
+
+排查结论（证据：代码 + gateway/agents 日志 + DB + 直测）：**卡点不止文档 §3 的两个假设，首要卡点是「模型路由」**。
+
+| # | 根因 | 证据 | 修复 |
+|---|---|---|---|
+| ① 首要 | thin-relay 请求 `model: 'seagull-relay'`，Seagull `routeModel` 把任何非空 `requestModel` 当显式覆盖去查 `agent_model_registry`，`seagull-relay` 不存在 → `模型不可用`。gateway 日志 05:54:16 `/v1/bots/{botId}/chat/completions` 471ms 实际是 SSE body 里 400（流式恒 200） | gateway-app.log 91/92 行；直测 `model:seagull-relay` 返 400 | `llm-proxy.service.ts` 新增 `RELAY_PLACEHOLDER_MODEL`，`routeModel` 跳过占位模型回落到 `agent_bound`（bot 绑定 `deepseek-v4-flash`） |
+| ② 次阻 | chat/completions 流式路径丢弃工具调用：`proxy.streamChat` 只 `onToken` 文本，`tool_calls` 只进本地 map；`llm-proxy.streamWith` 忽略 `result.toolCalls` 且 `finish_reason` 硬编码 `'stop'` | 直测流式带 tools 只回 `delta:{}`+`stop` | `streamChat` 增 `onToolCall` 回调；`streamWith` 按 OpenAI 格式回传 `delta.tool_calls` 并用真实 `finish_reason` |
+| ③ 次要 | `gateway-reporter` 把 `run.complete` 的 `TurnEndReason` 对象 `String()` 成 `[object Object]` | DB `connector_events` outcome=`[object Object]` | `m3.ts` 增 `turnEndOutcome()` 映射为 `success/failed/cancelled` 枚举 |
+
+### 关于文档假设 A（agentId 传成 sessionId）
+
+**已排除主因**：主 thin-relay agent 的 `agentOptions.agentId=botId` 确实一路传到 `GenerateOptions.agentId`（`agents.create → ReactLoopAgent.options → buildRequest → adapter.stream`）。05:54 的 471ms `/v1/bots/{botId}` 请求即主 agent 正确传 agentId。另有一条 8ms 的 `/v1/bots/{sessionId}` 403 是**另一条辅助调用**（非委派主路径），不影响本次卡点。
+
+### 遗留观察（不在本次范围）
+
+- 非流式 `completeWith()`（chat/completions 非流式）未透传 `tools`/`tool_choice`（与 `streamWith`/`completeResponsesWith` 不一致），外部 agent 直连非流式带 tools 会丢工具；thin-relay 走流式故不阻塞，建议后续补一致。
+- 云 `cloud-llm-adapter` 对 Seagull 流式 SSE 里的 `{"error":...}` 事件未解析为错误，而是吞掉按 `stop` 收尾（导致失败静默）；非本次阻塞项，建议后续在 adapter 侧识别 error 事件。
