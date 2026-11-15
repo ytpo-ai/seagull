@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { createHash, randomBytes } from 'crypto';
 import { ConnectorClient, ConnectorClientDocument } from '../../../schemas/connector-client.schema';
+import { InternalApiClient } from '../../tools/internal-api-client.service';
 
 /** Rock 客户端 key 前缀（与 agent 级 sk-agent-、project 级 sk-proj- 分层）。 */
 const CONNECTOR_CLIENT_KEY_PREFIX = 'sk-connector-';
@@ -40,6 +41,7 @@ export class ConnectorClientService {
   constructor(
     @InjectModel(ConnectorClient.name)
     private readonly connectorClientModel: Model<ConnectorClientDocument>,
+    private readonly internalApiClient: InternalApiClient,
   ) {}
 
   /** 注册一个 Rock 客户端（员工级），生成 clientId + 明文 key（仅返回一次）。 */
@@ -55,6 +57,12 @@ export class ConnectorClientService {
     });
 
     this.logger.log(`Connector client registered: clientId=${doc.clientId} employee=${employeeId}`);
+
+    // REQ-012：加 connector key 后触发 onboarding → in-progress（best-effort，不阻断注册）。
+    await this.internalApiClient.markEmployeeOnboardingInProgress(employeeId).catch((error) => {
+      this.logger.warn(`Failed to mark onboarding in-progress for ${employeeId}: ${error instanceof Error ? error.message : 'unknown error'}`);
+    });
+
     return {
       clientId: doc.clientId,
       employeeId: doc.employeeId,

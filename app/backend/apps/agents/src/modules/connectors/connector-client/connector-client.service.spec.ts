@@ -52,7 +52,10 @@ describe('ConnectorClientService', () => {
       }),
       updateOne: () => ({ exec: async () => undefined }),
     };
-    return { service: new ConnectorClientService(model), store };
+    const internalApiClient: any = {
+      markEmployeeOnboardingInProgress: async () => undefined,
+    };
+    return { service: new ConnectorClientService(model, internalApiClient), store };
   }
 
   it('register 返回 clientId + 员工级明文 key（仅一次）', async () => {

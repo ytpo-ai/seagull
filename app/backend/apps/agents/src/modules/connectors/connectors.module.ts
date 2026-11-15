@@ -15,6 +15,7 @@ import { MemoryModule } from '../memory/memory.module';
 import { ProxyModule } from '../proxy/proxy.module';
 import { ModelModule } from '../models/model.module';
 import { WorkQueueModule } from '../work-queue/work-queue.module';
+import { ToolModule } from '../tools/tool.module';
 import { ConnectorRegistry } from './connector-registry.service';
 import { InternalConnector } from './internal/internal.connector';
 import { LlmProxyService } from './llm-proxy/llm-proxy.service';
@@ -49,6 +50,7 @@ import { ConnectorsInternalController } from './connectors-internal.controller';
     ProxyModule,
     ModelModule,
     WorkQueueModule,
+    ToolModule,
   ],
   controllers: [
     LlmProxyController,

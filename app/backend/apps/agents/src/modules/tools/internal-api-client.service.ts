@@ -85,6 +85,17 @@ export class InternalApiClient {
     });
   }
 
+  /** REQ-012：加 connector key 后通知根后端 onboarding → in-progress。 */
+  async markEmployeeOnboardingInProgress(employeeId: string): Promise<any> {
+    return this.callApi({
+      system: 'EmployeeOnboarding',
+      errorCode: 'employee_onboarding_api_request_failed',
+      method: 'POST',
+      endpoint: `/${employeeId}/onboarding/in-progress`,
+      url: `${this.backendBaseUrl}/employees/${employeeId}/onboarding/in-progress`,
+    });
+  }
+
   private async callApi(args: {
     system: string;
     errorCode: string;
