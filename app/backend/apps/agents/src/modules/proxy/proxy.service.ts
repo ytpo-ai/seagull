@@ -22,6 +22,7 @@ type ChatMessage = {
   name?: string;
   tool_call_id?: string;
   tool_calls?: StandardToolCall[];
+  reasoning_content?: string | null;
 };
 
 /** 非流式聊天结果 */

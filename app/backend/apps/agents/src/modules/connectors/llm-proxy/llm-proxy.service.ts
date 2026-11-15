@@ -23,7 +23,7 @@ import {
 } from '@libs/infra';
 import { resolveRoleTier } from '../contracts/role-tier.resolver';
 import type { RoleTier } from '../../memory/memory-guardrail.service';
-import type { ChatCompletionMessage, ChatCompletionRequest, ChatCompletionResponse, ChatCompletionChunk, ChatCompletionTool, ConnectorProvenance } from './llm-proxy.types';
+import type { ChatCompletionMessage, ChatCompletionRequest, ChatCompletionResponse, ChatCompletionChunk, ChatCompletionTool, ChatCompletionToolCall, ConnectorProvenance } from './llm-proxy.types';
 import type {
   ResponsesFunctionCall,
   ResponsesFunctionCallOutput,
@@ -543,6 +543,7 @@ export class LlmProxyService {
       content: m.content,
       ...(m.tool_call_id === undefined ? {} : { tool_call_id: m.tool_call_id }),
       ...(m.tool_calls === undefined ? {} : { tool_calls: m.tool_calls }),
+      ...(m.reasoning_content === undefined ? {} : { reasoning_content: m.reasoning_content }),
     }));
 
     if (prefix) {
@@ -758,33 +759,47 @@ function flattenResponsesContent(content: unknown): string {
 
 /**
  * Responses 请求 → 内部 chat 请求（含工具往返翻译）。
- * `function_call` → assistant tool_calls；`function_call_output` → tool role。
+ * `function_call` → assistant tool_calls（连续多条合并为单条消息，对应并行工具调用）；
+ * `function_call_output` → tool role。
  */
 function responsesToChatRequest(body: ResponsesRequest): ChatCompletionRequest {
   const messages: ChatCompletionMessage[] = [];
   if (body.instructions !== undefined && body.instructions.trim().length > 0) {
     messages.push({ role: 'system', content: body.instructions });
   }
-  for (const item of body.input) {
+  const input = body.input;
+  let index = 0;
+  while (index < input.length) {
+    const item = input[index];
     if (typeof item === 'string') {
       messages.push({ role: 'user', content: item });
+      index += 1;
       continue;
     }
     const inputItem = item as ResponsesInputItem;
+    if (inputItem.type === 'function_call') {
+      // codex 并行工具调用会连续下发多条 function_call，必须合并进同一条
+      // assistant 消息，否则上游会因「tool_calls 后未紧跟 tool 结果」拒绝。
+      const toolCalls: ChatCompletionToolCall[] = [];
+      while (index < input.length) {
+        const candidate = input[index];
+        if (typeof candidate !== 'object' || (candidate as ResponsesInputItem).type !== 'function_call') break;
+        const call = candidate as ResponsesFunctionCall;
+        toolCalls.push({
+          id: call.call_id || call.id || '',
+          type: 'function',
+          function: { name: call.name, arguments: call.arguments },
+        });
+        index += 1;
+      }
+      messages.push({ role: 'assistant', content: null, reasoning_content: '', tool_calls: toolCalls });
+      continue;
+    }
     switch (inputItem.type) {
       case 'message': {
         const msg = inputItem as ResponsesInputMessage;
         const role = msg.role === 'developer' ? 'system' : msg.role;
         messages.push({ role, content: flattenResponsesContent(msg.content) });
-        break;
-      }
-      case 'function_call': {
-        const call = inputItem as ResponsesFunctionCall;
-        messages.push({
-          role: 'assistant',
-          content: null,
-          tool_calls: [{ id: call.call_id || call.id || '', type: 'function', function: { name: call.name, arguments: call.arguments } }],
-        });
         break;
       }
       case 'function_call_output': {
@@ -795,6 +810,7 @@ function responsesToChatRequest(body: ResponsesRequest): ChatCompletionRequest {
       default:
         break;
     }
+    index += 1;
   }
   return {
     ...(body.model === undefined ? {} : { model: body.model }),

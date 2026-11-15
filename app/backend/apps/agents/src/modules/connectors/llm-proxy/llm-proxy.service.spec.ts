@@ -230,4 +230,30 @@ describe('LlmProxyService', () => {
     expect(res.output).toEqual([{ type: 'message', status: 'completed', role: 'assistant', content: [{ type: 'output_text', text: 'ok', annotations: [] }] }]);
     expect(capturedTools.map((t: any) => t.function.name)).toEqual(['exec_command', 'spawn_agent']);
   });
+
+  it('Responses 并行 function_call 合并为单条 assistant tool_calls 消息', async () => {
+    let capturedMessages: any;
+    const service = buildService({
+      proxyService: {
+        chat: async (_m: any, _p: any, messages: any) => {
+          capturedMessages = messages;
+          return { content: 'ok', usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 }, finishReason: 'stop', model: 'deepseek-v4' };
+        },
+      },
+    });
+    await service.completeForBotResponses('employee-a', 'agent-1', {
+      input: [
+        { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'hi' }] },
+        { type: 'function_call', call_id: 'call-1', name: 'exec_command', arguments: '{"cmd":"a"}' },
+        { type: 'function_call', call_id: 'call-2', name: 'exec_command', arguments: '{"cmd":"b"}' },
+        { type: 'function_call_output', call_id: 'call-1', output: 'result-a' },
+        { type: 'function_call_output', call_id: 'call-2', output: 'result-b' },
+      ],
+    });
+    const assistant = capturedMessages.find((m: any) => m.role === 'assistant');
+    expect(assistant.tool_calls).toHaveLength(2);
+    expect(assistant.tool_calls.map((c: any) => c.id)).toEqual(['call-1', 'call-2']);
+    expect(assistant.reasoning_content).toBe('');
+    expect(capturedMessages.filter((m: any) => m.role === 'tool').map((t: any) => t.tool_call_id)).toEqual(['call-1', 'call-2']);
+  });
 });

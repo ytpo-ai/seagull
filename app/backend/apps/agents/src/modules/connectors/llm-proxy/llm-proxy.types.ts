@@ -21,6 +21,8 @@ export interface ChatCompletionMessage {
   tool_call_id?: string;
   /** assistant 角色的工具调用。 */
   tool_calls?: ChatCompletionToolCall[];
+  /** DeepSeek thinking mode 回填：assistant 上一轮思考内容（可为 null）。 */
+  reasoning_content?: string | null;
 }
 
 export interface ChatCompletionRequest {
