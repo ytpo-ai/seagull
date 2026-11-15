@@ -45,6 +45,16 @@ export class ConnectorGatewayController {
     return this.connectorClientService.register(body.employeeId, body.name || 'rock-client');
   }
 
+  /** REQ-013：用 key 解析员工级身份（Rock 首次启动加 key 时校验）。 */
+  @Post('clients/resolve')
+  async resolveClient(@Body() body: { key?: string }) {
+    const identity = await this.connectorClientService.resolveClientByKey(body?.key || '');
+    if (!identity) {
+      return { ok: false, clientId: null, employeeId: null };
+    }
+    return { ok: true, ...identity };
+  }
+
   @Get('gateway/tasks')
   tasks(@Query('employeeId') employeeId?: string) {
     if (!employeeId) {
