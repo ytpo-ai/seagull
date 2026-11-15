@@ -41,9 +41,9 @@
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
 | REQ-009 | bot 管理统一清单 + 权限矩阵 + 锁定 + 工具联动 | [CONNECTOR_REQ-009_BOT_MGMT_UNIFIED](../requirement/CONNECTOR_REQ-009_BOT_MGMT_UNIFIED.md) | done |
-| REQ-010 | 恢复专属助理会话 UI | [CONNECTOR_REQ-010_ASSISTANT_SESSION_UI](../requirement/CONNECTOR_REQ-010_ASSISTANT_SESSION_UI.md) | draft |
-| REQ-011 | 专属助理 preset + 入职 skill + 工具安装 | [CONNECTOR_REQ-011_ASSISTANT_PRESET_SKILL](../requirement/CONNECTOR_REQ-011_ASSISTANT_PRESET_SKILL.md) | draft |
-| REQ-012 | Seagull 自动分配 + onboardingStatus | [CONNECTOR_REQ-012_SEAGULL_AUTO_ASSIGN](../requirement/CONNECTOR_REQ-012_SEAGULL_AUTO_ASSIGN.md) | draft |
+| REQ-010 | 恢复专属助理会话 UI | [CONNECTOR_REQ-010_ASSISTANT_SESSION_UI](../requirement/CONNECTOR_REQ-010_ASSISTANT_SESSION_UI.md) | done |
+| REQ-011 | 专属助理 preset + 入职 skill + 工具安装 | [CONNECTOR_REQ-011_ASSISTANT_PRESET_SKILL](../requirement/CONNECTOR_REQ-011_ASSISTANT_PRESET_SKILL.md) | in-progress |
+| REQ-012 | Seagull 自动分配 + onboardingStatus | [CONNECTOR_REQ-012_SEAGULL_AUTO_ASSIGN](../requirement/CONNECTOR_REQ-012_SEAGULL_AUTO_ASSIGN.md) | in-progress |
 
 ## 6. 关键影响点
 
