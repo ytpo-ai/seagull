@@ -44,6 +44,7 @@
 | REQ-010 | 恢复专属助理会话 UI | [CONNECTOR_REQ-010_ASSISTANT_SESSION_UI](../requirement/CONNECTOR_REQ-010_ASSISTANT_SESSION_UI.md) | done |
 | REQ-011 | 专属助理 preset + 入职 skill + 工具安装 | [CONNECTOR_REQ-011_ASSISTANT_PRESET_SKILL](../requirement/CONNECTOR_REQ-011_ASSISTANT_PRESET_SKILL.md) | in-progress |
 | REQ-012 | Seagull 自动分配 + onboardingStatus | [CONNECTOR_REQ-012_SEAGULL_AUTO_ASSIGN](../requirement/CONNECTOR_REQ-012_SEAGULL_AUTO_ASSIGN.md) | done |
+| REQ-013 | Rock 首次启动添加 connector key | [CONNECTOR_REQ-013_ROCK_ONBOARDING_KEY](../requirement/CONNECTOR_REQ-013_ROCK_ONBOARDING_KEY.md) | done |
 
 ## 6. 关键影响点
 
