@@ -52,7 +52,7 @@ REQ-016 只覆盖纯文本轮。Codex 作为 agentic 工具，会通过 `tools`�
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/CONNECTOR_REQ-017_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/CONNECTOR_REQ-017_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

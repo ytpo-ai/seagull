@@ -29,8 +29,8 @@
 | | [CONNECTOR_REQ-013 Rock 首次启动添加 key](../requirement/CONNECTOR_REQ-013_ROCK_ONBOARDING_KEY.md)（done） | [开发记录](../development/CONNECTOR_REQ-013_DEVELOPMENT.md) | — |
 | [ROCK_TASK_CARD_EXECUTE_PLAN](../plan/ROCK_TASK_CARD_EXECUTE_PLAN.md) | [CONNECTOR_REQ-014 任务卡片化 + 执行流](../requirement/CONNECTOR_REQ-014_TASK_CARD_EXECUTE.md)（in-progress） | [开发记录](../development/CONNECTOR_REQ-014_DEVELOPMENT.md) | — |
 | | [CONNECTOR_REQ-015 会话拉起 + 外部工具委派 + 事件回流](../requirement/CONNECTOR_REQ-015_SESSION_LAUNCH_EVENT_FLOW.md)（in-progress） | [开发记录](../development/CONNECTOR_REQ-015_DEVELOPMENT.md) | — |
-| [CONNECTOR_LLM_PROXY_RESPONSES_PLAN](../plan/CONNECTOR_LLM_PROXY_RESPONSES_PLAN.md) | [CONNECTOR_REQ-016 Responses 端点基础（纯文本）](../requirement/CONNECTOR_REQ-016_LLM_PROXY_RESPONSES.md)（in-review） | — | — |
-| | [CONNECTOR_REQ-017 Responses 工具往返](../requirement/CONNECTOR_REQ-017_RESPONSES_TOOL_ROUNDTRIP.md)（in-review） | — | — |
+| [CONNECTOR_LLM_PROXY_RESPONSES_PLAN](../plan/CONNECTOR_LLM_PROXY_RESPONSES_PLAN.md) | [CONNECTOR_REQ-016 Responses 端点基础（纯文本）](../requirement/CONNECTOR_REQ-016_LLM_PROXY_RESPONSES.md)（in-review） | [开发记录](../development/CONNECTOR_REQ-016_DEVELOPMENT.md) | — |
+| | [CONNECTOR_REQ-017 Responses 工具往返](../requirement/CONNECTOR_REQ-017_RESPONSES_TOOL_ROUNDTRIP.md)（in-review） | [开发记录](../development/CONNECTOR_REQ-017_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

@@ -55,7 +55,7 @@ Codex 0.153.4 只支持 Responses API（`/responses`），而 Seagull LLM Proxy 
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/CONNECTOR_REQ-016_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/CONNECTOR_REQ-016_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
