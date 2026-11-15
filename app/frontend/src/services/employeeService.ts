@@ -23,7 +23,7 @@ export enum EmployeeRole {
   INTERN = 'intern',
 }
 
-export type EmployeeTier = 'leadership' | 'operations' | 'temporary';
+export type EmployeeTier = 'admin' | 'employee';
 
 export interface Employee {
   _id: string;
@@ -86,7 +86,7 @@ export interface CreateEmployeeDto {
   name?: string;
   email?: string;
   avatar?: string;
-  role: EmployeeRole;
+  role?: EmployeeRole;
   tier?: EmployeeTier;
   departmentId?: string;
   title?: string;

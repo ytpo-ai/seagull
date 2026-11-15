@@ -5,7 +5,6 @@ import {
   Employee,
   EmployeeType,
   EmployeeStatus,
-  EmployeeRole,
   EmployeeTier,
   CreateEmployeeDto,
   UpdateEmployeeDto,
@@ -25,6 +24,22 @@ import {
   PencilSquareIcon,
 } from '@heroicons/react/24/outline';
 
+const TIER_LABEL_MAP: Record<EmployeeTier, string> = {
+  admin: '管理员',
+  employee: '普通员工',
+};
+
+const TIER_BADGE_CLASS_MAP: Record<EmployeeTier, string> = {
+  admin: 'bg-indigo-100 text-indigo-800',
+  employee: 'bg-slate-100 text-slate-800',
+};
+
+const normalizeTier = (tier?: string): EmployeeTier => {
+  if (tier === 'admin' || tier === 'leadership') return 'admin';
+  return 'employee';
+};
+
+// 邀请表单仍在用的历史角色列表（员工层级已改为 admin/employee，邀请角色迁移另行处理）
 const EMPLOYEE_ROLES = [
   { id: 'founder', name: '创始人', label: '创始人' },
   { id: 'co_founder', name: '联合创始人', label: '联合创始人' },
@@ -35,60 +50,6 @@ const EMPLOYEE_ROLES = [
   { id: 'junior', name: '工程师', label: '工程师' },
   { id: 'intern', name: '实习生', label: '实习生' },
 ];
-
-const ROLE_TIER_MAP: Record<EmployeeRole, EmployeeTier> = {
-  [EmployeeRole.FOUNDER]: 'leadership',
-  [EmployeeRole.CO_FOUNDER]: 'leadership',
-  [EmployeeRole.CEO]: 'leadership',
-  [EmployeeRole.CTO]: 'leadership',
-  [EmployeeRole.MANAGER]: 'operations',
-  [EmployeeRole.SENIOR]: 'operations',
-  [EmployeeRole.JUNIOR]: 'operations',
-  [EmployeeRole.INTERN]: 'temporary',
-};
-
-const TIER_LABEL_MAP: Record<EmployeeTier, string> = {
-  leadership: '高管层',
-  operations: '执行层',
-  temporary: '临时工',
-};
-
-const TIER_BADGE_CLASS_MAP: Record<EmployeeTier, string> = {
-  leadership: 'bg-indigo-100 text-indigo-800',
-  operations: 'bg-slate-100 text-slate-800',
-  temporary: 'bg-amber-100 text-amber-800',
-};
-
-const normalizeTier = (tier?: string): EmployeeTier => {
-  if (tier === 'leadership' || tier === 'operations' || tier === 'temporary') {
-    return tier;
-  }
-  return 'operations';
-};
-
-const resolveTierByRole = (role?: EmployeeRole): EmployeeTier => {
-  if (!role) {
-    return 'operations';
-  }
-  return ROLE_TIER_MAP[role] || 'operations';
-};
-
-const EMPLOYEE_ROLE_OPTIONS: Array<{ id: EmployeeRole; name: string; tier: EmployeeTier }> = EMPLOYEE_ROLES
-  .map((item) => {
-    const roleId = item.id as EmployeeRole;
-    return {
-      id: roleId,
-      name: item.name,
-      tier: ROLE_TIER_MAP[roleId],
-    };
-  });
-
-const getRoleOptionsByTier = (tier: EmployeeTier): Array<{ id: EmployeeRole; name: string }> => {
-  return EMPLOYEE_ROLE_OPTIONS.filter((item) => item.tier === tier).map((item) => ({
-    id: item.id,
-    name: item.name,
-  }));
-};
 
 const EmployeeManagement: React.FC = () => {
   const queryClient = useQueryClient();
@@ -417,16 +378,15 @@ const EmployeeList: React.FC<{
   const [showAddModal, setShowAddModal] = useState(false);
   const [formData, setFormData] = useState<Partial<CreateEmployeeDto>>({
     type: EmployeeType.HUMAN,
-    role: EmployeeRole.JUNIOR,
-    tier: resolveTierByRole(EmployeeRole.JUNIOR),
+    tier: 'employee',
+    position: '',
   });
-  const createRoleOptions = getRoleOptionsByTier(normalizeTier(formData.tier));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onAdd(formData as CreateEmployeeDto);
     setShowAddModal(false);
-    setFormData({ type: EmployeeType.HUMAN, role: EmployeeRole.JUNIOR, tier: resolveTierByRole(EmployeeRole.JUNIOR) });
+    setFormData({ type: EmployeeType.HUMAN, tier: 'employee', position: '' });
   };
 
   return (
@@ -494,41 +454,29 @@ const EmployeeList: React.FC<{
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">角色 *</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">层级 *</label>
                 <select
                   required
-                  value={formData.role}
-                  onChange={(e) => {
-                    const role = e.target.value as EmployeeRole;
-                    setFormData({ ...formData, role, tier: resolveTierByRole(role) });
-                  }}
+                  value={formData.tier || 'employee'}
+                  onChange={(e) => setFormData({ ...formData, tier: normalizeTier(e.target.value) })}
                   className="w-full border border-gray-300 rounded-md px-3 py-2"
                 >
-                  {createRoleOptions.map((role) => (
-                    <option key={role.id} value={role.id}>{role.name}</option>
-                  ))}
+                  <option value="employee">普通员工</option>
+                  <option value="admin">管理员</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">层级 Tier *</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">岗位</label>
                 <select
-                  required
-                  value={formData.tier || 'operations'}
-                  onChange={(e) => {
-                    const nextTier = normalizeTier(e.target.value);
-                    const nextOptions = getRoleOptionsByTier(nextTier);
-                    const currentRole = formData.role as EmployeeRole | undefined;
-                    const nextRole = currentRole && nextOptions.some((item) => item.id === currentRole)
-                      ? currentRole
-                      : nextOptions[0]?.id;
-                    setFormData({ ...formData, tier: nextTier, role: nextRole });
-                  }}
+                  value={formData.position || ''}
+                  onChange={(e) => setFormData({ ...formData, position: e.target.value })}
                   className="w-full border border-gray-300 rounded-md px-3 py-2"
                 >
-                  <option value="leadership">leadership（高管层）</option>
-                  <option value="operations">operations（执行层）</option>
-                  <option value="temporary">temporary（临时工）</option>
+                  <option value="">未设置</option>
+                  {POSITION_OPTIONS.map((p) => (
+                    <option key={p.value} value={p.value}>{p.label}</option>
+                  ))}
                 </select>
               </div>
 
@@ -566,18 +514,13 @@ const EmployeeRow: React.FC<{
 }> = ({ employee, onUpdate, isUpdating, onGenerateAssistant, isGenerating }) => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [formData, setFormData] = useState<UpdateEmployeeDto>({});
-  const editRoleOptions = getRoleOptionsByTier(normalizeTier(formData.tier || employee.tier || resolveTierByRole(employee.role)));
-
-  const hasKnownRole = EMPLOYEE_ROLES.some((item) => item.id === employee.role);
 
   const openEditModal = () => {
     setFormData({
       name: employee.name || '',
       email: employee.email || '',
-      role: hasKnownRole ? employee.role : undefined,
-      tier: normalizeTier(employee.tier || resolveTierByRole(employee.role)),
+      tier: normalizeTier(employee.tier),
       departmentId: employee.departmentId || '',
-      title: employee.title || '',
       position: employee.position || '',
       status: employee.status,
     });
@@ -590,16 +533,12 @@ const EmployeeRow: React.FC<{
     const trimmedName = (formData.name || '').trim();
     const trimmedEmail = (formData.email || '').trim();
     const trimmedDepartmentId = (formData.departmentId || '').trim();
-    const trimmedTitle = (formData.title || '').trim();
-    const canUpdateRole = !!formData.role && EMPLOYEE_ROLES.some((item) => item.id === formData.role);
 
     const payload: UpdateEmployeeDto = {
       name: trimmedName || undefined,
       email: trimmedEmail || undefined,
-      role: canUpdateRole ? formData.role : undefined,
       tier: formData.tier,
       departmentId: trimmedDepartmentId || undefined,
-      title: trimmedTitle || undefined,
       position: formData.position || undefined,
       status: formData.status,
     };
@@ -642,9 +581,9 @@ const EmployeeRow: React.FC<{
             <span className="text-xs">👤</span>
           </div>
           <div className="flex items-center gap-2 text-sm text-gray-500">
-            <span>{EMPLOYEE_ROLES.find(r => r.id === employee.role)?.name || employee.role}</span>
-            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${TIER_BADGE_CLASS_MAP[normalizeTier(employee.tier || resolveTierByRole(employee.role))]}`}>
-              {TIER_LABEL_MAP[normalizeTier(employee.tier || resolveTierByRole(employee.role))]}
+            <span>{POSITION_OPTIONS.find(p => p.value === employee.position)?.label || '未设岗位'}</span>
+            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${TIER_BADGE_CLASS_MAP[normalizeTier(employee.tier)]}`}>
+              {TIER_LABEL_MAP[normalizeTier(employee.tier)]}
             </span>
             {employee.email && <span>• {employee.email}</span>}
           </div>
@@ -717,39 +656,14 @@ const EmployeeRow: React.FC<{
                 <h4 className="text-sm font-medium text-gray-800 mb-3">组织信息</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">角色</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">层级</label>
                   <select
-                    value={formData.role || ''}
-                    onChange={(e) => {
-                      const role = e.target.value as EmployeeRole;
-                      setFormData({ ...formData, role, tier: resolveTierByRole(role) });
-                    }}
+                    value={formData.tier || 'employee'}
+                    onChange={(e) => setFormData({ ...formData, tier: normalizeTier(e.target.value) })}
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100"
                   >
-                    {!hasKnownRole && <option value="">保持原角色（{employee.role}）</option>}
-                    {editRoleOptions.map((role) => (
-                      <option key={role.id} value={role.id}>{role.name}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">层级 Tier</label>
-                  <select
-                    value={formData.tier || 'operations'}
-                    onChange={(e) => {
-                      const nextTier = normalizeTier(e.target.value);
-                      const nextOptions = getRoleOptionsByTier(nextTier);
-                      const currentRole = formData.role as EmployeeRole | undefined;
-                      const nextRole = currentRole && nextOptions.some((item) => item.id === currentRole)
-                        ? currentRole
-                        : nextOptions[0]?.id;
-                      setFormData({ ...formData, tier: nextTier, role: nextRole });
-                    }}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100"
-                  >
-                    <option value="leadership">leadership（高管层）</option>
-                    <option value="operations">operations（执行层）</option>
-                    <option value="temporary">temporary（临时工）</option>
+                    <option value="employee">普通员工</option>
+                    <option value="admin">管理员</option>
                   </select>
                 </div>
                 <div>
@@ -774,16 +688,6 @@ const EmployeeRow: React.FC<{
                     onChange={(e) => setFormData({ ...formData, departmentId: e.target.value })}
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100"
                     placeholder="请输入部门"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">职位</label>
-                  <input
-                    type="text"
-                    value={formData.title || ''}
-                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100"
-                    placeholder="请输入职位"
                   />
                 </div>
                 <div>

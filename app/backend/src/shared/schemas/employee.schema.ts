@@ -59,11 +59,11 @@ export class Employee {
   @Prop()
   agentId?: string;          // 关联的Agent ID
 
-  // 职位信息
-  @Prop({ enum: EmployeeRole, required: true })
-  role: EmployeeRole;
+  // 职位信息（role 为历史遗留，已废弃；层级以 tier 为准）
+  @Prop({ enum: EmployeeRole })
+  role?: EmployeeRole;
 
-  @Prop({ enum: AGENT_ROLE_TIERS, default: 'operations', index: true })
+  @Prop({ enum: AGENT_ROLE_TIERS, default: 'employee', index: true })
   tier: AgentRoleTier;
 
   @Prop()

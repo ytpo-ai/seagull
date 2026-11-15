@@ -16,7 +16,7 @@ import {
 } from '../../shared/schemas/project-api-key.schema';
 import { Employee, EmployeeDocument } from '../../shared/schemas/employee.schema';
 import { CreateProjectDto, UpdateProjectDto, CreateApiKeyDto, AssignAgentDto } from './dto/project.dto';
-import { getTierByEmployeeRole } from '../../shared/role-tier';
+import { getTierByEmployeeRole, normalizeAgentRoleTier } from '../../shared/role-tier';
 import { GatewayUserContext } from '@libs/contracts';
 import { AgentClientService } from '../agents-client/agent-client.service';
 import type { Agent } from '../../shared/types';
@@ -58,12 +58,12 @@ export class ProjectsService {
 
   // ==================== 权限辅助 ====================
 
-  /** 判断当前用户是否为系统管理员（leadership tier）；null 视为内部调用 */
+  /** 判断当前用户是否为系统管理员（admin tier）；null 视为内部调用 */
   private async isSystemAdmin(userContext: GatewayUserContext | null): Promise<boolean> {
     if (!userContext) return true;
     const employee = await this.employeeModel.findOne({ id: userContext.employeeId }).exec();
     if (!employee) return false;
-    return getTierByEmployeeRole(employee.role) === 'leadership';
+    return (normalizeAgentRoleTier(employee.tier) || getTierByEmployeeRole(employee.role)) === 'admin';
   }
 
   /** 获取当前用户有权限访问的项目 ID 列表；null 视为全部 */
@@ -76,7 +76,7 @@ export class ProjectsService {
     const employee = await this.employeeModel.findOne({ id: userContext.employeeId }).exec();
     if (!employee) return [];
 
-    if (getTierByEmployeeRole(employee.role) === 'leadership') {
+    if ((normalizeAgentRoleTier(employee.tier) || getTierByEmployeeRole(employee.role)) === 'admin') {
       const projects = await this.projectModel.find().select({ _id: 1 }).exec();
       return projects.map((p) => p._id.toString());
     }

@@ -18,7 +18,7 @@ export interface CreateEmployeeDto {
   email?: string;
   avatar?: string;
   // 共同字段
-  role: EmployeeRole;
+  role?: EmployeeRole;
   tier?: AgentRoleTier;
   departmentId?: string;
   title?: string;
@@ -214,7 +214,8 @@ export class EmployeeService implements OnModuleInit {
       }
     }
 
-    const roleTier = this.resolveEmployeeTierOrThrow(dto.tier, dto.role);
+    const effectiveRole = dto.role || EmployeeRole.JUNIOR;
+    const roleTier = this.resolveEmployeeTierOrThrow(dto.tier, effectiveRole);
 
     const employee = new this.employeeModel({
       id: uuidv4(),
@@ -223,17 +224,17 @@ export class EmployeeService implements OnModuleInit {
       name: dto.name,
       email: dto.email,
       avatar: dto.avatar,
-      role: dto.role,
+      role: effectiveRole,
       tier: roleTier,
       departmentId: dto.departmentId,
-      title: dto.title || this.getDefaultTitle(dto.role),
+      title: dto.title || this.getDefaultTitle(effectiveRole),
       description: dto.description,
       position: normalizePosition(dto.position),
       joinDate: new Date(),
-      status: dto.role === EmployeeRole.FOUNDER || dto.role === EmployeeRole.CO_FOUNDER 
+      status: effectiveRole === EmployeeRole.FOUNDER || effectiveRole === EmployeeRole.CO_FOUNDER 
         ? EmployeeStatus.ACTIVE 
         : EmployeeStatus.PROBATION,
-      probationEndDate: dto.role === EmployeeRole.FOUNDER || dto.role === EmployeeRole.CO_FOUNDER
+      probationEndDate: effectiveRole === EmployeeRole.FOUNDER || effectiveRole === EmployeeRole.CO_FOUNDER
         ? undefined
         : new Date(Date.now() + 90 * 24 * 60 * 60 * 1000), // 90天试用期
       salary: dto.salary || 0,
@@ -753,14 +754,14 @@ export class EmployeeService implements OnModuleInit {
     return titles[role] || '员工';
   }
 
-  private resolveEmployeeTierOrThrow(requestedTier: unknown, role: EmployeeRole): AgentRoleTier {
+  private resolveEmployeeTierOrThrow(requestedTier: unknown, role?: EmployeeRole): AgentRoleTier {
     const normalizedRequestedTier = normalizeAgentRoleTier(requestedTier);
     if (requestedTier !== undefined && !normalizedRequestedTier) {
-      throw new ConflictException('tier must be one of leadership, operations, temporary');
+      throw new ConflictException('tier must be one of admin, employee');
     }
     const mappedTier = getTierByEmployeeRole(role);
     if (normalizedRequestedTier && normalizedRequestedTier !== mappedTier) {
-      throw new ConflictException(`tier mismatch for role ${role}: expected ${mappedTier}, got ${normalizedRequestedTier}`);
+      throw new ConflictException(`tier mismatch for role ${String(role || '').trim() || 'unknown'}: expected ${mappedTier}, got ${normalizedRequestedTier}`);
     }
     return normalizedRequestedTier || mappedTier;
   }
