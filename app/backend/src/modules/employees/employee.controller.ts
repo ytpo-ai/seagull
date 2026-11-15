@@ -155,4 +155,44 @@ export class EmployeeController {
       message: employee ? '专属助理创建并绑定成功' : '员工不存在',
     };
   }
+
+  @Get(':id/onboarding')
+  async getOnboarding(@Param('id') id: string) {
+    const onboarding = await this.employeeService.getOnboarding(id);
+    return {
+      success: !!onboarding,
+      data: onboarding,
+      message: onboarding ? '查询成功' : '入职引导不存在',
+    };
+  }
+
+  @Post(':id/onboarding/in-progress')
+  async markOnboardingInProgress(@Param('id') id: string) {
+    const onboarding = await this.employeeService.markOnboardingInProgress(id);
+    return {
+      success: !!onboarding,
+      data: onboarding,
+      message: onboarding ? '已进入入职引导' : '入职引导不存在',
+    };
+  }
+
+  @Post(':id/onboarding/done')
+  async markOnboardingDone(@Param('id') id: string) {
+    const onboarding = await this.employeeService.markOnboardingDone(id);
+    return {
+      success: !!onboarding,
+      data: onboarding,
+      message: onboarding ? '入职引导已完成' : '入职引导不存在',
+    };
+  }
+
+  @Post(':id/onboarding/skip')
+  async markOnboardingSkipped(@Param('id') id: string) {
+    const onboarding = await this.employeeService.markOnboardingSkipped(id);
+    return {
+      success: !!onboarding,
+      data: onboarding,
+      message: onboarding ? '已跳过入职引导' : '入职引导不存在',
+    };
+  }
 }

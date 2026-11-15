@@ -2,6 +2,7 @@ import { Injectable, Logger, ConflictException, OnModuleInit } from '@nestjs/com
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Employee, EmployeeDocument, EmployeeType, EmployeeStatus, EmployeeRole } from '../../shared/schemas/employee.schema';
+import { EmployeeOnboarding, EmployeeOnboardingDocument, OnboardingStatus } from '../../shared/schemas/employee-onboarding.schema';
 import { AgentClientService } from '../agents-client/agent-client.service';
 import { v4 as uuidv4 } from 'uuid';
 import { AVAILABLE_MODELS } from '../../config/models';
@@ -67,6 +68,7 @@ export class EmployeeService implements OnModuleInit {
 
   constructor(
     @InjectModel(Employee.name) private employeeModel: Model<EmployeeDocument>,
+    @InjectModel(EmployeeOnboarding.name) private onboardingModel: Model<EmployeeOnboardingDocument>,
     private readonly agentClientService: AgentClientService,
   ) {}
 
@@ -253,6 +255,11 @@ export class EmployeeService implements OnModuleInit {
 
     const saved = await employee.save();
     this.logger.log(`Created ${dto.type} employee: ${saved.name || saved.id}`);
+
+    // REQ-012: 加账号即分配专属助理 + 落 onboarding(pending)，best-effort 不阻断开户。
+    await this.provisionOnboarding(saved.id).catch((error) => {
+      this.logger.warn(`Onboarding provisioning failed for ${saved.id}: ${error instanceof Error ? error.message : 'unknown error'}`);
+    });
 
     return saved;
   }
@@ -610,6 +617,52 @@ export class EmployeeService implements OnModuleInit {
 
     this.logger.log(`Auto created and bound exclusive assistant for employee ${employeeId}: ${newAssistantId}`);
     return employee;
+  }
+
+  /** 查询员工入职引导记录。 */
+  async getOnboarding(employeeId: string): Promise<EmployeeOnboarding | null> {
+    return this.onboardingModel.findOne({ employeeId }).lean().exec();
+  }
+
+  /** 入职引导进入 in-progress（加 connector key 后）。 */
+  async markOnboardingInProgress(employeeId: string): Promise<EmployeeOnboarding | null> {
+    return this.transitionOnboarding(employeeId, OnboardingStatus.IN_PROGRESS);
+  }
+
+  /** 入职引导完成。 */
+  async markOnboardingDone(employeeId: string): Promise<EmployeeOnboarding | null> {
+    return this.transitionOnboarding(employeeId, OnboardingStatus.DONE);
+  }
+
+  /** 入职引导跳过。 */
+  async markOnboardingSkipped(employeeId: string): Promise<EmployeeOnboarding | null> {
+    return this.transitionOnboarding(employeeId, OnboardingStatus.SKIPPED);
+  }
+
+  /** 落 pending onboarding 并 best-effort 自动创建专属助理。 */
+  private async provisionOnboarding(employeeId: string): Promise<void> {
+    await this.onboardingModel.create({ employeeId, status: OnboardingStatus.PENDING });
+    try {
+      const employee = await this.createAndBindExclusiveAssistant(employeeId);
+      if (employee?.exclusiveAssistantAgentId) {
+        await this.onboardingModel.updateOne(
+          { employeeId },
+          { assistantAgentId: employee.exclusiveAssistantAgentId },
+        ).exec();
+      }
+    } catch (error) {
+      this.logger.warn(`Exclusive assistant auto-create failed for ${employeeId}: ${error instanceof Error ? error.message : 'unknown error'}`);
+    }
+  }
+
+  /** 迁移 onboarding 状态；记录不存在返回 null。 */
+  private async transitionOnboarding(employeeId: string, status: OnboardingStatus): Promise<EmployeeOnboarding | null> {
+    const doc = await this.onboardingModel.findOne({ employeeId }).exec();
+    if (!doc) return null;
+    doc.status = status;
+    doc.updatedAt = new Date();
+    await doc.save();
+    return doc;
   }
 
   /**
