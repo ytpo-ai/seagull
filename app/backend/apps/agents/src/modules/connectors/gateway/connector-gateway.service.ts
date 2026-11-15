@@ -103,6 +103,17 @@ export class ConnectorGatewayService {
     return this.toTaskDto(item);
   }
 
+  /** 注册 Rock 的 DSH 会话（sessionId → bot），供 report() 认领校验（越权 bot 抛 403）。 */
+  async registerSession(employeeId: string, agentBotId: string, sessionId: string): Promise<Record<string, unknown>> {
+    const botIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
+    if (!botIds.includes(agentBotId)) {
+      throw new ForbiddenException(`Bot '${agentBotId}' is not visible to employee '${employeeId}'`);
+    }
+    await this.connectorSessionService.registerSession(agentBotId, sessionId);
+    this.logger.log(`registerSession session=${sessionId} bot=${agentBotId} employee=${employeeId}`);
+    return { sessionId, agentId: agentBotId };
+  }
+
   /** 工作队列条目 → Rock 任务面板 DTO。 */
   private toTaskDto(item: {
     id: string;

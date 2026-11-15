@@ -136,4 +136,23 @@ describe('ConnectorGatewayService', () => {
     });
     await expect(service.runTask('w1', 'emp-a', 'bot-2')).rejects.toBeInstanceOf(ForbiddenException);
   });
+
+  it('注册会话：员工可见 bot 注册成功；越权 bot 拒绝', async () => {
+    let registered: { agentId: string; sessionId: string } | undefined;
+    const service = buildService({
+      seatClaimService: {
+        assertClaimedBy: async () => undefined,
+        listByEmployee: async () => [],
+        listEmployeeBotIds: async () => ['bot-1'],
+      },
+      sessionService: {
+        findSession: async () => null,
+        registerSession: async (agentId: string, sessionId: string) => { registered = { agentId, sessionId } },
+      },
+    });
+    const result = await service.registerSession('emp-a', 'bot-1', 'sess-1');
+    expect(result).toEqual({ sessionId: 'sess-1', agentId: 'bot-1' });
+    expect(registered).toEqual({ agentId: 'bot-1', sessionId: 'sess-1' });
+    await expect(service.registerSession('emp-a', 'bot-2', 'sess-1')).rejects.toBeInstanceOf(ForbiddenException);
+  });
 });

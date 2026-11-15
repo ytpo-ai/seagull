@@ -28,6 +28,7 @@
 | | [CONNECTOR_REQ-012 Seagull 自动分配](../requirement/CONNECTOR_REQ-012_SEAGULL_AUTO_ASSIGN.md)（done） | [开发记录](../development/CONNECTOR_REQ-012_DEVELOPMENT.md) | — |
 | | [CONNECTOR_REQ-013 Rock 首次启动添加 key](../requirement/CONNECTOR_REQ-013_ROCK_ONBOARDING_KEY.md)（done） | [开发记录](../development/CONNECTOR_REQ-013_DEVELOPMENT.md) | — |
 | [ROCK_TASK_CARD_EXECUTE_PLAN](../plan/ROCK_TASK_CARD_EXECUTE_PLAN.md) | [CONNECTOR_REQ-014 任务卡片化 + 执行流](../requirement/CONNECTOR_REQ-014_TASK_CARD_EXECUTE.md)（in-progress） | [开发记录](../development/CONNECTOR_REQ-014_DEVELOPMENT.md) | — |
+| | [CONNECTOR_REQ-015 会话拉起 + 外部工具委派 + 事件回流](../requirement/CONNECTOR_REQ-015_SESSION_LAUNCH_EVENT_FLOW.md)（in-progress） | [开发记录](../development/CONNECTOR_REQ-015_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

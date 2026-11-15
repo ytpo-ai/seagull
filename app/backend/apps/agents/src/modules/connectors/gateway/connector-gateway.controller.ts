@@ -74,6 +74,18 @@ export class ConnectorGatewayController {
     return this.connectorGatewayService.runTask(id, employeeId, agentBotId);
   }
 
+  /** 注册 Rock 的 DSH 会话（sessionId → bot），供事件上报认领校验。 */
+  @Post('gateway/sessions')
+  registerSession(@Body() body: { employeeId?: string; agentBotId?: string; sessionId?: string }) {
+    const employeeId = String(body?.employeeId || '').trim();
+    const agentBotId = String(body?.agentBotId || '').trim();
+    const sessionId = String(body?.sessionId || '').trim();
+    if (!employeeId || !agentBotId || !sessionId) {
+      throw new BadRequestException('employeeId, agentBotId and sessionId are required');
+    }
+    return this.connectorGatewayService.registerSession(employeeId, agentBotId, sessionId);
+  }
+
   // ---- helpers ----
 
   /**
