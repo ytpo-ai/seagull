@@ -22,6 +22,10 @@
 | [ROCK_CONSOLE_UI_REFACTOR_PLAN](../plan/ROCK_CONSOLE_UI_REFACTOR_PLAN.md) | [CONNECTOR_REQ-006 Rock 控制台导航壳](../requirement/CONNECTOR_REQ-006_ROCK_CONSOLE_SHELL.md)（done） | [开发记录](../development/CONNECTOR_REQ-006_DEVELOPMENT.md) | — |
 | | [CONNECTOR_REQ-007 Rock 控制台面板](../requirement/CONNECTOR_REQ-007_ROCK_CONSOLE_PANELS.md)（done） | — | — |
 | | [CONNECTOR_REQ-008 Rock 概览与任务](../requirement/CONNECTOR_REQ-008_ROCK_OVERVIEW_TASK.md)（done） | — | — |
+| [ROCK_ONBOARDING_BOT_MGMT_PLAN](../plan/ROCK_ONBOARDING_BOT_MGMT_PLAN.md) | [CONNECTOR_REQ-009 bot 管理统一清单](../requirement/CONNECTOR_REQ-009_BOT_MGMT_UNIFIED.md)（done） | [开发记录](../development/CONNECTOR_REQ-009_DEVELOPMENT.md) | — |
+| | [CONNECTOR_REQ-010 专属助理会话 UI](../requirement/CONNECTOR_REQ-010_ASSISTANT_SESSION_UI.md)（draft） | — | — |
+| | [CONNECTOR_REQ-011 专属助理 preset + 入职 skill](../requirement/CONNECTOR_REQ-011_ASSISTANT_PRESET_SKILL.md)（draft） | — | — |
+| | [CONNECTOR_REQ-012 Seagull 自动分配](../requirement/CONNECTOR_REQ-012_SEAGULL_AUTO_ASSIGN.md)（draft） | — | — |
 
 ## 1. 功能设计
 

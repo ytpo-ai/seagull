@@ -1,8 +1,8 @@
 # Connector：ConnectorClient 与 ConnectorGateway（产品设计）
 
-> 状态：✅ 已确认（认领模型见 D-033）
-> 日期：2026-11-14
-> 关联：`POSITIONING.md`（定位）· `TEAM_AND_ROLE.md`（角色/职级）· `DECISIONS.md`（D-008/D-009/D-018/D-019/D-033）· `docs/technical/AGENT_CONNECTOR_PROTOCOL.MD` · `docs/technical/EXTERNAL_AGENT_LAUNCH_AND_TASK_ACQUISITION.MD`
+> 状态：✅ 已确认（认领模型 D-033 · 专属助理 D-035 · bot 管理 D-036）
+> 日期：2026-11-15
+> 关联：`POSITIONING.md`（定位）· `TEAM_AND_ROLE.md`（角色/职级）· `DECISIONS.md`（D-008/D-009/D-018/D-019/D-033/D-035/D-036）· `docs/technical/AGENT_CONNECTOR_PROTOCOL.MD` · `docs/technical/EXTERNAL_AGENT_LAUNCH_AND_TASK_ACQUISITION.MD`
 
 ---
 
@@ -76,6 +76,7 @@ ConnectorClient 是跑在员工个人电脑上的工作台，**与「人类员�
 | 5 | **LLM 路由云端（经 Rock 中转）** | 工具的模型调用 base_url 指向 Rock 内网转发端点（每 bot 独立路径），Rock 注入溯源后转发云端 Seagull |
 | 6 | **本地委派** | agent 之间本地相互委派任务 |
 | 7 | **本地自定义 agent bot** | 不连云端时，自定义 bot + 绑定工具，本地闭环 |
+| 8 | **入职引导（专属助理）** | 新员工开账号即分配专属助理，引导安装工具/申请账号，过程可见（D-035） |
 
 ### 5.3 它不做什么
 
@@ -99,6 +100,27 @@ ConnectorClient **不做**记忆编排、成本路由、评价闭环——这些
                              ▼
             本地 agent 工具（Codex / Pi / DSH）——真实执行
 ```
+
+### 5.5 ConnectorClient 的页面：Rock 控制台（信息架构）
+
+Rock 控制台是 ConnectorClient 的 Web 界面，从 DSH 默认「对话」形态重构为「运维观测 + 专属助理引导」形态。左侧一级导航（按 order）：
+
+| order | 面板 | 面板 id | 承载插件 | 作用 |
+|---|---|---|---|---|
+| 0 | 概览（默认落地） | `rock-overview` | `rock-tasks` | 按 bot 分栏：任务 + 是否运行中 |
+| 10 | Agent Bot 管理 | `rock-bots` | `rock-bot-manager` | 三来源统一清单 + 绑定 + 锁定（D-036） |
+| 20 | 数据状态查询 | `rock-observability` | `rock-observability` | 本地 session 轮数/步数/token |
+| 30 | 工具识别 | `rock-tools` | `rock-tool-inventory` | 本机已装 agent 工具探测 |
+| 40 | 任务 | `rock-tasks` | `rock-tasks` | 云端 `work_items` 队列（只读） |
+| — | 插件管理 | — | `ui-plugin-manager`（保留） | 系统能力 |
+
+> 注：需求阶段曾以 `rock-overview`/`rock-task-manager` 命名两个插件，实现时合并为一个 `rock-tasks` 包承载「概览 + 任务」两个面板；本文以代码为准。
+
+**移除的能力**：agent 会话/聊天、工作区/会话浏览、自动化任务、插件市场、团队/子代理（面向「人工对话」，与「运维观测」定位不符）。session 事件管线（`session-query`/`session-stats`/`session-persistence`）保留，供「数据状态查询」读取。
+
+**专属助理入口**：新员工加 connector key 后进入专属助理引导，走 DSH 原生会话 UI（收敛为「与专属助理的对话」），见 D-035。
+
+**与 §5.2 能力闭环的对应**：概览/任务 ↔ #1/#4（认领/事件回流可见化）、Agent Bot 管理 ↔ #2/#7（绑定/本地自定义）、专属助理会话 ↔ #8（入职引导）、工具识别 ↔ #3 前置（探测可绑定工具）。
 
 ---
 

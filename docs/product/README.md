@@ -38,3 +38,6 @@
 - [x] openrig 借鉴（任务队列 / 团队文化两层 / 完成=验收 / 面向团队）已吸收 → `docs/technical/WORK_QUEUE.MD`
 - [x] 产品重新定位（定位 / 团队角色 / 记忆 / 四个改造细节点 / openrig 借鉴）全部聊完
 - [x] Connector 产品设计（ConnectorClient 员工工作台 / ConnectorGateway / 认领模型）已确认 → `CONNECTOR_CLIENT_AND_GATEWAY.md` + D-033
+- [x] 专属助理 + onboarding（复用 `human-exclusive-assistant` / 系统自动分配 / 入职流程 skill）已确认 → `DECISIONS.md` D-035
+- [x] agent bot 管理（三来源统一清单 + 权限矩阵）已确认 → `DECISIONS.md` D-036
+- [x] Rock 控制台页面信息架构已补充 → `CONNECTOR_CLIENT_AND_GATEWAY.md` §5.5
