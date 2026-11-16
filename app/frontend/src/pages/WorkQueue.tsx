@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from 'react-query';
-import { Badge, Input, Select, Sheet } from '../components/ui';
+import { Badge, Button, Input, Select, Sheet, Textarea } from '../components/ui';
 import {
   workQueueService,
   WorkItem,
@@ -252,15 +252,16 @@ const WorkQueue: React.FC = () => {
           <h1 className="text-xl font-semibold text-gray-900">任务队列</h1>
           <p className="text-sm text-gray-500">需求 → 任务 → 验收（完成 = 负责人接受）</p>
         </div>
-        <button
+        <Button
+          variant="primary"
+          size="md"
           onClick={() => {
             setCreateParentId(null);
             setShowCreate(true);
           }}
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm"
         >
           新建
-        </button>
+        </Button>
       </div>
 
       <div className="flex items-center gap-3 mb-4 flex-wrap">
@@ -345,20 +346,12 @@ const WorkQueue: React.FC = () => {
             第 {page} 页 / 共 {Math.ceil(total / pageSize)} 页
           </span>
           <div className="flex gap-2">
-            <button
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page <= 1}
-              className="px-3 py-1 text-xs border rounded-lg hover:bg-gray-50 disabled:opacity-50"
-            >
+            <Button variant="secondary" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1}>
               上一页
-            </button>
-            <button
-              onClick={() => setPage((p) => p + 1)}
-              disabled={page >= Math.ceil(total / pageSize)}
-              className="px-3 py-1 text-xs border rounded-lg hover:bg-gray-50 disabled:opacity-50"
-            >
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setPage((p) => p + 1)} disabled={page >= Math.ceil(total / pageSize)}>
               下一页
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -507,85 +500,36 @@ const WorkItemRow: React.FC<{
             </p>
           )}
         </div>
-        <div className="flex gap-2 shrink-0">
-          <button
-            onClick={onDetail}
-            className="px-3 py-1 text-xs border rounded-lg hover:bg-gray-50"
-          >
-            详情
-          </button>
+        <div className="flex gap-2 shrink-0 flex-wrap justify-end">
+          <Button variant="secondary" size="sm" onClick={onDetail}>详情</Button>
           {item.type === 'requirement' && (item.status === 'planning' || item.status === 'planned') && (
-            <button
-              onClick={onBreakdown}
-              className="px-3 py-1 text-xs border rounded-lg hover:bg-gray-50"
-            >
-              拆解
-            </button>
+            <Button variant="secondary" size="sm" onClick={onBreakdown}>拆解</Button>
           )}
           {item.type === 'task' && item.status === 'pending' && (
-            <button
-              onClick={() => onBotAction('assign')}
-              className="px-3 py-1 text-xs border rounded-lg hover:bg-gray-50"
-            >
-              指派
-            </button>
+            <Button variant="secondary" size="sm" onClick={() => onBotAction('assign')}>指派</Button>
           )}
           {item.type === 'task' && (item.status === 'in-progress' || item.status === 'blocked') && (
-            <button
-              onClick={() => onBotAction('run')}
-              className="px-3 py-1 text-xs border rounded-lg hover:bg-gray-50"
-            >
-              换 Bot
-            </button>
+            <Button variant="secondary" size="sm" onClick={() => onBotAction('run')}>换 Bot</Button>
           )}
           {item.type === 'task' && item.status === 'in-progress' && (
-            <button
-              onClick={() => onBotAction('handoff')}
-              className="px-3 py-1 text-xs border rounded-lg hover:bg-gray-50"
-            >
-              交接
-            </button>
+            <Button variant="secondary" size="sm" onClick={() => onBotAction('handoff')}>交接</Button>
           )}
           {item.status === 'awaiting-review' && isAssignee && (
-            <button
-              onClick={() => onReason('reject')}
-              className="px-3 py-1 text-xs border rounded-lg text-red-600 border-red-200 hover:bg-red-50"
-            >
-              驳回
-            </button>
+            <Button variant="danger" size="sm" onClick={() => onReason('reject')}>驳回</Button>
           )}
           {(item.status === 'pending' || item.status === 'in-progress' || item.status === 'awaiting-review') && (
-            <button
-              onClick={() => onReason('block')}
-              className="px-3 py-1 text-xs border rounded-lg hover:bg-gray-50"
-            >
-              阻塞
-            </button>
+            <Button variant="secondary" size="sm" onClick={() => onReason('block')}>阻塞</Button>
           )}
           {item.status !== 'cancelled' && (
-            <button
-              onClick={onEdit}
-              className="px-3 py-1 text-xs border rounded-lg hover:bg-gray-50"
-            >
-              编辑
-            </button>
+            <Button variant="secondary" size="sm" onClick={onEdit}>编辑</Button>
           )}
           {item.status !== 'done' && item.status !== 'cancelled' && (
-            <button
-              onClick={onDelete}
-              className="px-3 py-1 text-xs border rounded-lg text-red-600 border-red-200 hover:bg-red-50"
-            >
-              删除
-            </button>
+            <Button variant="danger" size="sm" onClick={onDelete}>删除</Button>
           )}
           {actions.map((a) => (
-            <button
-              key={a.label}
-              onClick={() => onAction(a.run)}
-              className="px-3 py-1 text-xs border rounded-lg hover:bg-gray-50"
-            >
+            <Button key={a.label} variant="secondary" size="sm" onClick={() => onAction(a.run)}>
               {a.label}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -672,13 +616,9 @@ const TaskDetailModal: React.FC<{
         {actions.length > 0 && (
           <div className="flex gap-2 mb-5 flex-wrap">
             {actions.map((a) => (
-              <button
-                key={a.label}
-                onClick={() => void run(a.run)}
-                className="px-3 py-1 text-xs border rounded-lg hover:bg-gray-50"
-              >
+              <Button key={a.label} variant="secondary" size="sm" onClick={() => void run(a.run)}>
                 {a.label}
-              </button>
+              </Button>
             ))}
           </div>
         )}
@@ -817,19 +757,18 @@ const EditTaskModal: React.FC<{
             <label className="block text-sm font-medium text-gray-700 mb-1">
               标题 <span className="text-red-500">*</span>
             </label>
-            <input
+            <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             />
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">描述</label>
-            <textarea
+            <Textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full"
               rows={3}
             />
           </div>
@@ -840,10 +779,10 @@ const EditTaskModal: React.FC<{
               {loadingOptions ? (
                 <div className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-400">加载中…</div>
               ) : (
-                <select
+                <Select
                   value={projectId}
                   onChange={(e) => setProjectId(e.target.value)}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full"
                 >
                   <option value="">不指定项目</option>
                   {projects.map((p) => (
@@ -851,7 +790,7 @@ const EditTaskModal: React.FC<{
                       {p.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </div>
 
@@ -860,10 +799,10 @@ const EditTaskModal: React.FC<{
               {loadingOptions ? (
                 <div className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-400">加载中…</div>
               ) : (
-                <select
+                <Select
                   value={assignee}
                   onChange={(e) => setAssignee(e.target.value)}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full"
                 >
                   <option value="">不指定负责人</option>
                   {employees.map((emp) => (
@@ -871,7 +810,7 @@ const EditTaskModal: React.FC<{
                       {emp.name || emp.email || emp.id}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </div>
           </div>
@@ -879,54 +818,45 @@ const EditTaskModal: React.FC<{
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">优先级</label>
-              <select
+              <Select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full"
               >
                 <option value="">不指定</option>
                 <option value="low">低</option>
                 <option value="medium">中</option>
                 <option value="high">高</option>
-              </select>
+              </Select>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">截止时间</label>
-              <input
+              <Input
                 type="date"
                 value={dueAt ? dueAt.slice(0, 10) : ''}
                 onChange={(e) => setDueAt(e.target.value ? new Date(e.target.value).toISOString() : '')}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full"
               />
             </div>
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">标签</label>
-            <input
+            <Input
               value={tags}
               onChange={(e) => setTags(e.target.value)}
               placeholder="逗号分隔，如：核心、紧急"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full"
             />
           </div>
 
           {error && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
 
           <div className="flex justify-end gap-2 pt-2">
-            <button
-              onClick={onClose}
-              className="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50"
-            >
-              取消
-            </button>
-            <button
-              onClick={() => void handleSave()}
-              disabled={!canSave || saving}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
-            >
+            <Button variant="secondary" size="md" onClick={onClose}>取消</Button>
+            <Button variant="primary" size="md" onClick={() => void handleSave()} disabled={!canSave || saving}>
               {saving ? '保存中…' : '保存'}
-            </button>
+            </Button>
           </div>
         </div>
     </Sheet>
@@ -1066,14 +996,14 @@ const CreateTaskModal: React.FC<{
           <div className="space-y-4">            {!parentId && (
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">类型</label>
-                <select
+                <Select
                   value={type}
                   onChange={(e) => setType(e.target.value as WorkItemType)}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full"
                 >
                   <option value="task">任务</option>
                   <option value="requirement">需求</option>
-                </select>
+                </Select>
               </div>
             )}
 
@@ -1081,20 +1011,20 @@ const CreateTaskModal: React.FC<{
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 标题 <span className="text-red-500">*</span>
               </label>
-              <input
+              <Input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full"
                 placeholder="请输入任务标题"
               />
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">描述</label>
-              <textarea
+              <Textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full"
                 rows={3}
                 placeholder="任务的详细描述（可选）"
               />
@@ -1108,10 +1038,10 @@ const CreateTaskModal: React.FC<{
                     加载中…
                   </div>
                 ) : (
-                  <select
+                  <Select
                     value={projectId}
                     onChange={(e) => setProjectId(e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    className="w-full"
                   >
                     <option value="">不指定项目</option>
                     {projects.map((p) => (
@@ -1119,7 +1049,7 @@ const CreateTaskModal: React.FC<{
                         {p.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 )}
               </div>
 
@@ -1130,10 +1060,10 @@ const CreateTaskModal: React.FC<{
                     加载中…
                   </div>
                 ) : (
-                  <select
+                  <Select
                     value={assignee}
                     onChange={(e) => setAssignee(e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    className="w-full"
                   >
                     <option value="">不指定负责人</option>
                     {employees.map((emp) => (
@@ -1141,7 +1071,7 @@ const CreateTaskModal: React.FC<{
                         {emp.name || emp.email || emp.id}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 )}
               </div>
             </div>
@@ -1149,61 +1079,46 @@ const CreateTaskModal: React.FC<{
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">优先级</label>
-                <select
+                <Select
                   value={priority}
                   onChange={(e) => setPriority(e.target.value)}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full"
                 >
                   <option value="">不指定</option>
                   <option value="low">低</option>
                   <option value="medium">中</option>
                   <option value="high">高</option>
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">截止时间</label>
-                <input
+                <Input
                   type="date"
                   value={dueAt ? dueAt.slice(0, 10) : ''}
                   onChange={(e) => setDueAt(e.target.value ? new Date(e.target.value).toISOString() : '')}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full"
                 />
               </div>
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">标签</label>
-              <input
+              <Input
                 value={tags}
                 onChange={(e) => setTags(e.target.value)}
                 placeholder="逗号分隔，如：核心、紧急"
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full"
               />
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <button
-                onClick={onClose}
-                className="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50"
-              >
-                取消
-              </button>
+              <Button variant="secondary" size="md" onClick={onClose}>取消</Button>
               {type === 'task' ? (
-                <button
-                  onClick={handleNext}
-                  disabled={!canGoNext}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
-                >
-                  下一步
-                </button>
+                <Button variant="primary" size="md" onClick={handleNext} disabled={!canGoNext}>下一步</Button>
               ) : (
-                <button
-                  onClick={() => void handleSubmit(true)}
-                  disabled={!canGoNext || submitting}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
-                >
+                <Button variant="primary" size="md" onClick={() => void handleSubmit(true)} disabled={!canGoNext || submitting}>
                   {submitting ? '创建中…' : '创建'}
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -1287,24 +1202,16 @@ const CreateTaskModal: React.FC<{
             )}
 
             <div className="flex justify-between gap-2 pt-2">
-              <button
-                onClick={handleBack}
-                className="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50"
-              >
-                上一步
-              </button>
+              <Button variant="secondary" size="md" onClick={handleBack}>上一步</Button>
               <div className="flex gap-2">
-                <button
-                  onClick={() => handleSubmit(true)}
-                  disabled={submitting}
-                  className="px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50 disabled:opacity-50"
-                >
+                <Button variant="secondary" size="md" onClick={() => handleSubmit(true)} disabled={submitting}>
                   {submitting ? '创建中…' : '跳过分配，直接创建'}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="primary"
+                  size="md"
                   onClick={() => handleSubmit(false)}
                   disabled={submitting || !selectedBotId}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
                   title={
                     !assignee
                       ? '请先在基础信息中选择负责人'
@@ -1316,7 +1223,7 @@ const CreateTaskModal: React.FC<{
                   }
                 >
                   {submitting ? '创建中…' : '分配并创建'}
-                </button>
+                </Button>
               </div>
             </div>
           </div>
@@ -1447,16 +1354,10 @@ const BotActionModal: React.FC<{
         {error && <div className="mb-3 p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
 
         <div className="flex justify-end gap-2 pt-2">
-          <button onClick={onClose} className="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50">
-            取消
-          </button>
-          <button
-            onClick={() => void handleConfirm()}
-            disabled={!selectedBotId || saving}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
-          >
+          <Button variant="secondary" size="md" onClick={onClose}>取消</Button>
+          <Button variant="primary" size="md" onClick={() => void handleConfirm()} disabled={!selectedBotId || saving}>
             {saving ? '处理中…' : confirmLabel}
-          </button>
+          </Button>
         </div>
     </Sheet>
   );
@@ -1489,25 +1390,19 @@ const ReasonModal: React.FC<{
   return (
     <Sheet open onClose={onClose} title={title} width="max-w-md">
         <label className="block text-sm font-medium text-gray-700 mb-1">理由</label>
-        <textarea
+        <Textarea
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           rows={3}
-          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          className="w-full"
           placeholder="请输入理由（可选）"
         />
         {error && <div className="mt-3 p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
         <div className="flex justify-end gap-2 pt-3">
-          <button onClick={onClose} className="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50">
-            取消
-          </button>
-          <button
-            onClick={() => void handleSubmit()}
-            disabled={saving}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
-          >
+          <Button variant="secondary" size="md" onClick={onClose}>取消</Button>
+          <Button variant="primary" size="md" onClick={() => void handleSubmit()} disabled={saving}>
             {saving ? '处理中…' : confirmLabel}
-          </button>
+          </Button>
         </div>
     </Sheet>
   );
