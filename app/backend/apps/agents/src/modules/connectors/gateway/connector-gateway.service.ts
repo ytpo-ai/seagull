@@ -103,6 +103,28 @@ export class ConnectorGatewayService {
     return this.toTaskDto(item);
   }
 
+  /** 提交验收：in-progress → awaiting-review（执行 bot 所属员工提交；越权 bot 抛 403）。 */
+  async submitTask(taskId: string, employeeId: string, agentBotId: string): Promise<Record<string, unknown>> {
+    const botIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
+    if (!botIds.includes(agentBotId)) {
+      throw new ForbiddenException(`Bot '${agentBotId}' is not visible to employee '${employeeId}'`);
+    }
+    const item = await this.workQueueService.submit(taskId, agentBotId);
+    this.logger.log(`submitTask task=${taskId} employee=${employeeId} bot=${agentBotId}`);
+    return this.toTaskDto(item);
+  }
+
+  /** 需继续：awaiting-review → in-progress（打回执行；越权 bot 抛 403）。 */
+  async continueTask(taskId: string, employeeId: string, agentBotId: string): Promise<Record<string, unknown>> {
+    const botIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
+    if (!botIds.includes(agentBotId)) {
+      throw new ForbiddenException(`Bot '${agentBotId}' is not visible to employee '${employeeId}'`);
+    }
+    const item = await this.workQueueService.continue(taskId, agentBotId);
+    this.logger.log(`continueTask task=${taskId} employee=${employeeId} bot=${agentBotId}`);
+    return this.toTaskDto(item);
+  }
+
   /** 注册 Rock 的 DSH 会话（sessionId → bot + taskId），供 report() 认领校验（越权 bot 抛 403）。 */
   async registerSession(
     employeeId: string,

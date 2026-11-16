@@ -74,6 +74,28 @@ export class ConnectorGatewayController {
     return this.connectorGatewayService.runTask(id, employeeId, agentBotId);
   }
 
+  /** 提交验收：in-progress → awaiting-review。 */
+  @Post('gateway/tasks/:id/submit')
+  submitTask(@Param('id') id: string, @Body() body: { employeeId?: string; agentBotId?: string }) {
+    const employeeId = String(body?.employeeId || '').trim();
+    const agentBotId = String(body?.agentBotId || '').trim();
+    if (!employeeId || !agentBotId) {
+      throw new BadRequestException('employeeId and agentBotId are required');
+    }
+    return this.connectorGatewayService.submitTask(id, employeeId, agentBotId);
+  }
+
+  /** 需继续：awaiting-review → in-progress（打回执行）。 */
+  @Post('gateway/tasks/:id/continue')
+  continueTask(@Param('id') id: string, @Body() body: { employeeId?: string; agentBotId?: string }) {
+    const employeeId = String(body?.employeeId || '').trim();
+    const agentBotId = String(body?.agentBotId || '').trim();
+    if (!employeeId || !agentBotId) {
+      throw new BadRequestException('employeeId and agentBotId are required');
+    }
+    return this.connectorGatewayService.continueTask(id, employeeId, agentBotId);
+  }
+
   /** 注册 Rock 的 DSH 会话（sessionId → bot + taskId），供事件上报认领校验。 */
   @Post('gateway/sessions')
   registerSession(@Body() body: { employeeId?: string; agentBotId?: string; sessionId?: string; taskId?: string }) {
