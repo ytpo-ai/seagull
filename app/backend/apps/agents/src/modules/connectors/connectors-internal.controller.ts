@@ -8,6 +8,7 @@ import {
   NotFoundException,
   Param,
   Post,
+  Query,
   Req,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -71,6 +72,13 @@ export class ConnectorsInternalController {
       this.listClaimableAgentIds(),
     ]);
     return { claims, claimableAgentIds };
+  }
+
+  /** 指定员工（缺省当前用户）可见的执行 bot（专属助理 + 认领 bot），供「任务分配」下拉。 */
+  @Get('employee-bots')
+  listEmployeeBots(@Query('employeeId') employeeId: string | undefined, @Req() req: InternalRequest) {
+    const targetId = String(employeeId || '').trim() || this.resolveEmployeeId(req);
+    return this.seatClaimService.listVisibleBots(targetId);
   }
 
   @Post('claims')

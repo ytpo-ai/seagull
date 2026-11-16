@@ -8,9 +8,8 @@ import {
 } from '../services/workQueueService';
 import projectService from '../services/projectService';
 import { employeeService, EmployeeType } from '../services/employeeService';
-import { agentService } from '../services/agentService';
+import { connectorService, type VisibleBotInfo } from '../services/connectorService';
 import type { Project } from '../types';
-import type { Agent } from '../types';
 import type { Employee } from '../services/employeeService';
 
 const STATUS_LABELS: Record<WorkItemStatus, string> = {
@@ -499,7 +498,7 @@ const CreateTaskModal: React.FC<{
 
   // ---- Step 2: 任务分配 ----
   const [selectedBotId, setSelectedBotId] = useState('');
-  const [boundBot, setBoundBot] = useState<Agent | null>(null);
+  const [visibleBots, setVisibleBots] = useState<VisibleBotInfo[]>([]);
   const [loadingBot, setLoadingBot] = useState(false);
 
   // ---- 提交 ----
@@ -525,37 +524,28 @@ const CreateTaskModal: React.FC<{
     void loadOptions();
   }, []);
 
-  // 负责人变更时，查询其绑定的 Bot
+  // 负责人变更时，查询其可见的执行 Bot（专属助理 + 认领的助理）
   useEffect(() => {
     if (!acceptedBy) {
-      setBoundBot(null);
-      setSelectedBotId('');
-      return;
-    }
-
-    const employee = employees.find((e) => e.id === acceptedBy);
-    const botId = employee?.exclusiveAssistantAgentId || employee?.aiProxyAgentId;
-
-    if (!botId) {
-      setBoundBot(null);
+      setVisibleBots([]);
       setSelectedBotId('');
       return;
     }
 
     setLoadingBot(true);
-    agentService
-      .getAgent(botId)
-      .then((agent) => {
-        setBoundBot(agent);
-        // 默认不选中，让用户主动选择
+    setSelectedBotId('');
+    connectorService
+      .listEmployeeBots(acceptedBy)
+      .then((bots) => {
+        setVisibleBots(bots || []);
       })
       .catch(() => {
-        setBoundBot(null);
+        setVisibleBots([]);
       })
       .finally(() => {
         setLoadingBot(false);
       });
-  }, [acceptedBy, employees]);
+  }, [acceptedBy]);
 
   const handleNext = () => {
     if (!title.trim()) return;
@@ -740,40 +730,44 @@ const CreateTaskModal: React.FC<{
               </div>
             ) : loadingBot ? (
               <div className="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-400 text-center">
-                正在查找负责人绑定的 Bot…
+                正在查找负责人可见的执行 Bot…
               </div>
-            ) : boundBot ? (
+            ) : visibleBots.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-500 text-center">
+                <p>{selectedEmployee?.name || '该负责人'}尚未绑定专属助理或认领 Bot</p>
+                <p className="text-xs text-gray-400 mt-1">您可以跳过此步骤，负责人后续在 Rock 上自行选择执行 Bot</p>
+              </div>
+            ) : (
               <div className="rounded-lg border border-gray-200 p-4">
                 <p className="text-sm text-gray-600 mb-3">
-                  负责人 <span className="font-medium text-gray-800">{selectedEmployee?.name || acceptedBy}</span> 绑定的执行 Bot：
+                  负责人 <span className="font-medium text-gray-800">{selectedEmployee?.name || acceptedBy}</span> 可见的执行 Bot：
                 </p>
-                <label className="flex items-start gap-3 p-3 rounded-lg border border-blue-200 bg-blue-50 cursor-pointer hover:bg-blue-100 transition-colors">
-                  <input
-                    type="radio"
-                    name="bot-select"
-                    checked={selectedBotId === boundBot.id}
-                    onChange={() => setSelectedBotId(boundBot.id)}
-                    className="mt-0.5"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-900">{boundBot.name}</p>
-                    {boundBot.description && (
-                      <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">{boundBot.description}</p>
-                    )}
-                    <p className="text-xs text-gray-400 mt-0.5">
-                      {boundBot.tier ? `层级: ${boundBot.tier}` : ''}
-                      {boundBot.isActive ? ' · 已激活' : ' · 未激活'}
-                    </p>
-                  </div>
-                </label>
+                <div className="space-y-2">
+                  {visibleBots.map((bot) => (
+                    <label
+                      key={bot.agentBotId}
+                      className="flex items-start gap-3 p-3 rounded-lg border border-gray-200 cursor-pointer hover:bg-gray-50 transition-colors"
+                    >
+                      <input
+                        type="radio"
+                        name="bot-select"
+                        checked={selectedBotId === bot.agentBotId}
+                        onChange={() => setSelectedBotId(bot.agentBotId)}
+                        className="mt-0.5"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-gray-900">{bot.name || bot.agentBotId}</p>
+                        <p className="text-xs text-gray-400 mt-0.5">
+                          {bot.source === 'assistant' ? '专属助理' : '认领的助理'}
+                          {bot.role ? ` · ${bot.role}` : ''}
+                        </p>
+                      </div>
+                    </label>
+                  ))}
+                </div>
                 <p className="text-xs text-gray-400 mt-2">
                   选择 Bot 后，任务将直接分配给它执行
                 </p>
-              </div>
-            ) : (
-              <div className="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-500 text-center">
-                <p>{selectedEmployee?.name || '该负责人'}尚未绑定专属 Bot</p>
-                <p className="text-xs text-gray-400 mt-1">您可以跳过此步骤，负责人后续在 Rock 上自行选择执行 Bot</p>
               </div>
             )}
 
@@ -799,8 +793,8 @@ const CreateTaskModal: React.FC<{
                   title={
                     !acceptedBy
                       ? '请先在基础信息中选择负责人'
-                      : !boundBot
-                        ? '该负责人未绑定 Bot，可跳过分配'
+                      : visibleBots.length === 0
+                        ? '该负责人暂无可见 Bot，可跳过分配'
                         : !selectedBotId
                           ? '请选择一个 Bot'
                           : ''

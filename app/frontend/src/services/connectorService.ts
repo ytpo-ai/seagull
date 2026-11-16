@@ -21,6 +21,14 @@ export interface SeatClaimInfo {
   claimedAt: string;
 }
 
+/** One employee-visible execution bot for the task-assignment picker. */
+export interface VisibleBotInfo {
+  agentBotId: string;
+  name?: string;
+  role?: string;
+  source: 'assistant' | 'claimed';
+}
+
 export interface ClaimContext {
   claims: SeatClaimInfo[];
   claimableAgentIds: string[];
@@ -49,6 +57,11 @@ export const connectorService = {
 
   async listAllClaims(): Promise<ClaimContext> {
     const response = await api.get('/connectors/claims/all');
+    return response.data;
+  },
+
+  async listEmployeeBots(employeeId: string): Promise<VisibleBotInfo[]> {
+    const response = await api.get('/connectors/employee-bots', { params: { employeeId } });
     return response.data;
   },
 

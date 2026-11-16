@@ -30,6 +30,15 @@ export interface AssistantInfo {
   role?: string;
 }
 
+/** One employee-visible execution bot for the task-assignment picker (专属助理 + 认领 bot). */
+export interface VisibleBotInfo {
+  agentBotId: string;
+  name?: string;
+  role?: string;
+  /** Bot origin: dedicated assistant or claimed bot. */
+  source: 'assistant' | 'claimed';
+}
+
 /**
  * 认领模型领域服务（D-033）：
  * - 排他性：agentBotId 唯一，重复认领冲突仲裁（唯一索引 + 显式冲突检测）。
@@ -156,6 +165,28 @@ export class SeatClaimService {
   /** 员工 onboarding 状态（REQ-011）：经根后端 `employee_onboarding` 读取；无记录返回 null。 */
   async getOnboarding(employeeId: string): Promise<{ status?: string } | null> {
     return this.internalApiClient.getEmployeeOnboarding(employeeId);
+  }
+
+  /** 员工可见的执行 bot（专属助理 + 认领 bot），供「任务分配」下拉选择。 */
+  async listVisibleBots(employeeId: string): Promise<VisibleBotInfo[]> {
+    const [claims, assistants] = await Promise.all([
+      this.listByEmployee(employeeId),
+      this.listAssistants(employeeId),
+    ]);
+    return [
+      ...assistants.map((a): VisibleBotInfo => ({
+        agentBotId: a.agentBotId,
+        ...(a.name === undefined ? {} : { name: a.name }),
+        ...(a.role === undefined ? {} : { role: a.role }),
+        source: 'assistant',
+      })),
+      ...claims.map((c): VisibleBotInfo => ({
+        agentBotId: c.agentBotId,
+        ...(c.name === undefined ? {} : { name: c.name }),
+        ...(c.role === undefined ? {} : { role: c.role }),
+        source: 'claimed',
+      })),
+    ];
   }
 
   /**

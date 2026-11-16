@@ -196,6 +196,22 @@ describe('SeatClaimService', () => {
     expect(await service.listAssistants('emp-a')).toEqual([]);
   });
 
+  it('listVisibleBots：返回专属助理与认领 bot（含 source 区分）', async () => {
+    const { service, agents, roles, employees } = buildService();
+    employees.set('emp-a', { id: 'emp-a', exclusiveAssistantAgentId: 'assistant-1' });
+    agents.set('assistant-1', { id: 'assistant-1', name: 'Van的专属助理', roleId: 'role-assistant' });
+    roles.set('role-assistant', { id: 'role-assistant', name: '专属助理' });
+    agents.set('bot-1', { id: 'bot-1', name: '前端开发助手', roleId: 'role-frontend' });
+    roles.set('role-frontend', { id: 'role-frontend', name: '前端开发' });
+
+    await service.claim('bot-1', 'emp-a');
+
+    expect(await service.listVisibleBots('emp-a')).toEqual([
+      { agentBotId: 'assistant-1', name: 'Van的专属助理', role: '专属助理', source: 'assistant' },
+      { agentBotId: 'bot-1', name: '前端开发助手', role: '前端开发', source: 'claimed' },
+    ]);
+  });
+
   it('listEmployeeBotIds：返回认领 bot 与专属助理/AI 代理的并集（去重）', async () => {
     const { service, employees } = buildService();
     await service.claim('bot-1', 'emp-a');
