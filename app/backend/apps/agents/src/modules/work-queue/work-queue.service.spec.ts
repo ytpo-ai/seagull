@@ -40,6 +40,7 @@ function buildService(overrides: {
   findOneAndUpdateResult?: any;
   findResult?: any[];
   countResult?: number;
+  onInnerMessageCreate?: (doc: any) => void;
 } = {}) {
   const model: any = {
     create: async (doc: any) => ({ ...doc, _id: 'mongo-id' }),
@@ -51,7 +52,13 @@ function buildService(overrides: {
     }),
     updateOne: () => ({ exec: async () => undefined }),
   };
-  return new WorkQueueService(model, buildEventModel());
+  const innerMessageModel: any = {
+    create: async (doc: any) => {
+      overrides.onInnerMessageCreate?.(doc);
+      return { ...doc, _id: 'msg-id' };
+    },
+  };
+  return new WorkQueueService(model, buildEventModel(), innerMessageModel);
 }
 
 describe('WorkQueueService', () => {
@@ -170,7 +177,7 @@ describe('WorkQueueService', () => {
       }),
       updateOne: () => ({ exec: async () => undefined }),
     };
-    const service = new WorkQueueService(model, buildEventModel());
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any);
     await service.reject('item-1', 'qa-1', '实现不符合规格');
     expect(capturedUpdate.$push.history.reason).toBe('实现不符合规格');
     expect(capturedUpdate.$set.resolution).toBe('rejected');
@@ -192,7 +199,7 @@ describe('WorkQueueService', () => {
       }),
       updateOne: () => ({ exec: async () => undefined }),
     };
-    const service = new WorkQueueService(model, buildEventModel());
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any);
     await service.block('item-1', 'human-1', '依赖阻塞');
     expect(capturedUpdate.$push.history.reason).toBe('依赖阻塞');
   });
@@ -230,7 +237,7 @@ describe('WorkQueueService', () => {
       }),
       updateOne: () => ({ exec: async () => undefined }),
     };
-    const service = new WorkQueueService(model, buildEventModel());
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any);
     const n = await service.sweepStalled();
     expect(n).toBe(1);
     expect(reassignCalled).toBe(true);
@@ -264,7 +271,7 @@ describe('WorkQueueService', () => {
       findOneAndUpdate: () => ({ exec: async () => null }),
       updateOne: () => ({ exec: async () => undefined }),
     };
-    const service = new WorkQueueService(model, buildEventModel());
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any);
     const result = await service.listForEmployee(['bot-1'], 'emp-a');
     expect(result).toHaveLength(2);
     expect(capturedQuery.status).toEqual({
@@ -292,6 +299,38 @@ describe('WorkQueueService', () => {
     expect(run.executorId).toBe('bot-1');
   });
 
+  it('assign：任务同状态换执行者成功并通知该 agent（REQ-014）', async () => {
+    let captured: any = null;
+    const target = item({ type: 'task', status: 'pending', executorId: 'bot-1', title: '实现登录' });
+    const service = buildService({
+      findOneResult: item({ type: 'task', status: 'pending', title: '实现登录' }),
+      findOneAndUpdateResult: target,
+      onInnerMessageCreate: (doc) => {
+        captured = doc;
+      },
+    });
+    const assigned = await service.assign('item-1', 'bot-1', 'human-1');
+    expect(assigned.executorId).toBe('bot-1');
+    expect(captured).not.toBeNull();
+    expect(captured.receiverAgentId).toBe('bot-1');
+    expect(captured.eventType).toBe('task.assigned');
+    expect(captured.source).toBe('work-queue');
+  });
+
+  it('assign：需求指派不触发 inner-message（无执行 Bot）', async () => {
+    let created = false;
+    const target = item({ type: 'requirement', status: 'planning' });
+    const service = buildService({
+      findOneResult: item({ type: 'requirement', status: 'pending' }),
+      findOneAndUpdateResult: target,
+      onInnerMessageCreate: () => {
+        created = true;
+      },
+    });
+    await service.assign('item-1', 'bot-1', 'human-1');
+    expect(created).toBe(false);
+  });
+
   it('run：需求不能执行', async () => {
     const service = buildService({ findOneResult: item({ type: 'requirement' }) });
     await expect(service.run('item-1', 'bot-1')).rejects.toThrow(/Only task can be run/);
@@ -317,7 +356,7 @@ describe('WorkQueueService', () => {
       }),
       updateOne: () => ({ exec: async () => undefined }),
     };
-    const service = new WorkQueueService(model, buildEventModel());
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any);
     const result = await service.update('item-1', {
       title: '新标题',
       description: '新描述',
@@ -363,7 +402,7 @@ describe('WorkQueueService', () => {
       findOneAndUpdate: () => ({ exec: async () => null }),
       updateOne: () => ({ exec: async () => undefined }),
     };
-    const service = new WorkQueueService(model, buildEventModel());
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any);
     await service.list({});
     expect(capturedQuery.status).toEqual({ $ne: 'cancelled' });
   });
@@ -373,7 +412,7 @@ describe('WorkQueueService', () => {
       { eventId: 'e1', sessionId: 's1', agentId: 'bot-1', type: 'tool.call', timestamp: '2026-11-16T10:00:00Z', payload: { toolId: 'x' } },
       { eventId: 'e2', sessionId: 's1', agentId: 'bot-1', type: 'tool.result', timestamp: '2026-11-16T10:00:01Z', payload: { ok: true } },
     ];
-    const service = new WorkQueueService({} as any, buildEventModel(events));
+    const service = new WorkQueueService({} as any, buildEventModel(events), { create: async () => undefined } as any);
     const result = await service.listTaskEvents('task-1');
     expect(result.map((e) => e.type)).toEqual(['tool.call', 'tool.result']);
     expect(result[0].eventId).toBe('e1');

@@ -18,6 +18,7 @@ import {
   WorkItemType,
 } from '../../schemas/work-item.schema';
 import { ConnectorEvent, ConnectorEventDocument } from '../../schemas/connector-event.schema';
+import { InnerMessage, InnerMessageDocument } from '../../schemas/inner-message.schema';
 import {
   CreateWorkItemInput,
   ListWorkItemsFilter,
@@ -39,6 +40,7 @@ export class WorkQueueService {
   constructor(
     @InjectModel(WorkItem.name) private readonly workItemModel: Model<WorkItemDocument>,
     @InjectModel(ConnectorEvent.name) private readonly connectorEventModel: Model<ConnectorEventDocument>,
+    @InjectModel(InnerMessage.name) private readonly innerMessageModel: Model<InnerMessageDocument>,
   ) {}
 
   async create(input: CreateWorkItemInput): Promise<WorkItemDocument> {
@@ -72,6 +74,7 @@ export class WorkQueueService {
         },
       ],
     });
+    if (doc.executorId) await this.notifyExecutor(doc, 'task.assigned');
     return doc;
   }
 
@@ -153,9 +156,10 @@ export class WorkQueueService {
   /** 强制指派兜底：人/HR 覆盖执行者（不管是否已领取） */
   async assign(id: string, executorId: string, by = ''): Promise<WorkItemDocument> {
     const item = await this.get(id);
-    const from = item.executorId || '';
     const nextStatus = item.type === 'requirement' && item.status === 'pending' ? 'planning' : item.status;
-    return this.transition(item, nextStatus, 'assigned', by, executorId, { allowSameOwner: true });
+    const updated = await this.transition(item, nextStatus, 'assigned', by, executorId, { allowSameOwner: true });
+    await this.notifyExecutor(updated, 'task.assigned');
+    return updated;
   }
 
   /** 执行：把任务分配给执行 bot 并进入 in-progress（可覆盖原执行者实现换 bot）。 */
@@ -182,6 +186,7 @@ export class WorkQueueService {
     if (!updated) {
       throw new ConflictException(`Task status changed concurrently: ${item.id}`);
     }
+    await this.notifyExecutor(updated, 'task.run');
     return updated;
   }
 
@@ -312,6 +317,28 @@ export class WorkQueueService {
   }
 
   /**
+   * 任务指定执行 Bot 后向该 agent 发 inner-message。
+   * 规则（2026-11-17 确认）：assignee 人初步分配不发；仅 executorId 指定后发消息（agent → executorId）。
+   */
+  private async notifyExecutor(item: WorkItemDocument, eventType: string): Promise<void> {
+    if (!item.executorId || item.type !== 'task') return;
+    try {
+      await this.innerMessageModel.create({
+        mode: 'direct',
+        eventType,
+        senderAgentId: 'system',
+        receiverAgentId: item.executorId,
+        title: `任务指派：${item.title}`,
+        content: `你被指派了任务「${item.title}」`,
+        payload: { taskId: item.id, type: item.type, title: item.title, status: item.status },
+        source: 'work-queue',
+      });
+    } catch (e) {
+      this.logger.warn(`notifyExecutor failed for ${item.id}: ${(e as Error).message}`);
+    }
+  }
+
+  /**
    * 状态迁移：校验合法迁移 + 原子条件更新（防竞态）。
    * - requireUnowned：领取要求当前无主（防双领）。
    */
@@ -323,7 +350,7 @@ export class WorkQueueService {
     toExecutor: string,
     opts: { requireUnowned?: boolean; allowSameOwner?: boolean; extraSet?: Record<string, unknown>; reason?: string } = {},
   ): Promise<WorkItemDocument> {
-    if (!WORK_ITEM_TRANSITIONS[item.status].includes(to)) {
+    if (to !== item.status && !WORK_ITEM_TRANSITIONS[item.status].includes(to)) {
       throw new ConflictException(`Invalid transition: ${item.type} ${item.status} -> ${to}`);
     }
 
