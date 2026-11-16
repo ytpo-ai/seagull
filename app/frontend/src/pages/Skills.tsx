@@ -11,8 +11,6 @@ import {
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import { PromptTemplateRefPicker } from '../components/PromptTemplateRefPicker';
-// import { SkillMarketPlatformPanel } from '../components/SkillMarketPanel';
-// import { SkillGithubRepoPanel } from '../components/SkillGithubRepoPanel';
 import { skillService, SkillPagedResponse } from '../services/skillService';
 import { agentService } from '../services/agentService';
 import { PromptTemplateRef, Skill } from '../types';
@@ -130,7 +128,6 @@ const Skills: React.FC = () => {
     return [10, 20, 50].includes(size) ? size : 10;
   });
   const [activeSkillId, setActiveSkillId] = useState<string | null>(null);
-  const [pageTab, setPageTab] = useState<'library' | 'market' | 'ghrepos'>('library');
   const [activeTab, setActiveTab] = useState<'detail' | 'binding'>('detail');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [operationMenuOpen, setOperationMenuOpen] = useState(false);
@@ -311,73 +308,49 @@ const Skills: React.FC = () => {
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">Skills 管理</h1>
-          <p className="mt-1 text-sm text-gray-500">管理技能库、Skill 市场、Agent 绑定与文档同步</p>
+          <p className="mt-1 text-sm text-gray-500">管理技能库、Agent 绑定与文档同步</p>
         </div>
-        {pageTab === 'library' && (
-          <div className="relative flex items-center gap-2">
-            <button
-              onClick={() => setIsCreateModalOpen(true)}
-              className="inline-flex items-center rounded-md border border-green-300 bg-green-50 px-4 py-2 text-sm font-medium text-green-700 hover:bg-green-100"
+        <div className="relative flex items-center gap-2">
+          <button
+            onClick={() => setIsCreateModalOpen(true)}
+            className="inline-flex items-center rounded-md border border-green-300 bg-green-50 px-4 py-2 text-sm font-medium text-green-700 hover:bg-green-100"
+          >
+            <PlusIcon className="mr-2 h-4 w-4" />
+            新增 Skill
+          </button>
+          <button
+            ref={operationMenuButtonRef}
+            onClick={() => setOperationMenuOpen((prev) => !prev)}
+            className="inline-flex items-center rounded-md border border-gray-300 bg-white p-2 text-gray-600 hover:bg-gray-50"
+            aria-haspopup="menu"
+            aria-expanded={operationMenuOpen}
+            aria-label="Skill 检索和文档操作"
+          >
+            <EllipsisVerticalIcon className="h-5 w-5" />
+          </button>
+          {operationMenuOpen && (
+            <div
+              ref={operationMenuRef}
+              className="absolute right-0 top-11 z-20 min-w-[220px] rounded-md border border-gray-200 bg-white p-1 shadow-lg"
+              role="menu"
             >
-              <PlusIcon className="mr-2 h-4 w-4" />
-              新增 Skill
-            </button>
-            <button
-              ref={operationMenuButtonRef}
-              onClick={() => setOperationMenuOpen((prev) => !prev)}
-              className="inline-flex items-center rounded-md border border-gray-300 bg-white p-2 text-gray-600 hover:bg-gray-50"
-              aria-haspopup="menu"
-              aria-expanded={operationMenuOpen}
-              aria-label="Skill 检索和文档操作"
-            >
-              <EllipsisVerticalIcon className="h-5 w-5" />
-            </button>
-            {operationMenuOpen && (
-              <div
-                ref={operationMenuRef}
-                className="absolute right-0 top-11 z-20 min-w-[220px] rounded-md border border-gray-200 bg-white p-1 shadow-lg"
-                role="menu"
+              <button
+                onClick={() => {
+                  setOperationMenuOpen(false);
+                  syncDocsMutation.mutate();
+                }}
+                disabled={syncDocsMutation.isLoading}
+                className="flex w-full items-center rounded px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-60"
+                role="menuitem"
               >
-                <button
-                  onClick={() => {
-                    setOperationMenuOpen(false);
-                    syncDocsMutation.mutate();
-                  }}
-                  disabled={syncDocsMutation.isLoading}
-                  className="flex w-full items-center rounded px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-60"
-                  role="menuitem"
-                >
-                  <BookOpenIcon className="mr-2 h-4 w-4" />
-                  {syncDocsMutation.isLoading ? '同步中...' : '同步文档到 DB'}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
+                <BookOpenIcon className="mr-2 h-4 w-4" />
+                {syncDocsMutation.isLoading ? '同步中...' : '同步文档到 DB'}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
-      <div className="inline-flex rounded-lg border border-gray-200 bg-white p-1">
-        <button
-          onClick={() => setPageTab('library')}
-          className={`rounded-md px-3 py-1.5 text-sm ${pageTab === 'library' ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:bg-gray-100'}`}
-        >
-          技能库
-        </button>
-        <button
-          onClick={() => setPageTab('market')}
-          className={`rounded-md px-3 py-1.5 text-sm ${pageTab === 'market' ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:bg-gray-100'}`}
-        >
-          Skill 市场
-        </button>
-        <button
-          onClick={() => setPageTab('ghrepos')}
-          className={`rounded-md px-3 py-1.5 text-sm ${pageTab === 'ghrepos' ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:bg-gray-100'}`}
-        >
-          Skill GH 库
-        </button>
-      </div>
-
-      {pageTab === 'library' ? (
         <>
           <section id="skills-library-section" className="rounded-lg bg-white p-5 shadow">
         <div className="mb-4 flex items-center justify-between">
@@ -580,7 +553,6 @@ const Skills: React.FC = () => {
             loading={createSkillMutation.isLoading}
           />
         </>
-      ): <></>}
     </div>
   );
 };
