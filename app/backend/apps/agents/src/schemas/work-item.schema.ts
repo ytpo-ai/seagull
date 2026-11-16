@@ -11,10 +11,11 @@ export type WorkItemStatus =
   | 'planned' // 需求：已规划，拆出任务
   | 'in-progress' // 任务：执行中
   | 'awaiting-review' // 任务：待验收
-  | 'accepted' // 任务：验收通过（完成）
-  | 'rejected' // 任务：验收驳回
-  | 'blocked' // 阻塞
-  | 'done'; // 需求：全部子任务 accepted（终态）
+  | 'blocked' // 阻塞（旁路状态）
+  | 'done'; // 终态：任务验收完成（accepted/rejected）；需求全部子任务 done
+
+/** done 态的子结果：验收通过 / 驳回（两者均为完成，ENUMS_AND_STATES.md §12）。 */
+export type WorkItemResolution = 'accepted' | 'rejected';
 
 export type WorkItemAction =
   | 'created'
@@ -25,6 +26,7 @@ export type WorkItemAction =
   | 'submitted'
   | 'accepted'
   | 'rejected'
+  | 'continued'
   | 'blocked'
   | 'unblocked'
   | 'stalled-reassign';
@@ -73,14 +75,16 @@ export class WorkItem {
       'planned',
       'in-progress',
       'awaiting-review',
-      'accepted',
-      'rejected',
       'blocked',
       'done',
     ],
     index: true,
   })
   status: WorkItemStatus;
+
+  /** done 态的子结果：accepted / rejected（仅在 status=done 时有效）。 */
+  @Prop({ enum: ['accepted', 'rejected'] })
+  resolution?: WorkItemResolution;
 
   /** 当前负责的 agent seat 或 human（无主 = 未领取） */
   @Prop({ index: true })

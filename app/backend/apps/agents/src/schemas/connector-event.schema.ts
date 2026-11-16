@@ -20,6 +20,10 @@ export class ConnectorEvent {
   @Prop({ required: true, index: true })
   agentId: string;
 
+  /** 关联的工作队列任务 id（从 session 回填，供任务详情查询回传事件）。 */
+  @Prop({ index: true })
+  taskId?: string;
+
   @Prop({ required: true, index: true })
   type: string;
 

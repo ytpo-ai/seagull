@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   workQueueService,
   WorkItem,
+  WorkItemEvent,
   WorkItemStatus,
   WorkItemType,
 } from '../services/workQueueService';
@@ -18,11 +19,51 @@ const STATUS_LABELS: Record<WorkItemStatus, string> = {
   planned: '已规划',
   'in-progress': '执行中',
   'awaiting-review': '待验收',
-  accepted: '已验收',
-  rejected: '已驳回',
   blocked: '阻塞',
   done: '已完成',
 };
+
+const RESOLUTION_LABELS: Record<'accepted' | 'rejected', string> = {
+  accepted: '已验收',
+  rejected: '已驳回',
+};
+
+const EVENT_LABELS: Record<string, string> = {
+  'session.start': '会话开始',
+  'session.complete': '会话结束',
+  'llm.request': '模型请求',
+  'llm.usage': '模型用量',
+  'llm.routed': '模型路由',
+  'tool.call': '工具调用',
+  'tool.result': '工具结果',
+  'step.start': '步骤开始',
+  'step.complete': '步骤完成',
+  'run.complete': '运行完成',
+};
+
+/** 事件负载的紧凑摘要，供详情列表展示。 */
+function eventSummary(type: string, payload: Record<string, unknown>): string {
+  switch (type) {
+    case 'tool.call':
+      return `工具 ${String(payload.toolId ?? '')}`;
+    case 'tool.result': {
+      const ok = payload.ok === true ? '成功' : payload.ok === false ? '失败' : '';
+      const err = payload.error ? ` · ${String(payload.error)}` : '';
+      return `工具结果${ok ? ` · ${ok}` : ''}${err}`;
+    }
+    case 'run.complete':
+      return `结果 ${String(payload.outcome ?? '')}`;
+    case 'llm.usage': {
+      const tokens = (payload.tokens || {}) as Record<string, unknown>;
+      return `input=${tokens.input ?? 0} output=${tokens.output ?? 0}`;
+    }
+    case 'step.start':
+    case 'step.complete':
+      return `步骤 ${String(payload.stepId ?? '')}`;
+    default:
+      return '';
+  }
+}
 
 const TYPE_LABELS: Record<WorkItemType, string> = {
   requirement: '需求',
@@ -50,6 +91,9 @@ const WorkQueue: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<WorkItemStatus | ''>('');
   const [showCreate, setShowCreate] = useState(false);
   const [error, setError] = useState('');
+  const [detailItem, setDetailItem] = useState<WorkItem | null>(null);
+  const [detailEvents, setDetailEvents] = useState<WorkItemEvent[]>([]);
+  const [detailLoading, setDetailLoading] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -85,6 +129,20 @@ const WorkQueue: React.FC = () => {
     },
     [load],
   );
+
+  const openDetail = useCallback(async (item: WorkItem) => {
+    setDetailItem(item);
+    setDetailEvents([]);
+    setDetailLoading(true);
+    try {
+      const events = await workQueueService.listEvents(item.id);
+      setDetailEvents(events || []);
+    } catch {
+      setDetailEvents([]);
+    } finally {
+      setDetailLoading(false);
+    }
+  }, []);
 
   const statusOptions = useMemo(() => Object.keys(STATUS_LABELS) as WorkItemStatus[], []);
   const typeOptions = useMemo(() => Object.keys(TYPE_LABELS) as WorkItemType[], []);
@@ -141,7 +199,12 @@ const WorkQueue: React.FC = () => {
       ) : (
         <ul className="space-y-2">
           {items.map((item) => (
-            <WorkItemRow key={item.id} item={item} onAction={(fn) => run(fn)} />
+            <WorkItemRow
+              key={item.id}
+              item={item}
+              onAction={(fn) => run(fn)}
+              onDetail={() => void openDetail(item)}
+            />
           ))}
         </ul>
       )}
@@ -155,6 +218,16 @@ const WorkQueue: React.FC = () => {
           }}
         />
       )}
+
+      {detailItem && (
+        <TaskDetailModal
+          item={detailItem}
+          events={detailEvents}
+          eventsLoading={detailLoading}
+          onClose={() => setDetailItem(null)}
+          onChanged={() => void load()}
+        />
+      )}
     </div>
   );
 };
@@ -162,7 +235,8 @@ const WorkQueue: React.FC = () => {
 const WorkItemRow: React.FC<{
   item: WorkItem;
   onAction: (fn: () => Promise<unknown>) => void;
-}> = ({ item, onAction }) => {
+  onDetail: () => void;
+}> = ({ item, onAction, onDetail }) => {
   const me = currentUserId();
 
   const actions: Array<{ label: string; run: () => Promise<unknown> }> = [];
@@ -194,6 +268,10 @@ const WorkItemRow: React.FC<{
       label: '驳回',
       run: () => workQueueService.reject(item.id, me),
     });
+    actions.push({
+      label: '继续',
+      run: () => workQueueService.continue(item.id, me),
+    });
   }
 
   return (
@@ -207,6 +285,17 @@ const WorkItemRow: React.FC<{
             <span className="text-xs px-2 py-0.5 rounded bg-blue-50 text-blue-700">
               {STATUS_LABELS[item.status]}
             </span>
+            {item.status === 'done' && item.resolution && (
+              <span
+                className={`text-xs px-2 py-0.5 rounded ${
+                  item.resolution === 'accepted'
+                    ? 'bg-green-50 text-green-700'
+                    : 'bg-red-50 text-red-700'
+                }`}
+              >
+                {RESOLUTION_LABELS[item.resolution]}
+              </span>
+            )}
             <span className="font-medium text-gray-900 truncate">{item.title}</span>
           </div>
           {item.description && (
@@ -218,6 +307,12 @@ const WorkItemRow: React.FC<{
           </p>
         </div>
         <div className="flex gap-2 shrink-0">
+          <button
+            onClick={onDetail}
+            className="px-3 py-1 text-xs border rounded-lg hover:bg-gray-50"
+          >
+            详情
+          </button>
           {actions.map((a) => (
             <button
               key={a.label}
@@ -230,6 +325,153 @@ const WorkItemRow: React.FC<{
         </div>
       </div>
     </li>
+  );
+};
+
+// ==================== 任务详情（信息 + 历史 + agent 工具回传事件） ====================
+
+const TaskDetailModal: React.FC<{
+  item: WorkItem;
+  events: WorkItemEvent[];
+  eventsLoading: boolean;
+  onClose: () => void;
+  onChanged: () => void;
+}> = ({ item: initialItem, events, eventsLoading, onClose, onChanged }) => {
+  const [item, setItem] = useState<WorkItem>(initialItem);
+  const [error, setError] = useState('');
+  const me = currentUserId();
+
+  const run = useCallback(
+    async (fn: () => Promise<WorkItem>) => {
+      setError('');
+      try {
+        const updated = await fn();
+        setItem(updated);
+        onChanged();
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+      }
+    },
+    [onChanged],
+  );
+
+  const actions: Array<{ label: string; run: () => Promise<WorkItem> }> = [];
+  if (item.status === 'pending') {
+    actions.push({ label: '领取', run: () => workQueueService.claim(item.id, me) });
+  }
+  if (item.status === 'planning') {
+    actions.push({ label: '完成规划', run: () => workQueueService.plan(item.id, '', me) });
+  }
+  if (item.status === 'in-progress') {
+    actions.push({ label: '提交验收', run: () => workQueueService.submit(item.id, me) });
+  }
+  if (item.status === 'awaiting-review') {
+    actions.push({ label: '验收通过', run: () => workQueueService.accept(item.id, me) });
+    actions.push({ label: '驳回', run: () => workQueueService.reject(item.id, me) });
+    actions.push({ label: '继续', run: () => workQueueService.continue(item.id, me) });
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
+      <div className="bg-white rounded-xl p-6 w-[640px] max-w-[92vw] max-h-[90vh] overflow-y-auto">
+        <div className="flex items-start justify-between mb-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs px-2 py-0.5 rounded bg-gray-100 text-gray-600">
+                {TYPE_LABELS[item.type]}
+              </span>
+              <span className="text-xs px-2 py-0.5 rounded bg-blue-50 text-blue-700">
+                {STATUS_LABELS[item.status]}
+              </span>
+              {item.status === 'done' && item.resolution && (
+                <span
+                  className={`text-xs px-2 py-0.5 rounded ${
+                    item.resolution === 'accepted'
+                      ? 'bg-green-50 text-green-700'
+                      : 'bg-red-50 text-red-700'
+                  }`}
+                >
+                  {RESOLUTION_LABELS[item.resolution]}
+                </span>
+              )}
+            </div>
+            <h2 className="text-lg font-semibold text-gray-900 mt-2">{item.title}</h2>
+          </div>
+          <button
+            onClick={onClose}
+            className="px-3 py-1 text-sm border rounded-lg hover:bg-gray-50 shrink-0"
+          >
+            关闭
+          </button>
+        </div>
+
+        {item.description && <p className="text-sm text-gray-600 mb-3">{item.description}</p>}
+
+        <div className="text-xs text-gray-500 mb-3 space-y-1">
+          <p>执行者：{item.owner || '未领取'}</p>
+          {item.acceptedBy && <p>负责人：{item.acceptedBy}</p>}
+          {item.projectId && <p>项目：{item.projectId}</p>}
+        </div>
+
+        {error && <div className="mb-3 p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
+
+        {actions.length > 0 && (
+          <div className="flex gap-2 mb-5 flex-wrap">
+            {actions.map((a) => (
+              <button
+                key={a.label}
+                onClick={() => void run(a.run)}
+                className="px-3 py-1 text-xs border rounded-lg hover:bg-gray-50"
+              >
+                {a.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="mb-5">
+          <h3 className="text-sm font-medium text-gray-700 mb-2">状态历史</h3>
+          {item.history && item.history.length > 0 ? (
+            <ul className="space-y-1">
+              {[...item.history].reverse().map((h, i) => (
+                <li key={i} className="text-xs text-gray-500 flex gap-2">
+                  <span className="shrink-0 text-gray-400">
+                    {h.at ? new Date(h.at).toLocaleString() : ''}
+                  </span>
+                  <span className="font-medium">{h.action}</span>
+                  <span className="text-gray-400">
+                    {h.from || '-'} → {h.to || '-'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs text-gray-400">暂无历史</p>
+          )}
+        </div>
+
+        <div>
+          <h3 className="text-sm font-medium text-gray-700 mb-2">Agent 工具回传事件</h3>
+          {eventsLoading ? (
+            <p className="text-xs text-gray-400">加载中…</p>
+          ) : events.length === 0 ? (
+            <p className="text-xs text-gray-400">暂无回传事件</p>
+          ) : (
+            <ul className="space-y-1">
+              {events.map((e) => (
+                <li key={e.eventId} className="text-xs text-gray-600 flex gap-2 items-start">
+                  <span className="shrink-0 text-gray-400">
+                    {e.timestamp ? new Date(e.timestamp).toLocaleString() : ''}
+                  </span>
+                  <span className="font-medium shrink-0">{EVENT_LABELS[e.type] || e.type}</span>
+                  <span className="text-gray-500">{eventSummary(e.type, e.payload)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
   );
 };
 

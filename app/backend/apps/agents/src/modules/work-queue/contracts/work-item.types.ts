@@ -37,17 +37,16 @@ export interface ListWorkItemsFilter {
 }
 
 /**
- * 状态机合法迁移（WORK_QUEUE.MD §4）。
- * 需求: pending → planning → planned → done；任务: pending → in-progress → awaiting-review → accepted / rejected → in-progress。
+ * 状态机合法迁移（ENUMS_AND_STATES.md §12）。
+ * 需求: pending → planning → planned → done；
+ * 任务: pending → in-progress → awaiting-review → done（accept/reject）｜ in-progress（continue）。
  */
 export const WORK_ITEM_TRANSITIONS: Record<WorkItemStatus, WorkItemStatus[]> = {
   pending: ['planning', 'in-progress', 'blocked'],
   planning: ['planned', 'pending', 'blocked'],
   planned: ['planning', 'done', 'blocked'],
   'in-progress': ['awaiting-review', 'pending', 'blocked'],
-  'awaiting-review': ['accepted', 'rejected', 'blocked'],
-  accepted: [],
-  rejected: ['in-progress', 'blocked'],
+  'awaiting-review': ['done', 'in-progress', 'blocked'],
   blocked: ['pending', 'planning', 'in-progress', 'awaiting-review'],
   done: [],
 };

@@ -17,6 +17,10 @@ export class ConnectorSession {
   @Prop({ required: true, index: true })
   agentId: string;
 
+  /** 关联的工作队列任务 id（rock 为任务拉起会话时写入，供事件回链到任务）。 */
+  @Prop({ index: true })
+  taskId?: string;
+
   @Prop({ required: true })
   connectorType: string;
 

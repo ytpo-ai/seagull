@@ -40,7 +40,7 @@ export class ConnectorEventService {
     events: Array<{ eventId: string; type: string; timestamp: string; payload?: Record<string, unknown> }>,
     provenance?: ConnectorEventProvenance,
   ): Promise<IngestResult> {
-    // B4 来源校验：session 归属校验（鉴权已由 controller 完成）
+    // B4 来源校验：session 归属校验（鉴权已由 controller 完成）；session.taskId 回填到事件供任务详情查询
     const session = await this.connectorSessionService.assertOwnedSession(agentId, sessionId);
 
     const result: IngestResult = { accepted: 0, duplicates: 0, rejected: 0, eventIds: [] };
@@ -50,7 +50,7 @@ export class ConnectorEventService {
         result.rejected += 1;
         continue;
       }
-      const stored = await this.tryStoreEvent(agentId, sessionId, event, provenance);
+      const stored = await this.tryStoreEvent(agentId, sessionId, event, provenance, session.taskId);
       if (!stored) {
         result.duplicates += 1;
         continue;
@@ -71,6 +71,7 @@ export class ConnectorEventService {
     sessionId: string,
     event: { eventId: string; type: string; timestamp: string; payload?: Record<string, unknown> },
     provenance?: ConnectorEventProvenance,
+    taskId?: string,
   ): Promise<boolean> {
     try {
       await this.connectorEventModel.create({
@@ -80,6 +81,7 @@ export class ConnectorEventService {
         type: event.type,
         timestamp: event.timestamp || new Date().toISOString(),
         payload: event.payload || {},
+        ...(taskId ? { taskId } : {}),
         ...(provenance?.employeeId ? { employeeId: provenance.employeeId } : {}),
         ...(provenance?.connectorClientId ? { connectorClientId: provenance.connectorClientId } : {}),
         relayed: Boolean(provenance?.relayed),

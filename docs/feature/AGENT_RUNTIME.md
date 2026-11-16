@@ -14,6 +14,8 @@
 | [SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN](../plan/SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN.md) | [REQ-006 领取端点 + claim 租约](../requirement/AGENT_RUNTIME_REQ-006_TASK_CLAIM_ENDPOINT.md) | [开发记录](../development/AGENT_RUNTIME_REQ-006_DEVELOPMENT.md) | — |
 | | [REQ-007 ConnectorHarness + ConnectorDaemon](../requirement/AGENT_RUNTIME_REQ-007_CONNECTOR_HARNESS_DAEMON.md) | [开发记录](../development/AGENT_RUNTIME_REQ-007_DEVELOPMENT.md) | — |
 | | [REQ-008 cli-headless spawn + 进程生命周期](../requirement/AGENT_RUNTIME_REQ-008_CLI_LAUNCH_LIFECYCLE.md) | [开发记录](../development/AGENT_RUNTIME_REQ-008_DEVELOPMENT.md) | — |
+| [TASK_QUEUE_INTERACTION_EVENT_PLAN](../plan/TASK_QUEUE_INTERACTION_EVENT_PLAN.md) | [TASK_QUEUE_REQ-001 状态收敛 + 按状态交互](../requirement/TASK_QUEUE_REQ-001_STATUS_CONVERGE.md) | — | — |
+| | [TASK_QUEUE_REQ-002 事件→任务关联 + 任务详情展示事件](../requirement/TASK_QUEUE_REQ-002_EVENT_TASK_DETAIL.md) | — | — |
 
 ## 1. 功能设计
 

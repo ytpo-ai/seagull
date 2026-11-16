@@ -12,9 +12,11 @@ import {
   WorkItem,
   WorkItemAction,
   WorkItemDocument,
+  WorkItemResolution,
   WorkItemStatus,
   WorkItemType,
 } from '../../schemas/work-item.schema';
+import { ConnectorEvent, ConnectorEventDocument } from '../../schemas/connector-event.schema';
 import {
   CreateWorkItemInput,
   ListWorkItemsFilter,
@@ -34,6 +36,7 @@ export class WorkQueueService {
 
   constructor(
     @InjectModel(WorkItem.name) private readonly workItemModel: Model<WorkItemDocument>,
+    @InjectModel(ConnectorEvent.name) private readonly connectorEventModel: Model<ConnectorEventDocument>,
   ) {}
 
   async create(input: CreateWorkItemInput): Promise<WorkItemDocument> {
@@ -122,7 +125,7 @@ export class WorkQueueService {
     if (item.type !== 'task') {
       throw new ConflictException(`Only task can be run, got ${item.type}`);
     }
-    const runnable: WorkItemStatus[] = ['pending', 'in-progress', 'rejected', 'blocked'];
+    const runnable: WorkItemStatus[] = ['pending', 'in-progress', 'blocked'];
     if (!runnable.includes(item.status)) {
       throw new ConflictException(`Task in status '${item.status}' cannot be run: ${item.id}`);
     }
@@ -175,20 +178,33 @@ export class WorkQueueService {
     return this.transition(item, 'awaiting-review', 'submitted', by, by);
   }
 
-  /** 验收通过（D-028）：awaiting-review → accepted；仅命名验收人可 accept */
+  /** 验收通过：awaiting-review → done（resolution=accepted）；仅命名验收人可 accept */
   async accept(id: string, by: string): Promise<WorkItemDocument> {
     const item = await this.get(id);
     this.assertAcceptor(item, by);
-    const accepted = await this.transition(item, 'accepted', 'accepted', by, by);
+    const accepted = await this.transition(item, 'done', 'accepted', by, by, {
+      extraSet: { resolution: 'accepted' as WorkItemResolution },
+    });
     await this.recomputeRequirementDone(item);
     return accepted;
   }
 
-  /** 验收驳回：awaiting-review → rejected（可再 in-progress） */
+  /** 验收驳回：awaiting-review → done（resolution=rejected，完成）；仅命名验收人可 reject */
   async reject(id: string, by: string): Promise<WorkItemDocument> {
     const item = await this.get(id);
     this.assertAcceptor(item, by);
-    return this.transition(item, 'rejected', 'rejected', by, by);
+    return this.transition(item, 'done', 'rejected', by, by, {
+      extraSet: { resolution: 'rejected' as WorkItemResolution },
+    });
+  }
+
+  /** 需继续：awaiting-review → in-progress（打回执行，history action=continued） */
+  async continue(id: string, by = ''): Promise<WorkItemDocument> {
+    const item = await this.get(id);
+    if (item.type !== 'task') {
+      throw new ConflictException(`Only task can be continued, got ${item.type}`);
+    }
+    return this.transition(item, 'in-progress', 'continued', by, by);
   }
 
   async block(id: string, by = ''): Promise<WorkItemDocument> {
@@ -259,7 +275,7 @@ export class WorkQueueService {
     action: WorkItemAction,
     from: string,
     toOwner: string,
-    opts: { requireUnowned?: boolean; allowSameOwner?: boolean } = {},
+    opts: { requireUnowned?: boolean; allowSameOwner?: boolean; extraSet?: Record<string, unknown> } = {},
   ): Promise<WorkItemDocument> {
     if (!WORK_ITEM_TRANSITIONS[item.status].includes(to)) {
       throw new ConflictException(`Invalid transition: ${item.type} ${item.status} -> ${to}`);
@@ -275,7 +291,7 @@ export class WorkQueueService {
       .findOneAndUpdate(
         guard,
         {
-          $set: { status: to, owner: toOwner || null },
+          $set: { status: to, owner: toOwner || null, ...(opts.extraSet || {}) },
           $push: { history: { from: from || '', to: toOwner || '', action, at: now } },
         },
         { new: true },
@@ -292,11 +308,11 @@ export class WorkQueueService {
     return updated;
   }
 
-  /** 需求终态：全部子任务 accepted → requirement done（WORK_QUEUE.MD §4） */
+  /** 需求终态：全部子任务 done → requirement done（ENUMS_AND_STATES.md §12） */
   private async recomputeRequirementDone(task: WorkItemDocument): Promise<void> {
     if (task.type !== 'task' || !task.parentId) return;
     const remaining = await this.workItemModel
-      .countDocuments({ parentId: task.parentId, type: 'task', status: { $ne: 'accepted' } })
+      .countDocuments({ parentId: task.parentId, type: 'task', status: { $ne: 'done' } })
       .exec();
     if (remaining === 0) {
       await this.workItemModel
@@ -305,7 +321,7 @@ export class WorkQueueService {
           { $set: { status: 'done' as WorkItemStatus } },
         )
         .exec();
-      this.logger.log(`Requirement ${task.parentId} marked done (all tasks accepted)`);
+      this.logger.log(`Requirement ${task.parentId} marked done (all tasks done)`);
     }
   }
 
@@ -332,7 +348,7 @@ export class WorkQueueService {
     owners: string[],
     employeeId: string,
     statuses: WorkItemStatus[] = [
-      'pending', 'planning', 'planned', 'in-progress', 'awaiting-review', 'accepted', 'rejected', 'blocked', 'done',
+      'pending', 'planning', 'planned', 'in-progress', 'awaiting-review', 'blocked', 'done',
     ],
   ): Promise<WorkItemDocument[]> {
     const or: Array<Record<string, unknown>> = [];
@@ -348,5 +364,27 @@ export class WorkQueueService {
       .sort({ createdAt: -1 })
       .limit(100)
       .exec();
+  }
+
+  /**
+   * 任务关联的 agent 工具回传事件（REQ-002）：按 taskId 查询 connector 事件，时间升序。
+   * 供任务详情展示 tool.call/tool.result/run.complete 等执行轨迹。
+   */
+  async listTaskEvents(taskId: string): Promise<Array<Record<string, unknown>>> {
+    if (!taskId) return [];
+    const docs = await this.connectorEventModel
+      .find({ taskId })
+      .sort({ timestamp: 1, createdAt: 1 })
+      .limit(500)
+      .lean()
+      .exec();
+    return docs.map((e) => ({
+      eventId: e.eventId,
+      sessionId: e.sessionId,
+      agentId: e.agentId,
+      type: e.type,
+      timestamp: e.timestamp,
+      payload: e.payload || {},
+    }));
   }
 }

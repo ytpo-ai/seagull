@@ -60,8 +60,8 @@ export class ConnectorSessionService {
     return this.toSessionInfo(doc);
   }
 
-  /** 注册 Rock 的 DSH 会话：sessionId 由 Rock 指定，agentId = 执行 bot（供 report() 认领校验）。 */
-  async registerSession(agentId: string, sessionId: string): Promise<SessionInfo> {
+  /** 注册 Rock 的 DSH 会话：sessionId 由 Rock 指定，agentId = 执行 bot（供 report() 认领校验）。taskId 关联工作队列任务。 */
+  async registerSession(agentId: string, sessionId: string, taskId?: string): Promise<SessionInfo> {
     const agent = await this.findAgent(agentId);
     if (!agent || agent.isActive === false) {
       throw new NotFoundException(`Agent not found or inactive: ${agentId}`);
@@ -73,6 +73,7 @@ export class ConnectorSessionService {
       scenario: 'task-execution',
       contextLayers: [],
       status: 'active',
+      ...(taskId ? { taskId } : {}),
     });
     return this.toSessionInfo(doc);
   }

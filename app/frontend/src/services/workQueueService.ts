@@ -8,10 +8,10 @@ export type WorkItemStatus =
   | 'planned'
   | 'in-progress'
   | 'awaiting-review'
-  | 'accepted'
-  | 'rejected'
   | 'blocked'
   | 'done';
+
+export type WorkItemResolution = 'accepted' | 'rejected';
 
 export interface WorkItemHistoryEntry {
   from: string;
@@ -27,6 +27,8 @@ export interface WorkItem {
   title: string;
   description: string;
   status: WorkItemStatus;
+  /** done 态的子结果：accepted / rejected */
+  resolution?: WorkItemResolution;
   owner?: string | null;
   history: WorkItemHistoryEntry[];
   wakeAt?: string;
@@ -43,6 +45,16 @@ export interface WorkItemListResponse {
   total: number;
   page: number;
   pageSize: number;
+}
+
+/** 任务关联的 agent 工具回传事件（REQ-002） */
+export interface WorkItemEvent {
+  eventId: string;
+  sessionId: string;
+  agentId: string;
+  type: string;
+  timestamp: string;
+  payload: Record<string, unknown>;
 }
 
 export const workQueueService = {
@@ -99,6 +111,11 @@ export const workQueueService = {
     return response.data;
   },
 
+  async continue(id: string, by?: string): Promise<WorkItem> {
+    const response = await api.post(`/work-queue/${id}/continue`, { by });
+    return response.data;
+  },
+
   async submit(id: string, by?: string): Promise<WorkItem> {
     const response = await api.post(`/work-queue/${id}/submit`, { by });
     return response.data;
@@ -106,6 +123,11 @@ export const workQueueService = {
 
   async plan(id: string, planId?: string, by?: string): Promise<WorkItem> {
     const response = await api.post(`/work-queue/${id}/plan`, { planId, by });
+    return response.data;
+  },
+
+  async listEvents(id: string): Promise<WorkItemEvent[]> {
+    const response = await api.get(`/work-queue/${id}/events`);
     return response.data;
   },
 };

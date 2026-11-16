@@ -37,6 +37,11 @@ export class WorkQueueController {
     return this.workQueueService.get(id);
   }
 
+  @Get(':id/events')
+  events(@Param('id') id: string) {
+    return this.workQueueService.listTaskEvents(id);
+  }
+
   @Post()
   create(@Body() body: CreateWorkItemInput) {
     return this.workQueueService.create(body);
@@ -75,6 +80,11 @@ export class WorkQueueController {
   @Post(':id/reject')
   reject(@Param('id') id: string, @Body() body: { by: string }) {
     return this.workQueueService.reject(id, body.by);
+  }
+
+  @Post(':id/continue')
+  continue(@Param('id') id: string, @Body() body: { by?: string }) {
+    return this.workQueueService.continue(id, body.by || '');
   }
 
   @Post(':id/block')
