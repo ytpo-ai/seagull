@@ -490,22 +490,12 @@ const WorkItemRow: React.FC<{
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-xs px-2 py-0.5 rounded bg-gray-100 text-gray-600">
-              {TYPE_LABELS[item.type]}
-            </span>
-            <span className="text-xs px-2 py-0.5 rounded bg-blue-50 text-blue-700">
-              {STATUS_LABELS[item.status]}
-            </span>
+            <Badge variant="neutral">{TYPE_LABELS[item.type]}</Badge>
+            <Badge variant={statusVariant(item.status)}>{STATUS_LABELS[item.status]}</Badge>
             {item.status === 'done' && item.resolution && (
-              <span
-                className={`text-xs px-2 py-0.5 rounded ${
-                  item.resolution === 'accepted'
-                    ? 'bg-green-50 text-green-700'
-                    : 'bg-red-50 text-red-700'
-                }`}
-              >
+              <Badge variant={item.resolution === 'accepted' ? 'success' : 'error'}>
                 {RESOLUTION_LABELS[item.resolution]}
-              </span>
+              </Badge>
             )}
             <span className="font-medium text-gray-900 truncate">{item.title}</span>
           </div>
@@ -830,12 +820,7 @@ const EditTaskModal: React.FC<{
   };
 
   return (
-    <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
-      <div className="bg-white rounded-xl p-6 w-[520px] max-w-[92vw] max-h-[90vh] overflow-y-auto">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">
-          编辑{item.type === 'task' ? '任务' : '需求'}
-        </h2>
-
+    <Sheet open onClose={onClose} title={`编辑${item.type === 'task' ? '任务' : '需求'}`} width="max-w-lg">
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -953,8 +938,7 @@ const EditTaskModal: React.FC<{
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 };
 
@@ -1071,8 +1055,12 @@ const CreateTaskModal: React.FC<{
   const canGoNext = title.trim().length > 0;
 
   return (
-    <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
-      <div className="bg-white rounded-xl p-6 w-[520px] max-w-[92vw] max-h-[90vh] overflow-y-auto">
+    <Sheet
+      open
+      onClose={onClose}
+      title={parentId ? '添加子任务' : `新建${type === 'task' ? '任务' : '需求'}`}
+      width="max-w-lg"
+    >
         {/* 步骤指示器（需求不分配执行 Bot，单步） */}
         {type === 'task' && (
           <div className="flex items-center gap-2 mb-5">
@@ -1084,10 +1072,7 @@ const CreateTaskModal: React.FC<{
 
         {/* ======== Step 1: 基础信息 ======== */}
         {step === 'basic' && (
-          <div className="space-y-4">
-            <h2 className="text-lg font-semibold text-gray-900">新建{type === 'task' ? '任务' : '需求'}</h2>
-
-            {!parentId && (
+          <div className="space-y-4">            {!parentId && (
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">类型</label>
                 <select
@@ -1236,8 +1221,6 @@ const CreateTaskModal: React.FC<{
         {/* ======== Step 2: 任务分配 ======== */}
         {step === 'assignment' && (
           <div className="space-y-4">
-            <h2 className="text-lg font-semibold text-gray-900">任务分配</h2>
-
             {/* 已选基础信息摘要 */}
             <div className="bg-gray-50 rounded-lg p-3 text-sm space-y-1">
               <div className="flex gap-2">
@@ -1347,8 +1330,7 @@ const CreateTaskModal: React.FC<{
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </Sheet>
   );
 };
 
@@ -1427,14 +1409,7 @@ const BotActionModal: React.FC<{
   };
 
   return (
-    <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
-      <div className="bg-white rounded-xl p-6 w-[520px] max-w-[92vw] max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
-          <button onClick={onClose} className="px-3 py-1 text-sm border rounded-lg hover:bg-gray-50 shrink-0">
-            关闭
-          </button>
-        </div>
+    <Sheet open onClose={onClose} title={title} width="max-w-lg">
 
         <p className="text-sm text-gray-600 mb-3">
           为「{item.title}」{title}
@@ -1492,8 +1467,7 @@ const BotActionModal: React.FC<{
             {saving ? '处理中…' : confirmLabel}
           </button>
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 };
 
@@ -1522,9 +1496,7 @@ const ReasonModal: React.FC<{
   };
 
   return (
-    <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
-      <div className="bg-white rounded-xl p-6 w-[460px] max-w-[92vw]">
-        <h2 className="text-lg font-semibold text-gray-900 mb-3">{title}</h2>
+    <Sheet open onClose={onClose} title={title} width="max-w-md">
         <label className="block text-sm font-medium text-gray-700 mb-1">理由</label>
         <textarea
           value={reason}
@@ -1546,8 +1518,7 @@ const ReasonModal: React.FC<{
             {saving ? '处理中…' : confirmLabel}
           </button>
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 };
 
