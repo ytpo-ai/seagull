@@ -5,7 +5,8 @@ import type {
 
 /** 领取/指派时的调用方角色上下文（用于职级衔接 D-005/D-032） */
 export interface ClaimContext {
-  owner: string;
+  /** 领取的执行者（agent seat / 人类） */
+  executorId: string;
   /** 4 级能力模型：core_kernel / manager / executor / intern */
   roleTier?: string;
 }
@@ -16,20 +17,21 @@ export interface CreateWorkItemInput {
   description?: string;
   parentId?: string;
   planId?: string;
-  acceptedBy?: string;
+  /** 负责人（人类员工） */
+  assignee?: string;
   projectId?: string;
   wakeAt?: string;
   wakeEvent?: string;
   /** 创建者（写 history created 的 from） */
   createdBy?: string;
-  /** 执行者（Bot ID）：创建时指定则直接分配，状态设为 in-progress */
-  owner?: string;
+  /** 执行者：创建时指定则直接分配，任务状态设为 in-progress */
+  executorId?: string;
 }
 
 export interface ListWorkItemsFilter {
   type?: WorkItemType;
   status?: WorkItemStatus;
-  owner?: string;
+  executorId?: string;
   projectId?: string;
   parentId?: string;
   page?: number;

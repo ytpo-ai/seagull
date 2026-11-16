@@ -8,7 +8,7 @@ function item(overrides: Record<string, unknown> = {}): WorkItemDocument {
     title: '实现登录',
     description: '',
     status: 'pending',
-    owner: null,
+    executorId: null,
     parentId: undefined,
     history: [],
     createdAt: new Date(),
@@ -73,19 +73,19 @@ describe('WorkQueueService', () => {
   it('claim：执行层不可领取需求（D-005/D-032）', async () => {
     const service = buildService({ findOneResult: item({ type: 'requirement' }) });
     await expect(
-      service.claim('item-1', { owner: 'engineer-1', roleTier: 'executor' }),
+      service.claim('item-1', { executorId: 'engineer-1', roleTier: 'executor' }),
     ).rejects.toThrow(/cannot claim requirement/);
   });
 
-  it('claim：执行层领取任务 → in-progress 且 owner 设置（claimTargetStatus）', async () => {
-    const target = item({ type: 'task', status: 'in-progress', owner: 'engineer-1' });
+  it('claim：执行层领取任务 → in-progress 且 executorId 设置（claimTargetStatus）', async () => {
+    const target = item({ type: 'task', status: 'in-progress', executorId: 'engineer-1' });
     const service = buildService({
       findOneResult: item({ type: 'task', status: 'pending' }),
       findOneAndUpdateResult: target,
     });
-    const claimed = await service.claim('item-1', { owner: 'engineer-1', roleTier: 'executor' });
+    const claimed = await service.claim('item-1', { executorId: 'engineer-1', roleTier: 'executor' });
     expect(claimed.status).toBe('in-progress');
-    expect(claimed.owner).toBe('engineer-1');
+    expect(claimed.executorId).toBe('engineer-1');
   });
 
   it('claim：已被领取时原子更新返回 null → Conflict（S4 双领）', async () => {
@@ -94,21 +94,21 @@ describe('WorkQueueService', () => {
       findOneAndUpdateResult: null,
     });
     await expect(
-      service.claim('item-1', { owner: 'engineer-2', roleTier: 'executor' }),
+      service.claim('item-1', { executorId: 'engineer-2', roleTier: 'executor' }),
     ).rejects.toThrow(/already claimed/);
   });
 
   it('accept：非验收人验收被拒（D-028）', async () => {
     const service = buildService({
-      findOneResult: item({ type: 'task', status: 'awaiting-review', acceptedBy: 'qa-1' }),
+      findOneResult: item({ type: 'task', status: 'awaiting-review', assignee: 'qa-1' }),
     });
-    await expect(service.accept('item-1', 'other')).rejects.toThrow(/Only acceptor/);
+    await expect(service.accept('item-1', 'other')).rejects.toThrow(/Only assignee/);
   });
 
   it('accept：验收人验收 → done（resolution=accepted）', async () => {
-    const accepted = item({ type: 'task', status: 'done', owner: 'engineer-1', acceptedBy: 'qa-1', resolution: 'accepted' });
+    const accepted = item({ type: 'task', status: 'done', executorId: 'engineer-1', assignee: 'qa-1', resolution: 'accepted' });
     const service = buildService({
-      findOneResult: item({ type: 'task', status: 'awaiting-review', acceptedBy: 'qa-1' }),
+      findOneResult: item({ type: 'task', status: 'awaiting-review', assignee: 'qa-1' }),
       findOneAndUpdateResult: accepted,
       countResult: 0,
     });
@@ -118,9 +118,9 @@ describe('WorkQueueService', () => {
   });
 
   it('reject：验收人驳回 → done（resolution=rejected，完成）', async () => {
-    const rejected = item({ type: 'task', status: 'done', owner: 'engineer-1', acceptedBy: 'qa-1', resolution: 'rejected' });
+    const rejected = item({ type: 'task', status: 'done', executorId: 'engineer-1', assignee: 'qa-1', resolution: 'rejected' });
     const service = buildService({
-      findOneResult: item({ type: 'task', status: 'awaiting-review', acceptedBy: 'qa-1' }),
+      findOneResult: item({ type: 'task', status: 'awaiting-review', assignee: 'qa-1' }),
       findOneAndUpdateResult: rejected,
     });
     const result = await service.reject('item-1', 'qa-1');
@@ -129,9 +129,9 @@ describe('WorkQueueService', () => {
   });
 
   it('continue：需继续 → in-progress（history action=continued）', async () => {
-    const continued = item({ type: 'task', status: 'in-progress', owner: 'engineer-1' });
+    const continued = item({ type: 'task', status: 'in-progress', executorId: 'engineer-1' });
     const service = buildService({
-      findOneResult: item({ type: 'task', status: 'awaiting-review', owner: 'engineer-1' }),
+      findOneResult: item({ type: 'task', status: 'awaiting-review', executorId: 'engineer-1' }),
       findOneAndUpdateResult: continued,
     });
     const result = await service.continue('item-1', 'qa-1');
@@ -146,7 +146,7 @@ describe('WorkQueueService', () => {
   });
 
   it('sweepStalled 重派停滞的 planning/in-progress 条目（S2）', async () => {
-    const stalled = item({ status: 'in-progress', owner: 'engineer-1' });
+    const stalled = item({ status: 'in-progress', executorId: 'engineer-1' });
     let reassignCalled = false;
     const model: any = {
       create: async (doc: any) => doc,
@@ -156,7 +156,7 @@ describe('WorkQueueService', () => {
       findOneAndUpdate: () => ({
         exec: async () => {
           reassignCalled = true;
-          return { ...stalled, status: 'pending', owner: null };
+          return { ...stalled, status: 'pending', executorId: null };
         },
       }),
       updateOne: () => ({ exec: async () => undefined }),
@@ -178,11 +178,11 @@ describe('WorkQueueService', () => {
     expect(items.map((i) => i.id)).toEqual(['task-1']);
   });
 
-  it('listForEmployee：owner 归属任一 bot 或未分配且负责人为该员工', async () => {
+  it('listForEmployee：executorId 归属任一 bot 或未分配且负责人为该员工', async () => {
     let capturedQuery: any = null;
     const rows = [
-      item({ id: 't1', owner: 'bot-1', status: 'in-progress' }),
-      item({ id: 't2', owner: null, acceptedBy: 'emp-a', status: 'pending' }),
+      item({ id: 't1', executorId: 'bot-1', status: 'in-progress' }),
+      item({ id: 't2', executorId: null, assignee: 'emp-a', status: 'pending' }),
     ];
     const model: any = {
       create: async (doc: any) => doc,
@@ -202,25 +202,25 @@ describe('WorkQueueService', () => {
       $in: ['pending', 'planning', 'planned', 'in-progress', 'awaiting-review', 'blocked', 'done'],
     });
     expect(capturedQuery.$or).toEqual([
-      { owner: { $in: ['bot-1'] } },
-      { owner: { $in: [null, ''] }, acceptedBy: 'emp-a' },
+      { executorId: { $in: ['bot-1'] } },
+      { executorId: { $in: [null, ''] }, assignee: 'emp-a' },
     ]);
   });
 
-  it('listForEmployee：无 owners 且无 employeeId 时返回空列表', async () => {
+  it('listForEmployee：无 executorIds 且无 employeeId 时返回空列表', async () => {
     const service = buildService();
     expect(await service.listForEmployee([], '')).toEqual([]);
   });
 
-  it('run：任务 pending → in-progress 且 owner 设为执行 bot', async () => {
-    const target = item({ type: 'task', status: 'in-progress', owner: 'bot-1' });
+  it('run：任务 pending → in-progress 且 executorId 设为执行 bot', async () => {
+    const target = item({ type: 'task', status: 'in-progress', executorId: 'bot-1' });
     const service = buildService({
       findOneResult: item({ type: 'task', status: 'pending' }),
       findOneAndUpdateResult: target,
     });
     const run = await service.run('item-1', 'bot-1');
     expect(run.status).toBe('in-progress');
-    expect(run.owner).toBe('bot-1');
+    expect(run.executorId).toBe('bot-1');
   });
 
   it('run：需求不能执行', async () => {

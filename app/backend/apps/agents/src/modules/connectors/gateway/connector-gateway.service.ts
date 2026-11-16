@@ -126,8 +126,8 @@ export class ConnectorGatewayService {
     title: string;
     description: string;
     status: string;
-    owner?: string | null;
-    acceptedBy?: string;
+    executorId?: string | null;
+    assignee?: string;
     projectId?: string;
     parentId?: string;
     resolution?: string;
@@ -138,8 +138,8 @@ export class ConnectorGatewayService {
       title: item.title,
       description: item.description,
       status: item.status,
-      owner: item.owner,
-      acceptedBy: item.acceptedBy,
+      executorId: item.executorId,
+      assignee: item.assignee,
       projectId: item.projectId,
       parentId: item.parentId,
       ...(item.resolution ? { resolution: item.resolution } : {}),

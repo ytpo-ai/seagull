@@ -41,27 +41,29 @@ export class WorkQueueService {
 
   async create(input: CreateWorkItemInput): Promise<WorkItemDocument> {
     const now = new Date().toISOString();
-    // 创建时指定了 owner → 直接分配执行中；否则 pending 等待领取
-    const hasOwner = !!input.owner;
-    const initialStatus: WorkItemStatus = hasOwner ? 'in-progress' : 'pending';
+    // 需求不参与执行分配：忽略执行者、恒为 pending；任务指定执行者 → in-progress
+    const isTask = input.type === 'task';
+    const executorId = isTask ? input.executorId || null : null;
+    const hasExecutor = isTask && !!input.executorId;
+    const initialStatus: WorkItemStatus = hasExecutor ? 'in-progress' : 'pending';
     const doc = await this.workItemModel.create({
       id: randomUUID(),
       type: input.type,
       title: input.title,
       description: input.description || '',
       status: initialStatus,
-      owner: input.owner || null,
+      executorId,
       parentId: input.parentId,
       planId: input.planId,
-      acceptedBy: input.acceptedBy,
+      assignee: input.assignee,
       projectId: input.projectId,
       wakeAt: input.wakeAt,
       wakeEvent: input.wakeEvent,
       history: [
         {
           from: input.createdBy || '',
-          to: input.owner || '',
-          action: hasOwner ? ('assigned' as WorkItemAction) : ('created' as WorkItemAction),
+          to: executorId || '',
+          action: hasExecutor ? ('assigned' as WorkItemAction) : ('created' as WorkItemAction),
           at: now,
         },
       ],
@@ -81,7 +83,7 @@ export class WorkQueueService {
     const query: Record<string, unknown> = {};
     if (filter.type) query.type = filter.type;
     if (filter.status) query.status = filter.status;
-    if (filter.owner) query.owner = filter.owner;
+    if (filter.executorId) query.executorId = filter.executorId;
     if (filter.projectId) query.projectId = filter.projectId;
     if (filter.parentId) query.parentId = filter.parentId;
 
@@ -102,25 +104,25 @@ export class WorkQueueService {
   }
 
   /** 领取（pull 为主）：pending → planning（需求）/ in-progress（任务），原子条件更新防双领 */
-  async claim(id: string, ctx: { owner: string; roleTier?: string }): Promise<WorkItemDocument> {
+  async claim(id: string, ctx: { executorId: string; roleTier?: string }): Promise<WorkItemDocument> {
     const item = await this.get(id);
     if (!canClaim(item.type, ctx.roleTier)) {
       throw new ForbiddenException(`Role tier '${ctx.roleTier || 'unknown'}' cannot claim ${item.type}`);
     }
     const targetStatus = claimTargetStatus(item.type);
-    return this.transition(item, targetStatus, 'claimed', ctx.owner, ctx.owner, { requireUnowned: true });
+    return this.transition(item, targetStatus, 'claimed', ctx.executorId, ctx.executorId, { requireUnowned: true });
   }
 
-  /** 强制指派兜底：人/HR 覆盖 owner（不管是否已领取） */
-  async assign(id: string, owner: string, by = ''): Promise<WorkItemDocument> {
+  /** 强制指派兜底：人/HR 覆盖执行者（不管是否已领取） */
+  async assign(id: string, executorId: string, by = ''): Promise<WorkItemDocument> {
     const item = await this.get(id);
-    const from = item.owner || '';
+    const from = item.executorId || '';
     const nextStatus = item.type === 'requirement' && item.status === 'pending' ? 'planning' : item.status;
-    return this.transition(item, nextStatus, 'assigned', by, owner, { allowSameOwner: true });
+    return this.transition(item, nextStatus, 'assigned', by, executorId, { allowSameOwner: true });
   }
 
-  /** 执行：把任务分配给执行 bot 并进入 in-progress（可覆盖原 owner 实现换 bot）。 */
-  async run(id: string, owner: string): Promise<WorkItemDocument> {
+  /** 执行：把任务分配给执行 bot 并进入 in-progress（可覆盖原执行者实现换 bot）。 */
+  async run(id: string, executorId: string): Promise<WorkItemDocument> {
     const item = await this.get(id);
     if (item.type !== 'task') {
       throw new ConflictException(`Only task can be run, got ${item.type}`);
@@ -134,8 +136,8 @@ export class WorkQueueService {
       .findOneAndUpdate(
         { id: item.id, status: { $in: runnable } },
         {
-          $set: { status: 'in-progress' as WorkItemStatus, owner },
-          $push: { history: { from: item.owner || '', to: owner, action: 'assigned' as WorkItemAction, at: now } },
+          $set: { status: 'in-progress' as WorkItemStatus, executorId },
+          $push: { history: { from: item.executorId || '', to: executorId, action: 'assigned' as WorkItemAction, at: now } },
         },
         { new: true },
       )
@@ -146,11 +148,11 @@ export class WorkQueueService {
     return updated;
   }
 
-  /** 义务交接：换 owner */
+  /** 义务交接：换执行者 */
   async handoff(id: string, from: string, to: string): Promise<WorkItemDocument> {
     const item = await this.get(id);
-    if (from && item.owner && item.owner !== from) {
-      throw new ConflictException(`Work item is owned by ${item.owner}, not ${from}`);
+    if (from && item.executorId && item.executorId !== from) {
+      throw new ConflictException(`Work item is owned by ${item.executorId}, not ${from}`);
     }
     return this.transition(item, item.status, 'handoff', from, to, { allowSameOwner: true });
   }
@@ -181,7 +183,7 @@ export class WorkQueueService {
   /** 验收通过：awaiting-review → done（resolution=accepted）；仅命名验收人可 accept */
   async accept(id: string, by: string): Promise<WorkItemDocument> {
     const item = await this.get(id);
-    this.assertAcceptor(item, by);
+    this.assertAssignee(item, by);
     const accepted = await this.transition(item, 'done', 'accepted', by, by, {
       extraSet: { resolution: 'accepted' as WorkItemResolution },
     });
@@ -192,7 +194,7 @@ export class WorkQueueService {
   /** 验收驳回：awaiting-review → done（resolution=rejected，完成）；仅命名验收人可 reject */
   async reject(id: string, by: string): Promise<WorkItemDocument> {
     const item = await this.get(id);
-    this.assertAcceptor(item, by);
+    this.assertAssignee(item, by);
     return this.transition(item, 'done', 'rejected', by, by, {
       extraSet: { resolution: 'rejected' as WorkItemResolution },
     });
@@ -219,7 +221,7 @@ export class WorkQueueService {
 
   /**
    * 停滞超时自动重派（S2）：扫描 planning / in-progress 且 updatedAt 超 TTL 的条目，
-   * 回收 owner → 重新 pending。返回重派条数。
+   * 回收执行者 → 重新 pending。返回重派条数。
    */
   async sweepStalled(ttlMs = 30 * 60 * 1000): Promise<number> {
     const cutoff = new Date(Date.now() - ttlMs);
@@ -234,10 +236,10 @@ export class WorkQueueService {
         .findOneAndUpdate(
           { id: item.id, status: item.status, updatedAt: { $lt: cutoff } },
           {
-            $set: { status: 'pending' as WorkItemStatus, owner: null },
+            $set: { status: 'pending' as WorkItemStatus, executorId: null },
             $push: {
               history: {
-                from: item.owner || '',
+                from: item.executorId || '',
                 to: '',
                 action: 'stalled-reassign' as WorkItemAction,
                 at: now,
@@ -259,9 +261,9 @@ export class WorkQueueService {
     return this.workItemModel.findOne(lookup).exec();
   }
 
-  private assertAcceptor(item: WorkItemDocument, by: string): void {
-    if (item.acceptedBy && by && item.acceptedBy !== by) {
-      throw new ForbiddenException(`Only acceptor '${item.acceptedBy}' can accept/reject`);
+  private assertAssignee(item: WorkItemDocument, by: string): void {
+    if (item.assignee && by && item.assignee !== by) {
+      throw new ForbiddenException(`Only assignee '${item.assignee}' can accept/reject`);
     }
   }
 
@@ -274,7 +276,7 @@ export class WorkQueueService {
     to: WorkItemStatus,
     action: WorkItemAction,
     from: string,
-    toOwner: string,
+    toExecutor: string,
     opts: { requireUnowned?: boolean; allowSameOwner?: boolean; extraSet?: Record<string, unknown> } = {},
   ): Promise<WorkItemDocument> {
     if (!WORK_ITEM_TRANSITIONS[item.status].includes(to)) {
@@ -284,15 +286,15 @@ export class WorkQueueService {
     const now = new Date().toISOString();
     const guard: Record<string, unknown> = { id: item.id, status: item.status };
     if (opts.requireUnowned) {
-      guard.$or = [{ owner: null }, { owner: { $exists: false } }];
+      guard.$or = [{ executorId: null }, { executorId: { $exists: false } }];
     }
 
     const updated = await this.workItemModel
       .findOneAndUpdate(
         guard,
         {
-          $set: { status: to, owner: toOwner || null, ...(opts.extraSet || {}) },
-          $push: { history: { from: from || '', to: toOwner || '', action, at: now } },
+          $set: { status: to, executorId: toExecutor || null, ...(opts.extraSet || {}) },
+          $push: { history: { from: from || '', to: toExecutor || '', action, at: now } },
         },
         { new: true },
       )
@@ -325,7 +327,7 @@ export class WorkQueueService {
     }
   }
 
-  /** 供 connectors（REQ-006）复用的查询：按 owner/项目拉取可领条目 */
+  /** 供 connectors（REQ-006）复用的查询：按执行者/项目拉取可领条目 */
   async listClaimable(filter: {
     type?: WorkItemType;
     projectId?: string;
@@ -340,23 +342,23 @@ export class WorkQueueService {
 
   /**
    * 供 ConnectorGateway 反向推送任务用：返回归属该员工的活跃工作队列条目。
-   * - owner ∈ owners（员工认领 bot / 专属助理 bot）
-   * - 或 未分配执行者（owner 为空）且负责人为该员工（acceptedBy）
-   * 归属任一 owner 或该员工的条目均返回；owner 已指派给其他 bot/员工的不返回。
+   * - executorId ∈ executorIds（员工认领 bot / 专属助理 bot）
+   * - 或 未分配执行者（executorId 为空）且负责人为该员工（assignee）
+   * 归属任一 executorId 或该员工的条目均返回；executorId 已指派给其他 bot/员工的不返回。
    */
   async listForEmployee(
-    owners: string[],
+    executorIds: string[],
     employeeId: string,
     statuses: WorkItemStatus[] = [
       'pending', 'planning', 'planned', 'in-progress', 'awaiting-review', 'blocked', 'done',
     ],
   ): Promise<WorkItemDocument[]> {
     const or: Array<Record<string, unknown>> = [];
-    if (owners.length > 0) {
-      or.push({ owner: { $in: owners } });
+    if (executorIds.length > 0) {
+      or.push({ executorId: { $in: executorIds } });
     }
     if (employeeId) {
-      or.push({ owner: { $in: [null, ''] }, acceptedBy: employeeId });
+      or.push({ executorId: { $in: [null, ''] }, assignee: employeeId });
     }
     if (or.length === 0) return [];
     return this.workItemModel

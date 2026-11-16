@@ -32,6 +32,7 @@
 | [CONNECTOR_LLM_PROXY_RESPONSES_PLAN](../plan/CONNECTOR_LLM_PROXY_RESPONSES_PLAN.md) | [CONNECTOR_REQ-016 Responses 端点基础（纯文本）](../requirement/CONNECTOR_REQ-016_LLM_PROXY_RESPONSES.md)（in-review） | [开发记录](../development/CONNECTOR_REQ-016_DEVELOPMENT.md) | — |
 | | [CONNECTOR_REQ-017 Responses 工具往返](../requirement/CONNECTOR_REQ-017_RESPONSES_TOOL_ROUNDTRIP.md)（in-review） | [开发记录](../development/CONNECTOR_REQ-017_DEVELOPMENT.md) | — |
 | [TASK_QUEUE_INTERACTION_EVENT_PLAN](../plan/TASK_QUEUE_INTERACTION_EVENT_PLAN.md) | [TASK_QUEUE_REQ-003 rock 本地持久化 + 展示 agent tool 工作记录](../requirement/TASK_QUEUE_REQ-003_ROCK_WORK_RECORD.md)（in-progress） | — | — |
+| [TASK_MANAGEMENT_P0_PLAN](../plan/TASK_MANAGEMENT_P0_PLAN.md) | [TASK_QUEUE_REQ-006 rock 执行失败不静默](../requirement/TASK_QUEUE_REQ-006_ROCK_RUN_FAILURE.md)（done） | — | — |
 
 ## 1. 功能设计
 

@@ -86,9 +86,9 @@ export class WorkItem {
   @Prop({ enum: ['accepted', 'rejected'] })
   resolution?: WorkItemResolution;
 
-  /** 当前负责的 agent seat 或 human（无主 = 未领取） */
+  /** 当前执行者（task=agent Bot，requirement=规划席位；无主 = 未领取） */
   @Prop({ index: true })
-  owner?: string | null;
+  executorId?: string | null;
 
   /** 义务交接/状态历史（谁→谁、动作、时间），可追溯 */
   @Prop({ type: [WorkItemHistoryEntry], default: [] })
@@ -106,9 +106,9 @@ export class WorkItem {
   @Prop()
   planId?: string;
 
-  /** 验收人（D-028：完成 = 被验收人接受） */
+  /** 负责人（人类员工，负责 + 验收；D-028：完成 = 被负责人接受） */
   @Prop()
-  acceptedBy?: string;
+  assignee?: string;
 
   /** 归属项目（team scope） */
   @Prop({ index: true })

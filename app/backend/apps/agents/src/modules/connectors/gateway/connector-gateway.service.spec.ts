@@ -20,7 +20,7 @@ describe('ConnectorGatewayService', () => {
       ingest: async () => ({ accepted: 1, duplicates: 0, rejected: 0, eventIds: ['e1'] }),
     };
     const workQueueService = overrides.workQueueService || {
-      listForEmployee: async () => [{ id: 'w1', type: 'task', title: 'T', owner: 'bot-1', status: 'pending' }],
+      listForEmployee: async () => [{ id: 'w1', type: 'task', title: 'T', executorId: 'bot-1', status: 'pending' }],
     };
     return new ConnectorGatewayService(seatClaimService, sessionService, eventService, workQueueService);
   }
@@ -90,13 +90,13 @@ describe('ConnectorGatewayService', () => {
         listForEmployee: async (owners: string[], employeeId: string) => {
           ownersArg = owners;
           employeeArg = employeeId;
-          return [{ id: 'w1', type: 'task', title: 'T', owner: 'bot-1', status: 'pending' }];
+          return [{ id: 'w1', type: 'task', title: 'T', executorId: 'bot-1', status: 'pending' }];
         },
       },
     });
     const result = await service.pollTasks('emp-a');
     expect(result.tasks).toHaveLength(1);
-    expect(result.tasks[0].owner).toBe('bot-1');
+    expect(result.tasks[0].executorId).toBe('bot-1');
     expect(ownersArg).toEqual(['bot-1']);
     expect(employeeArg).toBe('emp-a');
   });
@@ -112,16 +112,16 @@ describe('ConnectorGatewayService', () => {
       },
       workQueueService: {
         listForEmployee: async () => [],
-        run: async (id: string, owner: string) => {
+        run: async (id: string, executorId: string) => {
           runArg = id;
-          runOwner = owner;
-          return { id, type: 'task', title: 'T', description: '', status: 'in-progress', owner };
+          runOwner = executorId;
+          return { id, type: 'task', title: 'T', description: '', status: 'in-progress', executorId };
         },
       },
     });
     const result = await service.runTask('w1', 'emp-a', 'bot-1');
     expect(result.status).toBe('in-progress');
-    expect(result.owner).toBe('bot-1');
+    expect(result.executorId).toBe('bot-1');
     expect(runArg).toBe('w1');
     expect(runOwner).toBe('bot-1');
   });

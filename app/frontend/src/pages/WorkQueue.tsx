@@ -9,6 +9,7 @@ import {
 import projectService from '../services/projectService';
 import { employeeService, EmployeeType } from '../services/employeeService';
 import { connectorService, type VisibleBotInfo } from '../services/connectorService';
+import { agentService } from '../services/agentService';
 import type { Project } from '../types';
 import type { Employee } from '../services/employeeService';
 
@@ -99,6 +100,7 @@ const WorkQueue: React.FC = () => {
   const [detailEvents, setDetailEvents] = useState<WorkItemEvent[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
   const [employeeNames, setEmployeeNames] = useState<Map<string, string>>(new Map());
+  const [agentNames, setAgentNames] = useState<Map<string, string>>(new Map());
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -139,9 +141,30 @@ const WorkQueue: React.FC = () => {
       });
   }, []);
 
+  // 拉取 agent 名称映射，用于执行者（executorId）显示 name 而非 id（UI.md §4.6）
+  useEffect(() => {
+    agentService
+      .getAgents()
+      .then((list) => {
+        const map = new Map<string, string>();
+        for (const agent of list || []) {
+          if (agent.id) map.set(agent.id, agent.name || agent.id);
+        }
+        setAgentNames(map);
+      })
+      .catch(() => {
+        /* 静默处理，回退到 id */
+      });
+  }, []);
+
   const nameOf = useCallback(
     (employeeId?: string | null) => (employeeId ? employeeNames.get(employeeId) || employeeId : ''),
     [employeeNames],
+  );
+
+  const nameOfBot = useCallback(
+    (executorId?: string | null) => (executorId ? agentNames.get(executorId) || executorId : ''),
+    [agentNames],
   );
 
   const run = useCallback(
@@ -233,6 +256,7 @@ const WorkQueue: React.FC = () => {
               key={item.id}
               item={item}
               nameOf={nameOf}
+              nameOfBot={nameOfBot}
               onAction={(fn) => run(fn)}
               onDetail={() => void openDetail(item)}
             />
@@ -256,6 +280,7 @@ const WorkQueue: React.FC = () => {
           events={detailEvents}
           eventsLoading={detailLoading}
           nameOf={nameOf}
+          nameOfBot={nameOfBot}
           onClose={() => setDetailItem(null)}
           onChanged={() => void load()}
         />
@@ -267,9 +292,10 @@ const WorkQueue: React.FC = () => {
 const WorkItemRow: React.FC<{
   item: WorkItem;
   nameOf: (employeeId?: string | null) => string;
+  nameOfBot: (executorId?: string | null) => string;
   onAction: (fn: () => Promise<unknown>) => void;
   onDetail: () => void;
-}> = ({ item, nameOf, onAction, onDetail }) => {
+}> = ({ item, nameOf, nameOfBot, onAction, onDetail }) => {
   const me = currentUserId();
 
   const actions: Array<{ label: string; run: () => Promise<unknown> }> = [];
@@ -335,7 +361,10 @@ const WorkItemRow: React.FC<{
             <p className="text-sm text-gray-500 mt-1 line-clamp-2">{item.description}</p>
           )}
           <p className="text-xs text-gray-400 mt-1">
-            负责人：{nameOf(item.acceptedBy) || '未分配'}
+            负责人：{nameOf(item.assignee) || '未分配'}
+          </p>
+          <p className="text-xs text-gray-400 mt-0.5">
+            执行者：{nameOfBot(item.executorId) || '未分配'}
           </p>
         </div>
         <div className="flex gap-2 shrink-0">
@@ -367,9 +396,10 @@ const TaskDetailModal: React.FC<{
   events: WorkItemEvent[];
   eventsLoading: boolean;
   nameOf: (employeeId?: string | null) => string;
+  nameOfBot: (executorId?: string | null) => string;
   onClose: () => void;
   onChanged: () => void;
-}> = ({ item: initialItem, events, eventsLoading, nameOf, onClose, onChanged }) => {
+}> = ({ item: initialItem, events, eventsLoading, nameOf, nameOfBot, onClose, onChanged }) => {
   const [item, setItem] = useState<WorkItem>(initialItem);
   const [error, setError] = useState('');
   const me = currentUserId();
@@ -441,7 +471,8 @@ const TaskDetailModal: React.FC<{
         {item.description && <p className="text-sm text-gray-600 mb-3">{item.description}</p>}
 
         <div className="text-xs text-gray-500 mb-3 space-y-1">
-          <p>负责人：{nameOf(item.acceptedBy) || '未分配'}</p>
+          <p>负责人：{nameOf(item.assignee) || '未分配'}</p>
+          <p>执行者：{nameOfBot(item.executorId) || '未分配'}</p>
           {item.projectId && <p>项目：{item.projectId}</p>}
         </div>
 
@@ -522,7 +553,7 @@ const CreateTaskModal: React.FC<{
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [projectId, setProjectId] = useState('');
-  const [acceptedBy, setAcceptedBy] = useState(''); // 负责人 employee id
+  const [assignee, setAssignee] = useState(''); // 负责人 employee id
 
   // ---- 下拉数据 ----
   const [projects, setProjects] = useState<Project[]>([]);
@@ -559,7 +590,7 @@ const CreateTaskModal: React.FC<{
 
   // 负责人变更时，查询其可见的执行 Bot（专属助理 + 认领的助理）
   useEffect(() => {
-    if (!acceptedBy) {
+    if (!assignee) {
       setVisibleBots([]);
       setSelectedBotId('');
       return;
@@ -568,7 +599,7 @@ const CreateTaskModal: React.FC<{
     setLoadingBot(true);
     setSelectedBotId('');
     connectorService
-      .listEmployeeBots(acceptedBy)
+      .listEmployeeBots(assignee)
       .then((bots) => {
         setVisibleBots(bots || []);
       })
@@ -578,7 +609,7 @@ const CreateTaskModal: React.FC<{
       .finally(() => {
         setLoadingBot(false);
       });
-  }, [acceptedBy]);
+  }, [assignee]);
 
   const handleNext = () => {
     if (!title.trim()) return;
@@ -598,9 +629,9 @@ const CreateTaskModal: React.FC<{
         title: title.trim(),
         description: description.trim() || undefined,
         projectId: projectId || undefined,
-        acceptedBy: acceptedBy || undefined,
+        assignee: assignee || undefined,
         createdBy: currentUserId(),
-        owner: skipAssignment ? undefined : (selectedBotId || undefined),
+        executorId: skipAssignment ? undefined : (selectedBotId || undefined),
       });
       onCreated();
     } finally {
@@ -608,23 +639,25 @@ const CreateTaskModal: React.FC<{
     }
   };
 
-  const selectedEmployee = employees.find((e) => e.id === acceptedBy);
+  const selectedEmployee = employees.find((e) => e.id === assignee);
   const canGoNext = title.trim().length > 0;
 
   return (
     <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
       <div className="bg-white rounded-xl p-6 w-[520px] max-w-[92vw] max-h-[90vh] overflow-y-auto">
-        {/* 步骤指示器 */}
-        <div className="flex items-center gap-2 mb-5">
-          <StepIndicator num={1} label="基础信息" active={step === 'basic'} done={step === 'assignment'} />
-          <div className="flex-1 h-px bg-gray-200 mx-1" />
-          <StepIndicator num={2} label="任务分配" active={step === 'assignment'} done={false} />
-        </div>
+        {/* 步骤指示器（需求不分配执行 Bot，单步） */}
+        {type === 'task' && (
+          <div className="flex items-center gap-2 mb-5">
+            <StepIndicator num={1} label="基础信息" active={step === 'basic'} done={step === 'assignment'} />
+            <div className="flex-1 h-px bg-gray-200 mx-1" />
+            <StepIndicator num={2} label="任务分配" active={step === 'assignment'} done={false} />
+          </div>
+        )}
 
         {/* ======== Step 1: 基础信息 ======== */}
         {step === 'basic' && (
           <div className="space-y-4">
-            <h2 className="text-lg font-semibold text-gray-900">新建任务</h2>
+            <h2 className="text-lg font-semibold text-gray-900">新建{type === 'task' ? '任务' : '需求'}</h2>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">类型</label>
@@ -692,8 +725,8 @@ const CreateTaskModal: React.FC<{
                   </div>
                 ) : (
                   <select
-                    value={acceptedBy}
-                    onChange={(e) => setAcceptedBy(e.target.value)}
+                    value={assignee}
+                    onChange={(e) => setAssignee(e.target.value)}
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   >
                     <option value="">不指定负责人</option>
@@ -714,13 +747,23 @@ const CreateTaskModal: React.FC<{
               >
                 取消
               </button>
-              <button
-                onClick={handleNext}
-                disabled={!canGoNext}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
-              >
-                下一步
-              </button>
+              {type === 'task' ? (
+                <button
+                  onClick={handleNext}
+                  disabled={!canGoNext}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
+                >
+                  下一步
+                </button>
+              ) : (
+                <button
+                  onClick={() => void handleSubmit(true)}
+                  disabled={!canGoNext || submitting}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
+                >
+                  {submitting ? '创建中…' : '创建'}
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -757,7 +800,7 @@ const CreateTaskModal: React.FC<{
             </div>
 
             {/* Bot 选择区域 */}
-            {!acceptedBy ? (
+            {!assignee ? (
               <div className="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-500 text-center">
                 未指定负责人，无需分配执行 Bot
               </div>
@@ -773,7 +816,7 @@ const CreateTaskModal: React.FC<{
             ) : (
               <div className="rounded-lg border border-gray-200 p-4">
                 <p className="text-sm text-gray-600 mb-3">
-                  负责人 <span className="font-medium text-gray-800">{selectedEmployee?.name || acceptedBy}</span> 可见的执行 Bot：
+                  负责人 <span className="font-medium text-gray-800">{selectedEmployee?.name || assignee}</span> 可见的执行 Bot：
                 </p>
                 <div className="space-y-2">
                   {visibleBots.map((bot) => (
@@ -824,7 +867,7 @@ const CreateTaskModal: React.FC<{
                   disabled={submitting || !selectedBotId}
                   className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
                   title={
-                    !acceptedBy
+                    !assignee
                       ? '请先在基础信息中选择负责人'
                       : visibleBots.length === 0
                         ? '该负责人暂无可见 Bot，可跳过分配'

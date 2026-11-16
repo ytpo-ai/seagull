@@ -5,7 +5,7 @@ import type { CreateWorkItemInput } from './contracts/work-item.types';
 
 /**
  * 工作队列管理端点（面向团队，D-029）。鉴权/项目成员校验由网关 + 全局守卫承担（与 skills 一致），
- * owner/by/roleTier 由请求体携带（前端传当前用户/agent 上下文）。
+ * executorId/by/roleTier 由请求体携带（前端传当前用户/agent 上下文）。
  */
 @Controller('work-queue')
 export class WorkQueueController {
@@ -15,7 +15,7 @@ export class WorkQueueController {
   list(
     @Query('type') type?: WorkItemType,
     @Query('status') status?: WorkItemStatus,
-    @Query('owner') owner?: string,
+    @Query('executorId') executorId?: string,
     @Query('projectId') projectId?: string,
     @Query('parentId') parentId?: string,
     @Query('page') page?: string,
@@ -24,7 +24,7 @@ export class WorkQueueController {
     return this.workQueueService.list({
       type,
       status,
-      owner,
+      executorId,
       projectId,
       parentId,
       page: page ? Number(page) : undefined,
@@ -48,13 +48,13 @@ export class WorkQueueController {
   }
 
   @Post(':id/claim')
-  claim(@Param('id') id: string, @Body() body: { owner: string; roleTier?: string }) {
-    return this.workQueueService.claim(id, { owner: body.owner, roleTier: body.roleTier });
+  claim(@Param('id') id: string, @Body() body: { executorId: string; roleTier?: string }) {
+    return this.workQueueService.claim(id, { executorId: body.executorId, roleTier: body.roleTier });
   }
 
   @Post(':id/assign')
-  assign(@Param('id') id: string, @Body() body: { owner: string; by?: string }) {
-    return this.workQueueService.assign(id, body.owner, body.by || '');
+  assign(@Param('id') id: string, @Body() body: { executorId: string; by?: string }) {
+    return this.workQueueService.assign(id, body.executorId, body.by || '');
   }
 
   @Post(':id/handoff')

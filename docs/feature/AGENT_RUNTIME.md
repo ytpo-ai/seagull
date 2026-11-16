@@ -16,6 +16,8 @@
 | | [REQ-008 cli-headless spawn + 进程生命周期](../requirement/AGENT_RUNTIME_REQ-008_CLI_LAUNCH_LIFECYCLE.md) | [开发记录](../development/AGENT_RUNTIME_REQ-008_DEVELOPMENT.md) | — |
 | [TASK_QUEUE_INTERACTION_EVENT_PLAN](../plan/TASK_QUEUE_INTERACTION_EVENT_PLAN.md) | [TASK_QUEUE_REQ-001 状态收敛 + 按状态交互](../requirement/TASK_QUEUE_REQ-001_STATUS_CONVERGE.md) | — | — |
 | | [TASK_QUEUE_REQ-002 事件→任务关联 + 任务详情展示事件](../requirement/TASK_QUEUE_REQ-002_EVENT_TASK_DETAIL.md) | — | — |
+| [TASK_MANAGEMENT_P0_PLAN](../plan/TASK_MANAGEMENT_P0_PLAN.md) | [TASK_QUEUE_REQ-004 字段重命名（assignee/executorId）+ 执行 Bot 补展示](../requirement/TASK_QUEUE_REQ-004_FIELD_RENAME.md) | — | — |
+| | [TASK_QUEUE_REQ-005 create() 需求类型守卫](../requirement/TASK_QUEUE_REQ-005_REQUIREMENT_CREATE_GUARD.md) | — | — |
 
 ## 1. 功能设计
 

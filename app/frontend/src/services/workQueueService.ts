@@ -29,12 +29,12 @@ export interface WorkItem {
   status: WorkItemStatus;
   /** done 态的子结果：accepted / rejected */
   resolution?: WorkItemResolution;
-  owner?: string | null;
+  executorId?: string | null;
   history: WorkItemHistoryEntry[];
   wakeAt?: string;
   wakeEvent?: string;
   planId?: string;
-  acceptedBy?: string;
+  assignee?: string;
   projectId?: string;
   createdAt?: string;
   updatedAt?: string;
@@ -61,7 +61,7 @@ export const workQueueService = {
   async list(filters?: {
     type?: WorkItemType;
     status?: WorkItemStatus;
-    owner?: string;
+    executorId?: string;
     projectId?: string;
     parentId?: string;
     page?: number;
@@ -82,22 +82,22 @@ export const workQueueService = {
     description?: string;
     parentId?: string;
     planId?: string;
-    acceptedBy?: string;
+    assignee?: string;
     projectId?: string;
     createdBy?: string;
-    owner?: string;
+    executorId?: string;
   }): Promise<WorkItem> {
     const response = await api.post('/work-queue', payload);
     return response.data;
   },
 
-  async claim(id: string, owner: string, roleTier?: string): Promise<WorkItem> {
-    const response = await api.post(`/work-queue/${id}/claim`, { owner, roleTier });
+  async claim(id: string, executorId: string, roleTier?: string): Promise<WorkItem> {
+    const response = await api.post(`/work-queue/${id}/claim`, { executorId, roleTier });
     return response.data;
   },
 
-  async assign(id: string, owner: string, by?: string): Promise<WorkItem> {
-    const response = await api.post(`/work-queue/${id}/assign`, { owner, by });
+  async assign(id: string, executorId: string, by?: string): Promise<WorkItem> {
+    const response = await api.post(`/work-queue/${id}/assign`, { executorId, by });
     return response.data;
   },
 
