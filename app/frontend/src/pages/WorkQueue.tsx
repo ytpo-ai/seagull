@@ -22,6 +22,11 @@ const STATUS_LABELS: Record<WorkItemStatus, string> = {
   done: '已完成',
 };
 
+/** 任务类型的状态枚举（不含需求专属的 planning/planned）。 */
+const TASK_STATUSES: WorkItemStatus[] = ['pending', 'in-progress', 'awaiting-review', 'blocked', 'done'];
+/** 需求类型的状态枚举（不含任务专属的 in-progress/awaiting-review）。 */
+const REQUIREMENT_STATUSES: WorkItemStatus[] = ['pending', 'planning', 'planned', 'blocked', 'done'];
+
 const RESOLUTION_LABELS: Record<'accepted' | 'rejected', string> = {
   accepted: '已验收',
   rejected: '已驳回',
@@ -93,6 +98,7 @@ const WorkQueue: React.FC = () => {
   const [detailItem, setDetailItem] = useState<WorkItem | null>(null);
   const [detailEvents, setDetailEvents] = useState<WorkItemEvent[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [employeeNames, setEmployeeNames] = useState<Map<string, string>>(new Map());
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -116,6 +122,27 @@ const WorkQueue: React.FC = () => {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // 拉取员工名称映射，用于负责人显示 name 而非 id（UI.md §4.6）
+  useEffect(() => {
+    employeeService
+      .getEmployeesByOrganization({ type: EmployeeType.HUMAN })
+      .then((list) => {
+        const map = new Map<string, string>();
+        for (const emp of list || []) {
+          if (emp.id) map.set(emp.id, emp.name || emp.email || emp.id);
+        }
+        setEmployeeNames(map);
+      })
+      .catch(() => {
+        /* 静默处理，回退到 id */
+      });
+  }, []);
+
+  const nameOf = useCallback(
+    (employeeId?: string | null) => (employeeId ? employeeNames.get(employeeId) || employeeId : ''),
+    [employeeNames],
+  );
 
   const run = useCallback(
     async (fn: () => Promise<unknown>) => {
@@ -143,7 +170,11 @@ const WorkQueue: React.FC = () => {
     }
   }, []);
 
-  const statusOptions = useMemo(() => Object.keys(STATUS_LABELS) as WorkItemStatus[], []);
+  const statusOptions = useMemo(() => {
+    if (typeFilter === 'task') return TASK_STATUSES;
+    if (typeFilter === 'requirement') return REQUIREMENT_STATUSES;
+    return Object.keys(STATUS_LABELS) as WorkItemStatus[];
+  }, [typeFilter]);
   const typeOptions = useMemo(() => Object.keys(TYPE_LABELS) as WorkItemType[], []);
 
   return (
@@ -201,6 +232,7 @@ const WorkQueue: React.FC = () => {
             <WorkItemRow
               key={item.id}
               item={item}
+              nameOf={nameOf}
               onAction={(fn) => run(fn)}
               onDetail={() => void openDetail(item)}
             />
@@ -223,6 +255,7 @@ const WorkQueue: React.FC = () => {
           item={detailItem}
           events={detailEvents}
           eventsLoading={detailLoading}
+          nameOf={nameOf}
           onClose={() => setDetailItem(null)}
           onChanged={() => void load()}
         />
@@ -233,9 +266,10 @@ const WorkQueue: React.FC = () => {
 
 const WorkItemRow: React.FC<{
   item: WorkItem;
+  nameOf: (employeeId?: string | null) => string;
   onAction: (fn: () => Promise<unknown>) => void;
   onDetail: () => void;
-}> = ({ item, onAction, onDetail }) => {
+}> = ({ item, nameOf, onAction, onDetail }) => {
   const me = currentUserId();
 
   const actions: Array<{ label: string; run: () => Promise<unknown> }> = [];
@@ -301,8 +335,7 @@ const WorkItemRow: React.FC<{
             <p className="text-sm text-gray-500 mt-1 line-clamp-2">{item.description}</p>
           )}
           <p className="text-xs text-gray-400 mt-1">
-            执行者：{item.owner || '未领取'}
-            {item.acceptedBy ? ` · 负责人：${item.acceptedBy}` : ''}
+            负责人：{nameOf(item.acceptedBy) || '未分配'}
           </p>
         </div>
         <div className="flex gap-2 shrink-0">
@@ -333,9 +366,10 @@ const TaskDetailModal: React.FC<{
   item: WorkItem;
   events: WorkItemEvent[];
   eventsLoading: boolean;
+  nameOf: (employeeId?: string | null) => string;
   onClose: () => void;
   onChanged: () => void;
-}> = ({ item: initialItem, events, eventsLoading, onClose, onChanged }) => {
+}> = ({ item: initialItem, events, eventsLoading, nameOf, onClose, onChanged }) => {
   const [item, setItem] = useState<WorkItem>(initialItem);
   const [error, setError] = useState('');
   const me = currentUserId();
@@ -407,8 +441,7 @@ const TaskDetailModal: React.FC<{
         {item.description && <p className="text-sm text-gray-600 mb-3">{item.description}</p>}
 
         <div className="text-xs text-gray-500 mb-3 space-y-1">
-          <p>执行者：{item.owner || '未领取'}</p>
-          {item.acceptedBy && <p>负责人：{item.acceptedBy}</p>}
+          <p>负责人：{nameOf(item.acceptedBy) || '未分配'}</p>
           {item.projectId && <p>项目：{item.projectId}</p>}
         </div>
 
