@@ -70,6 +70,32 @@ describe('WorkQueueService', () => {
     expect(doc.history[0].action).toBe('created');
   });
 
+  it('create：任务指定执行者 = 预分配，初始态 pending（D2，非 in-progress）', async () => {
+    const service = buildService();
+    const doc = await service.create({
+      type: 'task',
+      title: '实现登录',
+      createdBy: 'human-1',
+      executorId: 'bot-1',
+    });
+    expect(doc.status).toBe('pending');
+    expect(doc.executorId).toBe('bot-1');
+    expect(doc.history).toHaveLength(1);
+    expect(doc.history[0].action).toBe('assigned');
+  });
+
+  it('create：需求忽略 executorId（executorId 恒 null）', async () => {
+    const service = buildService();
+    const doc = await service.create({
+      type: 'requirement',
+      title: '搭建控制平面',
+      createdBy: 'human-1',
+      executorId: 'bot-1',
+    });
+    expect(doc.status).toBe('pending');
+    expect(doc.executorId).toBeNull();
+  });
+
   it('claim：执行层不可领取需求（D-005/D-032）', async () => {
     const service = buildService({ findOneResult: item({ type: 'requirement' }) });
     await expect(

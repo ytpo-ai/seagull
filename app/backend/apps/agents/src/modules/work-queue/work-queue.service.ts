@@ -43,17 +43,16 @@ export class WorkQueueService {
 
   async create(input: CreateWorkItemInput): Promise<WorkItemDocument> {
     const now = new Date().toISOString();
-    // 需求不参与执行分配：忽略执行者、恒为 pending；任务指定执行者 → in-progress
+    // 需求不参与执行分配：忽略执行者；任务指定执行者 = 预分配（D2），初始态恒为 pending（待执行）
     const isTask = input.type === 'task';
     const executorId = isTask ? input.executorId || null : null;
     const hasExecutor = isTask && !!input.executorId;
-    const initialStatus: WorkItemStatus = hasExecutor ? 'in-progress' : 'pending';
     const doc = await this.workItemModel.create({
       id: randomUUID(),
       type: input.type,
       title: input.title,
       description: input.description || '',
-      status: initialStatus,
+      status: 'pending' as WorkItemStatus,
       executorId,
       parentId: input.parentId,
       planId: input.planId,
