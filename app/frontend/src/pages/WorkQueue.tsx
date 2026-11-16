@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from 'react-query';
-import { Badge, Sheet } from '../components/ui';
+import { Badge, Input, Select, Sheet } from '../components/ui';
 import {
   workQueueService,
   WorkItem,
@@ -263,51 +263,42 @@ const WorkQueue: React.FC = () => {
         </button>
       </div>
 
-      <div className="flex items-center gap-3 mb-4">
-        <select
-          value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value as WorkItemType | '')}
-          className="border rounded-lg px-3 py-1.5 text-sm"
-        >
+      <div className="flex items-center gap-3 mb-4 flex-wrap">
+        <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as WorkItemType | '')}>
           <option value="">全部类型</option>
           {typeOptions.map((t) => (
             <option key={t} value={t}>
               {TYPE_LABELS[t]}
             </option>
           ))}
-        </select>
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as WorkItemStatus | '')}
-          className="border rounded-lg px-3 py-1.5 text-sm"
-        >
+        </Select>
+        <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as WorkItemStatus | '')}>
           <option value="">全部状态</option>
           {statusOptions.map((s) => (
             <option key={s} value={s}>
               {STATUS_LABELS[s]}
             </option>
           ))}
-        </select>
-        <input
+        </Select>
+        <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="搜索标题…"
-          className="border rounded-lg px-3 py-1.5 text-sm flex-1 min-w-[160px]"
+          className="flex-1 min-w-[160px]"
         />
-        <select
+        <Select
           value={`${sortBy}:${sortDir}`}
           onChange={(e) => {
             const [by, dir] = e.target.value.split(':');
             setSortBy(by as 'createdAt' | 'updatedAt');
             setSortDir(dir as 'asc' | 'desc');
           }}
-          className="border rounded-lg px-3 py-1.5 text-sm"
         >
           <option value="createdAt:desc">最新创建</option>
           <option value="createdAt:asc">最早创建</option>
           <option value="updatedAt:desc">最近更新</option>
           <option value="updatedAt:asc">最早更新</option>
-        </select>
+        </Select>
         <span className="text-sm text-gray-400">共 {total} 条</span>
       </div>
 
