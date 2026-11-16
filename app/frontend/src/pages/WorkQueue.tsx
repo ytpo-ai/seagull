@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from 'react-query';
 import {
   workQueueService,
   WorkItem,
@@ -112,9 +113,7 @@ function currentUserId(): string {
 }
 
 const WorkQueue: React.FC = () => {
-  const [items, setItems] = useState<WorkItem[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const queryClient = useQueryClient();
   const [typeFilter, setTypeFilter] = useState<WorkItemType | ''>('');
   const [statusFilter, setStatusFilter] = useState<WorkItemStatus | ''>('');
   const [search, setSearch] = useState('');
@@ -130,14 +129,11 @@ const WorkQueue: React.FC = () => {
   const [editItem, setEditItem] = useState<WorkItem | null>(null);
   const [botAction, setBotAction] = useState<{ item: WorkItem; mode: 'assign' | 'run' | 'handoff' } | null>(null);
   const [reasonAction, setReasonAction] = useState<{ item: WorkItem; kind: 'reject' | 'block' } | null>(null);
-  const [employeeNames, setEmployeeNames] = useState<Map<string, string>>(new Map());
-  const [agentNames, setAgentNames] = useState<Map<string, string>>(new Map());
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const res = await workQueueService.list({
+  const listQuery = useQuery(
+    ['work-queue', { typeFilter, statusFilter, search, sortBy, sortDir, page, pageSize }],
+    () =>
+      workQueueService.list({
         type: typeFilter || undefined,
         status: statusFilter || undefined,
         search: search || undefined,
@@ -145,56 +141,38 @@ const WorkQueue: React.FC = () => {
         sortDir,
         page,
         pageSize,
-      });
-      setItems(res.items || []);
-      setTotal(res.total || 0);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
-    }
-  }, [typeFilter, statusFilter, search, sortBy, sortDir, page, pageSize]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+      }),
+    { keepPreviousData: true },
+  );
+  const items = listQuery.data?.items || [];
+  const total = listQuery.data?.total || 0;
+  const loading = listQuery.isLoading;
 
   // 筛选/搜索/排序变化时回到第一页
   useEffect(() => {
     setPage(1);
   }, [typeFilter, statusFilter, search, sortBy, sortDir]);
 
-  // 拉取员工名称映射，用于负责人显示 name 而非 id（UI.md §4.6）
-  useEffect(() => {
-    employeeService
-      .getEmployeesByOrganization({ type: EmployeeType.HUMAN })
-      .then((list) => {
-        const map = new Map<string, string>();
-        for (const emp of list || []) {
-          if (emp.id) map.set(emp.id, emp.name || emp.email || emp.id);
-        }
-        setEmployeeNames(map);
-      })
-      .catch(() => {
-        /* 静默处理，回退到 id */
-      });
-  }, []);
+  const employeeQuery = useQuery('employees-human', () =>
+    employeeService.getEmployeesByOrganization({ type: EmployeeType.HUMAN }),
+  );
+  const agentQuery = useQuery('agents', () => agentService.getAgents());
 
-  // 拉取 agent 名称映射，用于执行者（executorId）显示 name 而非 id（UI.md §4.6）
-  useEffect(() => {
-    agentService
-      .getAgents()
-      .then((list) => {
-        const map = new Map<string, string>();
-        for (const agent of list || []) {
-          if (agent.id) map.set(agent.id, agent.name || agent.id);
-        }
-        setAgentNames(map);
-      })
-      .catch(() => {
-        /* 静默处理，回退到 id */
-      });
-  }, []);
+  const employeeNames = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const emp of employeeQuery.data || []) {
+      if (emp.id) map.set(emp.id, emp.name || emp.email || emp.id);
+    }
+    return map;
+  }, [employeeQuery.data]);
+
+  const agentNames = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const agent of agentQuery.data || []) {
+      if (agent.id) map.set(agent.id, agent.name || agent.id);
+    }
+    return map;
+  }, [agentQuery.data]);
 
   const nameOf = useCallback(
     (employeeId?: string | null) => (employeeId ? employeeNames.get(employeeId) || employeeId : ''),
@@ -210,12 +188,12 @@ const WorkQueue: React.FC = () => {
     async (fn: () => Promise<unknown>) => {
       try {
         await fn();
-        await load();
+        await queryClient.invalidateQueries(['work-queue']);
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
       }
     },
-    [load],
+    [queryClient],
   );
 
   const openDetail = useCallback(async (item: WorkItem) => {
@@ -237,11 +215,11 @@ const WorkQueue: React.FC = () => {
     if (!ok) return;
     try {
       await workQueueService.cancel(item.id, currentUserId());
-      await load();
+      await queryClient.invalidateQueries(['work-queue']);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [load]);
+  }, [queryClient]);
 
   const statusOptions = useMemo(() => {
     if (typeFilter === 'task') return TASK_STATUSES;
@@ -313,7 +291,11 @@ const WorkQueue: React.FC = () => {
         <span className="text-sm text-gray-400">共 {total} 条</span>
       </div>
 
-      {error && <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
+      {(error || (listQuery.error as Error)?.message) && (
+        <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-lg text-sm">
+          {error || (listQuery.error as Error)?.message}
+        </div>
+      )}
 
       {loading ? (
         <div className="text-center text-gray-400 py-16">加载中…</div>
@@ -371,7 +353,7 @@ const WorkQueue: React.FC = () => {
           onClose={() => setShowCreate(false)}
           onCreated={async () => {
             setShowCreate(false);
-            await load();
+            await queryClient.invalidateQueries(['work-queue']);
           }}
         />
       )}
@@ -384,7 +366,7 @@ const WorkQueue: React.FC = () => {
           nameOf={nameOf}
           nameOfBot={nameOfBot}
           onClose={() => setDetailItem(null)}
-          onChanged={() => void load()}
+          onChanged={() => void queryClient.invalidateQueries(['work-queue'])}
         />
       )}
 
@@ -394,7 +376,7 @@ const WorkQueue: React.FC = () => {
           onClose={() => setEditItem(null)}
           onSaved={async () => {
             setEditItem(null);
-            await load();
+            await queryClient.invalidateQueries(['work-queue']);
           }}
         />
       )}
@@ -406,7 +388,7 @@ const WorkQueue: React.FC = () => {
           onClose={() => setBotAction(null)}
           onDone={async () => {
             setBotAction(null);
-            await load();
+            await queryClient.invalidateQueries(['work-queue']);
           }}
         />
       )}
@@ -422,7 +404,7 @@ const WorkQueue: React.FC = () => {
               await workQueueService.block(reasonAction.item.id, currentUserId(), reason);
             }
             setReasonAction(null);
-            await load();
+            await queryClient.invalidateQueries(['work-queue']);
           }}
           onClose={() => setReasonAction(null)}
         />
