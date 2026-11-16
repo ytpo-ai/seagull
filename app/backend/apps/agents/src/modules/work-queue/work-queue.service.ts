@@ -114,14 +114,17 @@ export class WorkQueueService {
     if (filter.executorId) query.executorId = filter.executorId;
     if (filter.projectId) query.projectId = filter.projectId;
     if (filter.parentId) query.parentId = filter.parentId;
+    if (filter.search) query.title = { $regex: filter.search, $options: 'i' };
 
     const page = Math.max(1, Number(filter.page) || 1);
     const pageSize = Math.min(100, Math.max(1, Number(filter.pageSize) || 20));
+    const sortField = filter.sortBy === 'updatedAt' ? 'updatedAt' : 'createdAt';
+    const sortDir = filter.sortDir === 'asc' ? 1 : -1;
 
     const [items, total] = await Promise.all([
       this.workItemModel
         .find(query)
-        .sort({ createdAt: -1 })
+        .sort({ [sortField]: sortDir })
         .skip((page - 1) * pageSize)
         .limit(pageSize)
         .exec(),

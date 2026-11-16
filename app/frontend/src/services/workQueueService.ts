@@ -19,6 +19,7 @@ export interface WorkItemHistoryEntry {
   to: string;
   action: string;
   at: string;
+  reason?: string;
 }
 
 export interface WorkItem {
@@ -65,6 +66,9 @@ export const workQueueService = {
     executorId?: string;
     projectId?: string;
     parentId?: string;
+    search?: string;
+    sortBy?: string;
+    sortDir?: string;
     page?: number;
     pageSize?: number;
   }): Promise<WorkItemListResponse> {

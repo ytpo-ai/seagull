@@ -42,6 +42,12 @@ export interface ListWorkItemsFilter {
   executorId?: string;
   projectId?: string;
   parentId?: string;
+  /** 标题模糊搜索 */
+  search?: string;
+  /** 排序字段：createdAt | updatedAt */
+  sortBy?: string;
+  /** 排序方向：asc | desc */
+  sortDir?: string;
   page?: number;
   pageSize?: number;
 }

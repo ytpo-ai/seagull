@@ -76,6 +76,22 @@ const TYPE_LABELS: Record<WorkItemType, string> = {
   task: '任务',
 };
 
+const ACTION_LABELS: Record<string, string> = {
+  created: '创建',
+  claimed: '领取',
+  assigned: '指派',
+  handoff: '交接',
+  planned: '完成规划',
+  submitted: '提交验收',
+  accepted: '验收通过',
+  rejected: '驳回',
+  continued: '继续',
+  blocked: '阻塞',
+  unblocked: '解除阻塞',
+  cancelled: '取消',
+  'stalled-reassign': '停滞重派',
+};
+
 function currentUserId(): string {
   try {
     const raw = localStorage.getItem('current_user');
@@ -95,6 +111,11 @@ const WorkQueue: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [typeFilter, setTypeFilter] = useState<WorkItemType | ''>('');
   const [statusFilter, setStatusFilter] = useState<WorkItemStatus | ''>('');
+  const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState<'createdAt' | 'updatedAt'>('createdAt');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(20);
   const [showCreate, setShowCreate] = useState(false);
   const [error, setError] = useState('');
   const [detailItem, setDetailItem] = useState<WorkItem | null>(null);
@@ -113,8 +134,11 @@ const WorkQueue: React.FC = () => {
       const res = await workQueueService.list({
         type: typeFilter || undefined,
         status: statusFilter || undefined,
-        page: 1,
-        pageSize: 100,
+        search: search || undefined,
+        sortBy,
+        sortDir,
+        page,
+        pageSize,
       });
       setItems(res.items || []);
       setTotal(res.total || 0);
@@ -123,11 +147,16 @@ const WorkQueue: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [typeFilter, statusFilter]);
+  }, [typeFilter, statusFilter, search, sortBy, sortDir, page, pageSize]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // 筛选/搜索/排序变化时回到第一页
+  useEffect(() => {
+    setPage(1);
+  }, [typeFilter, statusFilter, search, sortBy, sortDir]);
 
   // 拉取员工名称映射，用于负责人显示 name 而非 id（UI.md §4.6）
   useEffect(() => {
@@ -255,6 +284,26 @@ const WorkQueue: React.FC = () => {
             </option>
           ))}
         </select>
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="搜索标题…"
+          className="border rounded-lg px-3 py-1.5 text-sm flex-1 min-w-[160px]"
+        />
+        <select
+          value={`${sortBy}:${sortDir}`}
+          onChange={(e) => {
+            const [by, dir] = e.target.value.split(':');
+            setSortBy(by as 'createdAt' | 'updatedAt');
+            setSortDir(dir as 'asc' | 'desc');
+          }}
+          className="border rounded-lg px-3 py-1.5 text-sm"
+        >
+          <option value="createdAt:desc">最新创建</option>
+          <option value="createdAt:asc">最早创建</option>
+          <option value="updatedAt:desc">最近更新</option>
+          <option value="updatedAt:asc">最早更新</option>
+        </select>
         <span className="text-sm text-gray-400">共 {total} 条</span>
       </div>
 
@@ -263,7 +312,11 @@ const WorkQueue: React.FC = () => {
       {loading ? (
         <div className="text-center text-gray-400 py-16">加载中…</div>
       ) : items.length === 0 ? (
-        <div className="text-center text-gray-400 py-16">暂无条目</div>
+        <div className="text-center text-gray-400 py-16">
+          {typeFilter || statusFilter || search
+            ? '无匹配条目，请调整筛选条件'
+            : '暂无条目，点击右上角「新建」添加需求或任务'}
+        </div>
       ) : (
         <ul className="space-y-2">
           {items.map((item) => (
@@ -281,6 +334,30 @@ const WorkQueue: React.FC = () => {
             />
           ))}
         </ul>
+      )}
+
+      {total > pageSize && (
+        <div className="flex items-center justify-between mt-4">
+          <span className="text-sm text-gray-500">
+            第 {page} 页 / 共 {Math.ceil(total / pageSize)} 页
+          </span>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page <= 1}
+              className="px-3 py-1 text-xs border rounded-lg hover:bg-gray-50 disabled:opacity-50"
+            >
+              上一页
+            </button>
+            <button
+              onClick={() => setPage((p) => p + 1)}
+              disabled={page >= Math.ceil(total / pageSize)}
+              className="px-3 py-1 text-xs border rounded-lg hover:bg-gray-50 disabled:opacity-50"
+            >
+              下一页
+            </button>
+          </div>
+        </div>
       )}
 
       {showCreate && (
@@ -616,14 +693,17 @@ const TaskDetailModal: React.FC<{
           {item.history && item.history.length > 0 ? (
             <ul className="space-y-1">
               {[...item.history].reverse().map((h, i) => (
-                <li key={i} className="text-xs text-gray-500 flex gap-2">
+                <li key={i} className="text-xs text-gray-500 flex gap-2 items-start">
                   <span className="shrink-0 text-gray-400">
                     {h.at ? new Date(h.at).toLocaleString() : ''}
                   </span>
-                  <span className="font-medium">{h.action}</span>
+                  <span className="font-medium shrink-0">{ACTION_LABELS[h.action] || h.action}</span>
                   <span className="text-gray-400">
-                    {h.from || '-'} → {h.to || '-'}
+                    {h.from ? (nameOfBot(h.from) !== h.from ? nameOfBot(h.from) : nameOf(h.from)) : '-'}
+                    {' → '}
+                    {h.to ? (nameOfBot(h.to) !== h.to ? nameOfBot(h.to) : nameOf(h.to)) : '-'}
                   </span>
+                  {h.reason && <span className="text-gray-400">· {h.reason}</span>}
                 </li>
               ))}
             </ul>

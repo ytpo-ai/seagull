@@ -18,6 +18,9 @@ export class WorkQueueController {
     @Query('executorId') executorId?: string,
     @Query('projectId') projectId?: string,
     @Query('parentId') parentId?: string,
+    @Query('search') search?: string,
+    @Query('sortBy') sortBy?: string,
+    @Query('sortDir') sortDir?: string,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
   ) {
@@ -27,6 +30,9 @@ export class WorkQueueController {
       executorId,
       projectId,
       parentId,
+      search,
+      sortBy,
+      sortDir,
       page: page ? Number(page) : undefined,
       pageSize: pageSize ? Number(pageSize) : undefined,
     });
