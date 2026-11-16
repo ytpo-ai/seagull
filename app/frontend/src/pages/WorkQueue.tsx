@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from 'react-query';
+import { Badge, Sheet } from '../components/ui';
 import {
   workQueueService,
   WorkItem,
@@ -98,6 +99,21 @@ const PRIORITY_LABELS: Record<string, string> = {
   medium: '中',
   high: '高',
 };
+
+type StatusBadgeVariant = 'neutral' | 'info' | 'success' | 'warning' | 'error';
+function statusVariant(status: WorkItemStatus): StatusBadgeVariant {
+  switch (status) {
+    case 'done':
+      return 'success';
+    case 'blocked':
+    case 'awaiting-review':
+      return 'warning';
+    case 'in-progress':
+      return 'info';
+    default:
+      return 'neutral';
+  }
+}
 
 function currentUserId(): string {
   try {
@@ -651,38 +667,16 @@ const TaskDetailModal: React.FC<{
   }
 
   return (
-    <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
-      <div className="bg-white rounded-xl p-6 w-[640px] max-w-[92vw] max-h-[90vh] overflow-y-auto">
-        <div className="flex items-start justify-between mb-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs px-2 py-0.5 rounded bg-gray-100 text-gray-600">
-                {TYPE_LABELS[item.type]}
-              </span>
-              <span className="text-xs px-2 py-0.5 rounded bg-blue-50 text-blue-700">
-                {STATUS_LABELS[item.status]}
-              </span>
-              {item.status === 'done' && item.resolution && (
-                <span
-                  className={`text-xs px-2 py-0.5 rounded ${
-                    item.resolution === 'accepted'
-                      ? 'bg-green-50 text-green-700'
-                      : 'bg-red-50 text-red-700'
-                  }`}
-                >
-                  {RESOLUTION_LABELS[item.resolution]}
-                </span>
-              )}
-            </div>
-            <h2 className="text-lg font-semibold text-gray-900 mt-2">{item.title}</h2>
-          </div>
-          <button
-            onClick={onClose}
-            className="px-3 py-1 text-sm border rounded-lg hover:bg-gray-50 shrink-0"
-          >
-            关闭
-          </button>
-        </div>
+    <Sheet open onClose={onClose} title={item.title} width="max-w-xl">
+      <div className="flex items-center gap-2 flex-wrap mb-3">
+        <Badge variant="neutral">{TYPE_LABELS[item.type]}</Badge>
+        <Badge variant={statusVariant(item.status)}>{STATUS_LABELS[item.status]}</Badge>
+        {item.status === 'done' && item.resolution && (
+          <Badge variant={item.resolution === 'accepted' ? 'success' : 'error'}>
+            {RESOLUTION_LABELS[item.resolution]}
+          </Badge>
+        )}
+      </div>
 
         {item.description && <p className="text-sm text-gray-600 mb-3">{item.description}</p>}
 
@@ -768,8 +762,7 @@ const TaskDetailModal: React.FC<{
             </ul>
           )}
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 };
 
