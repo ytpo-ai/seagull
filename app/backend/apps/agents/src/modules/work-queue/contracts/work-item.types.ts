@@ -26,6 +26,12 @@ export interface CreateWorkItemInput {
   createdBy?: string;
   /** 执行者：创建时指定则直接分配，任务状态设为 in-progress */
   executorId?: string;
+  /** 优先级：low / medium / high */
+  priority?: string;
+  /** 截止时间（ISO） */
+  dueAt?: string;
+  /** 标签 */
+  tags?: string[];
 }
 
 /** 编辑条目元信息（REQ-007）：不改变 status/executorId。 */
@@ -34,6 +40,9 @@ export interface UpdateWorkItemInput {
   description?: string;
   projectId?: string | null;
   assignee?: string | null;
+  priority?: string | null;
+  dueAt?: string | null;
+  tags?: string[] | null;
 }
 
 export interface ListWorkItemsFilter {

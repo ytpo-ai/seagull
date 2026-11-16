@@ -38,6 +38,9 @@ export interface WorkItem {
   planId?: string;
   assignee?: string;
   projectId?: string;
+  priority?: string;
+  dueAt?: string;
+  tags?: string[];
   createdAt?: string;
   updatedAt?: string;
 }
@@ -91,6 +94,9 @@ export const workQueueService = {
     projectId?: string;
     createdBy?: string;
     executorId?: string;
+    priority?: string;
+    dueAt?: string;
+    tags?: string[];
   }): Promise<WorkItem> {
     const response = await api.post('/work-queue', payload);
     return response.data;
@@ -156,6 +162,9 @@ export const workQueueService = {
     description?: string;
     projectId?: string | null;
     assignee?: string | null;
+    priority?: string | null;
+    dueAt?: string | null;
+    tags?: string[] | null;
   }): Promise<WorkItem> {
     const response = await api.patch(`/work-queue/${id}`, payload);
     return response.data;

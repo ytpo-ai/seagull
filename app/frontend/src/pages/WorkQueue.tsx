@@ -92,6 +92,12 @@ const ACTION_LABELS: Record<string, string> = {
   'stalled-reassign': '停滞重派',
 };
 
+const PRIORITY_LABELS: Record<string, string> = {
+  low: '低',
+  medium: '中',
+  high: '高',
+};
+
 function currentUserId(): string {
   try {
     const raw = localStorage.getItem('current_user');
@@ -504,6 +510,13 @@ const WorkItemRow: React.FC<{
           <p className="text-xs text-gray-400 mt-0.5">
             执行者：{nameOfBot(item.executorId) || '未分配'}
           </p>
+          {(item.priority || item.dueAt || (item.tags && item.tags.length > 0)) && (
+            <p className="text-xs text-gray-400 mt-0.5">
+              {item.priority && <span className="mr-2">优先级：{PRIORITY_LABELS[item.priority] || item.priority}</span>}
+              {item.dueAt && <span className="mr-2">截止：{new Date(item.dueAt).toLocaleDateString()}</span>}
+              {item.tags && item.tags.length > 0 && <span>标签：{item.tags.join('、')}</span>}
+            </p>
+          )}
         </div>
         <div className="flex gap-2 shrink-0">
           <button
@@ -748,6 +761,9 @@ const EditTaskModal: React.FC<{
   const [description, setDescription] = useState(item.description || '');
   const [projectId, setProjectId] = useState(item.projectId || '');
   const [assignee, setAssignee] = useState(item.assignee || '');
+  const [priority, setPriority] = useState(item.priority || '');
+  const [dueAt, setDueAt] = useState(item.dueAt || '');
+  const [tags, setTags] = useState((item.tags || []).join(', '));
   const [projects, setProjects] = useState<Project[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loadingOptions, setLoadingOptions] = useState(true);
@@ -785,6 +801,9 @@ const EditTaskModal: React.FC<{
         description: description.trim() || undefined,
         projectId: projectId || null,
         assignee: assignee || null,
+        priority: priority || null,
+        dueAt: dueAt || null,
+        tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
       });
       onSaved();
     } catch (e) {
@@ -865,6 +884,41 @@ const EditTaskModal: React.FC<{
             </div>
           </div>
 
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">优先级</label>
+              <select
+                value={priority}
+                onChange={(e) => setPriority(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              >
+                <option value="">不指定</option>
+                <option value="low">低</option>
+                <option value="medium">中</option>
+                <option value="high">高</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">截止时间</label>
+              <input
+                type="date"
+                value={dueAt ? dueAt.slice(0, 10) : ''}
+                onChange={(e) => setDueAt(e.target.value ? new Date(e.target.value).toISOString() : '')}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">标签</label>
+            <input
+              value={tags}
+              onChange={(e) => setTags(e.target.value)}
+              placeholder="逗号分隔，如：核心、紧急"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+
           {error && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
 
           <div className="flex justify-end gap-2 pt-2">
@@ -904,6 +958,9 @@ const CreateTaskModal: React.FC<{
   const [description, setDescription] = useState('');
   const [projectId, setProjectId] = useState('');
   const [assignee, setAssignee] = useState(''); // 负责人 employee id
+  const [priority, setPriority] = useState('');
+  const [dueAt, setDueAt] = useState('');
+  const [tags, setTags] = useState('');
 
   // ---- 下拉数据 ----
   const [projects, setProjects] = useState<Project[]>([]);
@@ -982,6 +1039,9 @@ const CreateTaskModal: React.FC<{
         assignee: assignee || undefined,
         createdBy: currentUserId(),
         executorId: skipAssignment ? undefined : (selectedBotId || undefined),
+        priority: priority || undefined,
+        dueAt: dueAt || undefined,
+        tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
       });
       onCreated();
     } finally {
@@ -1088,6 +1148,41 @@ const CreateTaskModal: React.FC<{
                   </select>
                 )}
               </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">优先级</label>
+                <select
+                  value={priority}
+                  onChange={(e) => setPriority(e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                >
+                  <option value="">不指定</option>
+                  <option value="low">低</option>
+                  <option value="medium">中</option>
+                  <option value="high">高</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">截止时间</label>
+                <input
+                  type="date"
+                  value={dueAt ? dueAt.slice(0, 10) : ''}
+                  onChange={(e) => setDueAt(e.target.value ? new Date(e.target.value).toISOString() : '')}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">标签</label>
+              <input
+                value={tags}
+                onChange={(e) => setTags(e.target.value)}
+                placeholder="逗号分隔，如：核心、紧急"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              />
             </div>
 
             <div className="flex justify-end gap-2 pt-2">

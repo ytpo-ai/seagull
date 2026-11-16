@@ -121,6 +121,18 @@ export class WorkItem {
   @Prop({ index: true })
   projectId?: string;
 
+  /** 优先级：low / medium / high */
+  @Prop({ enum: ['low', 'medium', 'high'] })
+  priority?: string;
+
+  /** 截止时间（ISO） */
+  @Prop()
+  dueAt?: string;
+
+  /** 标签 */
+  @Prop({ type: [String], default: [] })
+  tags?: string[];
+
   @Prop()
   createdAt?: Date;
 
