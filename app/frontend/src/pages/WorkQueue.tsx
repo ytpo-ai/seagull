@@ -101,6 +101,7 @@ const WorkQueue: React.FC = () => {
   const [detailEvents, setDetailEvents] = useState<WorkItemEvent[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
   const [editItem, setEditItem] = useState<WorkItem | null>(null);
+  const [assignItem, setAssignItem] = useState<WorkItem | null>(null);
   const [employeeNames, setEmployeeNames] = useState<Map<string, string>>(new Map());
   const [agentNames, setAgentNames] = useState<Map<string, string>>(new Map());
 
@@ -274,6 +275,7 @@ const WorkQueue: React.FC = () => {
               onDetail={() => void openDetail(item)}
               onEdit={() => setEditItem(item)}
               onDelete={() => void handleDelete(item)}
+              onAssign={() => setAssignItem(item)}
             />
           ))}
         </ul>
@@ -311,6 +313,17 @@ const WorkQueue: React.FC = () => {
           }}
         />
       )}
+
+      {assignItem && (
+        <AssignBotModal
+          item={assignItem}
+          onClose={() => setAssignItem(null)}
+          onAssigned={async () => {
+            setAssignItem(null);
+            await load();
+          }}
+        />
+      )}
     </div>
   );
 };
@@ -323,30 +336,27 @@ const WorkItemRow: React.FC<{
   onDetail: () => void;
   onEdit: () => void;
   onDelete: () => void;
-}> = ({ item, nameOf, nameOfBot, onAction, onDetail, onEdit, onDelete }) => {
+  onAssign: () => void;
+}> = ({ item, nameOf, nameOfBot, onAction, onDetail, onEdit, onDelete, onAssign }) => {
   const me = currentUserId();
+  const isAssignee = !!item.assignee && item.assignee === me;
+  const isExecutor = !!item.executorId && item.executorId === me;
 
   const actions: Array<{ label: string; run: () => Promise<unknown> }> = [];
 
-  if (item.status === 'pending') {
-    actions.push({
-      label: '领取',
-      run: () => workQueueService.claim(item.id, me),
-    });
-  }
   if (item.status === 'planning') {
     actions.push({
       label: '完成规划',
       run: () => workQueueService.plan(item.id, '', me),
     });
   }
-  if (item.status === 'in-progress') {
+  if (item.status === 'in-progress' && isExecutor) {
     actions.push({
       label: '提交验收',
       run: () => workQueueService.submit(item.id, me),
     });
   }
-  if (item.status === 'awaiting-review') {
+  if (item.status === 'awaiting-review' && isAssignee) {
     actions.push({
       label: '验收通过',
       run: () => workQueueService.accept(item.id, me),
@@ -402,6 +412,14 @@ const WorkItemRow: React.FC<{
           >
             详情
           </button>
+          {item.type === 'task' && item.status !== 'done' && item.status !== 'cancelled' && (
+            <button
+              onClick={onAssign}
+              className="px-3 py-1 text-xs border rounded-lg hover:bg-gray-50"
+            >
+              指派
+            </button>
+          )}
           {item.status !== 'cancelled' && (
             <button
               onClick={onEdit}
@@ -462,17 +480,17 @@ const TaskDetailModal: React.FC<{
     [onChanged],
   );
 
+  const isAssignee = !!item.assignee && item.assignee === me;
+  const isExecutor = !!item.executorId && item.executorId === me;
+
   const actions: Array<{ label: string; run: () => Promise<WorkItem> }> = [];
-  if (item.status === 'pending') {
-    actions.push({ label: '领取', run: () => workQueueService.claim(item.id, me) });
-  }
   if (item.status === 'planning') {
     actions.push({ label: '完成规划', run: () => workQueueService.plan(item.id, '', me) });
   }
-  if (item.status === 'in-progress') {
+  if (item.status === 'in-progress' && isExecutor) {
     actions.push({ label: '提交验收', run: () => workQueueService.submit(item.id, me) });
   }
-  if (item.status === 'awaiting-review') {
+  if (item.status === 'awaiting-review' && isAssignee) {
     actions.push({ label: '验收通过', run: () => workQueueService.accept(item.id, me) });
     actions.push({ label: '驳回', run: () => workQueueService.reject(item.id, me) });
     actions.push({ label: '继续', run: () => workQueueService.continue(item.id, me) });
@@ -1102,6 +1120,117 @@ const StepIndicator: React.FC<{ num: number; label: string; active: boolean; don
         {done ? '✓' : num}
       </span>
       <span className={`text-xs ${labelClass}`}>{label}</span>
+    </div>
+  );
+};
+
+// ==================== 指派执行 Bot ====================
+
+const AssignBotModal: React.FC<{
+  item: WorkItem;
+  onClose: () => void;
+  onAssigned: () => void;
+}> = ({ item, onClose, onAssigned }) => {
+  const [bots, setBots] = useState<VisibleBotInfo[]>([]);
+  const [loadingBot, setLoadingBot] = useState(false);
+  const [selectedBotId, setSelectedBotId] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!item.assignee) {
+      setBots([]);
+      return;
+    }
+    setLoadingBot(true);
+    connectorService
+      .listEmployeeBots(item.assignee)
+      .then((list) => setBots(list || []))
+      .catch(() => setBots([]))
+      .finally(() => setLoadingBot(false));
+  }, [item.assignee]);
+
+  const handleAssign = async () => {
+    if (!selectedBotId) return;
+    setSaving(true);
+    setError('');
+    try {
+      await workQueueService.assign(item.id, selectedBotId, currentUserId());
+      onAssigned();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
+      <div className="bg-white rounded-xl p-6 w-[520px] max-w-[92vw] max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-lg font-semibold text-gray-900">指派执行 Bot</h2>
+          <button onClick={onClose} className="px-3 py-1 text-sm border rounded-lg hover:bg-gray-50 shrink-0">
+            关闭
+          </button>
+        </div>
+
+        <p className="text-sm text-gray-600 mb-3">
+          为「{item.title}」指派执行 Bot
+        </p>
+
+        {!item.assignee ? (
+          <div className="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-500 text-center">
+            未指定负责人，无法查询可见 Bot。请先在「编辑」中指定负责人。
+          </div>
+        ) : loadingBot ? (
+          <div className="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-400 text-center">
+            正在查找负责人可见的 Bot…
+          </div>
+        ) : bots.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-500 text-center">
+            该负责人暂无可见的执行 Bot（专属助理 / 认领助理）
+          </div>
+        ) : (
+          <div className="space-y-2 mb-4">
+            {bots.map((bot) => (
+              <label
+                key={bot.agentBotId}
+                className="flex items-start gap-3 p-3 rounded-lg border border-gray-200 cursor-pointer hover:bg-gray-50 transition-colors"
+              >
+                <input
+                  type="radio"
+                  name="assign-bot"
+                  checked={selectedBotId === bot.agentBotId}
+                  onChange={() => setSelectedBotId(bot.agentBotId)}
+                  className="mt-0.5"
+                />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-900">{bot.name || bot.agentBotId}</p>
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    {bot.source === 'assistant' ? '专属助理' : '认领的助理'}
+                    {bot.role ? ` · ${bot.role}` : ''}
+                  </p>
+                </div>
+              </label>
+            ))}
+          </div>
+        )}
+
+        {error && <div className="mb-3 p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
+
+        <div className="flex justify-end gap-2 pt-2">
+          <button onClick={onClose} className="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50">
+            取消
+          </button>
+          <button
+            onClick={() => void handleAssign()}
+            disabled={!selectedBotId || saving}
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
+          >
+            {saving ? '指派中…' : '指派'}
+          </button>
+        </div>
+      </div>
     </div>
   );
 };

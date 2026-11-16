@@ -131,7 +131,7 @@ export class WorkQueueService {
     return { items, total, page, pageSize };
   }
 
-  /** 领取（pull 为主）：pending → planning（需求）/ in-progress（任务），原子条件更新防双领 */
+  /** 领取（pull，仅 agent 侧，需 roleTier）：pending → planning（需求）/ in-progress（任务），原子条件更新防双领；人/HR 用 assign */
   async claim(id: string, ctx: { executorId: string; roleTier?: string }): Promise<WorkItemDocument> {
     const item = await this.get(id);
     if (!canClaim(item.type, ctx.roleTier)) {
