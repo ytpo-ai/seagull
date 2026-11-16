@@ -611,6 +611,13 @@ const TaskDetailModal: React.FC<{
   const [error, setError] = useState('');
   const me = currentUserId();
 
+  const childrenQuery = useQuery(
+    ['work-queue-children', initialItem.id],
+    () => workQueueService.list({ parentId: initialItem.id, pageSize: 50 }),
+    { enabled: initialItem.type === 'requirement' },
+  );
+  const children = childrenQuery.data?.items || [];
+
   const run = useCallback(
     async (fn: () => Promise<WorkItem>) => {
       setError('');
@@ -698,6 +705,22 @@ const TaskDetailModal: React.FC<{
                 {a.label}
               </button>
             ))}
+          </div>
+        )}
+
+        {item.type === 'requirement' && children.length > 0 && (
+          <div className="mb-5">
+            <h3 className="text-sm font-medium text-gray-700 mb-2">子任务（{children.length}）</h3>
+            <ul className="space-y-1">
+              {children.map((c) => (
+                <li key={c.id} className="text-xs text-gray-600 flex items-center gap-2">
+                  <span className="shrink-0 text-xs px-2 py-0.5 rounded bg-gray-100 text-gray-600">
+                    {STATUS_LABELS[c.status]}
+                  </span>
+                  <span className="truncate">{c.title}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
 
