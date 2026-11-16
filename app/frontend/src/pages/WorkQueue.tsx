@@ -249,8 +249,8 @@ const WorkQueue: React.FC = () => {
     <div className="p-6 max-w-5xl mx-auto">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h1 className="text-xl font-semibold text-gray-900">任务队列</h1>
-          <p className="text-sm text-gray-500">需求 → 任务 → 验收（完成 = 负责人接受）</p>
+          <h1 className="text-xl font-semibold text-foreground">任务队列</h1>
+          <p className="text-sm text-muted-foreground">需求 → 任务 → 验收（完成 = 负责人接受）</p>
         </div>
         <Button
           variant="primary"
@@ -300,19 +300,19 @@ const WorkQueue: React.FC = () => {
           <option value="updatedAt:desc">最近更新</option>
           <option value="updatedAt:asc">最早更新</option>
         </Select>
-        <span className="text-sm text-gray-400">共 {total} 条</span>
+        <span className="text-sm text-muted-foreground">共 {total} 条</span>
       </div>
 
       {(error || (listQuery.error as Error)?.message) && (
-        <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-lg text-sm">
+        <div className="mb-4 p-3 bg-destructive/10 text-destructive rounded-lg text-sm">
           {error || (listQuery.error as Error)?.message}
         </div>
       )}
 
       {loading ? (
-        <div className="text-center text-gray-400 py-16">加载中…</div>
+        <div className="text-center text-muted-foreground py-16">加载中…</div>
       ) : items.length === 0 ? (
-        <div className="text-center text-gray-400 py-16">
+        <div className="text-center text-muted-foreground py-16">
           {typeFilter || statusFilter || search
             ? '无匹配条目，请调整筛选条件'
             : '暂无条目，点击右上角「新建」添加需求或任务'}
@@ -342,7 +342,7 @@ const WorkQueue: React.FC = () => {
 
       {total > pageSize && (
         <div className="flex items-center justify-between mt-4">
-          <span className="text-sm text-gray-500">
+          <span className="text-sm text-muted-foreground">
             第 {page} 页 / 共 {Math.ceil(total / pageSize)} 页
           </span>
           <div className="flex gap-2">
@@ -470,7 +470,7 @@ const WorkItemRow: React.FC<{
   }
 
   return (
-    <li className="border rounded-lg p-4 bg-white">
+    <li className="border rounded-lg p-4 bg-card">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -481,19 +481,19 @@ const WorkItemRow: React.FC<{
                 {RESOLUTION_LABELS[item.resolution]}
               </Badge>
             )}
-            <span className="font-medium text-gray-900 truncate">{item.title}</span>
+            <span className="font-medium text-foreground truncate">{item.title}</span>
           </div>
           {item.description && (
-            <p className="text-sm text-gray-500 mt-1 line-clamp-2">{item.description}</p>
+            <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{item.description}</p>
           )}
-          <p className="text-xs text-gray-400 mt-1">
+          <p className="text-xs text-muted-foreground mt-1">
             负责人：{nameOf(item.assignee) || '未分配'}
           </p>
-          <p className="text-xs text-gray-400 mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             执行者：{nameOfBot(item.executorId) || '未分配'}
           </p>
           {(item.priority || item.dueAt || (item.tags && item.tags.length > 0)) && (
-            <p className="text-xs text-gray-400 mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               {item.priority && <span className="mr-2">优先级：{PRIORITY_LABELS[item.priority] || item.priority}</span>}
               {item.dueAt && <span className="mr-2">截止：{new Date(item.dueAt).toLocaleDateString()}</span>}
               {item.tags && item.tags.length > 0 && <span>标签：{item.tags.join('、')}</span>}
@@ -603,15 +603,15 @@ const TaskDetailModal: React.FC<{
         )}
       </div>
 
-        {item.description && <p className="text-sm text-gray-600 mb-3">{item.description}</p>}
+        {item.description && <p className="text-sm text-muted-foreground mb-3">{item.description}</p>}
 
-        <div className="text-xs text-gray-500 mb-3 space-y-1">
+        <div className="text-xs text-muted-foreground mb-3 space-y-1">
           <p>负责人：{nameOf(item.assignee) || '未分配'}</p>
           <p>执行者：{nameOfBot(item.executorId) || '未分配'}</p>
           {item.projectId && <p>项目：{item.projectId}</p>}
         </div>
 
-        {error && <div className="mb-3 p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
+        {error && <div className="mb-3 p-3 bg-destructive/10 text-destructive rounded-lg text-sm">{error}</div>}
 
         {actions.length > 0 && (
           <div className="flex gap-2 mb-5 flex-wrap">
@@ -625,11 +625,11 @@ const TaskDetailModal: React.FC<{
 
         {item.type === 'requirement' && children.length > 0 && (
           <div className="mb-5">
-            <h3 className="text-sm font-medium text-gray-700 mb-2">子任务（{children.length}）</h3>
+            <h3 className="text-sm font-medium text-foreground mb-2">子任务（{children.length}）</h3>
             <ul className="space-y-1">
               {children.map((c) => (
-                <li key={c.id} className="text-xs text-gray-600 flex items-center gap-2">
-                  <span className="shrink-0 text-xs px-2 py-0.5 rounded bg-gray-100 text-gray-600">
+                <li key={c.id} className="text-xs text-muted-foreground flex items-center gap-2">
+                  <span className="shrink-0 text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground">
                     {STATUS_LABELS[c.status]}
                   </span>
                   <span className="truncate">{c.title}</span>
@@ -640,44 +640,44 @@ const TaskDetailModal: React.FC<{
         )}
 
         <div className="mb-5">
-          <h3 className="text-sm font-medium text-gray-700 mb-2">状态历史</h3>
+          <h3 className="text-sm font-medium text-foreground mb-2">状态历史</h3>
           {item.history && item.history.length > 0 ? (
             <ul className="space-y-1">
               {[...item.history].reverse().map((h, i) => (
-                <li key={i} className="text-xs text-gray-500 flex gap-2 items-start">
-                  <span className="shrink-0 text-gray-400">
+                <li key={i} className="text-xs text-muted-foreground flex gap-2 items-start">
+                  <span className="shrink-0 text-muted-foreground">
                     {h.at ? new Date(h.at).toLocaleString() : ''}
                   </span>
                   <span className="font-medium shrink-0">{ACTION_LABELS[h.action] || h.action}</span>
-                  <span className="text-gray-400">
+                  <span className="text-muted-foreground">
                     {h.from ? (nameOfBot(h.from) !== h.from ? nameOfBot(h.from) : nameOf(h.from)) : '-'}
                     {' → '}
                     {h.to ? (nameOfBot(h.to) !== h.to ? nameOfBot(h.to) : nameOf(h.to)) : '-'}
                   </span>
-                  {h.reason && <span className="text-gray-400">· {h.reason}</span>}
+                  {h.reason && <span className="text-muted-foreground">· {h.reason}</span>}
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-gray-400">暂无历史</p>
+            <p className="text-xs text-muted-foreground">暂无历史</p>
           )}
         </div>
 
         <div>
-          <h3 className="text-sm font-medium text-gray-700 mb-2">Agent 工具回传事件</h3>
+          <h3 className="text-sm font-medium text-foreground mb-2">Agent 工具回传事件</h3>
           {eventsLoading ? (
-            <p className="text-xs text-gray-400">加载中…</p>
+            <p className="text-xs text-muted-foreground">加载中…</p>
           ) : events.length === 0 ? (
-            <p className="text-xs text-gray-400">暂无回传事件</p>
+            <p className="text-xs text-muted-foreground">暂无回传事件</p>
           ) : (
             <ul className="space-y-1">
               {events.map((e) => (
-                <li key={e.eventId} className="text-xs text-gray-600 flex gap-2 items-start">
-                  <span className="shrink-0 text-gray-400">
+                <li key={e.eventId} className="text-xs text-muted-foreground flex gap-2 items-start">
+                  <span className="shrink-0 text-muted-foreground">
                     {e.timestamp ? new Date(e.timestamp).toLocaleString() : ''}
                   </span>
                   <span className="font-medium shrink-0">{EVENT_LABELS[e.type] || e.type}</span>
-                  <span className="text-gray-500">{eventSummary(e.type, e.payload)}</span>
+                  <span className="text-muted-foreground">{eventSummary(e.type, e.payload)}</span>
                 </li>
               ))}
             </ul>
@@ -754,8 +754,8 @@ const EditTaskModal: React.FC<{
     <Sheet open onClose={onClose} title={`编辑${item.type === 'task' ? '任务' : '需求'}`} width="max-w-lg">
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              标题 <span className="text-red-500">*</span>
+            <label className="block text-sm font-medium text-foreground mb-1">
+              标题 <span className="text-destructive">*</span>
             </label>
             <Input
               value={title}
@@ -764,7 +764,7 @@ const EditTaskModal: React.FC<{
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">描述</label>
+            <label className="block text-sm font-medium text-foreground mb-1">描述</label>
             <Textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -775,9 +775,9 @@ const EditTaskModal: React.FC<{
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">项目</label>
+              <label className="block text-sm font-medium text-foreground mb-1">项目</label>
               {loadingOptions ? (
-                <div className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-400">加载中…</div>
+                <div className="w-full border border-border rounded-lg px-3 py-2 text-sm text-muted-foreground">加载中…</div>
               ) : (
                 <Select
                   value={projectId}
@@ -795,9 +795,9 @@ const EditTaskModal: React.FC<{
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">负责人</label>
+              <label className="block text-sm font-medium text-foreground mb-1">负责人</label>
               {loadingOptions ? (
-                <div className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-400">加载中…</div>
+                <div className="w-full border border-border rounded-lg px-3 py-2 text-sm text-muted-foreground">加载中…</div>
               ) : (
                 <Select
                   value={assignee}
@@ -817,7 +817,7 @@ const EditTaskModal: React.FC<{
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">优先级</label>
+              <label className="block text-sm font-medium text-foreground mb-1">优先级</label>
               <Select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value)}
@@ -830,7 +830,7 @@ const EditTaskModal: React.FC<{
               </Select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">截止时间</label>
+              <label className="block text-sm font-medium text-foreground mb-1">截止时间</label>
               <Input
                 type="date"
                 value={dueAt ? dueAt.slice(0, 10) : ''}
@@ -841,7 +841,7 @@ const EditTaskModal: React.FC<{
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">标签</label>
+            <label className="block text-sm font-medium text-foreground mb-1">标签</label>
             <Input
               value={tags}
               onChange={(e) => setTags(e.target.value)}
@@ -850,7 +850,7 @@ const EditTaskModal: React.FC<{
             />
           </div>
 
-          {error && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
+          {error && <div className="p-3 bg-destructive/10 text-destructive rounded-lg text-sm">{error}</div>}
 
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="secondary" size="md" onClick={onClose}>取消</Button>
@@ -986,7 +986,7 @@ const CreateTaskModal: React.FC<{
         {type === 'task' && (
           <div className="flex items-center gap-2 mb-5">
             <StepIndicator num={1} label="基础信息" active={step === 'basic'} done={step === 'assignment'} />
-            <div className="flex-1 h-px bg-gray-200 mx-1" />
+            <div className="flex-1 h-px bg-muted mx-1" />
             <StepIndicator num={2} label="任务分配" active={step === 'assignment'} done={false} />
           </div>
         )}
@@ -995,7 +995,7 @@ const CreateTaskModal: React.FC<{
         {step === 'basic' && (
           <div className="space-y-4">            {!parentId && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">类型</label>
+                <label className="block text-sm font-medium text-foreground mb-1">类型</label>
                 <Select
                   value={type}
                   onChange={(e) => setType(e.target.value as WorkItemType)}
@@ -1008,8 +1008,8 @@ const CreateTaskModal: React.FC<{
             )}
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                标题 <span className="text-red-500">*</span>
+              <label className="block text-sm font-medium text-foreground mb-1">
+                标题 <span className="text-destructive">*</span>
               </label>
               <Input
                 value={title}
@@ -1020,7 +1020,7 @@ const CreateTaskModal: React.FC<{
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">描述</label>
+              <label className="block text-sm font-medium text-foreground mb-1">描述</label>
               <Textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -1032,9 +1032,9 @@ const CreateTaskModal: React.FC<{
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">项目</label>
+                <label className="block text-sm font-medium text-foreground mb-1">项目</label>
                 {loadingOptions ? (
-                  <div className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-400">
+                  <div className="w-full border border-border rounded-lg px-3 py-2 text-sm text-muted-foreground">
                     加载中…
                   </div>
                 ) : (
@@ -1054,9 +1054,9 @@ const CreateTaskModal: React.FC<{
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">负责人</label>
+                <label className="block text-sm font-medium text-foreground mb-1">负责人</label>
                 {loadingOptions ? (
-                  <div className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-400">
+                  <div className="w-full border border-border rounded-lg px-3 py-2 text-sm text-muted-foreground">
                     加载中…
                   </div>
                 ) : (
@@ -1078,7 +1078,7 @@ const CreateTaskModal: React.FC<{
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">优先级</label>
+                <label className="block text-sm font-medium text-foreground mb-1">优先级</label>
                 <Select
                   value={priority}
                   onChange={(e) => setPriority(e.target.value)}
@@ -1091,7 +1091,7 @@ const CreateTaskModal: React.FC<{
                 </Select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">截止时间</label>
+                <label className="block text-sm font-medium text-foreground mb-1">截止时间</label>
                 <Input
                   type="date"
                   value={dueAt ? dueAt.slice(0, 10) : ''}
@@ -1102,7 +1102,7 @@ const CreateTaskModal: React.FC<{
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">标签</label>
+              <label className="block text-sm font-medium text-foreground mb-1">标签</label>
               <Input
                 value={tags}
                 onChange={(e) => setTags(e.target.value)}
@@ -1128,55 +1128,55 @@ const CreateTaskModal: React.FC<{
         {step === 'assignment' && (
           <div className="space-y-4">
             {/* 已选基础信息摘要 */}
-            <div className="bg-gray-50 rounded-lg p-3 text-sm space-y-1">
+            <div className="bg-muted rounded-lg p-3 text-sm space-y-1">
               <div className="flex gap-2">
-                <span className="text-gray-500 w-14 shrink-0">类型：</span>
-                <span className="text-gray-800">{TYPE_LABELS[type]}</span>
+                <span className="text-muted-foreground w-14 shrink-0">类型：</span>
+                <span className="text-foreground">{TYPE_LABELS[type]}</span>
               </div>
               <div className="flex gap-2">
-                <span className="text-gray-500 w-14 shrink-0">标题：</span>
-                <span className="text-gray-800 truncate">{title}</span>
+                <span className="text-muted-foreground w-14 shrink-0">标题：</span>
+                <span className="text-foreground truncate">{title}</span>
               </div>
               {projectId && (
                 <div className="flex gap-2">
-                  <span className="text-gray-500 w-14 shrink-0">项目：</span>
-                  <span className="text-gray-800">
+                  <span className="text-muted-foreground w-14 shrink-0">项目：</span>
+                  <span className="text-foreground">
                     {projects.find((p) => p.id === projectId)?.name || projectId}
                   </span>
                 </div>
               )}
               {selectedEmployee && (
                 <div className="flex gap-2">
-                  <span className="text-gray-500 w-14 shrink-0">负责人：</span>
-                  <span className="text-gray-800">{selectedEmployee.name || selectedEmployee.email}</span>
+                  <span className="text-muted-foreground w-14 shrink-0">负责人：</span>
+                  <span className="text-foreground">{selectedEmployee.name || selectedEmployee.email}</span>
                 </div>
               )}
             </div>
 
             {/* Bot 选择区域 */}
             {!assignee ? (
-              <div className="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-500 text-center">
+              <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground text-center">
                 未指定负责人，无需分配执行 Bot
               </div>
             ) : loadingBot ? (
-              <div className="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-400 text-center">
+              <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground text-center">
                 正在查找负责人可见的执行 Bot…
               </div>
             ) : visibleBots.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-500 text-center">
+              <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground text-center">
                 <p>{selectedEmployee?.name || '该负责人'}尚未绑定专属助理或认领 Bot</p>
-                <p className="text-xs text-gray-400 mt-1">您可以跳过此步骤，负责人后续在 Rock 上自行选择执行 Bot</p>
+                <p className="text-xs text-muted-foreground mt-1">您可以跳过此步骤，负责人后续在 Rock 上自行选择执行 Bot</p>
               </div>
             ) : (
-              <div className="rounded-lg border border-gray-200 p-4">
-                <p className="text-sm text-gray-600 mb-3">
-                  负责人 <span className="font-medium text-gray-800">{selectedEmployee?.name || assignee}</span> 可见的执行 Bot：
+              <div className="rounded-lg border border-border p-4">
+                <p className="text-sm text-muted-foreground mb-3">
+                  负责人 <span className="font-medium text-foreground">{selectedEmployee?.name || assignee}</span> 可见的执行 Bot：
                 </p>
                 <div className="space-y-2">
                   {visibleBots.map((bot) => (
                     <label
                       key={bot.agentBotId}
-                      className="flex items-start gap-3 p-3 rounded-lg border border-gray-200 cursor-pointer hover:bg-gray-50 transition-colors"
+                      className="flex items-start gap-3 p-3 rounded-lg border border-border cursor-pointer hover:bg-muted transition-colors"
                     >
                       <input
                         type="radio"
@@ -1186,8 +1186,8 @@ const CreateTaskModal: React.FC<{
                         className="mt-0.5"
                       />
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-gray-900">{bot.name || bot.agentBotId}</p>
-                        <p className="text-xs text-gray-400 mt-0.5">
+                        <p className="text-sm font-medium text-foreground">{bot.name || bot.agentBotId}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">
                           {bot.source === 'assistant' ? '专属助理' : '认领的助理'}
                           {bot.role ? ` · ${bot.role}` : ''}
                         </p>
@@ -1195,7 +1195,7 @@ const CreateTaskModal: React.FC<{
                     </label>
                   ))}
                 </div>
-                <p className="text-xs text-gray-400 mt-2">
+                <p className="text-xs text-muted-foreground mt-2">
                   选择 Bot 后，任务将直接分配给它执行
                 </p>
               </div>
@@ -1240,11 +1240,11 @@ const StepIndicator: React.FC<{ num: number; label: string; active: boolean; don
   done,
 }) => {
   const circleClass = active
-    ? 'bg-blue-600 text-white'
+    ? 'bg-primary text-white'
     : done
-      ? 'bg-green-500 text-white'
-      : 'bg-gray-200 text-gray-500';
-  const labelClass = active ? 'text-blue-600 font-medium' : done ? 'text-green-600' : 'text-gray-400';
+      ? 'bg-success text-white'
+      : 'bg-muted text-muted-foreground';
+  const labelClass = active ? 'text-primary font-medium' : done ? 'text-success' : 'text-muted-foreground';
 
   return (
     <div className="flex items-center gap-1.5 shrink-0">
@@ -1309,20 +1309,20 @@ const BotActionModal: React.FC<{
   return (
     <Sheet open onClose={onClose} title={title} width="max-w-lg">
 
-        <p className="text-sm text-gray-600 mb-3">
+        <p className="text-sm text-muted-foreground mb-3">
           为「{item.title}」{title}
         </p>
 
         {!item.assignee ? (
-          <div className="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-500 text-center">
+          <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground text-center">
             未指定负责人，无法查询可见 Bot。请先在「编辑」中指定负责人。
           </div>
         ) : loadingBot ? (
-          <div className="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-400 text-center">
+          <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground text-center">
             正在查找负责人可见的 Bot…
           </div>
         ) : bots.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-500 text-center">
+          <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground text-center">
             该负责人暂无可见的执行 Bot（专属助理 / 认领助理）
           </div>
         ) : (
@@ -1330,7 +1330,7 @@ const BotActionModal: React.FC<{
             {bots.map((bot) => (
               <label
                 key={bot.agentBotId}
-                className="flex items-start gap-3 p-3 rounded-lg border border-gray-200 cursor-pointer hover:bg-gray-50 transition-colors"
+                className="flex items-start gap-3 p-3 rounded-lg border border-border cursor-pointer hover:bg-muted transition-colors"
               >
                 <input
                   type="radio"
@@ -1340,8 +1340,8 @@ const BotActionModal: React.FC<{
                   className="mt-0.5"
                 />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-gray-900">{bot.name || bot.agentBotId}</p>
-                  <p className="text-xs text-gray-400 mt-0.5">
+                  <p className="text-sm font-medium text-foreground">{bot.name || bot.agentBotId}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     {bot.source === 'assistant' ? '专属助理' : '认领的助理'}
                     {bot.role ? ` · ${bot.role}` : ''}
                   </p>
@@ -1351,7 +1351,7 @@ const BotActionModal: React.FC<{
           </div>
         )}
 
-        {error && <div className="mb-3 p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
+        {error && <div className="mb-3 p-3 bg-destructive/10 text-destructive rounded-lg text-sm">{error}</div>}
 
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="secondary" size="md" onClick={onClose}>取消</Button>
@@ -1389,7 +1389,7 @@ const ReasonModal: React.FC<{
 
   return (
     <Sheet open onClose={onClose} title={title} width="max-w-md">
-        <label className="block text-sm font-medium text-gray-700 mb-1">理由</label>
+        <label className="block text-sm font-medium text-foreground mb-1">理由</label>
         <Textarea
           value={reason}
           onChange={(e) => setReason(e.target.value)}
@@ -1397,7 +1397,7 @@ const ReasonModal: React.FC<{
           className="w-full"
           placeholder="请输入理由（可选）"
         />
-        {error && <div className="mt-3 p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
+        {error && <div className="mt-3 p-3 bg-destructive/10 text-destructive rounded-lg text-sm">{error}</div>}
         <div className="flex justify-end gap-2 pt-3">
           <Button variant="secondary" size="md" onClick={onClose}>取消</Button>
           <Button variant="primary" size="md" onClick={() => void handleSubmit()} disabled={saving}>

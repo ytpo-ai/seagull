@@ -3,10 +3,10 @@ import { ButtonHTMLAttributes, ReactNode } from 'react';
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'bg-blue-600 text-white hover:bg-blue-700',
-  secondary: 'border border-gray-300 text-gray-700 hover:bg-gray-50',
-  danger: 'border border-red-200 text-red-600 hover:bg-red-50',
-  ghost: 'text-gray-600 hover:bg-gray-100',
+  primary: 'bg-primary text-primary-foreground hover:bg-primary/90',
+  secondary: 'border border-border text-foreground hover:bg-muted',
+  danger: 'border border-destructive/30 text-destructive hover:bg-destructive/10',
+  ghost: 'text-muted-foreground hover:bg-muted',
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

@@ -3,11 +3,11 @@ import { ReactNode } from 'react';
 export type BadgeVariant = 'neutral' | 'info' | 'success' | 'warning' | 'error';
 
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
-  neutral: 'bg-gray-100 text-gray-700',
-  info: 'bg-blue-50 text-blue-700',
-  success: 'bg-green-50 text-green-700',
-  warning: 'bg-yellow-50 text-yellow-700',
-  error: 'bg-red-50 text-red-700',
+  neutral: 'bg-muted text-muted-foreground',
+  info: 'bg-info/10 text-info',
+  success: 'bg-success/10 text-success',
+  warning: 'bg-warning/10 text-warning',
+  error: 'bg-destructive/10 text-destructive',
 };
 
 /** 语义徽标：状态/类型/结果等可读标签。 */
