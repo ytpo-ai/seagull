@@ -18,6 +18,8 @@
 | | [TASK_QUEUE_REQ-002 事件→任务关联 + 任务详情展示事件](../requirement/TASK_QUEUE_REQ-002_EVENT_TASK_DETAIL.md) | — | — |
 | [TASK_MANAGEMENT_P0_PLAN](../plan/TASK_MANAGEMENT_P0_PLAN.md) | [TASK_QUEUE_REQ-004 字段重命名（assignee/executorId）+ 执行 Bot 补展示](../requirement/TASK_QUEUE_REQ-004_FIELD_RENAME.md) | — | — |
 | | [TASK_QUEUE_REQ-005 create() 需求类型守卫](../requirement/TASK_QUEUE_REQ-005_REQUIREMENT_CREATE_GUARD.md) | — | — |
+| [TASK_MANAGEMENT_EDIT_DELETE_PLAN](../plan/TASK_MANAGEMENT_EDIT_DELETE_PLAN.md) | [TASK_QUEUE_REQ-007 条目编辑](../requirement/TASK_QUEUE_REQ-007_EDIT.md) | — | — |
+| | [TASK_QUEUE_REQ-008 条目软删除](../requirement/TASK_QUEUE_REQ-008_SOFT_DELETE.md) | — | — |
 
 ## 1. 功能设计
 

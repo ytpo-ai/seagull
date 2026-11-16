@@ -1,7 +1,7 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { WorkQueueService } from './work-queue.service';
 import type { WorkItemType, WorkItemStatus } from '../../schemas/work-item.schema';
-import type { CreateWorkItemInput } from './contracts/work-item.types';
+import type { CreateWorkItemInput, UpdateWorkItemInput } from './contracts/work-item.types';
 
 /**
  * 工作队列管理端点（面向团队，D-029）。鉴权/项目成员校验由网关 + 全局守卫承担（与 skills 一致），
@@ -45,6 +45,11 @@ export class WorkQueueController {
   @Post()
   create(@Body() body: CreateWorkItemInput) {
     return this.workQueueService.create(body);
+  }
+
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() body: UpdateWorkItemInput) {
+    return this.workQueueService.update(id, body);
   }
 
   @Post(':id/claim')
@@ -95,6 +100,11 @@ export class WorkQueueController {
   @Post(':id/unblock')
   unblock(@Param('id') id: string, @Body() body: { by?: string }) {
     return this.workQueueService.unblock(id, body.by || '');
+  }
+
+  @Post(':id/cancel')
+  cancel(@Param('id') id: string, @Body() body: { by?: string }) {
+    return this.workQueueService.cancel(id, body.by || '');
   }
 
   @Post('sweep/stalled')

@@ -21,12 +21,13 @@ const STATUS_LABELS: Record<WorkItemStatus, string> = {
   'awaiting-review': '待验收',
   blocked: '阻塞',
   done: '已完成',
+  cancelled: '已取消',
 };
 
 /** 任务类型的状态枚举（不含需求专属的 planning/planned）。 */
-const TASK_STATUSES: WorkItemStatus[] = ['pending', 'in-progress', 'awaiting-review', 'blocked', 'done'];
+const TASK_STATUSES: WorkItemStatus[] = ['pending', 'in-progress', 'awaiting-review', 'blocked', 'done', 'cancelled'];
 /** 需求类型的状态枚举（不含任务专属的 in-progress/awaiting-review）。 */
-const REQUIREMENT_STATUSES: WorkItemStatus[] = ['pending', 'planning', 'planned', 'blocked', 'done'];
+const REQUIREMENT_STATUSES: WorkItemStatus[] = ['pending', 'planning', 'planned', 'blocked', 'done', 'cancelled'];
 
 const RESOLUTION_LABELS: Record<'accepted' | 'rejected', string> = {
   accepted: '已验收',
@@ -99,6 +100,7 @@ const WorkQueue: React.FC = () => {
   const [detailItem, setDetailItem] = useState<WorkItem | null>(null);
   const [detailEvents, setDetailEvents] = useState<WorkItemEvent[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [editItem, setEditItem] = useState<WorkItem | null>(null);
   const [employeeNames, setEmployeeNames] = useState<Map<string, string>>(new Map());
   const [agentNames, setAgentNames] = useState<Map<string, string>>(new Map());
 
@@ -193,6 +195,17 @@ const WorkQueue: React.FC = () => {
     }
   }, []);
 
+  const handleDelete = useCallback(async (item: WorkItem) => {
+    const ok = window.confirm(`确定删除「${item.title}」？删除后可在「已取消」筛选查看`);
+    if (!ok) return;
+    try {
+      await workQueueService.cancel(item.id, currentUserId());
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }, [load]);
+
   const statusOptions = useMemo(() => {
     if (typeFilter === 'task') return TASK_STATUSES;
     if (typeFilter === 'requirement') return REQUIREMENT_STATUSES;
@@ -259,6 +272,8 @@ const WorkQueue: React.FC = () => {
               nameOfBot={nameOfBot}
               onAction={(fn) => run(fn)}
               onDetail={() => void openDetail(item)}
+              onEdit={() => setEditItem(item)}
+              onDelete={() => void handleDelete(item)}
             />
           ))}
         </ul>
@@ -285,6 +300,17 @@ const WorkQueue: React.FC = () => {
           onChanged={() => void load()}
         />
       )}
+
+      {editItem && (
+        <EditTaskModal
+          item={editItem}
+          onClose={() => setEditItem(null)}
+          onSaved={async () => {
+            setEditItem(null);
+            await load();
+          }}
+        />
+      )}
     </div>
   );
 };
@@ -295,7 +321,9 @@ const WorkItemRow: React.FC<{
   nameOfBot: (executorId?: string | null) => string;
   onAction: (fn: () => Promise<unknown>) => void;
   onDetail: () => void;
-}> = ({ item, nameOf, nameOfBot, onAction, onDetail }) => {
+  onEdit: () => void;
+  onDelete: () => void;
+}> = ({ item, nameOf, nameOfBot, onAction, onDetail, onEdit, onDelete }) => {
   const me = currentUserId();
 
   const actions: Array<{ label: string; run: () => Promise<unknown> }> = [];
@@ -374,6 +402,22 @@ const WorkItemRow: React.FC<{
           >
             详情
           </button>
+          {item.status !== 'cancelled' && (
+            <button
+              onClick={onEdit}
+              className="px-3 py-1 text-xs border rounded-lg hover:bg-gray-50"
+            >
+              编辑
+            </button>
+          )}
+          {item.status !== 'done' && item.status !== 'cancelled' && (
+            <button
+              onClick={onDelete}
+              className="px-3 py-1 text-xs border rounded-lg text-red-600 border-red-200 hover:bg-red-50"
+            >
+              删除
+            </button>
+          )}
           {actions.map((a) => (
             <button
               key={a.label}
@@ -532,6 +576,157 @@ const TaskDetailModal: React.FC<{
               ))}
             </ul>
           )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ==================== 编辑条目 ====================
+
+const EditTaskModal: React.FC<{
+  item: WorkItem;
+  onClose: () => void;
+  onSaved: () => void;
+}> = ({ item, onClose, onSaved }) => {
+  const [title, setTitle] = useState(item.title);
+  const [description, setDescription] = useState(item.description || '');
+  const [projectId, setProjectId] = useState(item.projectId || '');
+  const [assignee, setAssignee] = useState(item.assignee || '');
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [loadingOptions, setLoadingOptions] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const loadOptions = async () => {
+      setLoadingOptions(true);
+      try {
+        const [projectList, employeeList] = await Promise.all([
+          projectService.getProjects(),
+          employeeService.getEmployeesByOrganization({ type: EmployeeType.HUMAN }),
+        ]);
+        setProjects(projectList || []);
+        setEmployees(employeeList || []);
+      } catch {
+        /* 静默处理 */
+      } finally {
+        setLoadingOptions(false);
+      }
+    };
+    void loadOptions();
+  }, []);
+
+  const canSave = title.trim().length > 0;
+
+  const handleSave = async () => {
+    if (!title.trim()) return;
+    setSaving(true);
+    setError('');
+    try {
+      await workQueueService.update(item.id, {
+        title: title.trim(),
+        description: description.trim() || undefined,
+        projectId: projectId || null,
+        assignee: assignee || null,
+      });
+      onSaved();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
+      <div className="bg-white rounded-xl p-6 w-[520px] max-w-[92vw] max-h-[90vh] overflow-y-auto">
+        <h2 className="text-lg font-semibold text-gray-900 mb-4">
+          编辑{item.type === 'task' ? '任务' : '需求'}
+        </h2>
+
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              标题 <span className="text-red-500">*</span>
+            </label>
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">描述</label>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              rows={3}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">项目</label>
+              {loadingOptions ? (
+                <div className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-400">加载中…</div>
+              ) : (
+                <select
+                  value={projectId}
+                  onChange={(e) => setProjectId(e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                >
+                  <option value="">不指定项目</option>
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">负责人</label>
+              {loadingOptions ? (
+                <div className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-400">加载中…</div>
+              ) : (
+                <select
+                  value={assignee}
+                  onChange={(e) => setAssignee(e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                >
+                  <option value="">不指定负责人</option>
+                  {employees.map((emp) => (
+                    <option key={emp.id} value={emp.id}>
+                      {emp.name || emp.email || emp.id}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          </div>
+
+          {error && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              onClick={onClose}
+              className="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50"
+            >
+              取消
+            </button>
+            <button
+              onClick={() => void handleSave()}
+              disabled={!canSave || saving}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
+            >
+              {saving ? '保存中…' : '保存'}
+            </button>
+          </div>
         </div>
       </div>
     </div>

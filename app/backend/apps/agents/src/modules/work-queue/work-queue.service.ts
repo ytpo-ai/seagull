@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -20,6 +21,7 @@ import { ConnectorEvent, ConnectorEventDocument } from '../../schemas/connector-
 import {
   CreateWorkItemInput,
   ListWorkItemsFilter,
+  UpdateWorkItemInput,
   WORK_ITEM_TRANSITIONS,
   canClaim,
   claimTargetStatus,
@@ -79,10 +81,37 @@ export class WorkQueueService {
     return item;
   }
 
+  /** 编辑条目元信息（REQ-007）：标题/描述/项目/负责人，不改变状态与执行者。 */
+  async update(id: string, input: UpdateWorkItemInput): Promise<WorkItemDocument> {
+    const title = (input.title || '').trim();
+    if (!title) {
+      throw new BadRequestException('title is required');
+    }
+    const updated = await this.workItemModel
+      .findOneAndUpdate(
+        { id },
+        {
+          $set: {
+            title,
+            description: input.description || '',
+            projectId: input.projectId || null,
+            assignee: input.assignee || null,
+          },
+        },
+        { new: true },
+      )
+      .exec();
+    if (!updated) {
+      throw new NotFoundException(`Work item not found: ${id}`);
+    }
+    return updated;
+  }
+
   async list(filter: ListWorkItemsFilter = {}) {
     const query: Record<string, unknown> = {};
     if (filter.type) query.type = filter.type;
     if (filter.status) query.status = filter.status;
+    else query.status = { $ne: 'cancelled' as WorkItemStatus };
     if (filter.executorId) query.executorId = filter.executorId;
     if (filter.projectId) query.projectId = filter.projectId;
     if (filter.parentId) query.parentId = filter.parentId;
@@ -217,6 +246,12 @@ export class WorkQueueService {
   async unblock(id: string, by = ''): Promise<WorkItemDocument> {
     const item = await this.get(id);
     return this.transition(item, 'pending', 'unblocked', by, by);
+  }
+
+  /** 软删除（REQ-008）：非终态 → cancelled（终态，保留历史，默认列表隐藏）。 */
+  async cancel(id: string, by = ''): Promise<WorkItemDocument> {
+    const item = await this.get(id);
+    return this.transition(item, 'cancelled', 'cancelled', by, '');
   }
 
   /**

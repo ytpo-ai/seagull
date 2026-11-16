@@ -28,6 +28,14 @@ export interface CreateWorkItemInput {
   executorId?: string;
 }
 
+/** 编辑条目元信息（REQ-007）：不改变 status/executorId。 */
+export interface UpdateWorkItemInput {
+  title: string;
+  description?: string;
+  projectId?: string | null;
+  assignee?: string | null;
+}
+
 export interface ListWorkItemsFilter {
   type?: WorkItemType;
   status?: WorkItemStatus;
@@ -44,13 +52,14 @@ export interface ListWorkItemsFilter {
  * 任务: pending → in-progress → awaiting-review → done（accept/reject）｜ in-progress（continue）。
  */
 export const WORK_ITEM_TRANSITIONS: Record<WorkItemStatus, WorkItemStatus[]> = {
-  pending: ['planning', 'in-progress', 'blocked'],
-  planning: ['planned', 'pending', 'blocked'],
-  planned: ['planning', 'done', 'blocked'],
-  'in-progress': ['awaiting-review', 'pending', 'blocked'],
-  'awaiting-review': ['done', 'in-progress', 'blocked'],
-  blocked: ['pending', 'planning', 'in-progress', 'awaiting-review'],
+  pending: ['planning', 'in-progress', 'blocked', 'cancelled'],
+  planning: ['planned', 'pending', 'blocked', 'cancelled'],
+  planned: ['planning', 'done', 'blocked', 'cancelled'],
+  'in-progress': ['awaiting-review', 'pending', 'blocked', 'cancelled'],
+  'awaiting-review': ['done', 'in-progress', 'blocked', 'cancelled'],
+  blocked: ['pending', 'planning', 'in-progress', 'awaiting-review', 'cancelled'],
   done: [],
+  cancelled: [],
 };
 
 /** 领取的职级门槛：需求由经理层/高管领（规划），任务由执行层/经理层/高管领（执行）；实习生只领任务 */

@@ -233,6 +233,72 @@ describe('WorkQueueService', () => {
     await expect(service.run('item-1', 'bot-1')).rejects.toThrow(/cannot be run/);
   });
 
+  it('update：更新标题/描述/项目/负责人', async () => {
+    let capturedUpdate: any = null;
+    const model: any = {
+      create: async (doc: any) => doc,
+      findOne: () => ({ exec: async () => null }),
+      find: () => chainableFind([]),
+      countDocuments: () => ({ exec: async () => 0 }),
+      findOneAndUpdate: (_query: any, update: any) => ({
+        exec: async () => {
+          capturedUpdate = update;
+          return item({ id: 'item-1', title: '新标题', description: '新描述', projectId: 'p2', assignee: 'emp-2' });
+        },
+      }),
+      updateOne: () => ({ exec: async () => undefined }),
+    };
+    const service = new WorkQueueService(model, buildEventModel());
+    const result = await service.update('item-1', {
+      title: '新标题',
+      description: '新描述',
+      projectId: 'p2',
+      assignee: 'emp-2',
+    });
+    expect(result.title).toBe('新标题');
+    expect(capturedUpdate.$set.title).toBe('新标题');
+    expect(capturedUpdate.$set.assignee).toBe('emp-2');
+    expect(capturedUpdate.$set.projectId).toBe('p2');
+  });
+
+  it('update：空标题被拒', async () => {
+    const service = buildService();
+    await expect(service.update('item-1', { title: '   ' })).rejects.toThrow(/title is required/);
+  });
+
+  it('cancel：非终态 → cancelled（终态，保留历史）', async () => {
+    const cancelled = item({ type: 'task', status: 'cancelled', executorId: null });
+    const service = buildService({
+      findOneResult: item({ type: 'task', status: 'pending', executorId: 'bot-1' }),
+      findOneAndUpdateResult: cancelled,
+    });
+    const result = await service.cancel('item-1', 'human-1');
+    expect(result.status).toBe('cancelled');
+  });
+
+  it('cancel：done 终态不能取消', async () => {
+    const service = buildService({ findOneResult: item({ type: 'task', status: 'done' }) });
+    await expect(service.cancel('item-1', 'human-1')).rejects.toThrow(/Invalid transition/);
+  });
+
+  it('list：默认排除 cancelled（软删除）', async () => {
+    let capturedQuery: any = null;
+    const model: any = {
+      create: async (doc: any) => doc,
+      findOne: () => ({ exec: async () => null }),
+      find: (query: any) => {
+        capturedQuery = query;
+        return { sort: () => ({ skip: () => ({ limit: () => ({ exec: async () => [] }) }) }) };
+      },
+      countDocuments: () => ({ exec: async () => 0 }),
+      findOneAndUpdate: () => ({ exec: async () => null }),
+      updateOne: () => ({ exec: async () => undefined }),
+    };
+    const service = new WorkQueueService(model, buildEventModel());
+    await service.list({});
+    expect(capturedQuery.status).toEqual({ $ne: 'cancelled' });
+  });
+
   it('listTaskEvents：按 taskId 返回回传事件（时间升序）', async () => {
     const events = [
       { eventId: 'e1', sessionId: 's1', agentId: 'bot-1', type: 'tool.call', timestamp: '2026-11-16T10:00:00Z', payload: { toolId: 'x' } },

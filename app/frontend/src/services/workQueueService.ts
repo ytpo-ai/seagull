@@ -9,7 +9,8 @@ export type WorkItemStatus =
   | 'in-progress'
   | 'awaiting-review'
   | 'blocked'
-  | 'done';
+  | 'done'
+  | 'cancelled';
 
 export type WorkItemResolution = 'accepted' | 'rejected';
 
@@ -123,6 +124,21 @@ export const workQueueService = {
 
   async plan(id: string, planId?: string, by?: string): Promise<WorkItem> {
     const response = await api.post(`/work-queue/${id}/plan`, { planId, by });
+    return response.data;
+  },
+
+  async update(id: string, payload: {
+    title: string;
+    description?: string;
+    projectId?: string | null;
+    assignee?: string | null;
+  }): Promise<WorkItem> {
+    const response = await api.patch(`/work-queue/${id}`, payload);
+    return response.data;
+  },
+
+  async cancel(id: string, by?: string): Promise<WorkItem> {
+    const response = await api.post(`/work-queue/${id}/cancel`, { by });
     return response.data;
   },
 

@@ -12,7 +12,8 @@ export type WorkItemStatus =
   | 'in-progress' // 任务：执行中
   | 'awaiting-review' // 任务：待验收
   | 'blocked' // 阻塞（旁路状态）
-  | 'done'; // 终态：任务验收完成（accepted/rejected）；需求全部子任务 done
+  | 'done' // 终态：任务验收完成（accepted/rejected）；需求全部子任务 done
+  | 'cancelled'; // 终态：软删除（保留历史，默认列表隐藏）
 
 /** done 态的子结果：验收通过 / 驳回（两者均为完成，ENUMS_AND_STATES.md §12）。 */
 export type WorkItemResolution = 'accepted' | 'rejected';
@@ -29,6 +30,7 @@ export type WorkItemAction =
   | 'continued'
   | 'blocked'
   | 'unblocked'
+  | 'cancelled'
   | 'stalled-reassign';
 
 export class WorkItemHistoryEntry {
@@ -77,6 +79,7 @@ export class WorkItem {
       'awaiting-review',
       'blocked',
       'done',
+      'cancelled',
     ],
     index: true,
   })
