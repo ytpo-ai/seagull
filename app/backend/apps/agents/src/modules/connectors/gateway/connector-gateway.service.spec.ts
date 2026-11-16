@@ -137,6 +137,48 @@ describe('ConnectorGatewayService', () => {
     await expect(service.runTask('w1', 'emp-a', 'bot-2')).rejects.toBeInstanceOf(ForbiddenException);
   });
 
+  it('提交验收：in-progress → awaiting-review', async () => {
+    let submitArg: string | undefined;
+    const service = buildService({
+      seatClaimService: {
+        assertClaimedBy: async () => undefined,
+        listByEmployee: async () => [],
+        listEmployeeBotIds: async () => ['bot-1'],
+      },
+      workQueueService: {
+        listForEmployee: async () => [],
+        submit: async (id: string) => {
+          submitArg = id;
+          return { id, type: 'task', title: 'T', description: '', status: 'awaiting-review', executorId: 'bot-1' };
+        },
+      },
+    });
+    const result = await service.submitTask('w1', 'emp-a', 'bot-1');
+    expect(result.status).toBe('awaiting-review');
+    expect(submitArg).toBe('w1');
+  });
+
+  it('需继续：awaiting-review → in-progress', async () => {
+    let continueArg: string | undefined;
+    const service = buildService({
+      seatClaimService: {
+        assertClaimedBy: async () => undefined,
+        listByEmployee: async () => [],
+        listEmployeeBotIds: async () => ['bot-1'],
+      },
+      workQueueService: {
+        listForEmployee: async () => [],
+        continue: async (id: string) => {
+          continueArg = id;
+          return { id, type: 'task', title: 'T', description: '', status: 'in-progress', executorId: 'bot-1' };
+        },
+      },
+    });
+    const result = await service.continueTask('w1', 'emp-a', 'bot-1');
+    expect(result.status).toBe('in-progress');
+    expect(continueArg).toBe('w1');
+  });
+
   it('注册会话：员工可见 bot 注册成功；越权 bot 拒绝', async () => {
     let registered: { agentId: string; sessionId: string } | undefined;
     const service = buildService({
