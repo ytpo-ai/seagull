@@ -154,6 +154,49 @@ describe('WorkQueueService', () => {
     expect(result.resolution).toBe('rejected');
   });
 
+  it('reject：携带驳回理由写入 history（REQ-011）', async () => {
+    let capturedUpdate: any = null;
+    const rejected = item({ type: 'task', status: 'done', assignee: 'qa-1', resolution: 'rejected' });
+    const model: any = {
+      create: async (doc: any) => doc,
+      findOne: () => ({ exec: async () => item({ type: 'task', status: 'awaiting-review', assignee: 'qa-1' }) }),
+      find: () => chainableFind([]),
+      countDocuments: () => ({ exec: async () => 0 }),
+      findOneAndUpdate: (_q: any, update: any) => ({
+        exec: async () => {
+          capturedUpdate = update;
+          return rejected;
+        },
+      }),
+      updateOne: () => ({ exec: async () => undefined }),
+    };
+    const service = new WorkQueueService(model, buildEventModel());
+    await service.reject('item-1', 'qa-1', '实现不符合规格');
+    expect(capturedUpdate.$push.history.reason).toBe('实现不符合规格');
+    expect(capturedUpdate.$set.resolution).toBe('rejected');
+  });
+
+  it('block：携带阻塞原因写入 history（REQ-011）', async () => {
+    let capturedUpdate: any = null;
+    const blocked = item({ type: 'task', status: 'blocked' });
+    const model: any = {
+      create: async (doc: any) => doc,
+      findOne: () => ({ exec: async () => item({ type: 'task', status: 'in-progress', executorId: 'bot-1' }) }),
+      find: () => chainableFind([]),
+      countDocuments: () => ({ exec: async () => 0 }),
+      findOneAndUpdate: (_q: any, update: any) => ({
+        exec: async () => {
+          capturedUpdate = update;
+          return blocked;
+        },
+      }),
+      updateOne: () => ({ exec: async () => undefined }),
+    };
+    const service = new WorkQueueService(model, buildEventModel());
+    await service.block('item-1', 'human-1', '依赖阻塞');
+    expect(capturedUpdate.$push.history.reason).toBe('依赖阻塞');
+  });
+
   it('continue：需继续 → in-progress（history action=continued）', async () => {
     const continued = item({ type: 'task', status: 'in-progress', executorId: 'engineer-1' });
     const service = buildService({

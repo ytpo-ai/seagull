@@ -219,12 +219,13 @@ export class WorkQueueService {
     return accepted;
   }
 
-  /** 验收驳回：awaiting-review → done（resolution=rejected，完成）；仅命名验收人可 reject */
-  async reject(id: string, by: string): Promise<WorkItemDocument> {
+  /** 验收驳回：awaiting-review → done（resolution=rejected，完成）；仅命名验收人可 reject；可携带驳回理由 */
+  async reject(id: string, by: string, reason = ''): Promise<WorkItemDocument> {
     const item = await this.get(id);
     this.assertAssignee(item, by);
     return this.transition(item, 'done', 'rejected', by, by, {
       extraSet: { resolution: 'rejected' as WorkItemResolution },
+      reason: reason || undefined,
     });
   }
 
@@ -237,9 +238,9 @@ export class WorkQueueService {
     return this.transition(item, 'in-progress', 'continued', by, by);
   }
 
-  async block(id: string, by = ''): Promise<WorkItemDocument> {
+  async block(id: string, by = '', reason = ''): Promise<WorkItemDocument> {
     const item = await this.get(id);
-    return this.transition(item, 'blocked', 'blocked', by, by);
+    return this.transition(item, 'blocked', 'blocked', by, by, { reason: reason || undefined });
   }
 
   async unblock(id: string, by = ''): Promise<WorkItemDocument> {
@@ -311,7 +312,7 @@ export class WorkQueueService {
     action: WorkItemAction,
     from: string,
     toExecutor: string,
-    opts: { requireUnowned?: boolean; allowSameOwner?: boolean; extraSet?: Record<string, unknown> } = {},
+    opts: { requireUnowned?: boolean; allowSameOwner?: boolean; extraSet?: Record<string, unknown>; reason?: string } = {},
   ): Promise<WorkItemDocument> {
     if (!WORK_ITEM_TRANSITIONS[item.status].includes(to)) {
       throw new ConflictException(`Invalid transition: ${item.type} ${item.status} -> ${to}`);
@@ -328,7 +329,7 @@ export class WorkQueueService {
         guard,
         {
           $set: { status: to, executorId: toExecutor || null, ...(opts.extraSet || {}) },
-          $push: { history: { from: from || '', to: toExecutor || '', action, at: now } },
+          $push: { history: { from: from || '', to: toExecutor || '', action, at: now, ...(opts.reason ? { reason: opts.reason } : {}) } },
         },
         { new: true },
       )

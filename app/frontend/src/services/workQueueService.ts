@@ -102,13 +102,33 @@ export const workQueueService = {
     return response.data;
   },
 
+  async run(id: string, executorId: string): Promise<WorkItem> {
+    const response = await api.post(`/work-queue/${id}/run`, { executorId });
+    return response.data;
+  },
+
+  async handoff(id: string, from: string, to: string): Promise<WorkItem> {
+    const response = await api.post(`/work-queue/${id}/handoff`, { from, to });
+    return response.data;
+  },
+
   async accept(id: string, by: string): Promise<WorkItem> {
     const response = await api.post(`/work-queue/${id}/accept`, { by });
     return response.data;
   },
 
-  async reject(id: string, by: string): Promise<WorkItem> {
-    const response = await api.post(`/work-queue/${id}/reject`, { by });
+  async reject(id: string, by: string, reason?: string): Promise<WorkItem> {
+    const response = await api.post(`/work-queue/${id}/reject`, { by, reason });
+    return response.data;
+  },
+
+  async block(id: string, by?: string, reason?: string): Promise<WorkItem> {
+    const response = await api.post(`/work-queue/${id}/block`, { by, reason });
+    return response.data;
+  },
+
+  async unblock(id: string, by?: string): Promise<WorkItem> {
+    const response = await api.post(`/work-queue/${id}/unblock`, { by });
     return response.data;
   },
 

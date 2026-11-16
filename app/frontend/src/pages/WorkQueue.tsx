@@ -101,7 +101,8 @@ const WorkQueue: React.FC = () => {
   const [detailEvents, setDetailEvents] = useState<WorkItemEvent[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
   const [editItem, setEditItem] = useState<WorkItem | null>(null);
-  const [assignItem, setAssignItem] = useState<WorkItem | null>(null);
+  const [botAction, setBotAction] = useState<{ item: WorkItem; mode: 'assign' | 'run' | 'handoff' } | null>(null);
+  const [reasonAction, setReasonAction] = useState<{ item: WorkItem; kind: 'reject' | 'block' } | null>(null);
   const [employeeNames, setEmployeeNames] = useState<Map<string, string>>(new Map());
   const [agentNames, setAgentNames] = useState<Map<string, string>>(new Map());
 
@@ -275,7 +276,8 @@ const WorkQueue: React.FC = () => {
               onDetail={() => void openDetail(item)}
               onEdit={() => setEditItem(item)}
               onDelete={() => void handleDelete(item)}
-              onAssign={() => setAssignItem(item)}
+              onBotAction={(mode) => setBotAction({ item, mode })}
+              onReason={(kind) => setReasonAction({ item, kind })}
             />
           ))}
         </ul>
@@ -314,14 +316,32 @@ const WorkQueue: React.FC = () => {
         />
       )}
 
-      {assignItem && (
-        <AssignBotModal
-          item={assignItem}
-          onClose={() => setAssignItem(null)}
-          onAssigned={async () => {
-            setAssignItem(null);
+      {botAction && (
+        <BotActionModal
+          item={botAction.item}
+          mode={botAction.mode}
+          onClose={() => setBotAction(null)}
+          onDone={async () => {
+            setBotAction(null);
             await load();
           }}
+        />
+      )}
+
+      {reasonAction && (
+        <ReasonModal
+          title={reasonAction.kind === 'reject' ? '驳回任务' : '阻塞任务'}
+          confirmLabel={reasonAction.kind === 'reject' ? '驳回' : '阻塞'}
+          onSubmit={async (reason) => {
+            if (reasonAction.kind === 'reject') {
+              await workQueueService.reject(reasonAction.item.id, currentUserId(), reason);
+            } else {
+              await workQueueService.block(reasonAction.item.id, currentUserId(), reason);
+            }
+            setReasonAction(null);
+            await load();
+          }}
+          onClose={() => setReasonAction(null)}
         />
       )}
     </div>
@@ -336,8 +356,9 @@ const WorkItemRow: React.FC<{
   onDetail: () => void;
   onEdit: () => void;
   onDelete: () => void;
-  onAssign: () => void;
-}> = ({ item, nameOf, nameOfBot, onAction, onDetail, onEdit, onDelete, onAssign }) => {
+  onBotAction: (mode: 'assign' | 'run' | 'handoff') => void;
+  onReason: (kind: 'reject' | 'block') => void;
+}> = ({ item, nameOf, nameOfBot, onAction, onDetail, onEdit, onDelete, onBotAction, onReason }) => {
   const me = currentUserId();
   const isAssignee = !!item.assignee && item.assignee === me;
   const isExecutor = !!item.executorId && item.executorId === me;
@@ -362,12 +383,14 @@ const WorkItemRow: React.FC<{
       run: () => workQueueService.accept(item.id, me),
     });
     actions.push({
-      label: '驳回',
-      run: () => workQueueService.reject(item.id, me),
-    });
-    actions.push({
       label: '继续',
       run: () => workQueueService.continue(item.id, me),
+    });
+  }
+  if (item.status === 'blocked') {
+    actions.push({
+      label: '解除阻塞',
+      run: () => workQueueService.unblock(item.id, me),
     });
   }
 
@@ -412,12 +435,44 @@ const WorkItemRow: React.FC<{
           >
             详情
           </button>
-          {item.type === 'task' && item.status !== 'done' && item.status !== 'cancelled' && (
+          {item.type === 'task' && item.status === 'pending' && (
             <button
-              onClick={onAssign}
+              onClick={() => onBotAction('assign')}
               className="px-3 py-1 text-xs border rounded-lg hover:bg-gray-50"
             >
               指派
+            </button>
+          )}
+          {item.type === 'task' && (item.status === 'in-progress' || item.status === 'blocked') && (
+            <button
+              onClick={() => onBotAction('run')}
+              className="px-3 py-1 text-xs border rounded-lg hover:bg-gray-50"
+            >
+              换 Bot
+            </button>
+          )}
+          {item.type === 'task' && item.status === 'in-progress' && (
+            <button
+              onClick={() => onBotAction('handoff')}
+              className="px-3 py-1 text-xs border rounded-lg hover:bg-gray-50"
+            >
+              交接
+            </button>
+          )}
+          {item.status === 'awaiting-review' && isAssignee && (
+            <button
+              onClick={() => onReason('reject')}
+              className="px-3 py-1 text-xs border rounded-lg text-red-600 border-red-200 hover:bg-red-50"
+            >
+              驳回
+            </button>
+          )}
+          {(item.status === 'pending' || item.status === 'in-progress' || item.status === 'awaiting-review') && (
+            <button
+              onClick={() => onReason('block')}
+              className="px-3 py-1 text-xs border rounded-lg hover:bg-gray-50"
+            >
+              阻塞
             </button>
           )}
           {item.status !== 'cancelled' && (
@@ -492,8 +547,10 @@ const TaskDetailModal: React.FC<{
   }
   if (item.status === 'awaiting-review' && isAssignee) {
     actions.push({ label: '验收通过', run: () => workQueueService.accept(item.id, me) });
-    actions.push({ label: '驳回', run: () => workQueueService.reject(item.id, me) });
     actions.push({ label: '继续', run: () => workQueueService.continue(item.id, me) });
+  }
+  if (item.status === 'blocked') {
+    actions.push({ label: '解除阻塞', run: () => workQueueService.unblock(item.id, me) });
   }
 
   return (
@@ -1124,18 +1181,22 @@ const StepIndicator: React.FC<{ num: number; label: string; active: boolean; don
   );
 };
 
-// ==================== 指派执行 Bot ====================
+// ==================== 执行 Bot 生命周期动作（指派 / 换 Bot / 交接） ====================
 
-const AssignBotModal: React.FC<{
+const BotActionModal: React.FC<{
   item: WorkItem;
+  mode: 'assign' | 'run' | 'handoff';
   onClose: () => void;
-  onAssigned: () => void;
-}> = ({ item, onClose, onAssigned }) => {
+  onDone: () => void;
+}> = ({ item, mode, onClose, onDone }) => {
   const [bots, setBots] = useState<VisibleBotInfo[]>([]);
   const [loadingBot, setLoadingBot] = useState(false);
   const [selectedBotId, setSelectedBotId] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  const title = mode === 'assign' ? '指派执行 Bot' : mode === 'run' ? '换执行 Bot' : '交接给 Bot';
+  const confirmLabel = mode === 'assign' ? '指派' : mode === 'run' ? '换 Bot' : '交接';
 
   useEffect(() => {
     if (!item.assignee) {
@@ -1150,13 +1211,19 @@ const AssignBotModal: React.FC<{
       .finally(() => setLoadingBot(false));
   }, [item.assignee]);
 
-  const handleAssign = async () => {
+  const handleConfirm = async () => {
     if (!selectedBotId) return;
     setSaving(true);
     setError('');
     try {
-      await workQueueService.assign(item.id, selectedBotId, currentUserId());
-      onAssigned();
+      if (mode === 'run') {
+        await workQueueService.run(item.id, selectedBotId);
+      } else if (mode === 'handoff') {
+        await workQueueService.handoff(item.id, item.executorId || '', selectedBotId);
+      } else {
+        await workQueueService.assign(item.id, selectedBotId, currentUserId());
+      }
+      onDone();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -1168,14 +1235,14 @@ const AssignBotModal: React.FC<{
     <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
       <div className="bg-white rounded-xl p-6 w-[520px] max-w-[92vw] max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-semibold text-gray-900">指派执行 Bot</h2>
+          <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
           <button onClick={onClose} className="px-3 py-1 text-sm border rounded-lg hover:bg-gray-50 shrink-0">
             关闭
           </button>
         </div>
 
         <p className="text-sm text-gray-600 mb-3">
-          为「{item.title}」指派执行 Bot
+          为「{item.title}」{title}
         </p>
 
         {!item.assignee ? (
@@ -1199,7 +1266,7 @@ const AssignBotModal: React.FC<{
               >
                 <input
                   type="radio"
-                  name="assign-bot"
+                  name="bot-action"
                   checked={selectedBotId === bot.agentBotId}
                   onChange={() => setSelectedBotId(bot.agentBotId)}
                   className="mt-0.5"
@@ -1223,11 +1290,65 @@ const AssignBotModal: React.FC<{
             取消
           </button>
           <button
-            onClick={() => void handleAssign()}
+            onClick={() => void handleConfirm()}
             disabled={!selectedBotId || saving}
             className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
           >
-            {saving ? '指派中…' : '指派'}
+            {saving ? '处理中…' : confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ==================== 驳回 / 阻塞理由 ====================
+
+const ReasonModal: React.FC<{
+  title: string;
+  confirmLabel: string;
+  onSubmit: (reason: string) => Promise<void>;
+  onClose: () => void;
+}> = ({ title, confirmLabel, onSubmit, onClose }) => {
+  const [reason, setReason] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      await onSubmit(reason.trim());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
+      <div className="bg-white rounded-xl p-6 w-[460px] max-w-[92vw]">
+        <h2 className="text-lg font-semibold text-gray-900 mb-3">{title}</h2>
+        <label className="block text-sm font-medium text-gray-700 mb-1">理由</label>
+        <textarea
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          rows={3}
+          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          placeholder="请输入理由（可选）"
+        />
+        {error && <div className="mt-3 p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
+        <div className="flex justify-end gap-2 pt-3">
+          <button onClick={onClose} className="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50">
+            取消
+          </button>
+          <button
+            onClick={() => void handleSubmit()}
+            disabled={saving}
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
+          >
+            {saving ? '处理中…' : confirmLabel}
           </button>
         </div>
       </div>

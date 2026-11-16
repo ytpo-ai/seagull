@@ -62,6 +62,11 @@ export class WorkQueueController {
     return this.workQueueService.assign(id, body.executorId, body.by || '');
   }
 
+  @Post(':id/run')
+  run(@Param('id') id: string, @Body() body: { executorId: string }) {
+    return this.workQueueService.run(id, body.executorId);
+  }
+
   @Post(':id/handoff')
   handoff(@Param('id') id: string, @Body() body: { from: string; to: string }) {
     return this.workQueueService.handoff(id, body.from, body.to);
@@ -83,8 +88,8 @@ export class WorkQueueController {
   }
 
   @Post(':id/reject')
-  reject(@Param('id') id: string, @Body() body: { by: string }) {
-    return this.workQueueService.reject(id, body.by);
+  reject(@Param('id') id: string, @Body() body: { by: string; reason?: string }) {
+    return this.workQueueService.reject(id, body.by, body.reason || '');
   }
 
   @Post(':id/continue')
@@ -93,8 +98,8 @@ export class WorkQueueController {
   }
 
   @Post(':id/block')
-  block(@Param('id') id: string, @Body() body: { by?: string }) {
-    return this.workQueueService.block(id, body.by || '');
+  block(@Param('id') id: string, @Body() body: { by?: string; reason?: string }) {
+    return this.workQueueService.block(id, body.by || '', body.reason || '');
   }
 
   @Post(':id/unblock')

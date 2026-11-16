@@ -45,6 +45,10 @@ export class WorkItemHistoryEntry {
 
   @Prop({ required: true })
   at: string;
+
+  /** 驳回 / 阻塞等动作的理由（可选，历史可读） */
+  @Prop()
+  reason?: string;
 }
 
 /**
