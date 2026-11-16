@@ -122,6 +122,7 @@ const WorkQueue: React.FC = () => {
   const [page, setPage] = useState(1);
   const [pageSize] = useState(20);
   const [showCreate, setShowCreate] = useState(false);
+  const [createParentId, setCreateParentId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [detailItem, setDetailItem] = useState<WorkItem | null>(null);
   const [detailEvents, setDetailEvents] = useState<WorkItemEvent[]>([]);
@@ -236,7 +237,10 @@ const WorkQueue: React.FC = () => {
           <p className="text-sm text-gray-500">需求 → 任务 → 验收（完成 = 负责人接受）</p>
         </div>
         <button
-          onClick={() => setShowCreate(true)}
+          onClick={() => {
+            setCreateParentId(null);
+            setShowCreate(true);
+          }}
           className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm"
         >
           新建
@@ -319,6 +323,10 @@ const WorkQueue: React.FC = () => {
               onDelete={() => void handleDelete(item)}
               onBotAction={(mode) => setBotAction({ item, mode })}
               onReason={(kind) => setReasonAction({ item, kind })}
+              onBreakdown={() => {
+                setCreateParentId(item.id);
+                setShowCreate(true);
+              }}
             />
           ))}
         </ul>
@@ -350,6 +358,7 @@ const WorkQueue: React.FC = () => {
 
       {showCreate && (
         <CreateTaskModal
+          parentId={createParentId || undefined}
           onClose={() => setShowCreate(false)}
           onCreated={async () => {
             setShowCreate(false);
@@ -423,7 +432,8 @@ const WorkItemRow: React.FC<{
   onDelete: () => void;
   onBotAction: (mode: 'assign' | 'run' | 'handoff') => void;
   onReason: (kind: 'reject' | 'block') => void;
-}> = ({ item, nameOf, nameOfBot, onAction, onDetail, onEdit, onDelete, onBotAction, onReason }) => {
+  onBreakdown: () => void;
+}> = ({ item, nameOf, nameOfBot, onAction, onDetail, onEdit, onDelete, onBotAction, onReason, onBreakdown }) => {
   const me = currentUserId();
   const isAssignee = !!item.assignee && item.assignee === me;
   const isExecutor = !!item.executorId && item.executorId === me;
@@ -507,6 +517,14 @@ const WorkItemRow: React.FC<{
           >
             详情
           </button>
+          {item.type === 'requirement' && (item.status === 'planning' || item.status === 'planned') && (
+            <button
+              onClick={onBreakdown}
+              className="px-3 py-1 text-xs border rounded-lg hover:bg-gray-50"
+            >
+              拆解
+            </button>
+          )}
           {item.type === 'task' && item.status === 'pending' && (
             <button
               onClick={() => onBotAction('assign')}
@@ -931,7 +949,8 @@ type CreateStep = 'basic' | 'assignment';
 const CreateTaskModal: React.FC<{
   onClose: () => void;
   onCreated: () => void;
-}> = ({ onClose, onCreated }) => {
+  parentId?: string;
+}> = ({ onClose, onCreated, parentId }) => {
   const [step, setStep] = useState<CreateStep>('basic');
 
   // ---- Step 1: 基础信息 ----
@@ -1017,6 +1036,7 @@ const CreateTaskModal: React.FC<{
         type,
         title: title.trim(),
         description: description.trim() || undefined,
+        parentId: parentId || undefined,
         projectId: projectId || undefined,
         assignee: assignee || undefined,
         createdBy: currentUserId(),
@@ -1051,17 +1071,19 @@ const CreateTaskModal: React.FC<{
           <div className="space-y-4">
             <h2 className="text-lg font-semibold text-gray-900">新建{type === 'task' ? '任务' : '需求'}</h2>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">类型</label>
-              <select
-                value={type}
-                onChange={(e) => setType(e.target.value as WorkItemType)}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="task">任务</option>
-                <option value="requirement">需求</option>
-              </select>
-            </div>
+            {!parentId && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">类型</label>
+                <select
+                  value={type}
+                  onChange={(e) => setType(e.target.value as WorkItemType)}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                >
+                  <option value="task">任务</option>
+                  <option value="requirement">需求</option>
+                </select>
+              </div>
+            )}
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
