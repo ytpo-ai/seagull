@@ -29,6 +29,7 @@ import {
   BellIcon,
   EnvelopeOpenIcon,
   GlobeAltIcon,
+  ComputerDesktopIcon,
 } from '@heroicons/react/24/outline';
 import { authService } from '../services/authService';
 import { employeeService, EmployeeType } from '../services/employeeService';
@@ -63,6 +64,7 @@ const groupedNavigation: NavigationGroup[] = [
     icon: ClipboardDocumentListIcon,
     items: [
       { name: '任务队列', href: '/work-queue', icon: QueueListIcon },
+      { name: 'Rock 管理', href: '/rock-management', icon: ComputerDesktopIcon },
     ],
   },
   {

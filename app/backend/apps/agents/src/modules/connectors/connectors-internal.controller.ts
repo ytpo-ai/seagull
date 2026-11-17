@@ -17,7 +17,7 @@ import type { Request } from 'express';
 import type { GatewayUserContext } from '@libs/contracts';
 import { Agent, AgentDocument } from '../../schemas/agent.schema';
 import { AgentRole, AgentRoleDocument } from '../../schemas/agent-role.schema';
-import { ConnectorClientService } from './connector-client/connector-client.service';
+import { ConnectorClientService, RockListQuery } from './connector-client/connector-client.service';
 import { SeatClaimService } from './seat-claim/seat-claim.service';
 import { isClaimableRoleTier } from './contracts/role-tier.resolver';
 
@@ -51,6 +51,20 @@ export class ConnectorsInternalController {
   @Get('clients')
   listClients(@Req() req: InternalRequest) {
     return this.connectorClientService.listByEmployee(this.resolveEmployeeId(req));
+  }
+
+  /** REQ-0079：Rock 管理列表（管理员）。列出全部 Rock 的在线/执行中状态。 */
+  @Get('clients/all')
+  listAllClients(@Query() query: RockListQuery, @Req() req: InternalRequest) {
+    this.assertAdmin(req);
+    return this.connectorClientService.listAll(query);
+  }
+
+  /** REQ-0079：Rock 详情（管理员）。含执行中任务明细。 */
+  @Get('clients/:clientId')
+  getClient(@Param('clientId') clientId: string, @Req() req: InternalRequest) {
+    this.assertAdmin(req);
+    return this.connectorClientService.getDetail(clientId);
   }
 
   @Delete('clients/:clientId')

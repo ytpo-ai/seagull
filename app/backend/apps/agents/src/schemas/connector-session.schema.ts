@@ -21,6 +21,14 @@ export class ConnectorSession {
   @Prop({ index: true })
   taskId?: string;
 
+  /** 发起该会话的 Rock 客户端 id（供在线/执行中按机器统计）。 */
+  @Prop({ index: true })
+  connectorClientId?: string;
+
+  /** 发起该会话的员工 id（冗余，便于归属查询）。 */
+  @Prop({ index: true })
+  employeeId?: string;
+
   @Prop({ required: true })
   connectorType: string;
 

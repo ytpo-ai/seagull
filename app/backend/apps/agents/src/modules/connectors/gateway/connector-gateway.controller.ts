@@ -40,6 +40,17 @@ export class ConnectorGatewayController {
     }
   }
 
+  /** REQ-0078：Rock 心跳。bearer key 鉴权，记录最近心跳 + 来源 IP。 */
+  @Post('heartbeat')
+  async heartbeat(@Req() req: Request): Promise<{ ok: boolean }> {
+    const bearer = this.extractBearerToken(req);
+    if (!bearer) return { ok: false };
+    const client = await this.connectorClientService.resolveClientByKey(bearer);
+    if (!client) return { ok: false };
+    await this.connectorClientService.heartbeat(client.clientId, this.clientIp(req));
+    return { ok: true };
+  }
+
   @Post('clients/register')
   register(@Body() body: { employeeId: string; name?: string }) {
     return this.connectorClientService.register(body.employeeId, body.name || 'rock-client');
@@ -107,15 +118,29 @@ export class ConnectorGatewayController {
 
   /** 注册 Rock 的 DSH 会话（sessionId → bot + taskId），供事件上报认领校验。 */
   @Post('gateway/sessions')
-  registerSession(@Body() body: { employeeId?: string; agentBotId?: string; sessionId?: string; taskId?: string }) {
-    const employeeId = String(body?.employeeId || '').trim();
+  async registerSession(@Req() req: Request, @Body() body: { employeeId?: string; agentBotId?: string; sessionId?: string; taskId?: string }) {
     const agentBotId = String(body?.agentBotId || '').trim();
     const sessionId = String(body?.sessionId || '').trim();
     const taskId = String(body?.taskId || '').trim();
-    if (!employeeId || !agentBotId || !sessionId) {
-      throw new BadRequestException('employeeId, agentBotId and sessionId are required');
+    if (!agentBotId || !sessionId) {
+      throw new BadRequestException('agentBotId and sessionId are required');
     }
-    return this.connectorGatewayService.registerSession(employeeId, agentBotId, sessionId, taskId || undefined);
+
+    // 优先用 bearer connector key 解析员工级身份（含 clientId），用于会话↔客户端关联；无 key 时回退 body employeeId（v1 兼容）。
+    let employeeId = String(body?.employeeId || '').trim();
+    let connectorClientId: string | undefined;
+    const bearer = this.extractBearerToken(req);
+    if (bearer) {
+      const client = await this.connectorClientService.resolveClientByKey(bearer);
+      if (client) {
+        employeeId = client.employeeId;
+        connectorClientId = client.clientId;
+      }
+    }
+    if (!employeeId) {
+      throw new BadRequestException('employeeId is required');
+    }
+    return this.connectorGatewayService.registerSession(employeeId, agentBotId, sessionId, taskId || undefined, connectorClientId);
   }
 
   // ---- helpers ----
@@ -148,6 +173,15 @@ export class ConnectorGatewayController {
       return authHeader.slice(7).trim();
     }
     return '';
+  }
+
+  /** 客户端来源 IP（优先 x-forwarded-for，回退 req.ip）。 */
+  private clientIp(req: Request): string {
+    const forwarded = req.headers['x-forwarded-for'];
+    if (typeof forwarded === 'string' && forwarded.trim()) {
+      return forwarded.split(',')[0].trim();
+    }
+    return String(req.ip || '').trim();
   }
 
   private writeError(res: Response, error: unknown): void {

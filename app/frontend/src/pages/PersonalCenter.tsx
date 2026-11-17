@@ -10,11 +10,12 @@ import {
 const PersonalCenter: React.FC = () => {
   const queryClient = useQueryClient();
   const [generatedKey, setGeneratedKey] = useState<RegisteredConnectorClient | null>(null);
+  const [clientName, setClientName] = useState('');
   const [error, setError] = useState('');
 
   const { data: clients = [], isLoading } = useQuery('connector-clients', connectorService.listClients);
 
-  const generateMutation = useMutation(() => connectorService.registerClient(), {
+  const generateMutation = useMutation(() => connectorService.registerClient(clientName.trim() || undefined), {
     onSuccess: (registered) => {
       setGeneratedKey(registered);
       setError('');
@@ -72,15 +73,24 @@ const PersonalCenter: React.FC = () => {
             <KeyIcon className="h-5 w-5 text-gray-400" />
             <h3 className="text-sm font-semibold text-gray-900">Connector Key</h3>
           </div>
-          <button
-            type="button"
-            onClick={() => generateMutation.mutate()}
-            disabled={generateMutation.isLoading}
-            className="inline-flex items-center gap-1 rounded-md bg-primary-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-primary-700 disabled:opacity-50"
-          >
-            <PlusIcon className="h-3.5 w-3.5" />
-            {generateMutation.isLoading ? '生成中...' : '生成 Key'}
-          </button>
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={clientName}
+              onChange={(e) => setClientName(e.target.value)}
+              placeholder="机器名称（如 MacBook-Pro）"
+              className="w-52 rounded-md border border-gray-300 px-3 py-1.5 text-xs text-gray-900 placeholder:text-gray-400 focus:border-primary-500 focus:ring-primary-500"
+            />
+            <button
+              type="button"
+              onClick={() => generateMutation.mutate()}
+              disabled={generateMutation.isLoading}
+              className="inline-flex items-center gap-1 rounded-md bg-primary-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-primary-700 disabled:opacity-50"
+            >
+              <PlusIcon className="h-3.5 w-3.5" />
+              {generateMutation.isLoading ? '生成中...' : '生成 Key'}
+            </button>
+          </div>
         </div>
 
         <div className="p-5">

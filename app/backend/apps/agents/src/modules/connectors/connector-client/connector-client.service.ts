@@ -3,10 +3,16 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { createHash, randomBytes } from 'crypto';
 import { ConnectorClient, ConnectorClientDocument } from '../../../schemas/connector-client.schema';
+import { ConnectorSession, ConnectorSessionDocument } from '../../../schemas/connector-session.schema';
+import { Employee, EmployeeDocument } from '../../../../../../src/shared/schemas/employee.schema';
+import { Agent, AgentDocument } from '../../../schemas/agent.schema';
 import { InternalApiClient } from '../../tools/internal-api-client.service';
 
 /** Rock 客户端 key 前缀（与 agent 级 sk-agent-、project 级 sk-proj- 分层）。 */
 const CONNECTOR_CLIENT_KEY_PREFIX = 'sk-connector-';
+
+/** 在线判定窗口：最近心跳距 now 超过该值视为离线（默认 90s）。 */
+const ONLINE_WINDOW_MS = Number(process.env.ROCK_ONLINE_WINDOW_MS || 90_000);
 
 export interface RegisteredConnectorClient {
   clientId: string;
@@ -26,13 +32,51 @@ export interface ConnectorClientInfo {
   keyPrefix: string;
   isActive: boolean;
   lastSeenAt?: Date;
+  ipAddress?: string;
+  lastHeartbeatAt?: Date;
   createdAt?: Date;
 }
+
+/** Rock 管理列表查询参数（online/executing 为派生态，服务端内存过滤）。 */
+export interface RockListQuery {
+  page?: number;
+  pageSize?: number;
+  q?: string;
+  online?: string;
+  executing?: string;
+  employeeId?: string;
+  sort?: string;
+}
+
+/** Rock 管理列表行（管理员视图）。 */
+export interface RockInfo extends ConnectorClientInfo {
+  employeeName: string;
+  online: boolean;
+  executingTaskCount: number;
+}
+
+/** 详情抽屉中的执行中任务。 */
+export interface ExecutingTask {
+  sessionId: string;
+  taskId?: string;
+  agentBotId: string;
+  agentBotName: string;
+  startedAt?: Date;
+}
+
+/** 带执行中任务明细的详情。 */
+export interface RockDetail extends RockInfo {
+  executingTasks: ExecutingTask[];
+}
+
+/** 脱敏 / lean 结果兼容的客户端类型。 */
+type ConnectorClientPlain = ConnectorClient & { _id?: unknown };
 
 /**
  * Rock 客户端身份服务（REQ-003 鉴权扩展，员工级）。
  * - Rock 实例以 clientId 标识，绑定一个员工 employeeId。
  * - 事件/LLM 链路上用 client key 解析出「员工级」身份，与 agent key（解析 agentId）区分。
+ * - REQ-0078/0079：心跳（lastHeartbeatAt/ipAddress）与 Rock 管理列表聚合（在线/执行中）。
  */
 @Injectable()
 export class ConnectorClientService {
@@ -42,6 +86,12 @@ export class ConnectorClientService {
     @InjectModel(ConnectorClient.name)
     private readonly connectorClientModel: Model<ConnectorClientDocument>,
     private readonly internalApiClient: InternalApiClient,
+    @InjectModel(ConnectorSession.name)
+    private readonly connectorSessionModel: Model<ConnectorSessionDocument>,
+    @InjectModel(Employee.name)
+    private readonly employeeModel: Model<EmployeeDocument>,
+    @InjectModel(Agent.name)
+    private readonly agentModel: Model<AgentDocument>,
   ) {}
 
   /** 注册一个 Rock 客户端（员工级），生成 clientId + 明文 key（仅返回一次）。 */
@@ -101,6 +151,84 @@ export class ConnectorClientService {
     return { clientId: doc.clientId, employeeId: doc.employeeId };
   }
 
+  /** REQ-0078：心跳。记录最近心跳时间与来源 IP。 */
+  async heartbeat(clientId: string, ipAddress?: string): Promise<void> {
+    const update: Record<string, unknown> = { lastHeartbeatAt: new Date() };
+    if (ipAddress) update.ipAddress = ipAddress;
+    await this.connectorClientModel.updateOne({ clientId }, { $set: update }).exec();
+  }
+
+  /** REQ-0079：Rock 管理列表（管理员）。派生字段 online/executingTaskCount 在内存过滤。 */
+  async listAll(query: RockListQuery): Promise<{ items: RockInfo[]; total: number; page: number; pageSize: number }> {
+    const page = Math.max(1, Number(query.page) || 1);
+    const pageSize = Math.max(1, Math.min(100, Number(query.pageSize) || 20));
+
+    const filter: Record<string, unknown> = {};
+    if (query.employeeId) filter.employeeId = String(query.employeeId).trim();
+    const q = String(query.q || '').trim();
+    if (q) {
+      filter.$or = [
+        { name: { $regex: q, $options: 'i' } },
+        { ipAddress: { $regex: q, $options: 'i' } },
+      ];
+    }
+
+    const docs = await this.connectorClientModel.find(filter).sort({ createdAt: -1 }).lean().exec();
+
+    const clientIds = docs.map((d) => d.clientId);
+    const [countByClient, nameByEmployee] = await Promise.all([
+      this.activeSessionCountByClient(clientIds),
+      this.employeeNameByEmployeeId(docs.map((d) => d.employeeId)),
+    ]);
+
+    let items = docs.map((doc) => this.toRockInfo(doc, nameByEmployee.get(doc.employeeId) ?? '', countByClient.get(doc.clientId) ?? 0));
+
+    // 派生态内存过滤
+    if (query.online === 'online') items = items.filter((i) => i.online);
+    if (query.online === 'offline') items = items.filter((i) => !i.online);
+    if (query.executing === 'executing') items = items.filter((i) => i.executingTaskCount > 0);
+    if (query.executing === 'idle') items = items.filter((i) => i.executingTaskCount === 0);
+
+    // 排序（默认按创建时间倒序；heartbeat 按最近心跳倒序，从未心跳排最后）
+    if (query.sort === 'heartbeat') {
+      items.sort((a, b) => (b.lastHeartbeatAt?.getTime() ?? 0) - (a.lastHeartbeatAt?.getTime() ?? 0));
+    } else {
+      items.sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0));
+    }
+
+    const total = items.length;
+    const paged = items.slice((page - 1) * pageSize, page * pageSize);
+    return { items: paged, total, page, pageSize };
+  }
+
+  /** REQ-0079：Rock 详情（含执行中任务明细）。 */
+  async getDetail(clientId: string): Promise<RockDetail> {
+    const doc = await this.connectorClientModel.findOne({ clientId }).lean().exec();
+    if (!doc) throw new NotFoundException(`Connector client not found: ${clientId}`);
+
+    const [countByClient, nameByEmployee, botNameByAgentId, activeSessions] = await Promise.all([
+      this.activeSessionCountByClient([clientId]),
+      this.employeeNameByEmployeeId([doc.employeeId]),
+      this.agentNameById(),
+      this.connectorSessionModel
+        .find({ connectorType: 'rock', status: 'active', connectorClientId: clientId })
+        .sort({ createdAt: -1 })
+        .lean()
+        .exec(),
+    ]);
+
+    const executingTasks: ExecutingTask[] = activeSessions.map((s) => ({
+      sessionId: s.sessionId,
+      taskId: s.taskId,
+      agentBotId: s.agentId,
+      agentBotName: botNameByAgentId.get(s.agentId) ?? s.agentId,
+      startedAt: s.createdAt,
+    }));
+
+    const info = this.toRockInfo(doc, nameByEmployee.get(doc.employeeId) ?? '', countByClient.get(clientId) ?? 0);
+    return { ...info, executingTasks };
+  }
+
   /** 列出某员工的全部客户端（脱敏，不含明文 key / keyHash）。 */
   async listByEmployee(employeeId: string): Promise<ConnectorClientInfo[]> {
     const docs = await this.connectorClientModel
@@ -125,7 +253,56 @@ export class ConnectorClientService {
 
   // ---- helpers ----
 
-  private toInfo(doc: ConnectorClientDocument | (ConnectorClient & { _id?: unknown })): ConnectorClientInfo {
+  /** 各客户端 active rock 会话数（按 connectorClientId 分组）。 */
+  private async activeSessionCountByClient(clientIds: string[]): Promise<Map<string, number>> {
+    const map = new Map<string, number>();
+    if (clientIds.length === 0) return map;
+    const rows = await this.connectorSessionModel
+      .aggregate<{ _id: string; count: number }>([
+        { $match: { connectorType: 'rock', status: 'active', connectorClientId: { $in: clientIds } } },
+        { $group: { _id: '$connectorClientId', count: { $sum: 1 } } },
+      ])
+      .exec();
+    for (const row of rows) map.set(row._id, row.count);
+    return map;
+  }
+
+  /** employeeId → 姓名。 */
+  private async employeeNameByEmployeeId(employeeIds: string[]): Promise<Map<string, string>> {
+    const map = new Map<string, string>();
+    const unique = [...new Set(employeeIds)].filter((id) => id);
+    if (unique.length === 0) return map;
+    const docs = await this.employeeModel.find({ id: { $in: unique } }).lean().exec();
+    for (const doc of docs) map.set(doc.id, doc.name ?? doc.id);
+    return map;
+  }
+
+  /** agentId → agent name（用于执行中任务的 bot 展示）。 */
+  private async agentNameById(): Promise<Map<string, string>> {
+    const map = new Map<string, string>();
+    const docs = await this.agentModel.find({ isActive: { $ne: false } }).lean().exec();
+    for (const doc of docs) {
+      const id = doc.id || String(doc._id || '');
+      if (id) map.set(id, doc.name ?? id);
+    }
+    return map;
+  }
+
+  private toRockInfo(doc: ConnectorClientPlain, employeeName: string, executingTaskCount: number): RockInfo {
+    return {
+      ...this.toInfo(doc),
+      employeeName,
+      online: this.isOnline(doc),
+      executingTaskCount,
+    };
+  }
+
+  private isOnline(doc: ConnectorClientPlain): boolean {
+    if (!doc.lastHeartbeatAt) return false;
+    return Date.now() - new Date(doc.lastHeartbeatAt).getTime() <= ONLINE_WINDOW_MS;
+  }
+
+  private toInfo(doc: ConnectorClientDocument | ConnectorClientPlain): ConnectorClientInfo {
     return {
       clientId: doc.clientId,
       employeeId: doc.employeeId,
@@ -133,6 +310,8 @@ export class ConnectorClientService {
       keyPrefix: doc.keyPrefix,
       isActive: doc.isActive,
       lastSeenAt: doc.lastSeenAt,
+      ipAddress: doc.ipAddress,
+      lastHeartbeatAt: doc.lastHeartbeatAt,
       createdAt: doc.createdAt,
     };
   }

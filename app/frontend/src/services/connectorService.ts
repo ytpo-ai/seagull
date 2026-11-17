@@ -7,7 +7,47 @@ export interface ConnectorClientInfo {
   keyPrefix: string;
   isActive: boolean;
   lastSeenAt?: string;
+  ipAddress?: string;
+  lastHeartbeatAt?: string;
   createdAt?: string;
+}
+
+/** Rock 管理列表行（管理员视图）。 */
+export interface RockInfo extends ConnectorClientInfo {
+  employeeName: string;
+  online: boolean;
+  executingTaskCount: number;
+}
+
+/** 详情抽屉中的执行中任务。 */
+export interface ExecutingTask {
+  sessionId: string;
+  taskId?: string;
+  agentBotId: string;
+  agentBotName: string;
+  startedAt?: string;
+}
+
+/** Rock 详情（含执行中任务明细）。 */
+export interface RockDetail extends RockInfo {
+  executingTasks: ExecutingTask[];
+}
+
+export interface RockListQuery {
+  page?: number;
+  pageSize?: number;
+  q?: string;
+  online?: string;
+  executing?: string;
+  employeeId?: string;
+  sort?: string;
+}
+
+export interface RockListResult {
+  items: RockInfo[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 export interface RegisteredConnectorClient extends ConnectorClientInfo {
@@ -47,6 +87,16 @@ export const connectorService = {
 
   async revokeClient(clientId: string): Promise<ConnectorClientInfo> {
     const response = await api.delete(`/connectors/clients/${encodeURIComponent(clientId)}`);
+    return response.data;
+  },
+
+  async listRocks(query: RockListQuery = {}): Promise<RockListResult> {
+    const response = await api.get('/connectors/clients/all', { params: query });
+    return response.data;
+  },
+
+  async getRock(clientId: string): Promise<RockDetail> {
+    const response = await api.get(`/connectors/clients/${encodeURIComponent(clientId)}`);
     return response.data;
   },
 

@@ -32,6 +32,12 @@ export class ConnectorClient {
   lastSeenAt?: Date;
 
   @Prop()
+  ipAddress?: string;
+
+  @Prop()
+  lastHeartbeatAt?: Date;
+
+  @Prop()
   createdAt?: Date;
 
   @Prop()

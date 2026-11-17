@@ -111,6 +111,10 @@ export class ConnectorEventService {
         await this.routeUsageEvent(agentId, sessionId, event.eventId, event.payload || {});
       } else if (event.type === 'run.complete') {
         this.scheduleRunFlush(agentId, sessionId, event.eventId);
+        // REQ-0079：rock 任务会话（scenario=task-execution）在 run.complete 时收尾，供「执行中任务数」统计。
+        if (scenario === 'task-execution') {
+          await this.connectorSessionService.completeSession(agentId, sessionId);
+        }
       }
       // session.* / step.* / llm.request / llm.routed：仅落原始事件，供 M4 下游消费
     } catch (error) {

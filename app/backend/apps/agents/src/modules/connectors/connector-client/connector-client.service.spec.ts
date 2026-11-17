@@ -4,6 +4,7 @@ import { ConnectorClientService } from './connector-client.service';
 describe('ConnectorClientService', () => {
   function buildService() {
     const store = new Map<string, any>();
+    const updateCalls: Array<{ filter: any; update: any }> = [];
     const makeDoc = (rec: any) => {
       const doc = {
         ...rec,
@@ -50,12 +51,26 @@ describe('ConnectorClientService', () => {
           }),
         }),
       }),
-      updateOne: () => ({ exec: async () => undefined }),
+      updateOne: (filter: any, update: any) => {
+        updateCalls.push({ filter, update });
+        return { exec: async () => undefined };
+      },
     };
     const internalApiClient: any = {
       markEmployeeOnboardingInProgress: async () => undefined,
     };
-    return { service: new ConnectorClientService(model, internalApiClient), store };
+    const sessionModel: any = {
+      aggregate: () => ({ exec: async () => [] }),
+      find: () => ({ sort: () => ({ lean: () => ({ exec: async () => [] }) }) }),
+    };
+    const employeeModel: any = {
+      find: () => ({ lean: () => ({ exec: async () => [] }) }),
+    };
+    const agentModel: any = {
+      find: () => ({ lean: () => ({ exec: async () => [] }) }),
+    };
+    const service = new ConnectorClientService(model, internalApiClient, sessionModel, employeeModel, agentModel);
+    return { service, store, updateCalls };
   }
 
   it('register 返回 clientId + 员工级明文 key（仅一次）', async () => {
@@ -93,5 +108,25 @@ describe('ConnectorClientService', () => {
     expect(revoked.isActive).toBe(false);
     await expect(service.revoke(registered.clientId, 'emp-b')).rejects.toBeInstanceOf(NotFoundException);
     await expect(service.revoke('missing-id', 'emp-a')).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('heartbeat：记录最近心跳时间与来源 IP', async () => {
+    const { service, updateCalls } = buildService();
+    const registered = await service.register('emp-a', 'w1');
+    await service.heartbeat(registered.clientId, '1.2.3.4');
+    expect(updateCalls).toHaveLength(1);
+    expect(updateCalls[0].filter).toEqual({ clientId: registered.clientId });
+    expect(updateCalls[0].update.$set.lastHeartbeatAt).toBeInstanceOf(Date);
+    expect(updateCalls[0].update.$set.ipAddress).toBe('1.2.3.4');
+  });
+
+  it('listAll：无心跳 → 离线；无 active 会话 → 执行中 0', async () => {
+    const { service } = buildService();
+    await service.register('emp-a', 'macbook');
+    const result = await service.listAll({});
+    expect(result.total).toBe(1);
+    expect(result.items[0].name).toBe('macbook');
+    expect(result.items[0].online).toBe(false);
+    expect(result.items[0].executingTaskCount).toBe(0);
   });
 });

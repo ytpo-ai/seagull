@@ -140,13 +140,14 @@ export class ConnectorGatewayService {
     agentBotId: string,
     sessionId: string,
     taskId?: string,
+    connectorClientId?: string,
   ): Promise<Record<string, unknown>> {
     const botIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
     if (!botIds.includes(agentBotId)) {
       throw new ForbiddenException(`Bot '${agentBotId}' is not visible to employee '${employeeId}'`);
     }
-    await this.connectorSessionService.registerSession(agentBotId, sessionId, taskId);
-    this.logger.log(`registerSession session=${sessionId} bot=${agentBotId} task=${taskId || '(none)'} employee=${employeeId}`);
+    await this.connectorSessionService.registerSession(agentBotId, sessionId, { taskId, connectorClientId, employeeId });
+    this.logger.log(`registerSession session=${sessionId} bot=${agentBotId} task=${taskId || '(none)'} employee=${employeeId} client=${connectorClientId || '(none)'}`);
     return { sessionId, agentId: agentBotId, ...(taskId ? { taskId } : {}) };
   }
 
