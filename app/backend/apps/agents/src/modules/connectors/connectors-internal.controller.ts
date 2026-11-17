@@ -53,17 +53,15 @@ export class ConnectorsInternalController {
     return this.connectorClientService.listByEmployee(this.resolveEmployeeId(req));
   }
 
-  /** REQ-0079：Rock 管理列表（管理员）。列出全部 Rock 的在线/执行中状态。 */
+  /** REQ-0079：Rock 管理列表（所有成员可见全部 Rock）。 */
   @Get('clients/all')
-  listAllClients(@Query() query: RockListQuery, @Req() req: InternalRequest) {
-    this.assertAdmin(req);
+  listAllClients(@Query() query: RockListQuery) {
     return this.connectorClientService.listAll(query);
   }
 
-  /** REQ-0079：Rock 详情（管理员）。含执行中任务明细。 */
+  /** REQ-0079：Rock 详情（所有成员可见）。 */
   @Get('clients/:clientId')
-  getClient(@Param('clientId') clientId: string, @Req() req: InternalRequest) {
-    this.assertAdmin(req);
+  getClient(@Param('clientId') clientId: string) {
     return this.connectorClientService.getDetail(clientId);
   }
 
@@ -123,10 +121,15 @@ export class ConnectorsInternalController {
 
   /** 系统管理员校验：非管理员代他人分配时拒绝。 */
   private assertAdmin(req: InternalRequest): void {
-    const role = String(req.userContext?.role || '').trim();
-    if (!ConnectorsInternalController.ADMIN_ROLES.has(role)) {
+    if (!this.isAdmin(req)) {
       throw new ForbiddenException('Only system admin can assign a bot to another member');
     }
+  }
+
+  /** 是否为系统管理员（founder/co_founder/ceo/cto）。 */
+  private isAdmin(req: InternalRequest): boolean {
+    const role = String(req.userContext?.role || '').trim();
+    return ConnectorsInternalController.ADMIN_ROLES.has(role);
   }
 
   /** 认领范围校验（CONNECTOR_REQ-005）：core_kernel 不可认领。 */

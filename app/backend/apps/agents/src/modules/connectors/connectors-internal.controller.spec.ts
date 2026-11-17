@@ -17,6 +17,8 @@ describe('ConnectorsInternalController', () => {
       register: jest.fn(),
       listByEmployee: jest.fn(),
       revoke: jest.fn(),
+      listAll: jest.fn(async () => ({ items: [], total: 0, page: 1, pageSize: 20 })),
+      getDetail: jest.fn(async (clientId: string) => ({ clientId, employeeId: 'emp-a' })),
     };
     const agentModel: any = {
       findOne: () => ({
@@ -36,7 +38,7 @@ describe('ConnectorsInternalController', () => {
       agentModel,
       agentRoleModel,
     );
-    return { controller, seatClaimService };
+    return { controller, seatClaimService, connectorClientService };
   }
 
   const makeReq = (employeeId: string, role?: string): any => ({
@@ -61,5 +63,17 @@ describe('ConnectorsInternalController', () => {
     await expect(
       controller.claim({ agentBotId: 'bot-1', employeeId: 'emp-b' }, makeReq('emp-a', 'junior')),
     ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('listAllClients：所有成员可见全部 Rock', async () => {
+    const { controller, connectorClientService } = buildController();
+    await controller.listAllClients({});
+    expect(connectorClientService.listAll).toHaveBeenCalledWith({});
+  });
+
+  it('getClient：返回 Rock 详情', async () => {
+    const { controller, connectorClientService } = buildController();
+    const result = await controller.getClient('c1');
+    expect(result.employeeId).toBe('emp-a');
   });
 });
