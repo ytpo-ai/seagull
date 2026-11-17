@@ -18,7 +18,7 @@
 
 ## 2. 背景
 
-M4 B 轨旧实现（云端 `ConnectorDaemon` spawn + harness + claim 端点）因「云-端分离拓扑」方向错误，已 `git revert`（commit `5bf7c52`/`19b8934`/`084d4be`），requirement REQ-006/007/008 标记 revoked。
+M4 B 轨旧实现（云端 `ConnectorDaemon` spawn + harness + claim 端点）因「云-端分离拓扑」方向错误，已 `git revert`（commit `5bf7c52`/`19b8934`/`084d4be`），requirement REQ-0018/REQ-0019/REQ-0020 标记 revoked。
 
 新方向（v6）：
 - **Rock（礁石）** = ConnectorClient，**独立仓库**（clone DSH），跑在员工个人电脑上的**本地员工工作台**。
@@ -62,14 +62,14 @@ M4 B 轨旧实现（云端 `ConnectorDaemon` spawn + harness + claim 端点）�
 
 ## 5. Requirement 拆解
 
-> 依 `docs/rules/REQUIREMENT.md`：本 plan 拆 3 个 requirement（Rock 本地闭环 / 云端认领+Gateway / 事件改造+联调）。**追加 CONNECTOR_REQ-004（LLM 中转）**——经用户明确要求「先实现中转」而增补的第 4 个 requirement，超出「1 plan ≤ 3 requirement」默认约束，属显式豁免。
+> 依 `docs/rules/REQUIREMENT.md`：本 plan 拆 3 个 requirement（Rock 本地闭环 / 云端认领+Gateway / 事件改造+联调）。**追加 REQ-0027（LLM 中转）**——经用户明确要求「先实现中转」而增补的第 4 个 requirement，超出「1 plan ≤ 3 requirement」默认约束，属显式豁免。
 
 | 编号 | 需求简述 | 状态 |
 |------|----------|------|
-| CONNECTOR_REQ-001 | Rock 本地闭环（clone DSH + 3 插件 + 委派器化 + subagent 验证 + **本地 bot 管理 UI + 多 provider LLM + 本地可观测面板**） | in-progress（代码全部落地，待宿主机手动 boot 验证） |
-| CONNECTOR_REQ-002 | Seagull 认领模型（D-033）+ ConnectorGateway | done |
-| CONNECTOR_REQ-003 | 事件接口改造（鉴权/溯源/认领校验）+ 端到端联调 | done |
-| CONNECTOR_REQ-004 | LLM 中转（Rock 内网转发端点 + 云端 LLM Proxy 溯源） | done |
+| REQ-0024 | Rock 本地闭环（clone DSH + 3 插件 + 委派器化 + subagent 验证 + **本地 bot 管理 UI + 多 provider LLM + 本地可观测面板**） | in-progress（代码全部落地，待宿主机手动 boot 验证） |
+| REQ-0025 | Seagull 认领模型（D-033）+ ConnectorGateway | done |
+| REQ-0026 | 事件接口改造（鉴权/溯源/认领校验）+ 端到端联调 | done |
+| REQ-0027 | LLM 中转（Rock 内网转发端点 + 云端 LLM Proxy 溯源） | done |
 
 ## 6. 事件接口改造清单（外部工具 → Rock → Seagull）
 

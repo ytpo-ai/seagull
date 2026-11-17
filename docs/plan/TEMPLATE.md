@@ -31,11 +31,12 @@
 ## 5. Requirement 拆解
 
 <!-- 将 plan 拆解为可独立交付的 requirement -->
+<!-- 编号从 docs/requirement/INDEX.md 取下一个全局唯一编号（REQ-<NNNN>），严禁模块内自增 -->
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-001 | <!-- 描述 --> | [链接](../requirement/<MODULE>_REQ-001_<BRIEF>.md) | draft |
-| REQ-002 | <!-- 描述 --> | [链接](../requirement/<MODULE>_REQ-002_<BRIEF>.md) | draft |
+| REQ-<NNNN> | <!-- 描述 --> | [链接](../requirement/REQ-<NNNN>_<BRIEF>.md) | draft |
+| REQ-<NNNN> | <!-- 描述 --> | [链接](../requirement/REQ-<NNNN>_<BRIEF>.md) | draft |
 
 ## 6. 关键影响点
 

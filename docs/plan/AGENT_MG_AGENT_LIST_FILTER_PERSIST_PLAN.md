@@ -32,7 +32,7 @@ Agent 列表页当前筛选状态仅保存在页面内存中。用户进入某�
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-002 | Agent 列表筛选项 localStorage 持久化 | [AGENT_MG_REQ-002_AGENT_LIST_FILTER_PERSIST](../requirement/AGENT_MG_REQ-002_AGENT_LIST_FILTER_PERSIST.md) | in-review |
+| REQ-0006 | Agent 列表筛选项 localStorage 持久化 | [REQ-0006_AGENT_LIST_FILTER_PERSIST](../requirement/REQ-0006_AGENT_LIST_FILTER_PERSIST.md) | in-review |
 
 ## 6. 关键影响点
 

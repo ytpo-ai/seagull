@@ -57,7 +57,7 @@
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-001 | 记忆接线 + 编排层基座 | [AGENT_MEMO_REQ-001_MEMORY_WIRING_BASE](../requirement/AGENT_MEMO_REQ-001_MEMORY_WIRING_BASE.md) | draft |
+| REQ-0002 | 记忆接线 + 编排层基座 | [REQ-0002_MEMORY_WIRING_BASE](../requirement/REQ-0002_MEMORY_WIRING_BASE.md) | draft |
 
 ## 6. 关键影响点
 

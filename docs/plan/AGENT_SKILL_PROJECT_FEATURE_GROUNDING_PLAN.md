@@ -37,7 +37,7 @@
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-001 | 新增项目功能认知 Skill（feature 文档优先） | [链接](../requirement/AGENT_SKILL_REQ-001_PROJECT_FEATURE_GROUNDING.md) | draft |
+| REQ-0021 | 新增项目功能认知 Skill（feature 文档优先） | [链接](../requirement/REQ-0021_PROJECT_FEATURE_GROUNDING.md) | draft |
 
 ## 6. 关键影响点
 

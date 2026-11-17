@@ -19,7 +19,7 @@
 
 ### 认领模型 + ConnectorGateway（M4B，`/v1/connectors`）
 
-> Rock 经 `/v1/*` 通道访问；事件溯源（`employeeId` / `connectorClientId` / `relayed`）与认领校验（D-033）见 REQ-002/003。
+> Rock 经 `/v1/*` 通道访问；事件溯源（`employeeId` / `connectorClientId` / `relayed`）与认领校验（D-033）见 REQ-0025/REQ-0026。
 
 - `POST /v1/connectors/claims`：认领 agent bot（`{ agentBotId, employeeId }`，排他；同员工幂等，异员工 409）
 - `GET /v1/connectors/claims?employeeId=`：下发认领关系（返回 `{ claims: SeatClaim[] }`，Rock `seagull-identity` 契约）

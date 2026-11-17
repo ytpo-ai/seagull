@@ -56,7 +56,7 @@
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-001 | Agent 每日 Cost 额度管控（全链路） | [链接](../requirement/AGENT_DAILY_COST_BUDGET_REQ-001_FULL_CHAIN.md) | in-review |
+| REQ-0001 | Agent 每日 Cost 额度管控（全链路） | [链接](../requirement/REQ-0001_FULL_CHAIN.md) | in-review |
 
 ## 6. 关键影响点
 

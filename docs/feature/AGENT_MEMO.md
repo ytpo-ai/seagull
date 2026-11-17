@@ -4,13 +4,13 @@
 
 | Plan | Requirement | Development | Fix |
 |------|------------|-------------|-----|
-| [SEAGULL_CP_M0_MEMORY_WIRING_PLAN](../plan/SEAGULL_CP_M0_MEMORY_WIRING_PLAN.md) | [REQ-001 记忆接线 + 编排层基座](../requirement/AGENT_MEMO_REQ-001_MEMORY_WIRING_BASE.md) | [开发记录](../development/AGENT_MEMO_REQ-001_DEVELOPMENT.md) | — |
-| [SEAGULL_CP_M1_MEM0_INTEGRATION_PLAN](../plan/SEAGULL_CP_M1_MEM0_INTEGRATION_PLAN.md) | [REQ-002 外部 Mem0 接入 + 护栏 + 降级](../requirement/AGENT_MEMO_REQ-002_MEM0_INTEGRATION.md) | [开发记录](../development/AGENT_MEMO_REQ-002_DEVELOPMENT.md) | — |
-| [SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN](../plan/SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN.md) | [REQ-002 LLM Proxy 记忆注入](../requirement/AGENT_RUNTIME_REQ-002_LLM_PROXY.md) | [开发记录](../development/AGENT_RUNTIME_REQ-002_DEVELOPMENT.md) | — |
-| [SEAGULL_CP_M3_EVENT_INGESTION_PLAN](../plan/SEAGULL_CP_M3_EVENT_INGESTION_PLAN.md) | [REQ-003 上下文拉取记忆召回](../requirement/AGENT_RUNTIME_REQ-003_CONNECTOR_SESSION_CONTEXT.md) | [开发记录](../development/AGENT_RUNTIME_REQ-003_DEVELOPMENT.md) | — |
-| | [REQ-004 事件回流触发记忆](../requirement/AGENT_RUNTIME_REQ-004_SDK_EVENT_INGESTION.md) | [开发记录](../development/AGENT_RUNTIME_REQ-004_DEVELOPMENT.md) | — |
-| [SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN](../plan/SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN.md) | [AGENT_MG_REQ-004 记忆权重回流](../requirement/AGENT_MG_REQ-004_HR_AUTO_EVALUATION.md) | [开发记录](../development/AGENT_MG_REQ-004_DEVELOPMENT.md) | — |
-| [SEAGULL_CP_M5_HANDOVER_PLAN](../plan/SEAGULL_CP_M5_HANDOVER_PLAN.md) | [AGENT_MEMO_REQ-003 记忆随行打包 B6](../requirement/AGENT_MEMO_REQ-003_MEMORY_EXPORT_PACKAGE.md) | [开发记录](../development/AGENT_MEMO_REQ-003_DEVELOPMENT.md) | — |
+| [SEAGULL_CP_M0_MEMORY_WIRING_PLAN](../plan/SEAGULL_CP_M0_MEMORY_WIRING_PLAN.md) | [REQ-001 记忆接线 + 编排层基座](../requirement/REQ-0002_MEMORY_WIRING_BASE.md) | [开发记录](../development/REQ-0002_DEVELOPMENT.md) | — |
+| [SEAGULL_CP_M1_MEM0_INTEGRATION_PLAN](../plan/SEAGULL_CP_M1_MEM0_INTEGRATION_PLAN.md) | [REQ-002 外部 Mem0 接入 + 护栏 + 降级](../requirement/REQ-0003_MEM0_INTEGRATION.md) | [开发记录](../development/REQ-0003_DEVELOPMENT.md) | — |
+| [SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN](../plan/SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN.md) | [REQ-002 LLM Proxy 记忆注入](../requirement/REQ-0014_LLM_PROXY.md) | [开发记录](../development/REQ-0014_DEVELOPMENT.md) | — |
+| [SEAGULL_CP_M3_EVENT_INGESTION_PLAN](../plan/SEAGULL_CP_M3_EVENT_INGESTION_PLAN.md) | [REQ-003 上下文拉取记忆召回](../requirement/REQ-0015_CONNECTOR_SESSION_CONTEXT.md) | [开发记录](../development/REQ-0015_DEVELOPMENT.md) | — |
+| | [REQ-004 事件回流触发记忆](../requirement/REQ-0016_SDK_EVENT_INGESTION.md) | [开发记录](../development/REQ-0016_DEVELOPMENT.md) | — |
+| [SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN](../plan/SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN.md) | [REQ-0008 记忆权重回流](../requirement/REQ-0008_HR_AUTO_EVALUATION.md) | [开发记录](../development/REQ-0008_DEVELOPMENT.md) | — |
+| [SEAGULL_CP_M5_HANDOVER_PLAN](../plan/SEAGULL_CP_M5_HANDOVER_PLAN.md) | [REQ-0004 记忆随行打包 B6](../requirement/REQ-0004_MEMORY_EXPORT_PACKAGE.md) | [开发记录](../development/REQ-0004_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

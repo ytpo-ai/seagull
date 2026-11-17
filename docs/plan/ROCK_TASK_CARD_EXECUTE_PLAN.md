@@ -36,8 +36,8 @@ Rock 控制台「任务管理」面板目前是**只读平铺表格**（`rock-ta
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-014 | 任务卡片化 + 执行流（选/换 bot、外部工具执行、事件回流） | [CONNECTOR_REQ-014_TASK_CARD_EXECUTE](../requirement/CONNECTOR_REQ-014_TASK_CARD_EXECUTE.md) | done（执行回退 A） |
-| REQ-015 | 执行=B：会话拉起 + 外部工具委派 + 事件回流 | [CONNECTOR_REQ-015_SESSION_LAUNCH_EVENT_FLOW](../requirement/CONNECTOR_REQ-015_SESSION_LAUNCH_EVENT_FLOW.md) | in-progress |
+| REQ-0037 | 任务卡片化 + 执行流（选/换 bot、外部工具执行、事件回流） | [REQ-0037_TASK_CARD_EXECUTE](../requirement/REQ-0037_TASK_CARD_EXECUTE.md) | done（执行回退 A） |
+| REQ-0038 | 执行=B：会话拉起 + 外部工具委派 + 事件回流 | [REQ-0038_SESSION_LAUNCH_EVENT_FLOW](../requirement/REQ-0038_SESSION_LAUNCH_EVENT_FLOW.md) | in-progress |
 
 ## 6. 关键影响点
 

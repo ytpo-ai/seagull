@@ -37,9 +37,9 @@ M2 已兑现「零改造接入」的 LLM Proxy 通路（`/v1/chat/completions` 8
 
 ## 4. 执行步骤
 
-1. [x] **REQ-003 · Connector Session + Context 端点**：新增 `connector_sessions` schema（`sessionId`/`agentId`/`connectorType`/`scenario`/`contextLayers`/`idempotencyKey`/`status`）+ `connector-session.service`（createSession 幂等 B3 + getContext 组装 RoleContext + completeSession）+ `connector-session.controller`（`POST /v1/connectors/sessions`、`GET /v1/connectors/sessions/:id/context`、`POST /v1/connectors/sessions/:id/complete`）+ 单测。
+1. [x] **REQ-0015 · Connector Session + Context 端点**：新增 `connector_sessions` schema（`sessionId`/`agentId`/`connectorType`/`scenario`/`contextLayers`/`idempotencyKey`/`status`）+ `connector-session.service`（createSession 幂等 B3 + getContext 组装 RoleContext + completeSession）+ `connector-session.controller`（`POST /v1/connectors/sessions`、`GET /v1/connectors/sessions/:id/context`、`POST /v1/connectors/sessions/:id/complete`）+ 单测。
 
-2. [x] **REQ-004 · SDK 事件上报端点**：四类事件 schema（`connector-event.types.ts`）+ `connector-event.service`（eventId 唯一幂等 + 来源校验 B4 + 事件去向路由）+ `connector-event.controller`（`POST /v1/connectors/sessions/:id/events`，单条/批量）+ 单测。
+2. [x] **REQ-0016 · SDK 事件上报端点**：四类事件 schema（`connector-event.types.ts`）+ `connector-event.service`（eventId 唯一幂等 + 来源校验 B4 + 事件去向路由）+ `connector-event.controller`（`POST /v1/connectors/sessions/:id/events`，单条/批量）+ 单测。
 
 3. [x] **run.complete 冲刷屏障（B2）**：`run.complete` 到达后 30s 延迟窗口聚合末批 `llm.usage`（内存 pending 缓冲 + 定时 flush），再写 `run.completed` 标记。
 
@@ -55,8 +55,8 @@ M2 已兑现「零改造接入」的 LLM Proxy 通路（`/v1/chat/completions` 8
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| AGENT_RUNTIME_REQ-003 | Connector Session + Context 端点（角色绑定 + 上下文拉取 + createSession 幂等） | [AGENT_RUNTIME_REQ-003_CONNECTOR_SESSION_CONTEXT](../requirement/AGENT_RUNTIME_REQ-003_CONNECTOR_SESSION_CONTEXT.md) | done |
-| AGENT_RUNTIME_REQ-004 | SDK 事件上报（四类事件 schema + 幂等 + 来源校验 + 冲刷窗口 + 去向 + 薄 SDK） | [AGENT_RUNTIME_REQ-004_SDK_EVENT_INGESTION](../requirement/AGENT_RUNTIME_REQ-004_SDK_EVENT_INGESTION.md) | done |
+| REQ-0015 | Connector Session + Context 端点（角色绑定 + 上下文拉取 + createSession 幂等） | [REQ-0015_CONNECTOR_SESSION_CONTEXT](../requirement/REQ-0015_CONNECTOR_SESSION_CONTEXT.md) | done |
+| REQ-0016 | SDK 事件上报（四类事件 schema + 幂等 + 来源校验 + 冲刷窗口 + 去向 + 薄 SDK） | [REQ-0016_SDK_EVENT_INGESTION](../requirement/REQ-0016_SDK_EVENT_INGESTION.md) | done |
 
 ## 6. 关键影响点
 

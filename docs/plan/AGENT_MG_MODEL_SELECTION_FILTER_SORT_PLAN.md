@@ -33,7 +33,7 @@ Agent 编辑场景中的模型选择列表当前未按可用性和价格优先�
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-001 | Agent 模型候选过滤与价格排序优化 | [AGENT_MG_REQ-001_MODEL_SELECTION_FILTER_SORT](../requirement/AGENT_MG_REQ-001_MODEL_SELECTION_FILTER_SORT.md) | in-review |
+| REQ-0005 | Agent 模型候选过滤与价格排序优化 | [REQ-0005_MODEL_SELECTION_FILTER_SORT](../requirement/REQ-0005_MODEL_SELECTION_FILTER_SORT.md) | in-review |
 
 ## 6. 关键影响点
 

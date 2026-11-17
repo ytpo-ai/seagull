@@ -14,7 +14,7 @@
 
 ## 2. 背景
 
-Connector（Rock 工作台 + ConnectorGateway + 认领模型）的云端侧（REQ-002/003）已落地：`seat_claims`（agent bot ↔ 员工认领关系）、`connector_clients`（员工级 `sk-connector-*` key）两个集合及 service/外部 `/v1/connectors/*` 端点都在 agents 服务。但 **Seagull Web UI 尚无任何入口**：员工无法在界面上生成自己的 Connector Key，也无法认领/释放 agent bot。当前只能直接 curl `/v1/connectors/*` 外部端点（该通道无员工 JWT 鉴权，`employeeId` 由请求体携带，不适合直接给 UI 用）。
+Connector（Rock 工作台 + ConnectorGateway + 认领模型）的云端侧（REQ-0025/REQ-0026）已落地：`seat_claims`（agent bot ↔ 员工认领关系）、`connector_clients`（员工级 `sk-connector-*` key）两个集合及 service/外部 `/v1/connectors/*` 端点都在 agents 服务。但 **Seagull Web UI 尚无任何入口**：员工无法在界面上生成自己的 Connector Key，也无法认领/释放 agent bot。当前只能直接 curl `/v1/connectors/*` 外部端点（该通道无员工 JWT 鉴权，`employeeId` 由请求体携带，不适合直接给 UI 用）。
 
 本计划补齐员工侧的两块 UI 交互，并新增**内部鉴权端点**作为 UI 的安全入口。
 
@@ -39,7 +39,7 @@ Connector（Rock 工作台 + ConnectorGateway + 认领模型）的云端侧（RE
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-005 | Web UI：员工 Connector Key 生成 + agent bot 认领交互 | [链接](../requirement/CONNECTOR_REQ-005_UI_KEY_AND_CLAIM.md) | in-progress |
+| REQ-0028 | Web UI：员工 Connector Key 生成 + agent bot 认领交互 | [链接](../requirement/REQ-0028_UI_KEY_AND_CLAIM.md) | in-progress |
 
 ## 6. 关键影响点
 

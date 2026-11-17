@@ -3,7 +3,7 @@
 > 版本：v2（v1 = 3 插件 + 委派器化；v2 扩展本地自包含工作台：多 provider LLM + bot 管理 UI + 本地可观测）
 > 日期：2026-11-14
 > 仓库：`workspace/rock`（clone `deepseek-ai/deepseek-harness` @ 0.2.2-rc.3，分支 `master`）
-> 范围：CONNECTOR_REQ-001（Rock 本地闭环，已扩展）——3 插件 + agent-loop 委派器化 + Rock preset + 多 provider LLM + bot 管理 UI + 本地可观测面板
+> 范围：REQ-0024（Rock 本地闭环，已扩展）——3 插件 + agent-loop 委派器化 + Rock preset + 多 provider LLM + bot 管理 UI + 本地可观测面板
 
 ---
 
@@ -91,7 +91,7 @@ providers:
 
 **Config**：`gatewayBaseUrl`、`employeeId`、`claimFile`（降级）、`bindings`（`agentBotId → toolType`）、`botDefinitions`（本地自定义 bot 列表，可由 UI 覆写）。
 
-**约束**：每个 agent bot 独立会话（D-033 工具独占）；排他认领、离线不解除、长期绑定——这些语义在**云端**（REQ-002 `seat_claims`）强制，Rock 侧只消费认领关系；本地自定义 bot 不受云端认领约束。
+**约束**：每个 agent bot 独立会话（D-033 工具独占）；排他认领、离线不解除、长期绑定——这些语义在**云端**（REQ-0025 `seat_claims`）强制，Rock 侧只消费认领关系；本地自定义 bot 不受云端认领约束。
 
 ---
 
@@ -106,7 +106,7 @@ providers:
 ```ts
 interface RockReportEvent extends ConnectorEvent {
   eventId: string; sessionId: string; type: string; timestamp: string; payload: object;
-  // 新增溯源（REQ-003 在云端校验）：
+  // 新增溯源（REQ-0026 在云端校验）：
   employeeId?: string;         // 认领员工
   connectorClientId?: string;  // Rock 实例
   relayed: true;               // 经 Rock 转发

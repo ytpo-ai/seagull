@@ -2,16 +2,16 @@
 
 ## 1. 概述
 
-本文档覆盖 Harbin 侧为集成 LifeScript 所需的 Gateway 路由扩展和认证改造。LifeScript 侧的后端适配和管理台前端设计见 [`workspace/life_script/docs/technical/LIFE_SCRIPT_ADMIN_INTEGRATION_DESIGN.md`](../../workspace/life_script/docs/technical/LIFE_SCRIPT_ADMIN_INTEGRATION_DESIGN.md)。
+本文档覆盖 Harbin 侧为集成 LifeScript 所需的 Gateway 路由扩展和认证改造。LifeScript 侧的后端适配和管理台前端设计见 [`workspace/projects/life_script/docs/technical/LIFE_SCRIPT_ADMIN_INTEGRATION_DESIGN.md`](../../workspace/projects/life_script/docs/technical/LIFE_SCRIPT_ADMIN_INTEGRATION_DESIGN.md)。
 
 ### 关联文档
 
 | 文档 | 链接 |
 |------|------|
 | Plan (Harbin 侧) | [LIFE_SCRIPT_ADMIN_INTEGRATION](../plan/LIFE_SCRIPT_ADMIN_INTEGRATION.md) |
-| Plan (LifeScript 侧) | [`workspace/life_script/docs/plan/LIFE_SCRIPT_ADMIN_INTEGRATION.md`](../../workspace/life_script/docs/plan/LIFE_SCRIPT_ADMIN_INTEGRATION.md) |
-| REQ-001 Gateway 路由 | [LIFE_SCRIPT_REQ-001_GATEWAY_ROUTING](../requirement/LIFE_SCRIPT_REQ-001_GATEWAY_ROUTING.md) |
-| REQ-002 Token 认证 | [LIFE_SCRIPT_REQ-002_TOKEN_AUTH](../requirement/LIFE_SCRIPT_REQ-002_TOKEN_AUTH.md) |
+| Plan (LifeScript 侧) | [`workspace/projects/life_script/docs/plan/LIFE_SCRIPT_ADMIN_INTEGRATION.md`](../../workspace/projects/life_script/docs/plan/LIFE_SCRIPT_ADMIN_INTEGRATION.md) |
+| REQ-001 Gateway 路由 | [REQ-0041_GATEWAY_ROUTING](../requirement/REQ-0041_GATEWAY_ROUTING.md) |
+| REQ-002 Token 认证 | [REQ-0042_TOKEN_AUTH](../requirement/REQ-0042_TOKEN_AUTH.md) |
 
 ---
 

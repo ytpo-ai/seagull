@@ -30,9 +30,9 @@ A 轨落地了 Work Queue（义务本体），但外部 agent「如何获取任�
 
 | 形态 | 谁发起 | 任务来源 | 启动方式 | 状态 |
 |---|---|---|---|---|
-| A. 长驻外部工具「以角色执行」 | 外部工具主动 | 自己领 Work Queue | `createSession` → `getContext` → 自己 loop | 本 plan REQ-006 |
-| B. 实习生临时拉起 | seagull daemon 主动 spawn | Work Queue 里 intern 级一次性任务 | daemon spawn 进程 → 5 步协议 | 本 plan REQ-007/008 |
-| C. 旧 opencode 专线 | seagull 内建 runtime | agent-task 队列 | HTTP 推给常驻 opencode server | 本 plan REQ-008 收敛 |
+| A. 长驻外部工具「以角色执行」 | 外部工具主动 | 自己领 Work Queue | `createSession` → `getContext` → 自己 loop | 本 plan REQ-0018 |
+| B. 实习生临时拉起 | seagull daemon 主动 spawn | Work Queue 里 intern 级一次性任务 | daemon spawn 进程 → 5 步协议 | 本 plan REQ-0019/REQ-0020 |
+| C. 旧 opencode 专线 | seagull 内建 runtime | agent-task 队列 | HTTP 推给常驻 opencode server | 本 plan REQ-0020 收敛 |
 
 核心原则：**对齐 openrig 的 daemon / harness / queue 形态**（已被证明可行），Seagull 的差异化仍放在「身份/记忆注入 + 成本感知 Proxy + 评价反馈」，不在任务获取机制上另造轮子。
 
@@ -46,11 +46,11 @@ A 轨落地了 Work Queue（义务本体），但外部 agent「如何获取任�
 
 ## 4. 执行步骤
 
-1. **REQ-006 · 领取端点 + claim 租约**：新增 `modules/connectors/task-acquisition.*`（`GET /tasks` + `POST /tasks/:taskId/claim`）+ claim 幂等/冲突/租约（lease TTL）+ owner recovery sweep（复用 A 轨 `work-queue.service` 的停滞重派）+ 单测。
+1. **REQ-0018 · 领取端点 + claim 租约**：新增 `modules/connectors/task-acquisition.*`（`GET /tasks` + `POST /tasks/:taskId/claim`）+ claim 幂等/冲突/租约（lease TTL）+ owner recovery sweep（复用 A 轨 `work-queue.service` 的停滞重派）+ 单测。
 
-2. **REQ-007 · harness 契约 + daemon 常驻**：新增 `modules/connectors/harness/*`（`HarnessPreset`/`ConnectorHarness` 两层 + registry）+ `modules/connectors/daemon/connector-daemon.service.ts`（`registerHarness`/`wake`/`probe`/`sweepStalled`，常驻 + session 所有权表）+ 单测。
+2. **REQ-0019 · harness 契约 + daemon 常驻**：新增 `modules/connectors/harness/*`（`HarnessPreset`/`ConnectorHarness` 两层 + registry）+ `modules/connectors/daemon/connector-daemon.service.ts`（`registerHarness`/`wake`/`probe`/`sweepStalled`，常驻 + session 所有权表）+ 单测。
 
-3. **REQ-008 · spawn + 生命周期 + 分布式 + 形态 C**：新增 cli-headless spawn（注入 `SEAGULL_BASE_URL`/`SEAGULL_SESSION_ID`/`SEAGULL_AGENT_API_KEY` 环境变量三件套）+ 进程生命周期兜底（exit 映射/卡死探测 SIGTERM→SIGKILL/崩溃 `finalize`/取消 `terminate`）+ 分布式调度（复用 Redis 队列 + Worker + 会话所有权恢复）+ 旧 opencode 收敛为 `HarnessPreset(http-own)` + 单测。
+3. **REQ-0020 · spawn + 生命周期 + 分布式 + 形态 C**：新增 cli-headless spawn（注入 `SEAGULL_BASE_URL`/`SEAGULL_SESSION_ID`/`SEAGULL_AGENT_API_KEY` 环境变量三件套）+ 进程生命周期兜底（exit 映射/卡死探测 SIGTERM→SIGKILL/崩溃 `finalize`/取消 `terminate`）+ 分布式调度（复用 Redis 队列 + Worker + 会话所有权恢复）+ 旧 opencode 收敛为 `HarnessPreset(http-own)` + 单测。
 
 4. **可观测 + 测试 + 文档**：claim 冲突/租约回收/进程崩溃兜底埋点 + runbook；敌意 QA（越权 claim、并发 claim、伪造 complete）；更新 `AGENT_RUNTIME` / `AGENT_MG` 追溯表 + 回链 roadmap §5。
 
@@ -60,9 +60,9 @@ A 轨落地了 Work Queue（义务本体），但外部 agent「如何获取任�
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| AGENT_RUNTIME_REQ-006 | 领取端点 + claim 幂等/冲突/租约 + owner sweep（形态 A） | [AGENT_RUNTIME_REQ-006_TASK_CLAIM_ENDPOINT](../requirement/AGENT_RUNTIME_REQ-006_TASK_CLAIM_ENDPOINT.md) | revoked |
-| AGENT_RUNTIME_REQ-007 | ConnectorHarness/HarnessPreset 契约 + registry + ConnectorDaemon（形态 B 契约层） | [AGENT_RUNTIME_REQ-007_CONNECTOR_HARNESS_DAEMON](../requirement/AGENT_RUNTIME_REQ-007_CONNECTOR_HARNESS_DAEMON.md) | revoked |
-| AGENT_RUNTIME_REQ-008 | cli-headless spawn + 进程生命周期兜底 + 分布式调度 + 形态 C 收敛 | [AGENT_RUNTIME_REQ-008_CLI_LAUNCH_LIFECYCLE](../requirement/AGENT_RUNTIME_REQ-008_CLI_LAUNCH_LIFECYCLE.md) | revoked |
+| REQ-0018 | 领取端点 + claim 幂等/冲突/租约 + owner sweep（形态 A） | [REQ-0018_TASK_CLAIM_ENDPOINT](../requirement/REQ-0018_TASK_CLAIM_ENDPOINT.md) | revoked |
+| REQ-0019 | ConnectorHarness/HarnessPreset 契约 + registry + ConnectorDaemon（形态 B 契约层） | [REQ-0019_CONNECTOR_HARNESS_DAEMON](../requirement/REQ-0019_CONNECTOR_HARNESS_DAEMON.md) | revoked |
+| REQ-0020 | cli-headless spawn + 进程生命周期兜底 + 分布式调度 + 形态 C 收敛 | [REQ-0020_CLI_LAUNCH_LIFECYCLE](../requirement/REQ-0020_CLI_LAUNCH_LIFECYCLE.md) | revoked |
 
 ## 6. 关键影响点
 

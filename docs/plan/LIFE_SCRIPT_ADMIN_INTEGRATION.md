@@ -6,17 +6,17 @@
 |------|-----|
 | 所属 Feature | [LIFE_SCRIPT](../feature/LIFE_SCRIPT.md) |
 | 需求管理 ID | — |
-| 所属项目 | LifeScript (孵化项目，`workspace/life_script/`) |
+| 所属项目 | LifeScript (孵化项目，`workspace/projects/life_script/`) |
 | OpenCode Session | — |
 | 状态 | completed |
 | 优先级 | high |
 | 创建日期 | 2026-06-15 |
 
-> **说明**：本文档仅覆盖 Harbin 侧的改动。LifeScript 侧的 plan 见 [`workspace/life_script/docs/plan/LIFE_SCRIPT_ADMIN_INTEGRATION.md`](../../workspace/life_script/docs/plan/LIFE_SCRIPT_ADMIN_INTEGRATION.md)。
+> **说明**：本文档仅覆盖 Harbin 侧的改动。LifeScript 侧的 plan 见 [`workspace/projects/life_script/docs/plan/LIFE_SCRIPT_ADMIN_INTEGRATION.md`](../../workspace/projects/life_script/docs/plan/LIFE_SCRIPT_ADMIN_INTEGRATION.md)。
 
 ## 2. 背景
 
-LifeScript 是 Harbin 平台孵化的八字分析预测项目（`workspace/life_script/`），需要接入 Harbin 的以下能力：
+LifeScript 是 Harbin 平台孵化的八字分析预测项目（`workspace/projects/life_script/`），需要接入 Harbin 的以下能力：
 1. **Gateway 代理**：管理台 API 统一经 Harbin Gateway 认证和转发
 2. **Token 跳转**：Harbin 用户免二次登录跳转到 LifeScript 独立管理台
 3. **Agents 能力**（后续）：利用 agents 服务自动化八字分析流程
@@ -43,10 +43,10 @@ LifeScript 是 Harbin 平台孵化的八字分析预测项目（`workspace/life_
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-001 | Gateway 路由扩展（路由规则 + path rewrite + CORS + 白名单） | [链接](../requirement/LIFE_SCRIPT_REQ-001_GATEWAY_ROUTING.md) | completed |
-| REQ-002 | Redirect-token 签发 + Gateway LS token 验证 | [链接](../requirement/LIFE_SCRIPT_REQ-002_TOKEN_AUTH.md) | completed |
+| REQ-0041 | Gateway 路由扩展（路由规则 + path rewrite + CORS + 白名单） | [链接](../requirement/REQ-0041_GATEWAY_ROUTING.md) | completed |
+| REQ-0042 | Redirect-token 签发 + Gateway LS token 验证 | [链接](../requirement/REQ-0042_TOKEN_AUTH.md) | completed |
 
-> REQ-003（管理台前端工程）属于 LifeScript 侧，见 [`workspace/life_script/docs/requirement/`](../../workspace/life_script/docs/requirement/)。
+> REQ-003（管理台前端工程）属于 LifeScript 侧，见 [`workspace/projects/life_script/docs/requirement/`](../../workspace/projects/life_script/docs/requirement/)。
 
 ## 6. 关键影响点
 
@@ -69,7 +69,7 @@ LifeScript 是 Harbin 平台孵化的八字分析预测项目（`workspace/life_
 ### 技术设计
 
 - Harbin 侧：[LIFE_SCRIPT_GATEWAY_AUTH_EXTENSION_DESIGN](../technical/LIFE_SCRIPT_GATEWAY_AUTH_EXTENSION_DESIGN.md)
-- LifeScript 侧：[`workspace/life_script/docs/technical/LIFE_SCRIPT_ADMIN_INTEGRATION_DESIGN.md`](../../workspace/life_script/docs/technical/LIFE_SCRIPT_ADMIN_INTEGRATION_DESIGN.md)
+- LifeScript 侧：[`workspace/projects/life_script/docs/technical/LIFE_SCRIPT_ADMIN_INTEGRATION_DESIGN.md`](../../workspace/projects/life_script/docs/technical/LIFE_SCRIPT_ADMIN_INTEGRATION_DESIGN.md)
 
 ### 架构全景
 

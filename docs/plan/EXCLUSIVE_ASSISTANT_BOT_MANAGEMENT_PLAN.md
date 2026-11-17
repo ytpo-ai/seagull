@@ -14,7 +14,7 @@
 
 ## 2. 背景
 
-专属助理（`human-exclusive-assistant`）此前已实现「开户即自动生成并绑定」（CONNECTOR_REQ-012）。但存在以下缺口：
+专属助理（`human-exclusive-assistant`）此前已实现「开户即自动生成并绑定」（REQ-0035）。但存在以下缺口：
 
 1. 专属助理生成时使用**全局默认配置**，未继承人类员工岗位，无法按岗位差异化。
 2. Bot（智能体）管理中缺少「助理模版」能力：同一岗位无法沉淀一个可复用的助理模版 Bot。
@@ -41,9 +41,9 @@
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-006 | 专属助理岗位继承 + 助理模版 + 生成助理按钮 | [链接](../requirement/AGENT_MG_REQ-006_EXCLUSIVE_ASSISTANT_POSITION_TEMPLATE.md) | draft |
-| REQ-007 | Agent tier 3→4 级迁移（前后端） | [链接](../requirement/AGENT_MG_REQ-007_AGENT_TIER_4_LEVEL.md) | draft |
-| REQ-008 | 智能体页 AgentBot 文案 + 模糊搜索框 | [链接](../requirement/AGENT_MG_REQ-008_AGENTBOT_TEXT_SEARCH.md) | draft |
+| REQ-0010 | 专属助理岗位继承 + 助理模版 + 生成助理按钮 | [链接](../requirement/REQ-0010_EXCLUSIVE_ASSISTANT_POSITION_TEMPLATE.md) | draft |
+| REQ-0011 | Agent tier 3→4 级迁移（前后端） | [链接](../requirement/REQ-0011_AGENT_TIER_4_LEVEL.md) | draft |
+| REQ-0012 | 智能体页 AgentBot 文案 + 模糊搜索框 | [链接](../requirement/REQ-0012_AGENTBOT_TEXT_SEARCH.md) | draft |
 
 ## 6. 关键影响点
 

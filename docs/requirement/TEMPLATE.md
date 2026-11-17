@@ -1,10 +1,10 @@
-# Requirement: <MODULE>_REQ-<NNN>_<BRIEF>
+# Requirement: REQ-<NNNN>_<BRIEF>
 
 ## 1. 基本信息
 
 | 字段 | 值 |
 |------|-----|
-| 需求编号 | REQ-<NNN> |
+| 需求编号 | REQ-<NNNN> |
 | 所属 Feature | [<FEATURE_NAME>](../feature/<MODULE>.md) |
 | 所属 Plan | [<PLAN_NAME>](../plan/<PLAN_FILE>.md) |
 | 需求管理 ID | <!-- 工程智能需求管理系统中的 ID，留空则表示未关联 --> |
@@ -47,7 +47,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/<MODULE>_REQ-<NNN>_DEVELOPMENT.md) | 待创建 / 进行中 / 已完成 |
+| [开发记录](../development/REQ-<NNNN>_DEVELOPMENT.md) | 待创建 / 进行中 / 已完成 |
 
 ### 4.2 Fix 记录
 

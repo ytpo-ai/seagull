@@ -49,8 +49,8 @@
 
 | ID | 描述 |
 |---|---|
-| TASK_QUEUE_REQ-007 | 任务队列条目编辑（title/description/project/assignee） |
-| TASK_QUEUE_REQ-008 | 任务队列条目软删除（cancelled 状态） |
+| REQ-0063 | 任务队列条目编辑（title/description/project/assignee） |
+| REQ-0064 | 任务队列条目软删除（cancelled 状态） |
 
 ## 6. 验收标准
 

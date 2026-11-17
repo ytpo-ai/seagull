@@ -59,8 +59,8 @@ M4 已交付「工作队列（义务传递）+ 评价/Skill 闭环 + 外部 agen
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| AGENT_MG_REQ-005 | 岗位交接（交接流程 + AgentHandover + 归档态 + 召回继承合并 + 交接 UI） | [AGENT_MG_REQ-005_AGENT_HANDOVER](../requirement/AGENT_MG_REQ-005_AGENT_HANDOVER.md) | done |
-| AGENT_MEMO_REQ-003 | 记忆随行打包 B6 完整实现（Mem0 内容快照 + 自包含包） | [AGENT_MEMO_REQ-003_MEMORY_EXPORT_PACKAGE](../requirement/AGENT_MEMO_REQ-003_MEMORY_EXPORT_PACKAGE.md) | done |
+| REQ-0009 | 岗位交接（交接流程 + AgentHandover + 归档态 + 召回继承合并 + 交接 UI） | [REQ-0009_AGENT_HANDOVER](../requirement/REQ-0009_AGENT_HANDOVER.md) | done |
+| REQ-0004 | 记忆随行打包 B6 完整实现（Mem0 内容快照 + 自包含包） | [REQ-0004_MEMORY_EXPORT_PACKAGE](../requirement/REQ-0004_MEMORY_EXPORT_PACKAGE.md) | done |
 
 ## 6. 关键影响点
 

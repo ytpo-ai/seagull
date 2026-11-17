@@ -292,11 +292,11 @@
   7. **同意粒度**：安装前一次性确认，逐工具检测/安装结果在会话内逐步可见。
   8. **状态机**：Seagull 侧 `employee.onboardingStatus`：`pending`（开账号）→ `in-progress`（加 connector key 后进入引导）→ `done` / `skipped`。
 - **理由**：
-  1. 专属助理是「新员工入职引导人」，需要可见的 LLM loop 来执行安装工具、申请账号等引导动作；REQ-006「Rock 去掉对话/loop」的取舍需局部回退。
+  1. 专属助理是「新员工入职引导人」，需要可见的 LLM loop 来执行安装工具、申请账号等引导动作；REQ-0029「Rock 去掉对话/loop」的取舍需局部回退。
   2. 复用 `human-exclusive-assistant` 而非新造角色，避免角色体系膨胀，并自动获得既有记忆隔离规则。
   3. 系统自动分配（而非员工认领）保证「开账号即有人引导」，员工零操作；与 D-033「员工主动认领」是两种不同分配语义。
 - **影响**：
-  1. 恢复会话 UI：REQ-006 禁用的 `ui-chat`/`ui-conversation`/`ui-approval` 需局部解禁，收敛为专属助理会话。
+  1. 恢复会话 UI：REQ-0029 禁用的 `ui-chat`/`ui-conversation`/`ui-approval` 需局部解禁，收敛为专属助理会话。
   2. 新增专属助理 preset/persona（自己跑 loop + shell 工具 + 入职 skill），区别于 thin-relay「只委派不思考」。
   3. `rock-tool-inventory` 从「只读探测」扩展出「安装」动作（或由 skill 驱动 shell 安装）。
   4. Seagull 需支持「新增员工时自动生成 + 绑定专属助理 Bot」与 `employee.onboardingStatus` 字段。
@@ -324,4 +324,28 @@
   1. `rock-bot-manager` 面板从「仅本地 bot」扩展为「三来源统一清单 + 来源列 + 分来源权限」。
   2. 引入「来源」维度与「已安装/未安装」探测联动（接 `rock-tool-inventory`）。
   3. 锁定从「仅绑定」扩展为「绑定 + 删除」。
+- **日期**：2026-11-15
+
+## D-037 员工层级与 agent bot 职级分离（两套体系）
+
+- **结论**：
+  1. 人类员工层级与 agent bot 能力职级是**两套独立体系**，不得共用一套枚举。
+  2. 员工层级 = `admin（管理员）/ employee（普通员工）` **2 级**。
+  3. agent bot 职级 = `core_kernel / manager / executor / intern` **4 级**（D-005/D-007/D-032）。
+  4. `EmployeeRole`（founder/co_founder/ceo/cto/manager/senior/junior/intern）不重要，废弃；`InvitationRole` 同步为 `admin/employee` 2 级。
+- **理由**：员工是「人」，只需区分管理员与普通员工；agent bot 是「席位」，需要 4 级能力模型（记忆 + 规划能力两维度）。两者语义不同，代码里混用同一套 `leadership/operations/temporary` 是错误的。
+- **影响**：
+  1. `EmployeeTier` / `InvitationRole` 迁到 2 级 `admin/employee`。
+  2. `AgentTier` 迁到 4 级 `core_kernel/manager/executor/intern`。
+  3. `EmployeeRole` 废弃（前端 EmployeeManagement 的 `ROLE_TIER_MAP` 等随之清理）。
+- **日期**：2026-11-15
+
+## D-038 基础模块确定性事实确认
+
+- **结论**（详见 `ENUMS_AND_STATES.md` 第一部分）：
+  1. `EmployeeStatus` = `active/probation/terminated/on_leave/suspended`（5 态，确认）。
+  2. `InvitationStatus` = `pending/accepted/expired/cancelled`（4 态，确认）。
+  3. `project status` = `active（活跃）/ archived（归档）`（2 态，**代码待实现**）。
+  4. API Key 计划从系统删除（原本用于配置 agent bot 渠道时填 key，现已在渠道上直配，意义不大），不纳入产品定义。
+  5. `evaluation actor` = `human / hr-bot`（确认 D-024「人类 + HR 双主体」）。
 - **日期**：2026-11-15

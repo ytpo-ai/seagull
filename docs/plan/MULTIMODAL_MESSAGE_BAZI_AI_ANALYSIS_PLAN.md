@@ -155,11 +155,11 @@ V1 的 AnthropicProvider、GoogleAIProvider、OpenAIProvider **不动**。它们
 | `tools` | 无（纯 LLM 调用，不需要工具） | 单次 Vision 分析，不走工具循环 |
 | `skills` | 无 | — |
 
-Agent 的 `systemPrompt` 将 `bazi-data-generator` skill（`workspace/life_script/.agents/skills/bazi-data-generator/SKILL.md`）中的执行流程、评分规则、数据结构模板、不确定性处理、质量校验清单等完整内化。
+Agent 的 `systemPrompt` 将 `bazi-data-generator` skill（`workspace/projects/life_script/.agents/skills/bazi-data-generator/SKILL.md`）中的执行流程、评分规则、数据结构模板、不确定性处理、质量校验清单等完整内化。
 
 #### 5b：life_script 后端新增 AI 分析截图服务 + API
 
-**影响**：`workspace/life_script/app/backend/src/modules/submission/`
+**影响**：`workspace/projects/life_script/app/backend/src/modules/submission/`
 
 新增接口：
 
@@ -199,7 +199,7 @@ life_script 后端
 
 ### 步骤 6：管理台前端新增 AI 分析按钮
 
-**影响**：`workspace/life_script/admin/src/views/submissions/SubmissionDetail.vue`
+**影响**：`workspace/projects/life_script/admin/src/views/submissions/SubmissionDetail.vue`
 
 - 截图区域下方新增"AI 分析生成 YAML"按钮
 - 前置条件：已上传截图（有 `adminScreenshotUrl` 或 `baziScreenshotUrl`）
@@ -212,9 +212,9 @@ life_script 后端
 
 | ID | 标题 | 状态 | 关联步骤 |
 |----|------|------|---------|
-| MULTIMODAL_REQ-001 | 删除 V1 MoonshotProvider + ChatMessage 多模态类型扩展 + AIV2Provider 适配 | **done** | 步骤 1-3 |
-| MULTIMODAL_REQ-002 | 防御性修复现有代码 string 假设点 | **done** | 步骤 4 |
-| MULTIMODAL_REQ-003 | 注册八字分析 Agent + life_script 通过 AgentClientService 调用 + API + 管理台 UI | **done** | 步骤 5-6 |
+| REQ-0052 | 删除 V1 MoonshotProvider + ChatMessage 多模态类型扩展 + AIV2Provider 适配 | **done** | 步骤 1-3 |
+| REQ-0053 | 防御性修复现有代码 string 假设点 | **done** | 步骤 4 |
+| REQ-0054 | 注册八字分析 Agent + life_script 通过 AgentClientService 调用 + API + 管理台 UI | **done** | 步骤 5-6 |
 | MULTIMODAL_REQ-004 | 动态 Agent 选择：移除 BAZI_ANALYSIS_AGENT_ID 硬编码，通过接口获取 Agent 列表 | **done** | 步骤 7-11 |
 
 ## §6 关键影响点
@@ -305,14 +305,14 @@ harbin Agent schema 已有 `projectId` 字段关联孵化项目，Agent API 已�
 
 | 文件 | 改动 |
 |------|------|
-| `workspace/life_script/app/backend/src/modules/submission/bazi-analysis.service.ts` | 新增 `getAvailableAgents()` 方法，代理调用 `GET /agents/active?projectId=<LIFE_SCRIPT_PROJECT_ID>` |
-| `workspace/life_script/app/backend/src/modules/submission/admin-submission.controller.ts` | 新增 `GET /admin/agents` 端点 |
+| `workspace/projects/life_script/app/backend/src/modules/submission/bazi-analysis.service.ts` | 新增 `getAvailableAgents()` 方法，代理调用 `GET /agents/active?projectId=<LIFE_SCRIPT_PROJECT_ID>` |
+| `workspace/projects/life_script/app/backend/src/modules/submission/admin-submission.controller.ts` | 新增 `GET /admin/agents` 端点 |
 
 新增环境变量 `LIFE_SCRIPT_PROJECT_ID`，标识 life_script 在孵化项目系统中的项目 ID。
 
 ### 步骤 8：BaziAnalysisService 接受动态 agentId 参数
 
-**影响文件**：`workspace/life_script/app/backend/src/modules/submission/bazi-analysis.service.ts`
+**影响文件**：`workspace/projects/life_script/app/backend/src/modules/submission/bazi-analysis.service.ts`
 
 修改 `analyzeScreenshot(submissionId, agentId?)` 方法签名：
 - 传入 `agentId` → 使用传入值
@@ -325,8 +325,8 @@ harbin Agent schema 已有 `projectId` 字段关联孵化项目，Agent API 已�
 
 | 文件 | 改动 |
 |------|------|
-| `workspace/life_script/app/backend/src/modules/submission/admin-submission.controller.ts` | 接口接受 body `{ agentId?: string }` |
-| `workspace/life_script/app/backend/src/modules/submission/dto/` | 新增 `AnalyzeScreenshotDto` |
+| `workspace/projects/life_script/app/backend/src/modules/submission/admin-submission.controller.ts` | 接口接受 body `{ agentId?: string }` |
+| `workspace/projects/life_script/app/backend/src/modules/submission/dto/` | 新增 `AnalyzeScreenshotDto` |
 
 ### 步骤 10：admin 前端新增 Agent 选择下拉框
 
@@ -334,8 +334,8 @@ harbin Agent schema 已有 `projectId` 字段关联孵化项目，Agent API 已�
 
 | 文件 | 改动 |
 |------|------|
-| `workspace/life_script/admin/src/views/submissions/SubmissionDetail.vue` | 截图分析区域添加 `<n-select>` Agent 选择器 |
-| `workspace/life_script/admin/src/types/index.ts` | 新增 `AgentItem` 类型 |
+| `workspace/projects/life_script/admin/src/views/submissions/SubmissionDetail.vue` | 截图分析区域添加 `<n-select>` Agent 选择器 |
+| `workspace/projects/life_script/admin/src/types/index.ts` | 新增 `AgentItem` 类型 |
 
 ### 步骤 11：更新 .env.example 和文档
 
@@ -343,7 +343,7 @@ harbin Agent schema 已有 `projectId` 字段关联孵化项目，Agent API 已�
 
 | 文件 | 改动 |
 |------|------|
-| `workspace/life_script/app/backend/.env.example` | 新增 `LIFE_SCRIPT_PROJECT_ID`，标记 `BAZI_ANALYSIS_AGENT_ID` 为可选 |
+| `workspace/projects/life_script/app/backend/.env.example` | 新增 `LIFE_SCRIPT_PROJECT_ID`，标记 `BAZI_ANALYSIS_AGENT_ID` 为可选 |
 
 ### 关键影响点
 

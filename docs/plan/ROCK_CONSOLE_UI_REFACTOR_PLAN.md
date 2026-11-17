@@ -28,7 +28,7 @@ Rock 的真实能力是：管理 agent bot、把 bot 绑定到本机 agent 工�
 ## 4. 执行步骤
 
 1. [ ] 导航壳裁剪：`rock-app/cordis.patch.yml` 禁用会话/自动化/市场/工作区相关插件行 + 依赖校验（boot 冒烟）。
-2. [ ] Rock 品牌（`sidebar.brand.mark/name`）+ 默认落地（暂落插件面板，REQ-008 后切概览）。
+2. [ ] Rock 品牌（`sidebar.brand.mark/name`）+ 默认落地（暂落插件面板，REQ-0031 后切概览）。
 3. [ ] agent bot 管理提升为一级面板 + bot↔工具绑定编辑 + 执行中锁定。
 4. [ ] 数据状态查询提升为一级面板。
 5. [ ] 工具识别页（探测本机已装工具 + 只读展示）。
@@ -39,9 +39,9 @@ Rock 的真实能力是：管理 agent bot、把 bot 绑定到本机 agent 工�
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-006 | Rock 控制台导航壳（裁剪 + 品牌 + 默认落地） | [CONNECTOR_REQ-006_ROCK_CONSOLE_SHELL](../requirement/CONNECTOR_REQ-006_ROCK_CONSOLE_SHELL.md) | in-progress |
-| REQ-007 | Rock 控制台面板（bot 管理绑定锁定 / 数据状态查询 / 工具识别） | [CONNECTOR_REQ-007_ROCK_CONSOLE_PANELS](../requirement/CONNECTOR_REQ-007_ROCK_CONSOLE_PANELS.md) | draft |
-| REQ-008 | Rock 概览与任务（概览面板 + 任务管理 + 默认落地切概览） | [CONNECTOR_REQ-008_ROCK_OVERVIEW_TASK](../requirement/CONNECTOR_REQ-008_ROCK_OVERVIEW_TASK.md) | draft |
+| REQ-0029 | Rock 控制台导航壳（裁剪 + 品牌 + 默认落地） | [REQ-0029_ROCK_CONSOLE_SHELL](../requirement/REQ-0029_ROCK_CONSOLE_SHELL.md) | in-progress |
+| REQ-0030 | Rock 控制台面板（bot 管理绑定锁定 / 数据状态查询 / 工具识别） | [REQ-0030_ROCK_CONSOLE_PANELS](../requirement/REQ-0030_ROCK_CONSOLE_PANELS.md) | draft |
+| REQ-0031 | Rock 概览与任务（概览面板 + 任务管理 + 默认落地切概览） | [REQ-0031_ROCK_OVERVIEW_TASK](../requirement/REQ-0031_ROCK_OVERVIEW_TASK.md) | draft |
 
 ## 6. 关键影响点
 
@@ -56,7 +56,7 @@ Rock 的真实能力是：管理 agent bot、把 bot 绑定到本机 agent 工�
 - **禁用插件依赖反噬**：`session-query`/`session-stats`/`session-persistence` 是 `rock-observability` 数据来源，必须保留；删除的是「聊天/会话浏览 UI」，不是 session 事件管线，逐行校验依赖。
 - **概览面板的 bot↔任务关联**：采用**软关联**（按 bot 分栏：任务列表 + 本地活跃 session 标注），不加 taskId↔session 契约。
 - **绑定锁定**：判定「bot 是否有 in-progress 任务」复用 `pollTasks`，不新建后端。
-- **依赖**：REQ-001 的 Rock 插件（rock-bot-manager / rock-observability / seagull-identity）已就绪。
+- **依赖**：REQ-0024 的 Rock 插件（rock-bot-manager / rock-observability / seagull-identity）已就绪。
 
 ## 8. 备注
 

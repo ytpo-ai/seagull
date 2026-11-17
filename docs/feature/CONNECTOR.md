@@ -7,32 +7,38 @@
 
 | Plan | Requirement | Development | Fix |
 |------|-------------|-------------|-----|
-| [SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN](../plan/SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN.md) | [REQ-001 AgentConnector SPI + registry + internal](../requirement/AGENT_RUNTIME_REQ-001_AGENT_CONNECTOR_SPI.md) | [开发记录](../development/AGENT_RUNTIME_REQ-001_DEVELOPMENT.md) | — |
-| | [REQ-002 LLM Proxy 8 步流水线](../requirement/AGENT_RUNTIME_REQ-002_LLM_PROXY.md) | [开发记录](../development/AGENT_RUNTIME_REQ-002_DEVELOPMENT.md) | — |
-| [SEAGULL_CP_M3_EVENT_INGESTION_PLAN](../plan/SEAGULL_CP_M3_EVENT_INGESTION_PLAN.md) | [REQ-003 Connector Session + Context 端点](../requirement/AGENT_RUNTIME_REQ-003_CONNECTOR_SESSION_CONTEXT.md) | [开发记录](../development/AGENT_RUNTIME_REQ-003_DEVELOPMENT.md) | — |
-| | [REQ-004 SDK 事件上报](../requirement/AGENT_RUNTIME_REQ-004_SDK_EVENT_INGESTION.md) | [开发记录](../development/AGENT_RUNTIME_REQ-004_DEVELOPMENT.md) | — |
-| [SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN](../plan/SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN.md)（revoked） | [REQ-006 领取端点 + claim 租约](../requirement/AGENT_RUNTIME_REQ-006_TASK_CLAIM_ENDPOINT.md)（revoked） | — | — |
-| | [REQ-007 ConnectorHarness + ConnectorDaemon](../requirement/AGENT_RUNTIME_REQ-007_CONNECTOR_HARNESS_DAEMON.md)（revoked） | — | — |
-| | [REQ-008 cli-headless spawn + 进程生命周期](../requirement/AGENT_RUNTIME_REQ-008_CLI_LAUNCH_LIFECYCLE.md)（revoked） | — | — |
-| [SEAGULL_CP_M4B_REPLAN_ROCK_PLAN](../plan/SEAGULL_CP_M4B_REPLAN_ROCK_PLAN.md) | [CONNECTOR_REQ-001 Rock 本地闭环（含本地 bot 管理 UI + 多 provider LLM + 本地可观测面板）](../requirement/CONNECTOR_REQ-001_ROCK_LOCAL_LOOP.md)（in-progress：待宿主机手动 boot 验证） | [开发记录](../development/CONNECTOR_REQ-001_DEVELOPMENT.md) | — |
-| | [CONNECTOR_REQ-002 认领模型 + ConnectorGateway](../requirement/CONNECTOR_REQ-002_SEAT_CLAIM_GATEWAY.md)（done） | [开发记录](../development/CONNECTOR_REQ-002_DEVELOPMENT.md) | — |
-| | [CONNECTOR_REQ-003 事件接口改造 + 端到端联调](../requirement/CONNECTOR_REQ-003_EVENT_PROVENANCE_E2E.md)（done） | [开发记录](../development/CONNECTOR_REQ-003_DEVELOPMENT.md) | — |
-| | [CONNECTOR_REQ-004 LLM 中转](../requirement/CONNECTOR_REQ-004_LLM_RELAY.md)（done） | [开发记录](../development/CONNECTOR_REQ-004_DEVELOPMENT.md) | — |
-| [CONNECTOR_UI_KEY_AND_CLAIM_PLAN](../plan/CONNECTOR_UI_KEY_AND_CLAIM_PLAN.md) | [CONNECTOR_REQ-005 Web UI：Connector Key + 认领交互](../requirement/CONNECTOR_REQ-005_UI_KEY_AND_CLAIM.md)（in-progress） | [开发记录](../development/CONNECTOR_REQ-005_DEVELOPMENT.md) | — |
-| [ROCK_CONSOLE_UI_REFACTOR_PLAN](../plan/ROCK_CONSOLE_UI_REFACTOR_PLAN.md) | [CONNECTOR_REQ-006 Rock 控制台导航壳](../requirement/CONNECTOR_REQ-006_ROCK_CONSOLE_SHELL.md)（done） | [开发记录](../development/CONNECTOR_REQ-006_DEVELOPMENT.md) | — |
-| | [CONNECTOR_REQ-007 Rock 控制台面板](../requirement/CONNECTOR_REQ-007_ROCK_CONSOLE_PANELS.md)（done） | — | — |
-| | [CONNECTOR_REQ-008 Rock 概览与任务](../requirement/CONNECTOR_REQ-008_ROCK_OVERVIEW_TASK.md)（done） | — | — |
-| [ROCK_ONBOARDING_BOT_MGMT_PLAN](../plan/ROCK_ONBOARDING_BOT_MGMT_PLAN.md) | [CONNECTOR_REQ-009 bot 管理统一清单](../requirement/CONNECTOR_REQ-009_BOT_MGMT_UNIFIED.md)（done） | [开发记录](../development/CONNECTOR_REQ-009_DEVELOPMENT.md) | — |
-| | [CONNECTOR_REQ-010 专属助理会话 UI](../requirement/CONNECTOR_REQ-010_ASSISTANT_SESSION_UI.md)（done） | — | — |
-| | [CONNECTOR_REQ-011 专属助理 preset + 入职 skill](../requirement/CONNECTOR_REQ-011_ASSISTANT_PRESET_SKILL.md)（in-progress：待助手会话→agentBotId 桥接） | [开发记录](../development/CONNECTOR_REQ-011_DEVELOPMENT.md) | — |
-| | [CONNECTOR_REQ-012 Seagull 自动分配](../requirement/CONNECTOR_REQ-012_SEAGULL_AUTO_ASSIGN.md)（done） | [开发记录](../development/CONNECTOR_REQ-012_DEVELOPMENT.md) | — |
-| | [CONNECTOR_REQ-013 Rock 首次启动添加 key](../requirement/CONNECTOR_REQ-013_ROCK_ONBOARDING_KEY.md)（done） | [开发记录](../development/CONNECTOR_REQ-013_DEVELOPMENT.md) | — |
-| [ROCK_TASK_CARD_EXECUTE_PLAN](../plan/ROCK_TASK_CARD_EXECUTE_PLAN.md) | [CONNECTOR_REQ-014 任务卡片化 + 执行流](../requirement/CONNECTOR_REQ-014_TASK_CARD_EXECUTE.md)（done） | [开发记录](../development/CONNECTOR_REQ-014_DEVELOPMENT.md) | — |
-| | [CONNECTOR_REQ-015 会话拉起 + 外部工具委派 + 事件回流](../requirement/CONNECTOR_REQ-015_SESSION_LAUNCH_EVENT_FLOW.md)（in-progress） | [开发记录](../development/CONNECTOR_REQ-015_DEVELOPMENT.md) | — |
-| [CONNECTOR_LLM_PROXY_RESPONSES_PLAN](../plan/CONNECTOR_LLM_PROXY_RESPONSES_PLAN.md) | [CONNECTOR_REQ-016 Responses 端点基础（纯文本）](../requirement/CONNECTOR_REQ-016_LLM_PROXY_RESPONSES.md)（in-review） | [开发记录](../development/CONNECTOR_REQ-016_DEVELOPMENT.md) | — |
-| | [CONNECTOR_REQ-017 Responses 工具往返](../requirement/CONNECTOR_REQ-017_RESPONSES_TOOL_ROUNDTRIP.md)（in-review） | [开发记录](../development/CONNECTOR_REQ-017_DEVELOPMENT.md) | — |
-| [TASK_QUEUE_INTERACTION_EVENT_PLAN](../plan/TASK_QUEUE_INTERACTION_EVENT_PLAN.md) | [TASK_QUEUE_REQ-003 rock 本地持久化 + 展示 agent tool 工作记录](../requirement/TASK_QUEUE_REQ-003_ROCK_WORK_RECORD.md)（in-progress） | — | — |
-| [TASK_MANAGEMENT_P0_PLAN](../plan/TASK_MANAGEMENT_P0_PLAN.md) | [TASK_QUEUE_REQ-006 rock 执行失败不静默](../requirement/TASK_QUEUE_REQ-006_ROCK_RUN_FAILURE.md)（done） | — | — |
+| [SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN](../plan/SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN.md) | [REQ-001 AgentConnector SPI + registry + internal](../requirement/REQ-0013_AGENT_CONNECTOR_SPI.md) | [开发记录](../development/REQ-0013_DEVELOPMENT.md) | — |
+| | [REQ-002 LLM Proxy 8 步流水线](../requirement/REQ-0014_LLM_PROXY.md) | [开发记录](../development/REQ-0014_DEVELOPMENT.md) | — |
+| [SEAGULL_CP_M3_EVENT_INGESTION_PLAN](../plan/SEAGULL_CP_M3_EVENT_INGESTION_PLAN.md) | [REQ-003 Connector Session + Context 端点](../requirement/REQ-0015_CONNECTOR_SESSION_CONTEXT.md) | [开发记录](../development/REQ-0015_DEVELOPMENT.md) | — |
+| | [REQ-004 SDK 事件上报](../requirement/REQ-0016_SDK_EVENT_INGESTION.md) | [开发记录](../development/REQ-0016_DEVELOPMENT.md) | — |
+| [SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN](../plan/SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN.md)（revoked） | [REQ-006 领取端点 + claim 租约](../requirement/REQ-0018_TASK_CLAIM_ENDPOINT.md)（revoked） | — | — |
+| | [REQ-007 ConnectorHarness + ConnectorDaemon](../requirement/REQ-0019_CONNECTOR_HARNESS_DAEMON.md)（revoked） | — | — |
+| | [REQ-008 cli-headless spawn + 进程生命周期](../requirement/REQ-0020_CLI_LAUNCH_LIFECYCLE.md)（revoked） | — | — |
+| [SEAGULL_CP_M4B_REPLAN_ROCK_PLAN](../plan/SEAGULL_CP_M4B_REPLAN_ROCK_PLAN.md) | [REQ-0024 Rock 本地闭环（含本地 bot 管理 UI + 多 provider LLM + 本地可观测面板）](../requirement/REQ-0024_ROCK_LOCAL_LOOP.md)（in-progress：待宿主机手动 boot 验证） | [开发记录](../development/REQ-0024_DEVELOPMENT.md) | — |
+| | [REQ-0025 认领模型 + ConnectorGateway](../requirement/REQ-0025_SEAT_CLAIM_GATEWAY.md)（done） | [开发记录](../development/REQ-0025_DEVELOPMENT.md) | — |
+| | [REQ-0026 事件接口改造 + 端到端联调](../requirement/REQ-0026_EVENT_PROVENANCE_E2E.md)（done） | [开发记录](../development/REQ-0026_DEVELOPMENT.md) | — |
+| | [REQ-0027 LLM 中转](../requirement/REQ-0027_LLM_RELAY.md)（done） | [开发记录](../development/REQ-0027_DEVELOPMENT.md) | — |
+| [CONNECTOR_UI_KEY_AND_CLAIM_PLAN](../plan/CONNECTOR_UI_KEY_AND_CLAIM_PLAN.md) | [REQ-0028 Web UI：Connector Key + 认领交互](../requirement/REQ-0028_UI_KEY_AND_CLAIM.md)（in-progress） | [开发记录](../development/REQ-0028_DEVELOPMENT.md) | — |
+| [ROCK_CONSOLE_UI_REFACTOR_PLAN](../plan/ROCK_CONSOLE_UI_REFACTOR_PLAN.md) | [REQ-0029 Rock 控制台导航壳](../requirement/REQ-0029_ROCK_CONSOLE_SHELL.md)（done） | [开发记录](../development/REQ-0029_DEVELOPMENT.md) | — |
+| | [REQ-0030 Rock 控制台面板](../requirement/REQ-0030_ROCK_CONSOLE_PANELS.md)（done） | — | — |
+| | [REQ-0031 Rock 概览与任务](../requirement/REQ-0031_ROCK_OVERVIEW_TASK.md)（done） | — | — |
+| [ROCK_ONBOARDING_BOT_MGMT_PLAN](../plan/ROCK_ONBOARDING_BOT_MGMT_PLAN.md) | [REQ-0032 bot 管理统一清单](../requirement/REQ-0032_BOT_MGMT_UNIFIED.md)（done） | [开发记录](../development/REQ-0032_DEVELOPMENT.md) | — |
+| | [REQ-0033 专属助理会话 UI](../requirement/REQ-0033_ASSISTANT_SESSION_UI.md)（done） | — | — |
+| | [REQ-0034 专属助理 preset + 入职 skill](../requirement/REQ-0034_ASSISTANT_PRESET_SKILL.md)（in-progress：待助手会话→agentBotId 桥接） | [开发记录](../development/REQ-0034_DEVELOPMENT.md) | — |
+| | [REQ-0035 Seagull 自动分配](../requirement/REQ-0035_SEAGULL_AUTO_ASSIGN.md)（done） | [开发记录](../development/REQ-0035_DEVELOPMENT.md) | — |
+| | [REQ-0036 Rock 首次启动添加 key](../requirement/REQ-0036_ROCK_ONBOARDING_KEY.md)（done） | [开发记录](../development/REQ-0036_DEVELOPMENT.md) | — |
+| [ROCK_TASK_CARD_EXECUTE_PLAN](../plan/ROCK_TASK_CARD_EXECUTE_PLAN.md) | [REQ-0037 任务卡片化 + 执行流](../requirement/REQ-0037_TASK_CARD_EXECUTE.md)（done） | [开发记录](../development/REQ-0037_DEVELOPMENT.md) | — |
+| | [REQ-0038 会话拉起 + 外部工具委派 + 事件回流](../requirement/REQ-0038_SESSION_LAUNCH_EVENT_FLOW.md)（in-progress） | [开发记录](../development/REQ-0038_DEVELOPMENT.md) | — |
+| [CONNECTOR_LLM_PROXY_RESPONSES_PLAN](../plan/CONNECTOR_LLM_PROXY_RESPONSES_PLAN.md) | [REQ-0039 Responses 端点基础（纯文本）](../requirement/REQ-0039_LLM_PROXY_RESPONSES.md)（in-review） | [开发记录](../development/REQ-0039_DEVELOPMENT.md) | — |
+| | [REQ-0040 Responses 工具往返](../requirement/REQ-0040_RESPONSES_TOOL_ROUNDTRIP.md)（in-review） | [开发记录](../development/REQ-0040_DEVELOPMENT.md) | — |
+| [TASK_QUEUE_INTERACTION_EVENT_PLAN](../plan/TASK_QUEUE_INTERACTION_EVENT_PLAN.md) | [REQ-0059 rock 本地持久化 + 展示 agent tool 工作记录](../requirement/REQ-0059_ROCK_WORK_RECORD.md)（in-progress） | — | — |
+| [TASK_MANAGEMENT_P0_PLAN](../plan/TASK_MANAGEMENT_P0_PLAN.md) | [REQ-0062 rock 执行失败不静默](../requirement/REQ-0062_ROCK_RUN_FAILURE.md)（done） | — | — |
+| [TASK_MANAGEMENT_UI_REWRITE_PLAN](../plan/TASK_MANAGEMENT_UI_REWRITE_PLAN.md) | [REQ-0069 Rock 端补齐（状态/本地化/事件/闭环）](../requirement/REQ-0069_ROCK_UI_POLISH.md) | [开发记录](../development/REQ-0069_DEVELOPMENT.md) | — |
+| [TASK_MANAGEMENT_ENHANCEMENT_PLAN](../plan/TASK_MANAGEMENT_ENHANCEMENT_PLAN.md) | [REQ-0071 Rock 执行可观测性](../requirement/REQ-0071_ROCK_OBSERVABILITY.md) | [开发记录](../development/REQ-0071_DEVELOPMENT.md) | — |
+| [ROCK_TASK_ARCHIVE_PLAN](../plan/ROCK_TASK_ARCHIVE_PLAN.md) | [REQ-0072 Rock 本地工作空间](../requirement/REQ-0072_ROCK_WORKSPACE.md) | [开发记录](../development/REQ-0072_DEVELOPMENT.md) | — |
+| | [REQ-0073 每任务 JSONL 归档 + 任务回执 skill](../requirement/REQ-0073_TASK_JSONL_ARCHIVE.md) | [开发记录](../development/REQ-0073_DEVELOPMENT.md) | — |
+| | [REQ-0074 当前/历史双 Tab + 历史本地渲染](../requirement/REQ-0074_TASK_HISTORY_UI.md) | [开发记录](../development/REQ-0074_DEVELOPMENT.md) | — |
+| [ROCK_ONBOARDING_WIZARD_PLAN](../plan/ROCK_ONBOARDING_WIZARD_PLAN.md) | [REQ-0075 Rock onboarding 分步向导收尾](../requirement/REQ-0075_ROCK_ONBOARDING_WIZARD.md) | [开发记录](../development/REQ-0075_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 
@@ -73,6 +79,7 @@
 ## 2. 相关文档
 
 - 产品：`docs/product/CONNECTOR_CLIENT_AND_GATEWAY.md`（Rock/Gateway 功能 + 认领模型）
+- 入职流程：[ROCK_ONBOARDING](./ROCK_ONBOARDING.md)（key → workspace → 专属助理引导）
 - 技术：`docs/technical/AGENT_CONNECTOR_PROTOCOL.MD`（接入协议）· `docs/technical/EXTERNAL_AGENT_LAUNCH_AND_TASK_ACQUISITION.MD`（任务获取/启动，v6）
 - 计划：`docs/plan/SEAGULL_CONTROL_PLANE_PLAN.md`（roadmap）· `docs/plan/SEAGULL_CP_M4B_REPLAN_ROCK_PLAN.md`（Rock 重规划）
 

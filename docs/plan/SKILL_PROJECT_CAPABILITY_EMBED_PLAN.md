@@ -54,7 +54,7 @@
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-001 | CTO 平台能力总览 Skill 文档编写与同步 | [链接](../requirement/SKILL_PROJECT_CAPABILITY_REQ-001_PLATFORM_OVERVIEW.md) | draft |
+| REQ-0055 | CTO 平台能力总览 Skill 文档编写与同步 | [链接](../requirement/REQ-0055_PLATFORM_OVERVIEW.md) | draft |
 | REQ-002 | 孵化项目能力手册 Skill 模板编写与同步 | [链接](../requirement/SKILL_PROJECT_CAPABILITY_REQ-002_INCUBATION_HANDBOOK.md) | draft |
 
 ## 6. 关键影响点

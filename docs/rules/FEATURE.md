@@ -42,7 +42,7 @@ meeting/orchestration/session
 
 | Plan | Requirement | Development | Fix |
 |------|------------|-------------|-----|
-| [plan 名称](../plan/xxx.md) | [REQ-001 简述](../requirement/xxx.md) | [开发记录](../development/xxx.md) | [fix](../issue/fix/xxx.md) |
+| [plan 名称](../plan/xxx.md) | [REQ-<NNNN> 简述](../requirement/xxx.md) | [开发记录](../development/xxx.md) | [fix](../issue/fix/xxx.md) |
 
 ## 3. 相关文档
 - 规划文档 (docs/plan/)
@@ -65,8 +65,8 @@ meeting/orchestration/session
 
 | Plan | Requirement | Development | Fix |
 |------|------------|-------------|-----|
-| [PLAN 名称](../plan/<PLAN>.md) | [REQ-001 简述](../requirement/<REQ>.md) | [开发记录](../development/<DEV>.md) | [fix-1](../issue/fix/<FIX>.md) |
-| 同上 | [REQ-002 简述](../requirement/<REQ>.md) | [开发记录](../development/<DEV>.md) | — |
+| [PLAN 名称](../plan/<PLAN>.md) | [REQ-<NNNN> 简述](../requirement/<REQ>.md) | [开发记录](../development/<DEV>.md) | [fix-1](../issue/fix/<FIX>.md) |
+| 同上 | [REQ-<NNNN> 简述](../requirement/<REQ>.md) | [开发记录](../development/<DEV>.md) | — |
 ```
 
 **维护规则**：
@@ -143,8 +143,8 @@ docs/feature/INDEX.md 中列出了当前系统的主要功能模块
 ```
 feature (功能模块)           docs/feature/<MODULE>.md
   └── plan (计划方案)        docs/plan/<MODULE>_<PLAN_NAME>_PLAN.md
-        └── requirement      docs/requirement/<MODULE>_REQ-<NNN>_<BRIEF>.md
-              ├── development docs/development/<MODULE>_REQ-<NNN>_DEVELOPMENT.md
+        └── requirement      docs/requirement/REQ-<NNNN>_<BRIEF>.md
+              ├── development docs/development/REQ-<NNNN>_DEVELOPMENT.md
               └── fix         docs/issue/fix/YYYY-MM-DD-<brief>.md
 ```
 

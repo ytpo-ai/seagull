@@ -39,11 +39,11 @@ M3 已交付「全量细节回流」（`connector_sessions` + 四类事件 + usa
 
 ## 4. 执行步骤
 
-1. **REQ-005 · 工作队列**：新增 `work_items` schema（`type`/`parentId`/`title`/`description`/`status`/`owner`/`history`/`wakeAt`/`wakeEvent`/`planId`/`acceptedBy`/`projectId`）+ 状态机 + `work-queue.service`（CRUD/领取/强制指派/停滞重派/handoff/wake/验收）+ `work-queue.controller`（管理端点）+ 队列 UI。
+1. **REQ-0017 · 工作队列**：新增 `work_items` schema（`type`/`parentId`/`title`/`description`/`status`/`owner`/`history`/`wakeAt`/`wakeEvent`/`planId`/`acceptedBy`/`projectId`）+ 状态机 + `work-queue.service`（CRUD/领取/强制指派/停滞重派/handoff/wake/验收）+ `work-queue.controller`（管理端点）+ 队列 UI。
 
-2. **AGENT_MG_REQ-004 · HR 自动考核**：新增 `agent_run_evaluations` schema（3 维 + `overall` + `feedback`）+ HR 考核任务（周期性，复用 `agent_run_scores`/`usage`/`action-logs`）+ 反馈两路（模型建议 + 记忆权重回流）+ 考核 UI。
+2. **REQ-0008 · HR 自动考核**：新增 `agent_run_evaluations` schema（3 维 + `overall` + `feedback`）+ HR 考核任务（周期性，复用 `agent_run_scores`/`usage`/`action-logs`）+ 反馈两路（模型建议 + 记忆权重回流）+ 考核 UI。
 
-3. **AGENT_SKILL_REQ-003 · Skill 生命周期**：`agent_skills` 状态字段迁移（`active→active`、`experimental→candidate`、`deprecated→deprecated`、`disabled→deprecated`）+ HR 周期提炼成功轨迹 → candidate + 审核 → active + 生命周期 UI。
+3. **REQ-0022 · Skill 生命周期**：`agent_skills` 状态字段迁移（`active→active`、`experimental→candidate`、`deprecated→deprecated`、`disabled→deprecated`）+ HR 周期提炼成功轨迹 → candidate + 审核 → active + 生命周期 UI。
 
 4. **测试 + 文档**：双领/重复验收竞态断言 + 停滞重派 + 敌意 QA（伪造 usage 刷爆、重复 complete、越权指派）；更新 `AGENT_RUNTIME` / `AGENT_MG` / `AGENT_SKILL` / `AGENT_MEMO` 追溯表 + 回链 roadmap §5。
 
@@ -53,9 +53,9 @@ M3 已交付「全量细节回流」（`connector_sessions` + 四类事件 + usa
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| AGENT_RUNTIME_REQ-005 | 工作队列（需求/任务两种条目 + 状态机 + 领取/强制指派/停滞重派 + 完成=验收人接受） | [AGENT_RUNTIME_REQ-005_WORK_QUEUE](../requirement/AGENT_RUNTIME_REQ-005_WORK_QUEUE.md) | done |
-| AGENT_MG_REQ-004 | HR 自动考核（3 维评分 + 模型建议 + 记忆权重回流） | [AGENT_MG_REQ-004_HR_AUTO_EVALUATION](../requirement/AGENT_MG_REQ-004_HR_AUTO_EVALUATION.md) | done |
-| AGENT_SKILL_REQ-003 | Skill 生命周期重建（candidate→审核→active→deprecated + HR 周期提炼） | [AGENT_SKILL_REQ-003_SKILL_LIFECYCLE](../requirement/AGENT_SKILL_REQ-003_SKILL_LIFECYCLE.md) | done |
+| REQ-0017 | 工作队列（需求/任务两种条目 + 状态机 + 领取/强制指派/停滞重派 + 完成=验收人接受） | [REQ-0017_WORK_QUEUE](../requirement/REQ-0017_WORK_QUEUE.md) | done |
+| REQ-0008 | HR 自动考核（3 维评分 + 模型建议 + 记忆权重回流） | [REQ-0008_HR_AUTO_EVALUATION](../requirement/REQ-0008_HR_AUTO_EVALUATION.md) | done |
+| REQ-0022 | Skill 生命周期重建（candidate→审核→active→deprecated + HR 周期提炼） | [REQ-0022_SKILL_LIFECYCLE](../requirement/REQ-0022_SKILL_LIFECYCLE.md) | done |
 
 ## 6. 关键影响点
 
@@ -81,5 +81,5 @@ M3 已交付「全量细节回流」（`connector_sessions` + 四类事件 + usa
 
 - 本 sub-plan 不承载实现级细节（`WorkItem` 字段终态、3 维评分算法、`agent_skills` 迁移脚本），下沉到 requirement + development。
 - **边界**：外部 agent 如何「领取/拉起」执行属 **B 轨**（claim 端点 / harness / daemon / spawn），本 plan 只落 Work Queue 本体（数据模型 + 状态机 + 指派语义 + 停滞重派）。
-- 评价反馈第③路（skill 权重）按 D-024 第一版**不做**，待 Skill 生命周期（本 plan REQ-003）落地后再连。
+- 评价反馈第③路（skill 权重）按 D-024 第一版**不做**，待 Skill 生命周期（本 plan REQ-0022）落地后再连。
 - 与 roadmap §4 依赖关系一致：A 轨依赖 M3；B 轨（claim）依赖 A 轨的 Work Queue 模块。

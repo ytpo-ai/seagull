@@ -50,12 +50,12 @@ Seagull 当前的模型接入方式是将模型列表静态定义在 `AVAILABLE_
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-001 | 数据层：Provider 实体 + Model 演进 + 官方预设 | [链接](../requirement/MODEL_CHANNEL_REQ-001_DATA_LAYER.md) | draft |
-| REQ-002 | 代理层：ProxyService + Adapter 工厂 + SSE 流式 | [链接](../requirement/MODEL_CHANNEL_REQ-002_PROXY_LAYER.md) | draft |
-| REQ-003 | 服务层：ModelService 重写 + Agent executor 迁移 | [链接](../requirement/MODEL_CHANNEL_REQ-003_SERVICE_LAYER.md) | draft |
-| REQ-004 | API 层：Provider CRUD + 预设 + 连通性测试 | [链接](../requirement/MODEL_CHANNEL_REQ-004_API_LAYER.md) | draft |
-| REQ-005 | 前端：渠道管理 + 模型页调整 + Agent provider 选择器 | [链接](../requirement/MODEL_CHANNEL_REQ-005_FRONTEND.md) | draft |
-| REQ-006 | 清理与迁移：废弃旧代码 + 数据迁移 + 存量兼容 | [链接](../requirement/MODEL_CHANNEL_REQ-006_CLEANUP.md) | draft |
+| REQ-0043 | 数据层：Provider 实体 + Model 演进 + 官方预设 | [链接](../requirement/REQ-0043_DATA_LAYER.md) | draft |
+| REQ-0044 | 代理层：ProxyService + Adapter 工厂 + SSE 流式 | [链接](../requirement/REQ-0044_PROXY_LAYER.md) | draft |
+| REQ-0045 | 服务层：ModelService 重写 + Agent executor 迁移 | [链接](../requirement/REQ-0045_SERVICE_LAYER.md) | draft |
+| REQ-0046 | API 层：Provider CRUD + 预设 + 连通性测试 | [链接](../requirement/REQ-0046_API_LAYER.md) | draft |
+| REQ-0047 | 前端：渠道管理 + 模型页调整 + Agent provider 选择器 | [链接](../requirement/REQ-0047_FRONTEND.md) | draft |
+| REQ-0048 | 清理与迁移：废弃旧代码 + 数据迁移 + 存量兼容 | [链接](../requirement/REQ-0048_CLEANUP.md) | draft |
 
 ## 6. 关键影响点
 

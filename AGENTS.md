@@ -22,6 +22,13 @@ export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
 ## 需求文档管理规范及协议
 具体规范及约束请阅读 `docs/rules/REQUIREMENT.md` 中的说明。
 
+## Requirement 全局编号规则
+
+- 所有 requirement 使用**全局唯一编号** `REQ-<NNNN>`（四位、全局单调递增），**不再**按模块或 plan 内部自增。
+- 新建 requirement 前，必须先从 `docs/requirement/INDEX.md` 读取**当前最大全局编号**，取下一个可用编号（如 `REQ-0072`）并在该文件中登记。
+- 文件命名：requirement 为 `REQ-<NNNN>_<BRIEF>.md`，development 为 `REQ-<NNNN>_DEVELOPMENT.md`。
+- 严禁复用已占用编号或产生重复编号；编号一经分配即视为全局占用。
+
 ## 日常进度记录规范及协议
 具体规范及约束请阅读 `docs/rules/DAILYLOG.md` 中的说明。
 

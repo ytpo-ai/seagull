@@ -2,7 +2,7 @@
 
 > 定位：Rock（ConnectorClient）任务分发「最后一环」的调试交接文档。
 > 状态：**已修复（2026-11-16）**——根因见 §9；代码已提交（seagull `34cdd02`、rock `ca2355c4a3`）。
-> 关联 feature：`docs/feature/CONNECTOR.md`；requirement：`CONNECTOR_REQ-014/015`。
+> 关联 feature：`docs/feature/CONNECTOR.md`；requirement：`REQ-0037/REQ-0038`。
 
 ---
 
@@ -130,7 +130,7 @@ codex 结果 → thin-relay → 回复 → run.complete → 事件回流
 
 ## 8. 已完成的提交（避免重复工作）
 
-- **seagull 仓库**（分支 `feat/connector-ui-key-claim`）：`d0fff29`（Responses 端点 + 工具往返 + 流式 usage 修复）、`171fbaf`（REQ-016/017 状态 in-review）、`34cdd02`（中继占位模型路由 + 流式工具调用回传）、**`0e3a0f0`（Responses 工具往返：并行合并 + reasoning_content 回填）**。
+- **seagull 仓库**（分支 `feat/connector-ui-key-claim`）：`d0fff29`（Responses 端点 + 工具往返 + 流式 usage 修复）、`171fbaf`（REQ-0039/REQ-0040 状态 in-review）、`34cdd02`（中继占位模型路由 + 流式工具调用回传）、**`0e3a0f0`（Responses 工具往返：并行合并 + reasoning_content 回填）**。
 - **workspace/rock 仓库**（分支 `rock/connector-client`）：`a192c96691`（rock-llm-relay 挂载 + 插件/核心更新）、`ca2355c4a3`（run.complete outcome 枚举化）。
 
 ---

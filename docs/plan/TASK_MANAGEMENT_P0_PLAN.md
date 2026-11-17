@@ -74,9 +74,9 @@ P0 只做「语义与可靠性」三件事，不做 UI 重写（P2）。
 
 | ID | 描述 | 关联目标 |
 |---|---|---|
-| TASK_QUEUE_REQ-004 | 字段重命名（assignee / executorId）+ 执行 Bot 补展示 | P0-1 |
-| TASK_QUEUE_REQ-005 | create() 需求类型守卫 | P0-2 |
-| TASK_QUEUE_REQ-006 | Rock 执行失败不静默 | P0-3 |
+| REQ-0060 | 字段重命名（assignee / executorId）+ 执行 Bot 补展示 | P0-1 |
+| REQ-0061 | create() 需求类型守卫 | P0-2 |
+| REQ-0062 | Rock 执行失败不静默 | P0-3 |
 
 ## 7. 风险
 

@@ -4,22 +4,14 @@
 
 | Plan | Requirement | Development | Fix |
 |------|-------------|-------------|-----|
-| [AGENT_DAILY_COST_BUDGET_PLAN](../plan/AGENT_DAILY_COST_BUDGET_PLAN.md) | [REQ-001 Agent 每日 Cost 额度管控](../requirement/AGENT_DAILY_COST_BUDGET_REQ-001_FULL_CHAIN.md) | — | — |
-| [SEAGULL_CP_M0_MEMORY_WIRING_PLAN](../plan/SEAGULL_CP_M0_MEMORY_WIRING_PLAN.md) | [REQ-001 记忆接线 + 编排层基座](../requirement/AGENT_MEMO_REQ-001_MEMORY_WIRING_BASE.md) | [开发记录](../development/AGENT_MEMO_REQ-001_DEVELOPMENT.md) | — |
-| [SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN](../plan/SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN.md) | [REQ-001 AgentConnector SPI + registry + internal](../requirement/AGENT_RUNTIME_REQ-001_AGENT_CONNECTOR_SPI.md) | [开发记录](../development/AGENT_RUNTIME_REQ-001_DEVELOPMENT.md) | — |
-| | [REQ-002 LLM Proxy 8 步流水线](../requirement/AGENT_RUNTIME_REQ-002_LLM_PROXY.md) | [开发记录](../development/AGENT_RUNTIME_REQ-002_DEVELOPMENT.md) | — |
-| [SEAGULL_CP_M3_EVENT_INGESTION_PLAN](../plan/SEAGULL_CP_M3_EVENT_INGESTION_PLAN.md) | [REQ-003 Connector Session + Context 端点](../requirement/AGENT_RUNTIME_REQ-003_CONNECTOR_SESSION_CONTEXT.md) | [开发记录](../development/AGENT_RUNTIME_REQ-003_DEVELOPMENT.md) | — |
-| | [REQ-004 SDK 事件上报](../requirement/AGENT_RUNTIME_REQ-004_SDK_EVENT_INGESTION.md) | [开发记录](../development/AGENT_RUNTIME_REQ-004_DEVELOPMENT.md) | — |
-| [SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN](../plan/SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN.md) | [REQ-005 工作队列](../requirement/AGENT_RUNTIME_REQ-005_WORK_QUEUE.md) | [开发记录](../development/AGENT_RUNTIME_REQ-005_DEVELOPMENT.md) | — |
-| [SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN](../plan/SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN.md) | [REQ-006 领取端点 + claim 租约](../requirement/AGENT_RUNTIME_REQ-006_TASK_CLAIM_ENDPOINT.md) | [开发记录](../development/AGENT_RUNTIME_REQ-006_DEVELOPMENT.md) | — |
-| | [REQ-007 ConnectorHarness + ConnectorDaemon](../requirement/AGENT_RUNTIME_REQ-007_CONNECTOR_HARNESS_DAEMON.md) | [开发记录](../development/AGENT_RUNTIME_REQ-007_DEVELOPMENT.md) | — |
-| | [REQ-008 cli-headless spawn + 进程生命周期](../requirement/AGENT_RUNTIME_REQ-008_CLI_LAUNCH_LIFECYCLE.md) | [开发记录](../development/AGENT_RUNTIME_REQ-008_DEVELOPMENT.md) | — |
-| [TASK_QUEUE_INTERACTION_EVENT_PLAN](../plan/TASK_QUEUE_INTERACTION_EVENT_PLAN.md) | [TASK_QUEUE_REQ-001 状态收敛 + 按状态交互](../requirement/TASK_QUEUE_REQ-001_STATUS_CONVERGE.md) | — | — |
-| | [TASK_QUEUE_REQ-002 事件→任务关联 + 任务详情展示事件](../requirement/TASK_QUEUE_REQ-002_EVENT_TASK_DETAIL.md) | — | — |
-| [TASK_MANAGEMENT_P0_PLAN](../plan/TASK_MANAGEMENT_P0_PLAN.md) | [TASK_QUEUE_REQ-004 字段重命名（assignee/executorId）+ 执行 Bot 补展示](../requirement/TASK_QUEUE_REQ-004_FIELD_RENAME.md) | — | — |
-| | [TASK_QUEUE_REQ-005 create() 需求类型守卫](../requirement/TASK_QUEUE_REQ-005_REQUIREMENT_CREATE_GUARD.md) | — | — |
-| [TASK_MANAGEMENT_EDIT_DELETE_PLAN](../plan/TASK_MANAGEMENT_EDIT_DELETE_PLAN.md) | [TASK_QUEUE_REQ-007 条目编辑](../requirement/TASK_QUEUE_REQ-007_EDIT.md) | — | — |
-| | [TASK_QUEUE_REQ-008 条目软删除](../requirement/TASK_QUEUE_REQ-008_SOFT_DELETE.md) | — | — |
+| [AGENT_DAILY_COST_BUDGET_PLAN](../plan/AGENT_DAILY_COST_BUDGET_PLAN.md) | [REQ-001 Agent 每日 Cost 额度管控](../requirement/REQ-0001_FULL_CHAIN.md) | — | — |
+| [SEAGULL_CP_M0_MEMORY_WIRING_PLAN](../plan/SEAGULL_CP_M0_MEMORY_WIRING_PLAN.md) | [REQ-001 记忆接线 + 编排层基座](../requirement/REQ-0002_MEMORY_WIRING_BASE.md) | [开发记录](../development/REQ-0002_DEVELOPMENT.md) | — |
+| [SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN](../plan/SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN.md) | [REQ-001 AgentConnector SPI + registry + internal](../requirement/REQ-0013_AGENT_CONNECTOR_SPI.md) | [开发记录](../development/REQ-0013_DEVELOPMENT.md) | — |
+| | [REQ-002 LLM Proxy 8 步流水线](../requirement/REQ-0014_LLM_PROXY.md) | [开发记录](../development/REQ-0014_DEVELOPMENT.md) | — |
+| [SEAGULL_CP_M3_EVENT_INGESTION_PLAN](../plan/SEAGULL_CP_M3_EVENT_INGESTION_PLAN.md) | [REQ-003 Connector Session + Context 端点](../requirement/REQ-0015_CONNECTOR_SESSION_CONTEXT.md) | [开发记录](../development/REQ-0015_DEVELOPMENT.md) | — |
+| | [REQ-004 SDK 事件上报](../requirement/REQ-0016_SDK_EVENT_INGESTION.md) | [开发记录](../development/REQ-0016_DEVELOPMENT.md) | — |
+| [SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN](../plan/SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN.md) | [REQ-007 ConnectorHarness + ConnectorDaemon](../requirement/REQ-0019_CONNECTOR_HARNESS_DAEMON.md) | [开发记录](../development/REQ-0019_DEVELOPMENT.md) | — |
+| | [REQ-008 cli-headless spawn + 进程生命周期](../requirement/REQ-0020_CLI_LAUNCH_LIFECYCLE.md) | [开发记录](../development/REQ-0020_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

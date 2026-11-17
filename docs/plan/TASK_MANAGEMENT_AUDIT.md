@@ -1,16 +1,55 @@
 # 任务管理模块审查与优化建议（Seagull + Rock）
 
 > 类型：产品/UI 审查报告 + 优化建议（上游文档，供后续拆解为 plan → requirement）
-> 状态：✅ 审查完成（优化项待按 P0/P1/P2 排期确认）
-> 日期：2026-11-16
+> 状态：✅ 初版审查完成；P0 已落地（2026-11-17 复审，见 §0）
+> 日期：2026-11-16 初版 · 2026-11-17 复审
 > 审查范围：任务创建下发流程、UI 合理性、数据完善度、功能完善度
 > 关联：`docs/product/ENUMS_AND_STATES.md`（§12 工作队列真相源）· `docs/product/CONNECTOR_CLIENT_AND_GATEWAY.md` · `docs/feature/AGENT_RUNTIME.md` · `docs/feature/CONNECTOR.md` · `docs/technical/WORK_QUEUE.MD` · `docs/technical/EXTERNAL_AGENT_LAUNCH_AND_TASK_ACQUISITION.MD`
 
 ---
 
+## 0. 复审记录（2026-11-17）
+
+> 初版（2026-11-16）后，P0 与部分 P1/P2 已按 `TASK_MANAGEMENT_P0_PLAN.md`、`TASK_MANAGEMENT_EDIT_DELETE_PLAN.md`、`TASK_QUEUE_INTERACTION_EVENT_PLAN.md` 落地。本节为复审后的**最新状态**；§2–§6 为初版原文，其中行号已随代码变更失效，以本节为准。
+
+### 0.1 已落地（复审确认 ✅）
+
+| 项 | 对应初版 | 需求 / 落地 |
+|---|---|---|
+| 字段重命名 `acceptedBy`→`assignee`、`owner`→`executorId`，去掉「验收人/归属者」措辞 | §3.1 / P0-1 | REQ-0060（seagull + rock 已改） |
+| `create()` 需求类型守卫：需求不分配执行 Bot、恒 `pending` | §3.2 / P0-2 | REQ-0061 |
+| Rock `runTask` 执行失败不静默（`launchFailed` 上报） | §3.4 / P0-3 | REQ-0062（rock `0e9ffb9fa0`） |
+| 状态收敛：`accepted/rejected` 并入 `done` + `resolution`，新增 `continue` 动作 | §5.1 | REQ-0057（in-progress，未完全收敛，见 §0.3） |
+| 编辑（标题/描述/项目/负责人）+ 软删除 `cancelled` | §5.2 | REQ-0063 / REQ-0064 |
+| 列表/详情补「执行者」展示；负责人/执行者显示 name | §2.1 | — |
+| 创建向导对需求隐藏「任务分配」步骤；认领 Bot 展示 | §2.1 | — |
+| 状态筛选按 type 对齐（任务/需求各自状态集） | §2.1 | c9be148 |
+
+### 0.2 复审新增发现（初版未覆盖）
+
+1. **「领取」必然失败（功能性 Bug）**：`WorkQueue.tsx` 调 `claim(item.id, me)` 不传 `roleTier`，后端 `canClaim()` 对空 tier 恒 false → ForbiddenException，需求领、任务领都 403。
+2. **「领取」把人类 id 当 `executorId`**：`me`（人类员工）被写入任务执行者字段，而任务 `executorId` 语义应为 agent Bot，污染执行者数据。
+3. **动作按钮未按当前用户权限 gate**：非 assignee 也见「验收通过/驳回」、非 executor 也见「提交验收」，点击必失败且无权限态。
+4. **创建失败静默**：`CreateTaskModal.handleSubmit` 只有 `try/finally` 无 `catch`，接口报错被吞。
+
+### 0.3 遗留问题（复审后仍 open）
+
+| 优先级 | 问题 | 归类 / 来源 |
+|---|---|---|
+| P0 | claim 缺 `roleTier` → 403；claim 把人类 id 当 `executorId` | 功能 Bug（§0.2.1/2） |
+| P0 | 动作按钮未按当前用户权限 gate | 功能/权限（§0.2.3） |
+| P1 | 创建即 `in-progress` 无下发动作（「假象」仍在） | §3.3 未修 |
+| P1 | 状态机与真相源仍漂移（schema 8 态含 `planning/planned/blocked`、无 `continue` 态） | ENUMS_AND_STATES §12 🔶 |
+| P1 | 换 Bot（run）/ 交接（handoff）/ 阻塞（block）无 UI 入口；编辑不能改 `executorId` | §5.2 |
+| P1 | 驳回无 reason 沉淀；`block()` 无阻塞原因 | §5.3 / §5.6 |
+| P2 | WorkQueue.tsx UI 重写（原生控件/硬编码色值/useState 缓存/modal 当 Sheet/原始 id 与英文 action/无分页搜索排序/window.confirm/无权限态/创建无 catch） | §2.1 基本未修 |
+| P2 | Rock `OverviewSection` loading/error 态、bot 名与状态本地化、工作记录 loading 文案 | §2.2 未修 |
+
+---
+
 ## 1. 审查结论总览
 
-任务管理模块当前处于「**后端状态机已收敛、两端 UI 仍停留在早期手写阶段、产品模型存在 1 处字段命名错位**」的状态。核心问题不是「功能不够多」，而是**「负责人 / 执行 Bot」两个角色的字段命名互相打架**（`acceptedBy` 语义是负责人却叫「验收人」、`owner` 语义是执行 Bot 却叫「归属者」），导致文案、权限、流程三处对不上；叠加两端 UI 均未落到各自的设计系统（shadcn / DSH primitives），观感与一致性差。
+任务管理模块当前处于「**字段命名 / 需求类型守卫等 P0 已收敛（见 §0.1），但两端 UI 仍停留在早期手写阶段，且任务分发「领取」链路存在功能性 Bug**」的状态。初版核心问题「负责人 / 执行 Bot」字段命名错位（`acceptedBy`/`owner`）已修复；复审后剩余核心问题：①「领取」因缺 `roleTier` 必然 403、并把人类 id 当 `executorId`（§0.2）；②两端 UI 均未落到各自的设计系统（shadcn / DSH primitives），观感与一致性差。
 
 审查覆盖文件：
 
@@ -142,6 +181,8 @@ return task
 
 ## 6. 优化建议（按优先级）
 
+> 本节为初版优先级；P0 三件已落地，剩余优先级以 §0.3 为准。
+
 ### P0（语义与可靠性，建议先修）
 
 1. **重命名角色字段、统一语义（去掉「验收人」措辞）**：`acceptedBy` → 负责人（建议 `assignee`），`owner` → 执行 Bot（建议 `executorBotId`）；内部命名 `assertAcceptor` / `accept` / `reject` 同步改为「负责人验收」语义；验收权限落到负责人。前端 + rock projection 同步改名，`owner`（执行 Bot）在列表 / 详情补展示。
@@ -166,5 +207,6 @@ return task
 
 ## 7. 下一步
 
-- 本审查为**上游优化文档**；确认 P0 后，逐项拆解为 `docs/plan/` 下的实施 plan，并按 `docs/requirement/` 粒度落地。
+- 初版 P0 已落地；**复审新增 2 项 P0（claim 缺 roleTier → 403、动作按钮权限 gate）需先修复**，建议拆解为新 plan（如 `TASK_MANAGEMENT_P0B_PLAN`）→ requirement。
+- 剩余 P1/P2 按 §0.3 排期：P1 优先「创建即执行假象（下发/推送对齐）」「状态机收敛」「执行 Bot 生命周期（run/handoff/block UI）」「驳回/阻塞原因」。
 - 涉及的状态机 / 字段语义调整，落地时需同步回填 `docs/product/ENUMS_AND_STATES.md` §12 与对应 feature 文档的需求追溯表。

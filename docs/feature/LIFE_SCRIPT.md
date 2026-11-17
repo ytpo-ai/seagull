@@ -2,7 +2,7 @@
 
 ## 1. 功能定位
 
-LifeScript（人生剧本）是 Harbin 平台孵化的独立项目，位于 `workspace/life_script/`。本文档仅覆盖 Harbin 侧的集成改动，LifeScript 自身的功能文档见 [`workspace/life_script/docs/feature/`](../../workspace/life_script/docs/feature/)。
+LifeScript（人生剧本）是 Harbin 平台孵化的独立项目，位于 `workspace/projects/life_script/`。本文档仅覆盖 Harbin 侧的集成改动，LifeScript 自身的功能文档见 [`workspace/projects/life_script/docs/feature/`](../../workspace/projects/life_script/docs/feature/)。
 
 ### Harbin 侧集成内容
 
@@ -24,23 +24,23 @@ LifeScript（人生剧本）是 Harbin 平台孵化的独立项目，位于 `wor
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-001 | Gateway 路由扩展 + path rewrite + 跳转入口 | [链接](../requirement/LIFE_SCRIPT_REQ-001_GATEWAY_ROUTING.md) | completed |
-| REQ-002 | Redirect-token 签发 + Gateway LS token 验证 | [链接](../requirement/LIFE_SCRIPT_REQ-002_TOKEN_AUTH.md) | completed |
+| REQ-001 | Gateway 路由扩展 + path rewrite + 跳转入口 | [链接](../requirement/REQ-0041_GATEWAY_ROUTING.md) | completed |
+| REQ-002 | Redirect-token 签发 + Gateway LS token 验证 | [链接](../requirement/REQ-0042_TOKEN_AUTH.md) | completed |
 
 ### 2.3 Development 追溯
 
 | 需求 | 开发记录 | 状态 |
 |------|----------|------|
-| REQ-001 | [LIFE_SCRIPT_REQ-001_DEVELOPMENT](../development/LIFE_SCRIPT_REQ-001_DEVELOPMENT.md) | completed |
-| REQ-002 | [LIFE_SCRIPT_REQ-002_DEVELOPMENT](../development/LIFE_SCRIPT_REQ-002_DEVELOPMENT.md) | completed |
+| REQ-001 | [REQ-0041_DEVELOPMENT](../development/REQ-0041_DEVELOPMENT.md) | completed |
+| REQ-002 | [REQ-0042_DEVELOPMENT](../development/REQ-0042_DEVELOPMENT.md) | completed |
 
 ## 3. 相关文档
 
 | 类型 | 文档 |
 |------|------|
 | 技术设计 (Harbin 侧) | [LIFE_SCRIPT_GATEWAY_AUTH_EXTENSION_DESIGN](../technical/LIFE_SCRIPT_GATEWAY_AUTH_EXTENSION_DESIGN.md) |
-| 技术设计 (LifeScript 侧) | [`workspace/life_script/docs/technical/LIFE_SCRIPT_ADMIN_INTEGRATION_DESIGN.md`](../../workspace/life_script/docs/technical/LIFE_SCRIPT_ADMIN_INTEGRATION_DESIGN.md) |
-| LifeScript Feature 索引 | [`workspace/life_script/docs/feature/INDEX.md`](../../workspace/life_script/docs/feature/INDEX.md) |
+| 技术设计 (LifeScript 侧) | [`workspace/projects/life_script/docs/technical/LIFE_SCRIPT_ADMIN_INTEGRATION_DESIGN.md`](../../workspace/projects/life_script/docs/technical/LIFE_SCRIPT_ADMIN_INTEGRATION_DESIGN.md) |
+| LifeScript Feature 索引 | [`workspace/projects/life_script/docs/feature/INDEX.md`](../../workspace/projects/life_script/docs/feature/INDEX.md) |
 
 ## 4. 相关代码
 

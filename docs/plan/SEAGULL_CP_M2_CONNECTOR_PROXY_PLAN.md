@@ -34,11 +34,11 @@ M0/M1 已兑现「身份固定 + 外部 Mem0 记忆语义闭环」，记忆编�
 
 ## 4. 执行步骤
 
-1. [x] **REQ-003 · Agent API Key 生命周期**：新增 `agent_api_keys` schema（`keyHash` sha256 + `keyPrefix` + `name` + `isActive` + `expiresAt` + `lastUsedAt`，对齐 `ProjectApiKey` 模式）+ `agent-api-key.service`（生成/校验/轮换/失效/过期）+ 管理接口 + 单测。
+1. [x] **REQ-0007 · Agent API Key 生命周期**：新增 `agent_api_keys` schema（`keyHash` sha256 + `keyPrefix` + `name` + `isActive` + `expiresAt` + `lastUsedAt`，对齐 `ProjectApiKey` 模式）+ `agent-api-key.service`（生成/校验/轮换/失效/过期）+ 管理接口 + 单测。
 
-2. [x] **REQ-004 · Connector SPI + registry + internal**：新增 `contracts/agent-connector.interface.ts`（`AgentConnector`/`CreateSessionInput`/`SessionInfo`/`RoleContext` 等传输无关类型）+ `connector-registry`（注册 + 按 id 解析）+ `internal` connector（进程内适配现有 runtime，D-002）+ 单测。
+2. [x] **REQ-0013 · Connector SPI + registry + internal**：新增 `contracts/agent-connector.interface.ts`（`AgentConnector`/`CreateSessionInput`/`SessionInfo`/`RoleContext` 等传输无关类型）+ `connector-registry`（注册 + 按 id 解析）+ `internal` connector（进程内适配现有 runtime，D-002）+ 单测。
 
-3. [x] **REQ-005 · LLM Proxy 8 步流水线**：新增 `llm-proxy.controller`（`POST /v1/chat/completions`，OpenAI-compatible + SSE 透传）+ 8 步流水线服务（鉴权→渠道解析→额度→记忆注入→模型路由→转发→usage 回收）+ gateway 新增 `/v1/*` 转发 + 可观测埋点 + 测试。
+3. [x] **REQ-0014 · LLM Proxy 8 步流水线**：新增 `llm-proxy.controller`（`POST /v1/chat/completions`，OpenAI-compatible + SSE 透传）+ 8 步流水线服务（鉴权→渠道解析→额度→记忆注入→模型路由→转发→usage 回收）+ gateway 新增 `/v1/*` 转发 + 可观测埋点 + 测试。
 
 4. [x] **测试 + 文档**：8 步断言 + 流式透传 + 敌意 QA（伪造 usage / 无效 key / 超限告警不误报）；更新 `AGENT_MG` / `AGENT_RUNTIME` / `USAGE_BILLING` / `AGENT_MEMO` 追溯表 + 回链 roadmap §5。
 
@@ -48,9 +48,9 @@ M0/M1 已兑现「身份固定 + 外部 Mem0 记忆语义闭环」，记忆编�
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| AGENT_MG_REQ-003 | Agent API Key 生命周期（生成/校验/轮换/失效/过期） | [AGENT_MG_REQ-003_AGENT_API_KEY](../requirement/AGENT_MG_REQ-003_AGENT_API_KEY.md) | done |
-| AGENT_RUNTIME_REQ-001 | AgentConnector SPI + registry + internal connector | [AGENT_RUNTIME_REQ-001_AGENT_CONNECTOR_SPI](../requirement/AGENT_RUNTIME_REQ-001_AGENT_CONNECTOR_SPI.md) | done |
-| AGENT_RUNTIME_REQ-002 | LLM Proxy `/v1/chat/completions` 8 步流水线 | [AGENT_RUNTIME_REQ-002_LLM_PROXY](../requirement/AGENT_RUNTIME_REQ-002_LLM_PROXY.md) | done |
+| REQ-0007 | Agent API Key 生命周期（生成/校验/轮换/失效/过期） | [REQ-0007_AGENT_API_KEY](../requirement/REQ-0007_AGENT_API_KEY.md) | done |
+| REQ-0013 | AgentConnector SPI + registry + internal connector | [REQ-0013_AGENT_CONNECTOR_SPI](../requirement/REQ-0013_AGENT_CONNECTOR_SPI.md) | done |
+| REQ-0014 | LLM Proxy `/v1/chat/completions` 8 步流水线 | [REQ-0014_LLM_PROXY](../requirement/REQ-0014_LLM_PROXY.md) | done |
 
 ## 6. 关键影响点
 

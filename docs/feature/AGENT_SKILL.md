@@ -123,7 +123,7 @@
 
 | Plan | Requirement | Development | Fix |
 |------|------------|-------------|-----|
-| [AGENT_SKILL_PROJECT_FEATURE_GROUNDING_PLAN](../plan/AGENT_SKILL_PROJECT_FEATURE_GROUNDING_PLAN.md) | [AGENT_SKILL_REQ-001 项目功能认知 Skill](../requirement/AGENT_SKILL_REQ-001_PROJECT_FEATURE_GROUNDING.md) | [待创建](../development/AGENT_SKILL_REQ-001_DEVELOPMENT.md) | — |
+| [AGENT_SKILL_PROJECT_FEATURE_GROUNDING_PLAN](../plan/AGENT_SKILL_PROJECT_FEATURE_GROUNDING_PLAN.md) | [REQ-0021 项目功能认知 Skill](../requirement/REQ-0021_PROJECT_FEATURE_GROUNDING.md) | [待创建](../development/REQ-0021_DEVELOPMENT.md) | — |
 | [AGENT_SKILL_DISCUSSION_MODE_ACTIVATION_PLAN](../plan/AGENT_SKILL_DISCUSSION_MODE_ACTIVATION_PLAN.MD) | [AGENT_SKILL_REQ-002 discussion 分类与激活](../requirement/AGENT_SKILL_REQ-002_DISCUSSION_CATEGORY_AND_ACTIVATION.md) | [待创建](../development/AGENT_SKILL_REQ-002_DEVELOPMENT.md) | — |
-| [SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN](../plan/SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN.md) | [AGENT_SKILL_REQ-003 Skill 生命周期重建](../requirement/AGENT_SKILL_REQ-003_SKILL_LIFECYCLE.md) | [开发记录](../development/AGENT_SKILL_REQ-003_DEVELOPMENT.md) | — |
+| [SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN](../plan/SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN.md) | [REQ-0022 Skill 生命周期重建](../requirement/REQ-0022_SKILL_LIFECYCLE.md) | [开发记录](../development/REQ-0022_DEVELOPMENT.md) | — |
 | — | — | — | [2026-07-09-agent-skill-injection-truncation](../issue/fix/2026-07-09-agent-skill-injection-truncation.md) |

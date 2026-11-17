@@ -46,8 +46,8 @@
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-016 | Responses 端点基础（请求/响应翻译 + 流式，纯文本） | [CONNECTOR_REQ-016_LLM_PROXY_RESPONSES](../requirement/CONNECTOR_REQ-016_LLM_PROXY_RESPONSES.md) | draft |
-| REQ-017 | Responses 工具往返（tools 透传 + tool call 输出 + 工具结果输入） | [CONNECTOR_REQ-017_RESPONSES_TOOL_ROUNDTRIP](../requirement/CONNECTOR_REQ-017_RESPONSES_TOOL_ROUNDTRIP.md) | draft |
+| REQ-0039 | Responses 端点基础（请求/响应翻译 + 流式，纯文本） | [REQ-0039_LLM_PROXY_RESPONSES](../requirement/REQ-0039_LLM_PROXY_RESPONSES.md) | draft |
+| REQ-0040 | Responses 工具往返（tools 透传 + tool call 输出 + 工具结果输入） | [REQ-0040_RESPONSES_TOOL_ROUNDTRIP](../requirement/REQ-0040_RESPONSES_TOOL_ROUNDTRIP.md) | draft |
 
 ## 6. 关键影响点
 

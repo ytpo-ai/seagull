@@ -129,7 +129,7 @@ M5 岗位交接 + 人才市场预留
 | M4 | 外部 agent 领取/拉起（旧，已回退） | [SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN](./SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN.md) | 3 | revoked（方向调整为本地 ConnectorClient(Rock) + 认领模型 D-033，3 req 已回退） |
 | M5 | 岗位交接 + 人才市场预留 | [SEAGULL_CP_M5_HANDOVER_PLAN](./SEAGULL_CP_M5_HANDOVER_PLAN.md) | 2 | done（sub-plan 已落盘，2 req 均 done） |
 
-**首个可开工**：M0（1–2 人日，风险最低、价值最大）——sub-plan 已落盘为 [`SEAGULL_CP_M0_MEMORY_WIRING_PLAN`](./SEAGULL_CP_M0_MEMORY_WIRING_PLAN.md)，并拆 1 个 requirement：[`AGENT_MEMO_REQ-001_MEMORY_WIRING_BASE`](../requirement/AGENT_MEMO_REQ-001_MEMORY_WIRING_BASE.md)，**已完成**。
+**首个可开工**：M0（1–2 人日，风险最低、价值最大）——sub-plan 已落盘为 [`SEAGULL_CP_M0_MEMORY_WIRING_PLAN`](./SEAGULL_CP_M0_MEMORY_WIRING_PLAN.md)，并拆 1 个 requirement：[`REQ-0002_MEMORY_WIRING_BASE`](../requirement/REQ-0002_MEMORY_WIRING_BASE.md)，**已完成**。
 
 **当前里程碑**：M5（岗位交接 + 人才市场预留）——已拆 1 个 sub-plan、2 个 requirement 并**全部交付**（roadmap M0–M5 全部完成）。
 
@@ -137,7 +137,7 @@ M5 岗位交接 + 人才市场预留
 
 > M2（Connector SPI + LLM Proxy）已交付（commit `01469f5` + `1c3122d` + `0268fe5`，sub-plan 已落盘为 [`SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN`](./SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN.md)，3 个 requirement 均 done）。
 
-> M1（外部 Mem0 接入 + 护栏 + 降级）已交付（commit `e4ecf36` + `1719fbc`，sub-plan 已落盘为 [`SEAGULL_CP_M1_MEM0_INTEGRATION_PLAN`](./SEAGULL_CP_M1_MEM0_INTEGRATION_PLAN.md)，requirement [`AGENT_MEMO_REQ-002_MEM0_INTEGRATION`](../requirement/AGENT_MEMO_REQ-002_MEM0_INTEGRATION.md)）。
+> M1（外部 Mem0 接入 + 护栏 + 降级）已交付（commit `e4ecf36` + `1719fbc`，sub-plan 已落盘为 [`SEAGULL_CP_M1_MEM0_INTEGRATION_PLAN`](./SEAGULL_CP_M1_MEM0_INTEGRATION_PLAN.md)，requirement [`REQ-0003_MEM0_INTEGRATION`](../requirement/REQ-0003_MEM0_INTEGRATION.md)）。
 
 ## 6. 关键影响点
 

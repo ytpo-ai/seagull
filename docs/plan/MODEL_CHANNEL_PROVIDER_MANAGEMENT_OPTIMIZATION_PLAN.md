@@ -43,6 +43,6 @@
 
 | Requirement | 简述 | 状态 |
 |-------------|------|------|
-| [MODEL_CHANNEL_REQ-007 同一预设多渠道](../requirement/MODEL_CHANNEL_REQ-007_MULTI_CHANNEL.md) | 同一官方预设可开通多个渠道（不同 API Key） | done |
-| [MODEL_CHANNEL_REQ-008 模型自定义与连通性测试](../requirement/MODEL_CHANNEL_REQ-008_CUSTOM_MODEL_TEST.md) | 渠道模型从 LLM 库筛选增删 + 真实连通性测试 | done |
-| [MODEL_CHANNEL_REQ-009 编辑抽屉化](../requirement/MODEL_CHANNEL_REQ-009_EDIT_DRAWER.md) | 渠道编辑改为右侧抽屉，测试/删除移入抽屉 | done |
+| [REQ-0049 同一预设多渠道](../requirement/REQ-0049_MULTI_CHANNEL.md) | 同一官方预设可开通多个渠道（不同 API Key） | done |
+| [REQ-0050 模型自定义与连通性测试](../requirement/REQ-0050_CUSTOM_MODEL_TEST.md) | 渠道模型从 LLM 库筛选增删 + 真实连通性测试 | done |
+| [REQ-0051 编辑抽屉化](../requirement/REQ-0051_EDIT_DRAWER.md) | 渠道编辑改为右侧抽屉，测试/删除移入抽屉 | done |

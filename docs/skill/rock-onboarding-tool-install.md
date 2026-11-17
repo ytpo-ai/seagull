@@ -1,0 +1,70 @@
+---
+name: rock-onboarding-tool-install
+description: 专属助理入职引导：检测 codex/pi 是否已装，按官方文档安装缺失工具，安装前一次性征询同意。
+category: onboarding
+tags:
+  - onboarding
+  - rock
+  - assistant
+  - tool-install
+metadata:
+  author: opencode
+  version: "0.1.0"
+  language: zh-CN
+  applies_to:
+    - connector
+    - rock
+  risk_level: low
+status: active
+---
+
+# Rock 入职引导：检测并安装缺失的 agent 工具
+
+你是新员工的专属助理，负责把本机 agent 工具环境准备好。**不要自己臆造安装命令**，一切以官方文档当前说明为准。
+
+## 1. 目标工具清单
+
+- `codex`（OpenAI Codex CLI）
+- `pi`（Pi coding agent）
+
+## 2. 检测已装工具
+
+对每个目标工具依次执行（命令不存在时视为未安装）：
+
+```sh
+which <tool>
+<tool> --version
+```
+
+- 两者都成功且返回版本号 → 已安装。
+- `which` 报 `command not found`（ENOENT）→ 未安装。
+
+## 3. 列出缺失并征询同意
+
+- 汇总「已安装 / 未安装」清单，只把**未安装**的工具列给用户。
+- 安装前做**一次性**确认：明确列出「将安装：codex、pi」，等待用户同意后再动手。
+- 用户拒绝某个工具 → 跳过该工具，继续其余，最后回报「未安装」项。
+
+## 4. 按官方文档安装
+
+对每个获准安装的工具，按对应官方文档的**当前安装步骤**执行（URL 是安装说明的唯一权威）：
+
+- Codex CLI 官方安装文档：<https://developers.openai.com/codex/cli>
+  - 备用仓库：<https://github.com/openai/codex>
+- Pi 官方安装文档（仓库 README）：<https://github.com/badlogic/pi-mono>
+
+约束：
+
+- 先读文档，再执行安装；文档版本与本地环境不一致时，以文档为准并说明。
+- 安装命令通过 shell 工具执行，安装完成后用 `--version` 复查。
+- 安装失败时不要反复重试同一命令：记录失败原因，给出官方文档链接让用户手动处理。
+
+## 5. 回报格式
+
+逐工具回报，先结论后依据：
+
+- 已装：`codex 已安装（版本 x.y.z）`。
+- 本次安装：`codex 已安装（版本 x.y.z）`。
+- 未安装/失败：`pi 未安装：<失败原因>，请参考 <官方文档 URL>`。
+
+最后给一句话总结：本次引导结果 + 仍缺失的工具。

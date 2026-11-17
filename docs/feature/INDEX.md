@@ -6,11 +6,13 @@
 
 | 模块 | 说明 | 状态 |
 |------|------|------|
+| **foundation** | 基础（员工 / 邀请 / 项目） | ⚠️ 待完善 |
 | **agent** | Agent 智能体管理 | ✅ |
 | **meeting** | 会议协作 | ✅ |
 | **hr** | HR 管理 | ⚠️ 精简中 |
 | **gateway** | 网关 | ✅ |
 | **connector** | 外部 Agent 接入（Rock / ConnectorGateway / 认领） | 🔲 规划中 |
+| **work-queue** | 工作队列（任务列表 / 任务分发） | ✅ |
 | **message-center** | 消息中心 | ✅ |
 | **channel** | 渠道接入（飞书等） | ✅ |
 | **system** | 系统管理 | ✅ |
@@ -21,6 +23,14 @@
 ---
 
 ## 二级功能详情
+
+### 0. Foundation 模块 (foundation)
+
+| 2级功能 | 说明 | 功能文档 |
+|---------|------|----------|
+| `foundation/employee` | 员工档案（类型/状态/层级） | (待完善) |
+| `foundation/invitation` | 员工邀请 | (待完善) |
+| `foundation/project` | 项目 | (待完善) |
 
 ### 1. Agent 模块 (agent)
 
@@ -62,6 +72,14 @@
 | `connector/connector_client` | Rock 员工工作台（clone DSH，本地调度工具） | `docs/feature/CONNECTOR.md` |
 | `connector/connector_gateway` | 云端网关（上报 / 反向推送 / 认领下发） | `docs/feature/CONNECTOR.md` |
 | `connector/seat_claim` | agent bot 认领模型（D-033） | `docs/feature/CONNECTOR.md` |
+| `connector/connector_onboarding` | Rock 入职流程（key → workspace → 专属助理引导） | `docs/feature/ROCK_ONBOARDING.md` |
+
+### 4c. 工作队列模块 (work-queue)
+
+| 2级功能 | 说明 | 功能文档 |
+|---------|------|----------|
+| `work-queue/task_list` | 工作队列条目（需求/任务列表、状态机、详情） | `docs/feature/WORK_QUEUE.md` |
+| `work-queue/distribution` | 任务分发（指派/领取/执行 Bot 生命周期） | `docs/feature/WORK_QUEUE.md` |
 
 ### 5. 消息中心模块 (message-center)
 
@@ -109,6 +127,8 @@
 | `docs/feature/MEETING_CHAT.md` | meeting/meeting_chat |
 | `docs/feature/GATEWAY_API_MANAGEMENT.md` | gateway/api_management |
 | `docs/feature/CONNECTOR.md` | connector/connector_client, connector/connector_gateway, connector/seat_claim |
+| `docs/feature/ROCK_ONBOARDING.md` | connector/connector_onboarding |
+| `docs/feature/WORK_QUEUE.md` | work-queue/task_list, work-queue/distribution |
 | `docs/feature/MESSAGE_CENTER.md` | message-center/system_notifications |
 | `docs/feature/CHANNEL.md` | channel/feishu |
 | `docs/feature/USAGE_BILLING.md` | system/usage_billing |

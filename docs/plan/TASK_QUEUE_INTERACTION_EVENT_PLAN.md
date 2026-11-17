@@ -76,6 +76,6 @@ task:  pending → in-progress → awaiting-review ──┬→ done（resolutio
 
 | ID | 描述 | 状态 |
 |----|------|------|
-| TASK_QUEUE_REQ-001 | 状态收敛 + 按状态交互（seagull + rock） | draft |
-| TASK_QUEUE_REQ-002 | 事件→任务关联 + seagull 任务详情展示回传事件 | draft |
-| TASK_QUEUE_REQ-003 | rock 端本地持久化 + 展示 agent tool 工作记录 | draft |
+| REQ-0057 | 状态收敛 + 按状态交互（seagull + rock） | draft |
+| REQ-0058 | 事件→任务关联 + seagull 任务详情展示回传事件 | draft |
+| REQ-0059 | rock 端本地持久化 + 展示 agent tool 工作记录 | draft |

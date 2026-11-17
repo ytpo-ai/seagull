@@ -49,19 +49,19 @@ plan 拆分决策树：
 ## 3. 文件命名规范
 
 ```
-<MODULE>_REQ-<NNN>_<BRIEF>.md
+REQ-<NNNN>_<BRIEF>.md
 ```
 
-- `<MODULE>`：所属功能模块，与 feature 文档名对齐（大写 + 下划线）
-- `<NNN>`：三位数字序号，模块内自增
+- `<NNNN>`：**全局唯一**的四位编号，从 `docs/requirement/INDEX.md` 读取下一个可用编号（全局单调递增），严禁按模块/plan 内部自增
 - `<BRIEF>`：需求简述，大写 + 下划线，3-5 个词
+- development 文档命名：`REQ-<NNNN>_DEVELOPMENT.md`
 
 ### 示例
 
 ```
-AGENT_SKILL_REQ-001_BATCH_IMPORT.md
-AGENT_SKILL_REQ-002_PERMISSION_CHECK.md
-ORCHESTRATION_TASK_REQ-001_MANUAL_EDIT.md
+REQ-0021_PROJECT_FEATURE_GROUNDING.md
+REQ-0022_SKILL_LIFECYCLE.md
+REQ-0024_ROCK_LOCAL_LOOP.md
 ```
 
 ## 4. 关联约定
@@ -76,7 +76,7 @@ ORCHESTRATION_TASK_REQ-001_MANUAL_EDIT.md
 ### 4.2 下游关联
 
 每个 requirement 文档中维护：
-- **development 文档**：指向 `docs/development/<MODULE>_REQ-<NNN>_DEVELOPMENT.md`
+- **development 文档**：指向 `docs/development/REQ-<NNNN>_DEVELOPMENT.md`
 - **fix 文档列表**：指向 `docs/issue/fix/` 下的修复记录
 
 ### 4.3 Session 关联
