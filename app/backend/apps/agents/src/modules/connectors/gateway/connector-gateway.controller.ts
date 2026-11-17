@@ -63,6 +63,15 @@ export class ConnectorGatewayController {
     return this.connectorGatewayService.pollTasks(employeeId);
   }
 
+  /** REQ-0072：员工可见项目列表（Rock 同步本地 workspace/projects 目录）。 */
+  @Get('gateway/projects')
+  projects(@Query('employeeId') employeeId?: string) {
+    if (!employeeId) {
+      return { projects: [] };
+    }
+    return this.connectorGatewayService.pollProjects(employeeId);
+  }
+
   /** 执行任务：把任务分配给员工可见的 bot 并进入 in-progress。 */
   @Post('gateway/tasks/:id/run')
   runTask(@Param('id') id: string, @Body() body: { employeeId?: string; agentBotId?: string }) {

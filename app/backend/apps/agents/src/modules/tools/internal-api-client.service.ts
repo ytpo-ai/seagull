@@ -96,6 +96,43 @@ export class InternalApiClient {
     });
   }
 
+  /** REQ-0072：拉取员工可见项目列表（根后端 projects 端点，按 employee 过滤）。 */
+  async listProjects(employeeId: string): Promise<Array<{ id: string; name: string }>> {
+    const result = await this.callApi({
+      system: 'Projects',
+      errorCode: 'projects_api_request_failed',
+      method: 'GET',
+      endpoint: '/projects',
+      url: `${this.backendBaseUrl}/projects`,
+      context: { actorId: employeeId },
+    });
+    return Array.isArray(result) ? result : [];
+  }
+
+  /** REQ-011：读取员工 onboarding 状态；无记录返回 null。 */
+  async getEmployeeOnboarding(employeeId: string): Promise<{ status?: string } | null> {
+    let result: any;
+    try {
+      result = await this.callApi({
+        system: 'EmployeeOnboarding',
+        errorCode: 'employee_onboarding_api_request_failed',
+        method: 'GET',
+        endpoint: `/${employeeId}/onboarding`,
+        url: `${this.backendBaseUrl}/employees/${employeeId}/onboarding`,
+      });
+    } catch {
+      return null;
+    }
+    if (result && typeof result === 'object' && typeof result.status === 'string') {
+      return { status: result.status };
+    }
+    const inner = result && typeof result === 'object' ? (result as any).data : undefined;
+    if (inner && typeof inner === 'object' && typeof inner.status === 'string') {
+      return { status: inner.status };
+    }
+    return null;
+  }
+
   private async callApi(args: {
     system: string;
     errorCode: string;
@@ -103,12 +140,13 @@ export class InternalApiClient {
     endpoint: string;
     url: string;
     body?: any;
+    context?: { actorId?: string; actorRole?: string; originSessionId?: string };
   }): Promise<any> {
     try {
       const response = await axios.request({
         method: args.method,
         url: args.url,
-        headers: this.buildSignedHeaders(),
+        headers: this.buildSignedHeaders(args.context),
         data: args.body,
         timeout: Number(process.env.AGENTS_EXEC_TIMEOUT_MS || 120000),
       });

@@ -3,6 +3,7 @@ import { SeatClaimService, SeatClaimInfo } from '../seat-claim/seat-claim.servic
 import { ConnectorSessionService } from '../connector-session.service';
 import { ConnectorEventService } from '../connector-event.service';
 import { WorkQueueService } from '../../work-queue/work-queue.service';
+import { InternalApiClient } from '../../tools/internal-api-client.service';
 import type { IngestResult } from '../contracts/connector-event.types';
 
 /** Rock 出站上报的事件信封（gateway-reporter 冻结契约）。 */
@@ -38,6 +39,7 @@ export class ConnectorGatewayService {
     private readonly connectorSessionService: ConnectorSessionService,
     private readonly connectorEventService: ConnectorEventService,
     private readonly workQueueService: WorkQueueService,
+    private readonly internalApiClient: InternalApiClient,
   ) {}
 
   /** 接收 Rock 出站上报：逐事件解析 bot → 认领校验 → 路由入库（eventId 幂等）。 */
@@ -90,6 +92,13 @@ export class ConnectorGatewayService {
       `pollTasks employee=${employeeId} botIds=${botIds.join(',') || '(none)'} matched=${tasks.length}`,
     );
     return { tasks: tasks.map((item) => this.toTaskDto(item)) };
+  }
+
+  /** 员工可见项目列表（REQ-0072）：供 Rock 同步本地 workspace/projects 目录。 */
+  async pollProjects(employeeId: string): Promise<{ projects: Array<{ id: string; name: string }> }> {
+    const projects = await this.internalApiClient.listProjects(employeeId);
+    this.logger.log(`pollProjects employee=${employeeId} matched=${projects.length}`);
+    return { projects };
   }
 
   /** 执行任务：把任务分配给员工可见的 bot 并进入 in-progress（越权 bot 抛 403）。 */
