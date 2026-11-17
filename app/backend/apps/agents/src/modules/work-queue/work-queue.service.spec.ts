@@ -231,7 +231,7 @@ describe('WorkQueueService', () => {
     await expect(service.accept('item-1', 'qa-1')).rejects.toThrow(/Invalid transition/);
   });
 
-  it('sweepStalled 重派停滞的 planning/in-progress 条目（S2）', async () => {
+  it('sweepStalled 重派停滞的 in-progress 条目（S2）', async () => {
     const stalled = item({ status: 'in-progress', executorId: 'engineer-1' });
     let reassignCalled = false;
     const model: any = {
@@ -285,7 +285,7 @@ describe('WorkQueueService', () => {
     const result = await service.listForEmployee(['bot-1'], 'emp-a');
     expect(result).toHaveLength(2);
     expect(capturedQuery.status).toEqual({
-      $in: ['pending', 'planning', 'planned', 'in-progress', 'awaiting-review', 'blocked', 'done'],
+      $in: ['pending', 'in-progress', 'awaiting-review', 'blocked', 'done'],
     });
     expect(capturedQuery.$or).toEqual([
       { executorId: { $in: ['bot-1'] } },
@@ -329,7 +329,7 @@ describe('WorkQueueService', () => {
 
   it('assign：需求指派不触发 inner-message（无执行 Bot）', async () => {
     let created = false;
-    const target = item({ type: 'requirement', status: 'planning' });
+    const target = item({ type: 'requirement', status: 'pending' });
     const service = buildService({
       findOneResult: item({ type: 'requirement', status: 'pending' }),
       findOneAndUpdateResult: target,

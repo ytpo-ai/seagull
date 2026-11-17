@@ -143,21 +143,20 @@ export class WorkQueueService {
     return { items, total, page, pageSize };
   }
 
-  /** 领取（pull，仅 agent 侧，需 roleTier）：pending → planning（需求）/ in-progress（任务），原子条件更新防双领；人/HR 用 assign */
+  /** 领取（pull，仅 agent 侧，需 roleTier）：pending → in-progress，原子条件更新防双领；人/HR 用 assign */
   async claim(id: string, ctx: { executorId: string; roleTier?: string }): Promise<WorkItemDocument> {
     const item = await this.get(id);
     if (!canClaim(item.type, ctx.roleTier)) {
       throw new ForbiddenException(`Role tier '${ctx.roleTier || 'unknown'}' cannot claim ${item.type}`);
     }
-    const targetStatus = claimTargetStatus(item.type);
+    const targetStatus = claimTargetStatus();
     return this.transition(item, targetStatus, 'claimed', ctx.executorId, ctx.executorId, { requireUnowned: true });
   }
 
   /** 强制指派兜底：人/HR 覆盖执行者（不管是否已领取） */
   async assign(id: string, executorId: string, by = ''): Promise<WorkItemDocument> {
     const item = await this.get(id);
-    const nextStatus = item.type === 'requirement' && item.status === 'pending' ? 'planning' : item.status;
-    const updated = await this.transition(item, nextStatus, 'assigned', by, executorId, { allowSameOwner: true });
+    const updated = await this.transition(item, item.status, 'assigned', by, executorId, { allowSameOwner: true });
     await this.notifyExecutor(updated, 'task.assigned');
     return updated;
   }
@@ -197,20 +196,6 @@ export class WorkQueueService {
       throw new ConflictException(`Work item is owned by ${item.executorId}, not ${from}`);
     }
     return this.transition(item, item.status, 'handoff', from, to, { allowSameOwner: true });
-  }
-
-  /** 规划完成：planning → planned */
-  async plan(id: string, planId: string, by = ''): Promise<WorkItemDocument> {
-    const item = await this.get(id);
-    if (item.type !== 'requirement') {
-      throw new ConflictException(`Only requirement can be planned, got ${item.type}`);
-    }
-    const updated = await this.transition(item, 'planned', 'planned', by, by);
-    if (planId) {
-      updated.planId = planId;
-      await this.workItemModel.updateOne({ id }, { $set: { planId } }).exec();
-    }
-    return updated;
   }
 
   /** 提交验收：in-progress → awaiting-review */
@@ -269,13 +254,13 @@ export class WorkQueueService {
   }
 
   /**
-   * 停滞超时自动重派（S2）：扫描 planning / in-progress 且 updatedAt 超 TTL 的条目，
+   * 停滞超时自动重派（S2）：扫描 in-progress 且 updatedAt 超 TTL 的条目，
    * 回收执行者 → 重新 pending。返回重派条数。
    */
   async sweepStalled(ttlMs = 30 * 60 * 1000): Promise<number> {
     const cutoff = new Date(Date.now() - ttlMs);
     const stalled = await this.workItemModel
-      .find({ status: { $in: ['planning', 'in-progress'] }, updatedAt: { $lt: cutoff } })
+      .find({ status: { $in: ['in-progress'] }, updatedAt: { $lt: cutoff } })
       .exec();
 
     let reassigned = 0;
@@ -390,7 +375,7 @@ export class WorkQueueService {
     if (remaining === 0) {
       await this.workItemModel
         .updateOne(
-          { id: task.parentId, type: 'requirement', status: 'planned' },
+          { id: task.parentId, type: 'requirement', status: { $ne: 'done' } },
           { $set: { status: 'done' as WorkItemStatus } },
         )
         .exec();
@@ -421,7 +406,7 @@ export class WorkQueueService {
     executorIds: string[],
     employeeId: string,
     statuses: WorkItemStatus[] = [
-      'pending', 'planning', 'planned', 'in-progress', 'awaiting-review', 'blocked', 'done',
+      'pending', 'in-progress', 'awaiting-review', 'blocked', 'done',
     ],
   ): Promise<WorkItemDocument[]> {
     const or: Array<Record<string, unknown>> = [];

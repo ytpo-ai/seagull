@@ -4,8 +4,6 @@ export type WorkItemType = 'requirement' | 'task';
 
 export type WorkItemStatus =
   | 'pending'
-  | 'planning'
-  | 'planned'
   | 'in-progress'
   | 'awaiting-review'
   | 'blocked'
@@ -149,11 +147,6 @@ export const workQueueService = {
 
   async submit(id: string, by?: string): Promise<WorkItem> {
     const response = await api.post(`/work-queue/${id}/submit`, { by });
-    return response.data;
-  },
-
-  async plan(id: string, planId?: string, by?: string): Promise<WorkItem> {
-    const response = await api.post(`/work-queue/${id}/plan`, { planId, by });
     return response.data;
   },
 

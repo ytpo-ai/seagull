@@ -78,11 +78,6 @@ export class WorkQueueController {
     return this.workQueueService.handoff(id, body.from, body.to);
   }
 
-  @Post(':id/plan')
-  plan(@Param('id') id: string, @Body() body: { planId?: string; by?: string }) {
-    return this.workQueueService.plan(id, body.planId || '', body.by || '');
-  }
-
   @Post(':id/submit')
   submit(@Param('id') id: string, @Body() body: { by?: string }) {
     return this.workQueueService.submit(id, body.by || '');

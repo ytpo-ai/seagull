@@ -6,13 +6,11 @@ export type WorkItemDocument = WorkItem & Document;
 export type WorkItemType = 'requirement' | 'task';
 
 export type WorkItemStatus =
-  | 'pending' // 需求：待规划；任务：待执行
-  | 'planning' // 需求：规划中
-  | 'planned' // 需求：已规划，拆出任务
-  | 'in-progress' // 任务：执行中
-  | 'awaiting-review' // 任务：待验收
+  | 'pending' // 待处理（需求与任务统一：待执行 / 待规划）
+  | 'in-progress' // 执行中
+  | 'awaiting-review' // 待验收
   | 'blocked' // 阻塞（旁路状态）
-  | 'done' // 终态：任务验收完成（accepted/rejected）；需求全部子任务 done
+  | 'done' // 终态：验收完成（accepted/rejected）；需求全部子任务 done
   | 'cancelled'; // 终态：软删除（保留历史，默认列表隐藏）
 
 /** done 态的子结果：验收通过 / 驳回（两者均为完成，ENUMS_AND_STATES.md §12）。 */
@@ -23,7 +21,6 @@ export type WorkItemAction =
   | 'claimed'
   | 'assigned'
   | 'handoff'
-  | 'planned'
   | 'submitted'
   | 'accepted'
   | 'rejected'
@@ -77,8 +74,6 @@ export class WorkItem {
     required: true,
     enum: [
       'pending',
-      'planning',
-      'planned',
       'in-progress',
       'awaiting-review',
       'blocked',

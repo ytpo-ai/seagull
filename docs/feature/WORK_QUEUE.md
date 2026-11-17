@@ -43,8 +43,7 @@
 
 ### 1.3 状态机
 
-- 需求：`pending → planning → planned → done`
-- 任务：`pending → in-progress → awaiting-review → done`（accept/reject 写 `resolution`；`continue` 打回 in-progress）
+- 需求与任务统一：`pending → in-progress → awaiting-review → done`（accept/reject 写 `resolution`；`continue` 打回 in-progress）
 - `blocked` 旁路；`cancelled` 软删除终态
 
 ### 1.4 任务分发

@@ -63,21 +63,18 @@ export interface ListWorkItemsFilter {
 
 /**
  * 状态机合法迁移（ENUMS_AND_STATES.md §12）。
- * 需求: pending → planning → planned → done；
- * 任务: pending → in-progress → awaiting-review → done（accept/reject）｜ in-progress（continue）。
+ * 需求与任务统一：pending → in-progress → awaiting-review → done（accept/reject）｜ in-progress（continue）；blocked 旁路；cancelled 软删除终态。
  */
 export const WORK_ITEM_TRANSITIONS: Record<WorkItemStatus, WorkItemStatus[]> = {
-  pending: ['planning', 'in-progress', 'blocked', 'cancelled'],
-  planning: ['planned', 'pending', 'blocked', 'cancelled'],
-  planned: ['planning', 'done', 'blocked', 'cancelled'],
+  pending: ['in-progress', 'blocked', 'cancelled'],
   'in-progress': ['awaiting-review', 'pending', 'blocked', 'cancelled'],
   'awaiting-review': ['done', 'in-progress', 'blocked', 'cancelled'],
-  blocked: ['pending', 'planning', 'in-progress', 'awaiting-review', 'cancelled'],
+  blocked: ['pending', 'in-progress', 'awaiting-review', 'cancelled'],
   done: [],
   cancelled: [],
 };
 
-/** 领取的职级门槛：需求由经理层/高管领（规划），任务由执行层/经理层/高管领（执行）；实习生只领任务 */
+/** 领取的职级门槛：需求由经理层/高管领（负责拆解），任务由执行层/经理层/高管领（执行）；实习生只领任务 */
 export function canClaim(type: WorkItemType, roleTier?: string): boolean {
   const tier = String(roleTier || '').trim().toLowerCase();
   if (type === 'requirement') {
@@ -86,7 +83,7 @@ export function canClaim(type: WorkItemType, roleTier?: string): boolean {
   return tier === 'executor' || tier === 'manager' || tier === 'core_kernel';
 }
 
-/** claim 后的目标状态：需求 → planning（规划中），任务 → in-progress（执行中） */
-export function claimTargetStatus(type: WorkItemType): WorkItemStatus {
-  return type === 'requirement' ? 'planning' : 'in-progress';
+/** claim 后的目标状态：统一 in-progress（执行中）。 */
+export function claimTargetStatus(): WorkItemStatus {
+  return 'in-progress';
 }

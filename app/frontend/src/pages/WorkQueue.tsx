@@ -17,19 +17,12 @@ import type { Employee } from '../services/employeeService';
 
 const STATUS_LABELS: Record<WorkItemStatus, string> = {
   pending: '待处理',
-  planning: '规划中',
-  planned: '已规划',
   'in-progress': '执行中',
   'awaiting-review': '待验收',
   blocked: '阻塞',
   done: '已完成',
   cancelled: '已取消',
 };
-
-/** 任务类型的状态枚举（不含需求专属的 planning/planned）。 */
-const TASK_STATUSES: WorkItemStatus[] = ['pending', 'in-progress', 'awaiting-review', 'blocked', 'done', 'cancelled'];
-/** 需求类型的状态枚举（不含任务专属的 in-progress/awaiting-review）。 */
-const REQUIREMENT_STATUSES: WorkItemStatus[] = ['pending', 'planning', 'planned', 'blocked', 'done', 'cancelled'];
 
 const RESOLUTION_LABELS: Record<'accepted' | 'rejected', string> = {
   accepted: '已验收',
@@ -83,7 +76,6 @@ const ACTION_LABELS: Record<string, string> = {
   claimed: '领取',
   assigned: '指派',
   handoff: '交接',
-  planned: '完成规划',
   submitted: '提交验收',
   accepted: '验收通过',
   rejected: '驳回',
@@ -238,11 +230,7 @@ const WorkQueue: React.FC = () => {
     }
   }, [queryClient]);
 
-  const statusOptions = useMemo(() => {
-    if (typeFilter === 'task') return TASK_STATUSES;
-    if (typeFilter === 'requirement') return REQUIREMENT_STATUSES;
-    return Object.keys(STATUS_LABELS) as WorkItemStatus[];
-  }, [typeFilter]);
+  const statusOptions = Object.keys(STATUS_LABELS) as WorkItemStatus[];
   const typeOptions = useMemo(() => Object.keys(TYPE_LABELS) as WorkItemType[], []);
 
   return (
@@ -440,12 +428,6 @@ const WorkItemRow: React.FC<{
 
   const actions: Array<{ label: string; run: () => Promise<unknown> }> = [];
 
-  if (item.status === 'planning') {
-    actions.push({
-      label: '完成规划',
-      run: () => workQueueService.plan(item.id, '', me),
-    });
-  }
   if (item.status === 'in-progress' && isExecutor) {
     actions.push({
       label: '提交验收',
@@ -502,7 +484,7 @@ const WorkItemRow: React.FC<{
         </div>
         <div className="flex gap-2 shrink-0 flex-wrap justify-end">
           <Button variant="secondary" size="sm" onClick={onDetail}>详情</Button>
-          {item.type === 'requirement' && (item.status === 'planning' || item.status === 'planned') && (
+          {item.type === 'requirement' && item.status !== 'done' && item.status !== 'cancelled' && (
             <Button variant="secondary" size="sm" onClick={onBreakdown}>拆解</Button>
           )}
           {item.type === 'task' && item.status === 'pending' && (
@@ -577,9 +559,6 @@ const TaskDetailModal: React.FC<{
   const isExecutor = !!item.executorId && item.executorId === me;
 
   const actions: Array<{ label: string; run: () => Promise<WorkItem> }> = [];
-  if (item.status === 'planning') {
-    actions.push({ label: '完成规划', run: () => workQueueService.plan(item.id, '', me) });
-  }
   if (item.status === 'in-progress' && isExecutor) {
     actions.push({ label: '提交验收', run: () => workQueueService.submit(item.id, me) });
   }
