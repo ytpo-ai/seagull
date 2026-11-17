@@ -214,6 +214,16 @@ describe('WorkQueueService', () => {
     expect(result.status).toBe('in-progress');
   });
 
+  it('submit：提交验收 → awaiting-review', async () => {
+    const submitted = item({ type: 'task', status: 'awaiting-review', executorId: 'engineer-1' });
+    const service = buildService({
+      findOneResult: item({ type: 'task', status: 'in-progress', executorId: 'engineer-1' }),
+      findOneAndUpdateResult: submitted,
+    });
+    const result = await service.submit('item-1', 'engineer-1');
+    expect(result.status).toBe('awaiting-review');
+  });
+
   it('非法迁移被拒（pending → done）', async () => {
     const service = buildService({
       findOneResult: item({ type: 'task', status: 'pending' }),

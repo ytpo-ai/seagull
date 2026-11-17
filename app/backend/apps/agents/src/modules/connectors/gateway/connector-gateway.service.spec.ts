@@ -7,6 +7,7 @@ describe('ConnectorGatewayService', () => {
     sessionService?: any;
     eventService?: any;
     workQueueService?: any;
+    internalApiClient?: any;
   } = {}) {
     const seatClaimService = overrides.seatClaimService || {
       assertClaimedBy: async () => undefined,
@@ -22,7 +23,10 @@ describe('ConnectorGatewayService', () => {
     const workQueueService = overrides.workQueueService || {
       listForEmployee: async () => [{ id: 'w1', type: 'task', title: 'T', executorId: 'bot-1', status: 'pending' }],
     };
-    return new ConnectorGatewayService(seatClaimService, sessionService, eventService, workQueueService);
+    const internalApiClient = overrides.internalApiClient || {
+      listProjects: async () => [],
+    };
+    return new ConnectorGatewayService(seatClaimService, sessionService, eventService, workQueueService, internalApiClient);
   }
 
   function makeEvent(overrides: Partial<RockReportEvent> = {}): RockReportEvent {
