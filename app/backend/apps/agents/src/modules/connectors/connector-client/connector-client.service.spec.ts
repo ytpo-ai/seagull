@@ -43,16 +43,28 @@ describe('ConnectorClientService', () => {
         }
         return findOneQuery(null);
       },
-      find: ({ employeeId }: any) => ({
-        sort: () => ({
-          lean: () => ({
-            exec: async () =>
-              [...store.values()].filter((d) => !employeeId || d.employeeId === employeeId),
+      find: (filter: any = {}) => {
+        const { employeeId, lastHeartbeatAt } = filter || {};
+        return {
+          sort: () => ({
+            lean: () => ({
+              exec: async () =>
+                [...store.values()].filter((d) => {
+                  if (employeeId && d.employeeId !== employeeId) return false;
+                  if (lastHeartbeatAt && !d.lastHeartbeatAt) return false;
+                  return true;
+                }),
+            }),
           }),
-        }),
-      }),
+        };
+      },
       updateOne: (filter: any, update: any) => {
         updateCalls.push({ filter, update });
+        const clientId = filter?.clientId;
+        if (clientId) {
+          const doc = store.get(clientId);
+          if (doc) Object.assign(doc, update?.$set || {});
+        }
         return { exec: async () => undefined };
       },
     };
@@ -120,13 +132,20 @@ describe('ConnectorClientService', () => {
     expect(updateCalls[0].update.$set.ipAddress).toBe('1.2.3.4');
   });
 
-  it('listAll：无心跳 → 离线；无 active 会话 → 执行中 0', async () => {
+  it('listAll：仅展示发过心跳的 Rock；未绑定的 key 不展示', async () => {
     const { service } = buildService();
     await service.register('emp-a', 'macbook');
-    const result = await service.listAll({});
-    expect(result.total).toBe(1);
-    expect(result.items[0].name).toBe('macbook');
-    expect(result.items[0].online).toBe(false);
-    expect(result.items[0].executingTaskCount).toBe(0);
+    // 未发过心跳 → 不展示
+    const before = await service.listAll({});
+    expect(before.total).toBe(0);
+
+    // 发过心跳 → 展示，且在线/执行中派生字段正确
+    const registered = [...(await service.listByEmployee('emp-a'))][0]!;
+    await service.heartbeat(registered.clientId, '1.2.3.4');
+    const after = await service.listAll({});
+    expect(after.total).toBe(1);
+    expect(after.items[0].name).toBe('macbook');
+    expect(after.items[0].online).toBe(true);
+    expect(after.items[0].executingTaskCount).toBe(0);
   });
 });

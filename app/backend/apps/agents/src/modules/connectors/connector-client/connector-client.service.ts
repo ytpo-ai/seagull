@@ -158,12 +158,15 @@ export class ConnectorClientService {
     await this.connectorClientModel.updateOne({ clientId }, { $set: update }).exec();
   }
 
-  /** REQ-0079：Rock 管理列表（管理员）。派生字段 online/executingTaskCount 在内存过滤。 */
+  /** REQ-0079：Rock 管理列表（所有成员可见）。仅展示已 onboarded（至少发过一次心跳）的 Rock；派生字段 online/executingTaskCount 在内存过滤。 */
   async listAll(query: RockListQuery): Promise<{ items: RockInfo[]; total: number; page: number; pageSize: number }> {
     const page = Math.max(1, Number(query.page) || 1);
     const pageSize = Math.max(1, Math.min(100, Number(query.pageSize) || 20));
 
-    const filter: Record<string, unknown> = {};
+    // 只展示绑定过 Rock（发过心跳）的客户端；仅创建未绑定的 key 不展示。
+    const filter: Record<string, unknown> = {
+      lastHeartbeatAt: { $exists: true, $ne: null },
+    };
     if (query.employeeId) filter.employeeId = String(query.employeeId).trim();
     const q = String(query.q || '').trim();
     if (q) {
