@@ -17,6 +17,11 @@ import {
 import { AgentTier, getTierByAgentRoleCode, normalizeAgentTier } from '../../../../../src/shared/agent-tier';
 import { normalizePosition } from '../../../../../src/shared/position';
 
+/** 任务回执 skill 稳定 slug（`docs/skill/rock-task-receipt.md` 同步，REQ-0076）。 */
+const RECEIPT_SKILL_SLUG = 'rock-task-receipt';
+/** 专属助理角色 code（D-035），其不绑定任务回执 skill。 */
+const ASSISTANT_ROLE_CODE = 'human-exclusive-assistant';
+
 // Re-export shared types for backward compatibility
 export {
   AgentContext,
@@ -99,6 +104,13 @@ export class AgentService {
       normalizedData.tools || [],
       'create',
     );
+    // 任务执行 bot（非专属助理）自动绑定任务回执 skill（REQ-0076）；skill 未同步时优雅跳过。
+    if (role?.code !== ASSISTANT_ROLE_CODE) {
+      const receiptSkillId = await this.findSkillIdBySlug(RECEIPT_SKILL_SLUG);
+      if (receiptSkillId && !normalizedData.skills.includes(receiptSkillId)) {
+        normalizedData.skills.push(receiptSkillId);
+      }
+    }
     await this.ensureSkillsExist(normalizedData.skills || []);
     normalizedData.permissions = await this.agentRoleService.inheritRoleProfilePermissions(normalizedData.roleId, normalizedData.permissions || []);
 
@@ -604,6 +616,12 @@ export class AgentService {
     if (missing.length) {
       throw new BadRequestException(`Invalid skills: ${missing.join(', ')}`);
     }
+  }
+
+  /** 按 slug 查 skill id，未同步返回 null（供自动绑定优雅降级）。 */
+  private async findSkillIdBySlug(slug: string): Promise<string | null> {
+    const skill = await this.skillModel.findOne({ slug }).select({ id: 1 }).lean().exec();
+    return skill ? String((skill as any).id || '').trim() || null : null;
   }
 
   private renderAgentPrompt<TPayload>(

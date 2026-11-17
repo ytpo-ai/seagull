@@ -39,6 +39,7 @@
 | | [REQ-0073 每任务 JSONL 归档 + 任务回执 skill](../requirement/REQ-0073_TASK_JSONL_ARCHIVE.md) | [开发记录](../development/REQ-0073_DEVELOPMENT.md) | — |
 | | [REQ-0074 当前/历史双 Tab + 历史本地渲染](../requirement/REQ-0074_TASK_HISTORY_UI.md) | [开发记录](../development/REQ-0074_DEVELOPMENT.md) | — |
 | [ROCK_ONBOARDING_WIZARD_PLAN](../plan/ROCK_ONBOARDING_WIZARD_PLAN.md) | [REQ-0075 Rock onboarding 分步向导收尾](../requirement/REQ-0075_ROCK_ONBOARDING_WIZARD.md) | [开发记录](../development/REQ-0075_DEVELOPMENT.md) | — |
+| [ROCK_TASK_RECEIPT_SKILL_PLAN](../plan/ROCK_TASK_RECEIPT_SKILL_PLAN.md) | [REQ-0076 任务回执 skill 化 + 自动绑定 agent bot](../requirement/REQ-0076_ROCK_TASK_RECEIPT_SKILL.md) | [开发记录](../development/REQ-0076_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 
