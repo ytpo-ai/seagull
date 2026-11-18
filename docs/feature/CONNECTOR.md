@@ -43,6 +43,7 @@
 | | [REQ-0079 Rock 管理（key name + 会话关联 + 卡片页）](../requirement/REQ-0079_ROCK_MANAGEMENT.md)（in-progress） | — | — |
 | [ROCK_ONBOARDING_WIZARD_PLAN](../plan/ROCK_ONBOARDING_WIZARD_PLAN.md) | [REQ-0075 Rock onboarding 分步向导收尾](../requirement/REQ-0075_ROCK_ONBOARDING_WIZARD.md) | [开发记录](../development/REQ-0075_DEVELOPMENT.md) | — |
 | [ROCK_TASK_RECEIPT_SKILL_PLAN](../plan/ROCK_TASK_RECEIPT_SKILL_PLAN.md) | [REQ-0076 任务回执 skill 化 + 自动绑定 agent bot](../requirement/REQ-0076_ROCK_TASK_RECEIPT_SKILL.md) | [开发记录](../development/REQ-0076_DEVELOPMENT.md) | — |
+| [ROCK_PROJECT_WORKSPACE_PLAN](../plan/ROCK_PROJECT_WORKSPACE_PLAN.md) | [REQ-0080 项目 slug + 会话落项目工作区](../requirement/REQ-0080_PROJECT_SLUG_WORKSPACE.md) | [开发记录](../development/REQ-0080_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

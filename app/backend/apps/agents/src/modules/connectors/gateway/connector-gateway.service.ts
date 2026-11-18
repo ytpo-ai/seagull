@@ -94,8 +94,8 @@ export class ConnectorGatewayService {
     return { tasks: tasks.map((item) => this.toTaskDto(item)) };
   }
 
-  /** 员工可见项目列表（REQ-0072）：供 Rock 同步本地 workspace/projects 目录。 */
-  async pollProjects(employeeId: string): Promise<{ projects: Array<{ id: string; name: string }> }> {
+  /** 员工可见项目列表（REQ-0072 / REQ-0080）：供 Rock 同步本地 workspace/projects 目录（含 slug 作为目录名）。 */
+  async pollProjects(employeeId: string): Promise<{ projects: Array<{ id: string; name: string; slug?: string }> }> {
     const projects = await this.internalApiClient.listProjects(employeeId);
     this.logger.log(`pollProjects employee=${employeeId} matched=${projects.length}`);
     return { projects };

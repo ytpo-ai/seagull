@@ -8,6 +8,10 @@ export class Project {
   @Prop({ required: true })
   name: string;
 
+  /** 项目目录名 / URL 标识（name 自动生成 + 手动覆盖；中文名 slugify 为空时留空）。 */
+  @Prop()
+  slug?: string;
+
   @Prop()
   description?: string;
 
@@ -37,6 +41,7 @@ export const ProjectSchema = SchemaFactory.createForClass(Project);
 
 // 索引
 ProjectSchema.index({ name: 1 });
+ProjectSchema.index({ slug: 1 }, { unique: true, sparse: true });
 ProjectSchema.index({ adminIds: 1 });
 ProjectSchema.index({ isActive: 1 });
 ProjectSchema.index({ adminIds: 1, isActive: 1 });

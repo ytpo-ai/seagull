@@ -97,7 +97,7 @@ export class InternalApiClient {
   }
 
   /** REQ-0072：拉取员工可见项目列表（根后端 projects 端点，按 employee 过滤）。 */
-  async listProjects(employeeId: string): Promise<Array<{ id: string; name: string }>> {
+  async listProjects(employeeId: string): Promise<Array<{ id: string; name: string; slug?: string }>> {
     const result = await this.callApi({
       system: 'Projects',
       errorCode: 'projects_api_request_failed',

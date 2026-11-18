@@ -24,6 +24,7 @@ import type { Agent } from '../../shared/types';
 export interface ProjectResponse {
   id: string;
   name: string;
+  slug?: string;
   description?: string;
   localDirectory?: string;
   externalLink?: string;
@@ -112,8 +113,17 @@ export class ProjectsService {
       throw new ConflictException(`项目 "${dto.name}" 已存在`);
     }
 
+    const slug = slugifyName(dto.slug?.trim() || dto.name);
+    if (slug) {
+      const slugTaken = await this.projectModel.findOne({ slug }).exec();
+      if (slugTaken) {
+        throw new ConflictException(`项目 slug "${slug}" 已存在`);
+      }
+    }
+
     const project = new this.projectModel({
       name: dto.name,
+      ...(slug ? { slug } : {}),
       description: dto.description,
       localDirectory: dto.localDirectory,
       externalLink: dto.externalLink,
@@ -122,7 +132,7 @@ export class ProjectsService {
     });
 
     const saved = await project.save();
-    this.logger.log(`Created project: ${saved._id} - ${saved.name}`);
+    this.logger.log(`Created project: ${saved._id} - ${saved.name} (slug: ${saved.slug || '(none)'})`);
     return this.toProjectResponse(saved);
   }
 
@@ -161,9 +171,33 @@ export class ProjectsService {
       }
     }
 
+    const update: Record<string, unknown> = {};
+    if (dto.name !== undefined) update.name = dto.name;
+    if (dto.description !== undefined) update.description = dto.description;
+    if (dto.localDirectory !== undefined) update.localDirectory = dto.localDirectory;
+    if (dto.externalLink !== undefined) update.externalLink = dto.externalLink;
+    if (dto.adminIds !== undefined) update.adminIds = dto.adminIds;
+    if (dto.isActive !== undefined) update.isActive = dto.isActive;
+
+    // slug 仅在显式提供时变更：非空则规范化并校验唯一，空则清空（回退 ObjectId 目录名）。
+    if (dto.slug !== undefined) {
+      const slug = slugifyName(dto.slug);
+      if (slug) {
+        const slugTaken = await this.projectModel.findOne({ slug, _id: { $ne: projectId } }).exec();
+        if (slugTaken) {
+          throw new ConflictException(`项目 slug "${slug}" 已存在`);
+        }
+        update.slug = slug;
+      } else {
+        update.slug = null;
+      }
+    }
+
+    update.updatedAt = new Date();
+
     const updated = await this.projectModel.findByIdAndUpdate(
       projectId,
-      { ...dto, updatedAt: new Date() },
+      update,
       { new: true },
     ).exec();
 
@@ -355,6 +389,7 @@ export class ProjectsService {
     return {
       id: project._id.toString(),
       name: project.name,
+      slug: project.slug,
       description: project.description,
       localDirectory: project.localDirectory,
       externalLink: project.externalLink,
@@ -378,4 +413,17 @@ export class ProjectsService {
       updatedAt: apiKey.updatedAt,
     };
   }
+}
+
+/**
+ * 把项目名/手动 slug 转为 URL 安全的目录名：小写、保留 `[a-z0-9_-]`、其余替换为 `-`、去首尾 `-`。
+ * 纯中文名会得到空串，调用方按「留空 → 回退 ObjectId」处理。
+ */
+export function slugifyName(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+|-+$/g, '');
 }
