@@ -46,6 +46,8 @@
 | [ROCK_PROJECT_WORKSPACE_PLAN](../plan/ROCK_PROJECT_WORKSPACE_PLAN.md) | [REQ-0080 项目 slug + 会话落项目工作区](../requirement/REQ-0080_PROJECT_SLUG_WORKSPACE.md) | [开发记录](../development/REQ-0080_DEVELOPMENT.md) | — |
 | [ROCK_DSH_AGENT_TOOL_PLAN](../plan/ROCK_DSH_AGENT_TOOL_PLAN.md) | [REQ-0081 Rock 接入 DSH 作为 agent 工具](../requirement/REQ-0081_ROCK_DSH_AGENT_TOOL.md)（in-progress） | — | — |
 | [ROCK_CODEX_DAEMON_TRANSPORT_PLAN](../plan/ROCK_CODEX_DAEMON_TRANSPORT_PLAN.md) | [REQ-0082 Rock codex daemon socket 传输](../requirement/REQ-0082_ROCK_CODEX_DAEMON_TRANSPORT.md)（draft） | — | — |
+| [ROCK_OPENCODE_WORKER_PLAN](../plan/ROCK_OPENCODE_WORKER_PLAN.md) | [REQ-0089 Rock 接入 opencode v2 作为 agent 工具](../requirement/REQ-0089_ROCK_OPENCODE_WORKER.md)（draft） | — | — |
+| [ROCK_DSH_WORKER_PLAN](../plan/ROCK_DSH_WORKER_PLAN.md) | [REQ-0090 Rock 复用 dsh web Remote API 作为 DSH 常驻执行后端](../requirement/REQ-0090_ROCK_DSH_WORKER.md)（draft） | — | — |
 | [ROCK_BOT_CARD_INFO_AND_INTERACTION_PLAN](../plan/ROCK_BOT_CARD_INFO_AND_INTERACTION_PLAN.md) | [REQ-0083 bot 卡片补「模型 / 所属项目」](../requirement/REQ-0083_BOT_CARD_MODEL_PROJECT.md)（done） | [开发记录](../development/REQ-0083_DEVELOPMENT.md) | — |
 | | [REQ-0084 云端 bot 重绑执行器规则](../requirement/REQ-0084_CLOUD_BOT_REBIND_RULE.md)（done） | [开发记录](../development/REQ-0084_DEVELOPMENT.md) | — |
 | | [REQ-0085 bot 操作失败反馈](../requirement/REQ-0085_BOT_ACTION_FAILURE_FEEDBACK.md)（done） | [开发记录](../development/REQ-0085_DEVELOPMENT.md) | — |
