@@ -86,7 +86,12 @@ const ProjectForm: React.FC = () => {
       setError('Slug 仅允许小写字母、数字、连字符和下划线');
       return;
     }
-    saveMutation.mutate({ ...form, slug });
+    // 创建项目时后端不接受 isActive（创建固定为 true），移除该字段避免 whitelist 校验报错
+    const payload: UpdateProjectDto = { ...form, slug };
+    if (!isEdit) {
+      delete payload.isActive;
+    }
+    saveMutation.mutate(payload);
   };
 
   const employeeNameMap = useMemo(() => {
