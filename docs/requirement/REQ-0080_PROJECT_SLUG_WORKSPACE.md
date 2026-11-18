@@ -9,7 +9,7 @@
 | 所属 Plan | [ROCK_PROJECT_WORKSPACE_PLAN](../plan/ROCK_PROJECT_WORKSPACE_PLAN.md) |
 | 需求管理 ID | |
 | OpenCode Session | |
-| 状态 | in-progress |
+| 状态 | in-review |
 | 创建日期 | 2026-11-18 |
 | 最后更新 | 2026-11-18 |
 
@@ -56,7 +56,7 @@ Rock 已按 `projectId` 区分任务归档目录（`tasks/` vs `projects/<projec
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0080_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0080_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
