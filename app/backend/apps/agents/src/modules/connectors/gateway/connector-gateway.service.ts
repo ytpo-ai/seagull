@@ -163,6 +163,9 @@ export class ConnectorGatewayService {
     projectId?: string;
     parentId?: string;
     resolution?: string;
+    priority?: string;
+    dueAt?: string;
+    createdAt?: Date | string;
   }): Record<string, unknown> {
     return {
       id: item.id,
@@ -175,6 +178,9 @@ export class ConnectorGatewayService {
       projectId: item.projectId,
       parentId: item.parentId,
       ...(item.resolution ? { resolution: item.resolution } : {}),
+      ...(item.priority ? { priority: item.priority } : {}),
+      ...(item.dueAt ? { dueAt: item.dueAt } : {}),
+      ...(item.createdAt ? { createdAt: new Date(item.createdAt).toISOString() } : {}),
     };
   }
 }
