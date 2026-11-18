@@ -44,6 +44,7 @@
 - `readFileSync` 来自 `node:fs`（`node:fs/promises` 没有同步版）。
 - `exactOptionalPropertyTypes: true` 下，可选 `usage` 需条件展开，不能直接传 `undefined`。
 - 新增 `@Remote` 方法后必须先跑 `generate-typert` 再 typecheck，否则客户端类型缺新方法。
+- `turn/end` 的 `reason` 是 `TurnEndReason` 对象，不能 `String()`（否则得到 `[object Object]`），应取 `reason.kind`；会话事件记录需携带 `seq`（`event.seq`）作序列号。
 
 ## 6. 关联 Fix
 

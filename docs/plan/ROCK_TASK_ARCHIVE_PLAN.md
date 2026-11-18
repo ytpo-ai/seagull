@@ -73,6 +73,7 @@ Rock 当前的任务记录是**单文件** `.rock/task-work-records.jsonl`（只
 | [REQ-0072 Rock 本地工作空间](../requirement/REQ-0072_ROCK_WORKSPACE.md) | rock-workspace 包 + onboarding 选择步骤 + 云端 projects 端点 + 项目目录同步 |
 | [REQ-0073 每任务 JSONL 归档 + 任务回执 skill](../requirement/REQ-0073_TASK_JSONL_ARCHIVE.md) | 一任务一 JSONL + 归档索引 + cwd 注入 + 回执 skill 直接写 + 兜底 |
 | [REQ-0074 当前/历史双 Tab + 历史本地渲染](../requirement/REQ-0074_TASK_HISTORY_UI.md) | 任务管理页拆分 + 历史任务本地 JSONL 渲染 + 详情时间线/回执 |
+| [REQ-0077 任务归档持久索引](../requirement/REQ-0077_ARCHIVE_INDEX.md) | 扁平统一索引文件（archive-index.json）+ 增量更新 + 启动 reconcile，检索不再扫文件 |
 
 ## 6. 影响点
 

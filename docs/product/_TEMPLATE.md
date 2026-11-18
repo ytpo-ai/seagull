@@ -2,7 +2,7 @@
 
 > 所属 1 级模块：`<module>`
 > 状态：⚠️ 待确认 / ✅ 已确认
-> 关联：`DECISIONS.md`（D-xxx）· `ENUMS_AND_STATES.md` · `docs/feature/<FEATURE>.md`
+> 关联：`DECISIONS.md`（D-xxx）· `ENUMS_AND_STATES.md` · `docs/feature/<FEATURE>.md` · UI 描述 `docs/product/ui/<2级功能>.md`
 
 ## 1. 定位
 
@@ -26,5 +26,6 @@
 ## 5. 关联
 
 - feature 文档：`docs/feature/<FEATURE>.md`
+- UI 描述：`docs/product/ui/<2级功能>.md`
 - 决策：D-xxx
 - 上下游：<相邻 2级功能>
