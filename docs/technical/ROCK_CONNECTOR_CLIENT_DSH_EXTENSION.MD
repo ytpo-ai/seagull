@@ -187,13 +187,14 @@ interface BotDefinition {
 
 ## 5. agent-loop 委派器化
 
-**做法**（v6 §4.3）：
+**做法**（v6 §4.3，REQ-0081 落地后）：
 1. 保留 `dsh-agent-loop` 作调度骨架。
-2. 每个 agent 条目**唯一工具** = `tool-subagent`（`provider` = 绑定工具）。
-3. persona 声明 thin relay：`你是 agent bot X 的委派器，只把任务委派给绑定工具并回传结果，不自行思考/不 call model`。
-4. LLM 路由走 `seagull-cloud`（插件①）——即使最小调度 call 也走云端。
+2. 每个 agent 条目**唯一工具** = `tool-subagent`（`provider` = 绑定工具），委派工具下沉到 **per-tool preset**（isolated scope），toolName 统一 `subagent`。
+3. `rock-app` 提供 per-tool thin-relay preset：`rock-codex`（provider codex）、`rock-dsh`（provider dsh）；`rock-tasks.launchSession` 按 bot 的 `toolType` 绑定路由到对应 preset，未知绑定回退 codex。
+4. persona 声明 thin relay：`你是 agent bot X 的委派器，只把任务委派给绑定工具并回传结果，不自行思考/不 call model`。
+5. LLM 路由走 `seagull-cloud`（插件①）——即使最小调度 call 也走云端。
 
-> 说明：DSH 的 agent-loop 本质上仍需一次 model call 决定 tool call。委派器化的落地 = 「thin relay persona + 唯一 tool-subagent + LLM 走云端」，把「思考」外移给绑定工具，parent 只做委派转发。
+> 说明：DSH 的 agent-loop 本质上仍需一次 model call 决定 tool call。委派器化的落地 = 「thin relay persona + 唯一 tool-subagent + LLM 走云端」，把「思考」外移给绑定工具，parent 只做委派转发。DSH 作为绑定工具 = `dsh-subagent-dsh-sdk` spawn 嵌套 DSH 子进程（`profile: sdk` + 隔离 `dshHome`）。
 
 ---
 
@@ -211,6 +212,7 @@ interface BotDefinition {
 | 插件① 泛化 | cloud-llm-adapter 多 provider（官方 API + key） | 待开发 |
 | 插件⑤ | rock-bot-manager（bot 管理 UI + BotDefinition 存储） | 待开发 |
 | 插件⑥ | rock-observability（本地可观测面板） | 待开发 |
+| DSH 作为 agent 工具（REQ-0081） | `subagent-dsh-sdk` + per-tool 路由（`rock-codex`/`rock-dsh`） | ✅ done |
 
 ## 7. 环境状态（本 session）
 

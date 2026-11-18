@@ -44,6 +44,7 @@
 | [ROCK_ONBOARDING_WIZARD_PLAN](../plan/ROCK_ONBOARDING_WIZARD_PLAN.md) | [REQ-0075 Rock onboarding 分步向导收尾](../requirement/REQ-0075_ROCK_ONBOARDING_WIZARD.md) | [开发记录](../development/REQ-0075_DEVELOPMENT.md) | — |
 | [ROCK_TASK_RECEIPT_SKILL_PLAN](../plan/ROCK_TASK_RECEIPT_SKILL_PLAN.md) | [REQ-0076 任务回执 skill 化 + 自动绑定 agent bot](../requirement/REQ-0076_ROCK_TASK_RECEIPT_SKILL.md) | [开发记录](../development/REQ-0076_DEVELOPMENT.md) | — |
 | [ROCK_PROJECT_WORKSPACE_PLAN](../plan/ROCK_PROJECT_WORKSPACE_PLAN.md) | [REQ-0080 项目 slug + 会话落项目工作区](../requirement/REQ-0080_PROJECT_SLUG_WORKSPACE.md) | [开发记录](../development/REQ-0080_DEVELOPMENT.md) | — |
+| [ROCK_DSH_AGENT_TOOL_PLAN](../plan/ROCK_DSH_AGENT_TOOL_PLAN.md) | [REQ-0081 Rock 接入 DSH 作为 agent 工具](../requirement/REQ-0081_ROCK_DSH_AGENT_TOOL.md)（in-progress） | — | — |
 
 ## 1. 功能设计
 
