@@ -259,6 +259,10 @@ const ProjectDetail: React.FC = () => {
               <dd className="text-sm text-gray-900 dark:text-white mt-1">{project.name}</dd>
             </div>
             <div>
+              <dt className="text-sm text-gray-500">Slug（项目目录名）</dt>
+              <dd className="text-sm text-gray-900 dark:text-white mt-1 font-mono">{project.slug || '—（未设置，按名称自动生成）'}</dd>
+            </div>
+            <div>
               <dt className="text-sm text-gray-500">描述</dt>
               <dd className="text-sm text-gray-900 dark:text-white mt-1">{project.description || '—'}</dd>
             </div>

@@ -13,6 +13,7 @@ const ProjectForm: React.FC = () => {
 
   const [form, setForm] = useState<UpdateProjectDto>({
     name: '',
+    slug: '',
     description: '',
     localDirectory: '',
     externalLink: '',
@@ -32,6 +33,7 @@ const ProjectForm: React.FC = () => {
     if (project && isEdit) {
       setForm({
         name: project.name,
+        slug: project.slug || '',
         description: project.description || '',
         localDirectory: project.localDirectory || '',
         externalLink: project.externalLink || '',
@@ -114,6 +116,21 @@ const ProjectForm: React.FC = () => {
               placeholder="输入项目名称"
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             />
+          </div>
+
+          {/* Slug */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              Slug（项目目录名）
+            </label>
+            <input
+              type="text"
+              value={form.slug || ''}
+              onChange={(e) => setForm({ ...form, slug: e.target.value })}
+              placeholder="留空则按项目名称自动生成，例如 life_script"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white font-mono text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+            />
+            <p className="text-xs text-gray-500 mt-1">Rock 会用它作为工作区下的项目目录名；仅小写字母/数字/连字符/下划线。</p>
           </div>
 
           {/* Description */}

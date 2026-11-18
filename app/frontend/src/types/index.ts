@@ -301,6 +301,7 @@ export interface PerformanceRecord {
 export interface Project {
   id: string;
   name: string;
+  slug?: string;
   description?: string;
   localDirectory?: string;
   adminIds: string[];
@@ -324,6 +325,7 @@ export interface ProjectApiKey {
 
 export interface CreateProjectDto {
   name: string;
+  slug?: string;
   description?: string;
   localDirectory?: string;
   adminIds?: string[];
@@ -332,6 +334,7 @@ export interface CreateProjectDto {
 
 export interface UpdateProjectDto {
   name?: string;
+  slug?: string;
   description?: string;
   localDirectory?: string;
   adminIds?: string[];
