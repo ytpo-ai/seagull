@@ -21,6 +21,17 @@ export interface SeatClaimInfo {
   name?: string;
   /** Human-readable role name resolved from the agent's role; absent when the role is unavailable. */
   role?: string;
+  /** Upstream LLM route for display; absent when the agent has no model. */
+  model?: BotModelInfo;
+  /** Owning project id; absent/empty means a global (project-less) bot. */
+  projectId?: string;
+}
+
+/** Display summary of a bot's upstream LLM route (provider + model id + display name). */
+export interface BotModelInfo {
+  provider?: string;
+  model?: string;
+  name?: string;
 }
 
 /** One employee's dedicated (exclusive) assistant bot, resolved for the Rock workbench. */
@@ -28,6 +39,10 @@ export interface AssistantInfo {
   agentBotId: string;
   name?: string;
   role?: string;
+  /** Upstream LLM route for display; absent when the agent has no model. */
+  model?: BotModelInfo;
+  /** Owning project id; absent/empty means a global (project-less) bot. */
+  projectId?: string;
 }
 
 /** One employee-visible execution bot for the task-assignment picker (专属助理 + 认领 bot). */
@@ -159,6 +174,8 @@ export class SeatClaimService {
       agentBotId,
       ...agent.name === undefined ? {} : { name: agent.name },
       ...role?.name === undefined ? {} : { role: role.name },
+      ...agent.model === undefined ? {} : { model: this.toModelInfo(agent.model) },
+      ...nonEmpty(agent.projectId) ? { projectId: agent.projectId } : {},
     }];
   }
 
@@ -265,9 +282,14 @@ export class SeatClaimService {
       .lean()
       .exec();
 
-    const agentByBotId = new Map<string, { name?: string; roleId?: string }>();
+    const agentByBotId = new Map<string, { name?: string; roleId?: string; model?: BotModelInfo; projectId?: string }>();
     for (const agent of agents) {
-      const entry = { name: agent.name, roleId: agent.roleId };
+      const entry = {
+        name: agent.name,
+        roleId: agent.roleId,
+        ...agent.model === undefined ? {} : { model: this.toModelInfo(agent.model) },
+        ...nonEmpty(agent.projectId) ? { projectId: agent.projectId } : {},
+      };
       const publicId = this.publicAgentId(agent);
       if (publicId) agentByBotId.set(publicId, entry);
       const objectId = this.objectIdOf(agent);
@@ -290,6 +312,8 @@ export class SeatClaimService {
         ...info,
         ...agent.name === undefined ? {} : { name: agent.name },
         ...role === undefined ? {} : { role },
+        ...agent.model === undefined ? {} : { model: agent.model },
+        ...agent.projectId === undefined ? {} : { projectId: agent.projectId },
       };
     });
   }
@@ -321,6 +345,11 @@ export class SeatClaimService {
     };
   }
 
+  /** Project an agent's LLM route into the display summary sent to Rock. */
+  private toModelInfo(model: Agent['model']): BotModelInfo {
+    return { provider: model.provider, model: model.model, name: model.name };
+  }
+
   private isDuplicateKey(error: unknown): boolean {
     return (
       typeof error === 'object' &&
@@ -329,4 +358,9 @@ export class SeatClaimService {
       (error as { code?: number }).code === 11000
     );
   }
+}
+
+/** Whether a project id is present (empty/null/undefined mean a global bot). */
+function nonEmpty(value: string | undefined): value is string {
+  return typeof value === 'string' && value.length > 0;
 }

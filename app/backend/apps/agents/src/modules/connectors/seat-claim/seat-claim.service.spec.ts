@@ -2,7 +2,7 @@ import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { SeatClaimService } from './seat-claim.service';
 
 type Rec = { agentBotId: string; employeeId: string; claimedAt: string };
-type AgentRec = { id: string; name: string; roleId: string };
+type AgentRec = { id: string; name: string; roleId: string; model?: { provider: string; model: string; name: string }; projectId?: string };
 type RoleRec = { id: string; name: string };
 
 describe('SeatClaimService', () => {
@@ -173,6 +173,25 @@ describe('SeatClaimService', () => {
     expect(claims.find((c) => c.agentBotId === 'bot-2')).toMatchObject({ name: '数据分析助手', role: '数据分析' });
   });
 
+  it('listByEmployee：附带模型与所属项目', async () => {
+    const { service, agents } = buildService();
+    agents.set('bot-1', {
+      id: 'bot-1',
+      name: '前端开发助手',
+      roleId: 'role-frontend',
+      model: { provider: 'deepseek', model: 'deepseek-chat', name: 'DeepSeek-V3' },
+      projectId: 'proj-a',
+    });
+
+    await service.claim('bot-1', 'emp-a');
+    const claims = await service.listByEmployee('emp-a');
+    expect(claims[0]).toMatchObject({
+      agentBotId: 'bot-1',
+      model: { provider: 'deepseek', model: 'deepseek-chat', name: 'DeepSeek-V3' },
+      projectId: 'proj-a',
+    });
+  });
+
   it('listAll：返回全部认领关系（UI 占用状态）', async () => {
     const { service } = buildService();
     await service.claim('bot-1', 'emp-a');
@@ -189,6 +208,25 @@ describe('SeatClaimService', () => {
 
     const assistants = await service.listAssistants('emp-a');
     expect(assistants).toEqual([{ agentBotId: 'assistant-1', name: 'Van的专属助理', role: '专属助理' }]);
+  });
+
+  it('listAssistants：附带模型与所属项目', async () => {
+    const { service, agents, employees } = buildService();
+    employees.set('emp-a', { id: 'emp-a', exclusiveAssistantAgentId: 'assistant-1' });
+    agents.set('assistant-1', {
+      id: 'assistant-1',
+      name: 'Van的专属助理',
+      roleId: 'role-assistant',
+      model: { provider: 'deepseek', model: 'deepseek-chat', name: 'DeepSeek-V3' },
+      projectId: 'proj-b',
+    });
+
+    const assistants = await service.listAssistants('emp-a');
+    expect(assistants[0]).toMatchObject({
+      agentBotId: 'assistant-1',
+      model: { provider: 'deepseek', model: 'deepseek-chat', name: 'DeepSeek-V3' },
+      projectId: 'proj-b',
+    });
   });
 
   it('listAssistants：无专属助理绑定时返回空列表', async () => {
