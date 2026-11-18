@@ -56,13 +56,13 @@ const ProjectDetail: React.FC = () => {
   const { data: apiKeys, isLoading: loadingApiKeys } = useQuery(
     ['project-api-keys', id],
     () => projectService.getApiKeys(id!),
-    { enabled: !!id && activeTab === 'api-keys' },
+    { enabled: !!id },
   );
 
   const { data: projectAgents, isLoading: loadingAgents, refetch: refetchAgents } = useQuery(
     ['project-agents', id],
     () => projectService.getProjectAgents(id!),
-    { enabled: !!id && activeTab === 'agents' },
+    { enabled: !!id },
   );
 
   const { data: allAgents, isLoading: loadingAllAgents } = useQuery(
@@ -302,6 +302,14 @@ const ProjectDetail: React.FC = () => {
           <div className="flex items-center space-x-1">
             <UserGroupIcon className="w-4 h-4" />
             <span>{project.adminIds?.length || 0} 位管理员</span>
+          </div>
+          <div className="flex items-center space-x-1">
+            <CommandLineIcon className="w-4 h-4" />
+            <span>{projectAgents?.length || 0} 个 Agent</span>
+          </div>
+          <div className="flex items-center space-x-1">
+            <KeyIcon className="w-4 h-4" />
+            <span>{apiKeys?.length || 0} 个 API Key</span>
           </div>
           {project.isActive ? (
             <Badge variant="success">活跃</Badge>
