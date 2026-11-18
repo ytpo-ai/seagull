@@ -9,7 +9,7 @@
 | 所属 Plan | [ROCK_BOT_CARD_INFO_AND_INTERACTION_PLAN](../plan/ROCK_BOT_CARD_INFO_AND_INTERACTION_PLAN.md) |
 | 需求管理 ID | — |
 | OpenCode Session | — |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-11-19 |
 | 最后更新 | 2026-11-19 |
 | 分支 | rock/connector-client（Rock 仓库）+ app/backend（Seagull） |
@@ -53,7 +53,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0083_DEVELOPMENT.md) | — |
+| [开发记录](../development/REQ-0083_DEVELOPMENT.md) | done |
 
 ### 4.2 Fix 记录
 

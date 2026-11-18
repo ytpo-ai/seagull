@@ -50,12 +50,12 @@
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0083 | bot 卡片补「模型 / 所属项目」 | [REQ-0083_BOT_CARD_MODEL_PROJECT](../requirement/REQ-0083_BOT_CARD_MODEL_PROJECT.md) | draft |
-| REQ-0084 | 云端 bot 重绑执行器规则 | [REQ-0084_CLOUD_BOT_REBIND_RULE](../requirement/REQ-0084_CLOUD_BOT_REBIND_RULE.md) | draft |
-| REQ-0085 | bot 操作失败反馈 | [REQ-0085_BOT_ACTION_FAILURE_FEEDBACK](../requirement/REQ-0085_BOT_ACTION_FAILURE_FEEDBACK.md) | draft |
-| REQ-0086 | 本地 bot 编辑入口 | [REQ-0086_LOCAL_BOT_EDIT](../requirement/REQ-0086_LOCAL_BOT_EDIT.md) | draft |
-| REQ-0087 | bot 列表搜索 / 来源筛选 | [REQ-0087_BOT_LIST_SEARCH_FILTER](../requirement/REQ-0087_BOT_LIST_SEARCH_FILTER.md) | draft |
-| REQ-0088 | UI 规则合规修复 | [REQ-0088_ROCK_BOT_UI_COMPLIANCE](../requirement/REQ-0088_ROCK_BOT_UI_COMPLIANCE.md) | draft |
+| REQ-0083 | bot 卡片补「模型 / 所属项目」 | [REQ-0083_BOT_CARD_MODEL_PROJECT](../requirement/REQ-0083_BOT_CARD_MODEL_PROJECT.md) | done |
+| REQ-0084 | 云端 bot 重绑执行器规则 | [REQ-0084_CLOUD_BOT_REBIND_RULE](../requirement/REQ-0084_CLOUD_BOT_REBIND_RULE.md) | done |
+| REQ-0085 | bot 操作失败反馈 | [REQ-0085_BOT_ACTION_FAILURE_FEEDBACK](../requirement/REQ-0085_BOT_ACTION_FAILURE_FEEDBACK.md) | done |
+| REQ-0086 | 本地 bot 编辑入口 | [REQ-0086_LOCAL_BOT_EDIT](../requirement/REQ-0086_LOCAL_BOT_EDIT.md) | done |
+| REQ-0087 | bot 列表搜索 / 来源筛选 | [REQ-0087_BOT_LIST_SEARCH_FILTER](../requirement/REQ-0087_BOT_LIST_SEARCH_FILTER.md) | done |
+| REQ-0088 | UI 规则合规修复 | [REQ-0088_ROCK_BOT_UI_COMPLIANCE](../requirement/REQ-0088_ROCK_BOT_UI_COMPLIANCE.md) | done |
 
 ## 6. 关键影响点
 

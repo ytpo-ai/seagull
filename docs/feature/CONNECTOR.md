@@ -46,12 +46,12 @@
 | [ROCK_PROJECT_WORKSPACE_PLAN](../plan/ROCK_PROJECT_WORKSPACE_PLAN.md) | [REQ-0080 项目 slug + 会话落项目工作区](../requirement/REQ-0080_PROJECT_SLUG_WORKSPACE.md) | [开发记录](../development/REQ-0080_DEVELOPMENT.md) | — |
 | [ROCK_DSH_AGENT_TOOL_PLAN](../plan/ROCK_DSH_AGENT_TOOL_PLAN.md) | [REQ-0081 Rock 接入 DSH 作为 agent 工具](../requirement/REQ-0081_ROCK_DSH_AGENT_TOOL.md)（in-progress） | — | — |
 | [ROCK_CODEX_DAEMON_TRANSPORT_PLAN](../plan/ROCK_CODEX_DAEMON_TRANSPORT_PLAN.md) | [REQ-0082 Rock codex daemon socket 传输](../requirement/REQ-0082_ROCK_CODEX_DAEMON_TRANSPORT.md)（draft） | — | — |
-| [ROCK_BOT_CARD_INFO_AND_INTERACTION_PLAN](../plan/ROCK_BOT_CARD_INFO_AND_INTERACTION_PLAN.md) | [REQ-0083 bot 卡片补「模型 / 所属项目」](../requirement/REQ-0083_BOT_CARD_MODEL_PROJECT.md)（draft） | — | — |
-| | [REQ-0084 云端 bot 重绑执行器规则](../requirement/REQ-0084_CLOUD_BOT_REBIND_RULE.md)（draft） | — | — |
-| | [REQ-0085 bot 操作失败反馈](../requirement/REQ-0085_BOT_ACTION_FAILURE_FEEDBACK.md)（draft） | — | — |
-| | [REQ-0086 本地 bot 编辑入口](../requirement/REQ-0086_LOCAL_BOT_EDIT.md)（draft） | — | — |
-| | [REQ-0087 bot 列表搜索 / 来源筛选](../requirement/REQ-0087_BOT_LIST_SEARCH_FILTER.md)（draft） | — | — |
-| | [REQ-0088 UI 规则合规修复](../requirement/REQ-0088_ROCK_BOT_UI_COMPLIANCE.md)（draft） | — | — |
+| [ROCK_BOT_CARD_INFO_AND_INTERACTION_PLAN](../plan/ROCK_BOT_CARD_INFO_AND_INTERACTION_PLAN.md) | [REQ-0083 bot 卡片补「模型 / 所属项目」](../requirement/REQ-0083_BOT_CARD_MODEL_PROJECT.md)（done） | [开发记录](../development/REQ-0083_DEVELOPMENT.md) | — |
+| | [REQ-0084 云端 bot 重绑执行器规则](../requirement/REQ-0084_CLOUD_BOT_REBIND_RULE.md)（done） | [开发记录](../development/REQ-0084_DEVELOPMENT.md) | — |
+| | [REQ-0085 bot 操作失败反馈](../requirement/REQ-0085_BOT_ACTION_FAILURE_FEEDBACK.md)（done） | [开发记录](../development/REQ-0085_DEVELOPMENT.md) | — |
+| | [REQ-0086 本地 bot 编辑入口](../requirement/REQ-0086_LOCAL_BOT_EDIT.md)（done） | [开发记录](../development/REQ-0086_DEVELOPMENT.md) | — |
+| | [REQ-0087 bot 列表搜索 / 来源筛选](../requirement/REQ-0087_BOT_LIST_SEARCH_FILTER.md)（done） | [开发记录](../development/REQ-0087_DEVELOPMENT.md) | — |
+| | [REQ-0088 UI 规则合规修复](../requirement/REQ-0088_ROCK_BOT_UI_COMPLIANCE.md)（done） | [开发记录](../development/REQ-0088_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

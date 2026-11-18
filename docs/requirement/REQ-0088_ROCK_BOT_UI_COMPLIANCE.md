@@ -9,7 +9,7 @@
 | 所属 Plan | [ROCK_BOT_CARD_INFO_AND_INTERACTION_PLAN](../plan/ROCK_BOT_CARD_INFO_AND_INTERACTION_PLAN.md) |
 | 需求管理 ID | — |
 | OpenCode Session | — |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-11-19 |
 | 最后更新 | 2026-11-19 |
 | 分支 | rock/connector-client（Rock 仓库） |
@@ -55,7 +55,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0088_DEVELOPMENT.md) | — |
+| [开发记录](../development/REQ-0088_DEVELOPMENT.md) | done |
 
 ### 4.2 Fix 记录
 
@@ -65,5 +65,5 @@
 
 ## 5. 备注
 
-- 依赖：provider 下拉需 `cloud-llm-adapter` 提供已注册 provider 列表的查询入口（实现时确认）。
+- provider 下拉数据源 = `ctx.llm.listProviders()`（已注册 provider 路由）；无 provider 时下拉为空。
 - UI 规范：`workspace/rock/docs/rules/UI.md`。
