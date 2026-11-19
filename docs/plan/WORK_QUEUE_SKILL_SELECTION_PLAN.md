@@ -48,12 +48,12 @@
 - `workspace/rock/packages/rock/rock-tasks/src/tasks.ts`：`summaryFrom()` 解析
 
 ### Step 9：Rock Skill 拉取能力
-- 新增方法 `fetchSkillBody(skillId)`: `GET /api/skills/:id/content`
+- 新增方法 `fetchTaskSkills(taskId)`: `GET /v1/connectors/gateway/tasks/:id/skills`（connector gateway 端点，connector key 鉴权）
 
 ### Step 10：Rock launchSession 注入 Skill
 - `workspace/rock/packages/rock/rock-tasks/src/index.ts`：
-  - DSH：`ctx.skills.register()` runtime injection
-  - Codex/OpenCode：skill 文本注入到 task prompt 前缀
+  - 统一从云端拉取任务关联 skill body（含 content）
+  - 渲染 `<skill_content>` 块注入到任务 prompt 文本（thin-relay 委托给 codex/opencode/dsh 子进程时统一透传）
 
 ## 4. Requirement 拆解
 
@@ -65,12 +65,13 @@
 
 - **后端 Schema**：`work_items` 集合新增 `skills` 字段
 - **后端 API**：`POST /work-queue`、`PATCH /work-queue/:id` 参数扩展
+- **后端 ConnectorGateway**：新增 `GET /v1/connectors/gateway/tasks/:id/skills` 端点
 - **前端**：WorkQueue.tsx 创建/编辑/详情展示
 - **Rock**：rock-tasks types + tasks parse + launchSession
-- **文档**：无需更新（无新增 endpoint / 环境变量）
+- **文档**：无新增环境变量
 
 ## 6. 风险与依赖
 
 - MongoDB 已有数据兼容：`skills` 为新字段，缺失时默认 `undefined`/空数组，不影响存量任务
 - Skill body 网络拉取失败：Rock 侧忽略失败的 skill（log warn），不阻塞任务执行
-- Codex/OpenCode prompt 注入长度：skill body 可能较长，需注意 token 预算（不做截断，由外部工具自行处理）
+- Codex/OpenCode/DSH prompt 注入长度：skill body 可能较长，需注意 token 预算（不做截断，由外部工具自行处理）

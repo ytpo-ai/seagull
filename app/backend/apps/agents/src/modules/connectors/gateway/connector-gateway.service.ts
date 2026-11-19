@@ -101,6 +101,13 @@ export class ConnectorGatewayService {
     return { projects };
   }
 
+  /** 返回任务关联的 skill 详情（含 content），供 Rock 拉起时拉取注入。 */
+  async getTaskSkills(taskId: string): Promise<Array<{
+    id: string; name: string; slug: string; description: string; content?: string;
+  }>> {
+    return this.workQueueService.getTaskSkills(taskId);
+  }
+
   /** 执行任务：把任务分配给员工可见的 bot 并进入 in-progress（越权 bot 抛 403）。 */
   async runTask(taskId: string, employeeId: string, agentBotId: string): Promise<Record<string, unknown>> {
     const botIds = await this.seatClaimService.listEmployeeBotIds(employeeId);

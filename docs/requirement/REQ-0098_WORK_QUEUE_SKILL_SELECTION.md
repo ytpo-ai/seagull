@@ -12,7 +12,7 @@ Seagull 的任务管理（Work Queue）在创建/编辑任务时无法选择 Ski
 
 1. **后端**：WorkItem（`work_items` 集合）支持记录任务关联的 skill ID 列表
 2. **前端**：任务创建/编辑表单中提供 skill 多选组件，任务详情/列表展示已关联的 skill
-3. **Rock**：接收任务时解析 skill 列表，启动 agent 工具前从云端拉取 skill body 并注入到工具上下文
+3. **Rock**：接收任务时解析 skill 列表，启动 agent 工具前从云端拉取 skill body 并注入到任务 prompt 文本（thin-relay 委托给 codex/opencode/dsh 子进程时统一透传）
 
 ## 3. 验收条件
 
@@ -23,16 +23,14 @@ Seagull 的任务管理（Work Queue）在创建/编辑任务时无法选择 Ski
 - [ ] 前端 `EditTaskModal` 可编辑已关联的 skill（回显已有选择）
 - [ ] 前端 `TaskDetailModal` / `WorkItemRow` 展示任务关联的 skill 名称列表
 - [ ] Rock `TaskSummary` 类型新增 `skills` 字段，解析层正确提取
-- [ ] Rock `launchSession` 根据 bot 的工具类型：
-  - **DSH**：`ctx.skills.register()` 注册 runtime skill → `tool-skill` 自动渲染到 system message
-  - **Codex**：将 skill content 文本注入到 `turn/start.input`（任务 prompt 前缀）
-  - **OpenCode**：将 skill content 文本注入到 `POST /api/session/{id}/prompt.text`（任务前缀）
+- [ ] Rock `launchSession` 从云端拉取任务关联的 skill body（含 content）
+- [ ] Rock 将 skill content 渲染为 `<skill_content>` 块，注入到任务 prompt 文本（thin-relay 委托给 codex/opencode/dsh 子进程时统一透传，无需依赖 DSH 的 `ctx.skills` 运行时注册）
 
 ## 4. 技术约束
 
 - Skill 列表来源：`GET /api/skills?status=active`（后端已有端点）
-- Skill body 来源：`GET /api/skills/:id/content`（后端已有端点）
-- Codex/OpenCode 的任务 text 注入使用与 DSH 相同的 `renderSkillContent()` 格式
+- Skill body 来源：`GET /v1/connectors/gateway/tasks/:id/skills`（新增 connector gateway 端点，connector key 鉴权通道）
+- Codex/OpenCode/DSH 的任务 text 注入使用统一的 `<skill_content>` 块格式（对齐 DSH `renderSkillContent()` 结构）
 - 不修改 Schedule schema（本次不涉及定时调度）
 - 不修改 Rock BotDefinition（本次不涉及 bot 级别 skill 绑定）
 

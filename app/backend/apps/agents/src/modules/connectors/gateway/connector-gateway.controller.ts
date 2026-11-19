@@ -83,6 +83,12 @@ export class ConnectorGatewayController {
     return this.connectorGatewayService.pollProjects(employeeId);
   }
 
+  /** 返回任务关联的 skill 详情（含 content），供 Rock 拉起时拉取注入。 */
+  @Get('gateway/tasks/:id/skills')
+  taskSkills(@Param('id') id: string) {
+    return this.connectorGatewayService.getTaskSkills(id);
+  }
+
   /** 执行任务：把任务分配给员工可见的 bot 并进入 in-progress。 */
   @Post('gateway/tasks/:id/run')
   runTask(@Param('id') id: string, @Body() body: { employeeId?: string; agentBotId?: string }) {
