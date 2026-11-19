@@ -490,9 +490,6 @@ const WorkItemRow: React.FC<{
           {item.type === 'requirement' && item.status !== 'done' && item.status !== 'cancelled' && (
             <Button variant="secondary" size="sm" onClick={onBreakdown}>拆解</Button>
           )}
-          {item.type === 'task' && item.status === 'pending' && (
-            <Button variant="secondary" size="sm" onClick={() => onBotAction('assign')}>指派</Button>
-          )}
           {item.type === 'task' && (item.status === 'in-progress' || item.status === 'blocked') && (
             <Button variant="secondary" size="sm" onClick={() => onBotAction('run')}>换 Bot</Button>
           )}
@@ -684,11 +681,17 @@ const TaskDetailModal: React.FC<{
 
 // ==================== 编辑条目 ====================
 
+type EditStep = 'basic' | 'assignment';
+
 const EditTaskModal: React.FC<{
   item: WorkItem;
   onClose: () => void;
   onSaved: () => void;
 }> = ({ item, onClose, onSaved }) => {
+  const isTask = item.type === 'task';
+  const [step, setStep] = useState<EditStep>('basic');
+
+  // ---- Step 1: 基础信息 ----
   const [title, setTitle] = useState(item.title);
   const [description, setDescription] = useState(item.description || '');
   const [projectId, setProjectId] = useState(item.projectId || '');
@@ -696,33 +699,36 @@ const EditTaskModal: React.FC<{
   const [priority, setPriority] = useState(item.priority || '');
   const [dueAt, setDueAt] = useState(item.dueAt || '');
   const [tags, setTags] = useState((item.tags || []).join(', '));
-  const [selectedSkills, setSelectedSkills] = useState<string[]>(item.skills || []);
+
+  // ---- 下拉数据 ----
   const [projects, setProjects] = useState<Project[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
-  const [skills, setSkills] = useState<Skill[]>([]);
-  const [skillSearch, setSkillSearch] = useState('');
   const [loadingOptions, setLoadingOptions] = useState(true);
+
+  // ---- Step 2: 任务分配 ----
+  const [selectedBotId, setSelectedBotId] = useState(item.executorId || '');
+  const [selectedSkills, setSelectedSkills] = useState<string[]>(item.skills || []);
+  const [skillSearch, setSkillSearch] = useState('');
+  const [skills, setSkills] = useState<Skill[]>([]);
+  const [visibleBots, setVisibleBots] = useState<VisibleBotInfo[]>([]);
+  const [loadingBot, setLoadingBot] = useState(false);
+  const [loadingSkills, setLoadingSkills] = useState(false);
+
+  // ---- 提交 ----
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+  // 加载项目和员工列表
   useEffect(() => {
     const loadOptions = async () => {
       setLoadingOptions(true);
       try {
-        // 已绑定执行 Bot 时仅展示该 agent 绑定的 skill；未绑定则展示全部 active skill。
-        const skillPromise = item.executorId
-          ? skillService.getAgentSkills(item.executorId).then((rows) =>
-              rows.map((r) => r.skill).filter((s): s is Skill => s !== null),
-            )
-          : skillService.getSkills({ status: 'active' });
-        const [projectList, employeeList, skillList] = await Promise.all([
+        const [projectList, employeeList] = await Promise.all([
           projectService.getProjects(),
           employeeService.getEmployeesByOrganization({ type: EmployeeType.HUMAN }),
-          skillPromise,
         ]);
         setProjects(projectList || []);
         setEmployees(employeeList || []);
-        setSkills(skillList || []);
       } catch {
         /* 静默处理 */
       } finally {
@@ -730,14 +736,51 @@ const EditTaskModal: React.FC<{
       }
     };
     void loadOptions();
-  }, [item.executorId]);
+  }, []);
+
+  // 负责人变更时，查询其可见的执行 Bot
+  useEffect(() => {
+    if (!assignee) {
+      setVisibleBots([]);
+      return;
+    }
+    setLoadingBot(true);
+    connectorService
+      .listEmployeeBots(assignee)
+      .then((bots) => setVisibleBots(bots || []))
+      .catch(() => setVisibleBots([]))
+      .finally(() => setLoadingBot(false));
+  }, [assignee]);
+
+  // 进入分配步骤后，根据选中的执行 Bot 加载 skill 列表
+  useEffect(() => {
+    if (step !== 'assignment') return;
+    setLoadingSkills(true);
+    setSkillSearch('');
+    if (selectedBotId) {
+      skillService
+        .getAgentSkills(selectedBotId)
+        .then((rows) => setSkills(rows.map((r) => r.skill).filter((s): s is Skill => s !== null)))
+        .catch(() => setSkills([]))
+        .finally(() => setLoadingSkills(false));
+    } else {
+      skillService
+        .getSkills({ status: 'active' })
+        .then((list) => setSkills(list || []))
+        .catch(() => setSkills([]))
+        .finally(() => setLoadingSkills(false));
+    }
+  }, [selectedBotId, step]);
 
   const canSave = title.trim().length > 0;
 
-  const toggleSkill = (skillId: string) => {
-    setSelectedSkills((prev) =>
-      prev.includes(skillId) ? prev.filter((s) => s !== skillId) : [...prev, skillId],
-    );
+  const handleNext = () => {
+    if (!title.trim()) return;
+    setStep('assignment');
+  };
+
+  const handleBack = () => {
+    setStep('basic');
   };
 
   const handleSave = async () => {
@@ -755,6 +798,10 @@ const EditTaskModal: React.FC<{
         tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
         skills: selectedSkills.length > 0 ? selectedSkills : null,
       });
+      // 指派执行 Bot：仅在选中且与当前执行者不同时更新
+      if (selectedBotId && selectedBotId !== item.executorId) {
+        await workQueueService.assign(item.id, selectedBotId, currentUserId());
+      }
       onSaved();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -764,7 +811,18 @@ const EditTaskModal: React.FC<{
   };
 
   return (
-    <Sheet open onClose={onClose} title={`编辑${item.type === 'task' ? '任务' : '需求'}`} width="max-w-lg">
+    <Sheet open onClose={onClose} title={`编辑${isTask ? '任务' : '需求'}`} width="max-w-lg">
+      {/* 步骤指示器（需求不分配执行 Bot，单步） */}
+      {isTask && (
+        <div className="flex items-center gap-2 mb-5">
+          <StepIndicator num={1} label="基础信息" active={step === 'basic'} done={step === 'assignment'} />
+          <div className="flex-1 h-px bg-muted mx-1" />
+          <StepIndicator num={2} label="任务分配" active={step === 'assignment'} done={false} />
+        </div>
+      )}
+
+      {/* ======== Step 1: 基础信息 ======== */}
+      {step === 'basic' && (
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-foreground mb-1">
@@ -814,7 +872,11 @@ const EditTaskModal: React.FC<{
               ) : (
                 <Select
                   value={assignee}
-                  onChange={(e) => setAssignee(e.target.value)}
+                  onChange={(e) => {
+                    setAssignee(e.target.value);
+                    setSelectedBotId('');
+                    setSelectedSkills([]);
+                  }}
                   className="w-full"
                 >
                   <option value="">不指定负责人</option>
@@ -863,31 +925,102 @@ const EditTaskModal: React.FC<{
             />
           </div>
 
-          {item.type === 'task' && (
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-1">
-                关联技能（可选）
-              </label>
-              <SkillPicker
-                skills={skills}
-                loading={loadingOptions}
-                selected={selectedSkills}
-                onToggle={toggleSkill}
-                search={skillSearch}
-                onSearchChange={setSkillSearch}
-              />
-            </div>
-          )}
-
           {error && <div className="p-3 bg-destructive/10 text-destructive rounded-lg text-sm">{error}</div>}
 
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="secondary" size="md" onClick={onClose}>取消</Button>
-            <Button variant="primary" size="md" onClick={() => void handleSave()} disabled={!canSave || saving}>
+            {isTask ? (
+              <Button variant="primary" size="md" onClick={handleNext} disabled={!canSave}>下一步</Button>
+            ) : (
+              <Button variant="primary" size="md" onClick={() => void handleSave()} disabled={!canSave || saving}>
+                {saving ? '保存中…' : '保存'}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ======== Step 2: 任务分配 ======== */}
+      {step === 'assignment' && (
+        <div className="space-y-4">
+          {/* Bot 选择区域 */}
+          {!assignee ? (
+            <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground text-center">
+              未指定负责人，无需分配执行 Bot
+            </div>
+          ) : loadingBot ? (
+            <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground text-center">
+              正在查找负责人可见的执行 Bot…
+            </div>
+          ) : visibleBots.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground text-center">
+              <p>{employees.find((e) => e.id === assignee)?.name || '该负责人'}尚未绑定专属助理或认领 Bot</p>
+            </div>
+          ) : (
+            <div className="rounded-lg border border-border p-4">
+              <p className="text-sm text-muted-foreground mb-3">
+                负责人 <span className="font-medium text-foreground">{employees.find((e) => e.id === assignee)?.name || assignee}</span> 可见的执行 Bot：
+              </p>
+              <div className="space-y-2">
+                {visibleBots.map((bot) => (
+                  <label
+                    key={bot.agentBotId}
+                    className="flex items-start gap-3 p-3 rounded-lg border border-border cursor-pointer hover:bg-muted transition-colors"
+                  >
+                    <input
+                      type="radio"
+                      name="edit-bot-select"
+                      checked={selectedBotId === bot.agentBotId}
+                      onChange={() => {
+                        setSelectedBotId(bot.agentBotId);
+                        setSelectedSkills([]);
+                        setSkillSearch('');
+                      }}
+                      className="mt-0.5"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-foreground">{bot.name || bot.agentBotId}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {bot.source === 'assistant' ? '专属助理' : '认领的助理'}
+                        {bot.role ? ` · ${bot.role}` : ''}
+                      </p>
+                    </div>
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Skill 选择区域 */}
+          <div className="rounded-lg border border-border p-4">
+            <p className="text-sm font-medium text-foreground mb-2">选择执行技能</p>
+            <p className="text-xs text-muted-foreground mb-3">
+              {selectedBotId
+                ? '展示当前执行 Bot 绑定的技能'
+                : '未选择执行 Bot，展示全部可用技能'}
+            </p>
+            <SkillPicker
+              skills={skills}
+              loading={loadingSkills}
+              selected={selectedSkills}
+              onToggle={(skillId) => setSelectedSkills((prev) =>
+                prev.includes(skillId) ? prev.filter((s) => s !== skillId) : [...prev, skillId],
+              )}
+              search={skillSearch}
+              onSearchChange={setSkillSearch}
+            />
+          </div>
+
+          {error && <div className="p-3 bg-destructive/10 text-destructive rounded-lg text-sm">{error}</div>}
+
+          <div className="flex justify-between gap-2 pt-2">
+            <Button variant="secondary" size="md" onClick={handleBack}>上一步</Button>
+            <Button variant="primary" size="md" onClick={() => void handleSave()} disabled={saving}>
               {saving ? '保存中…' : '保存'}
             </Button>
           </div>
         </div>
+      )}
     </Sheet>
   );
 };
