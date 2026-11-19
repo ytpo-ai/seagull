@@ -19,6 +19,7 @@ interface CreateSkillInput {
   description: string;
   category?: string;
   tags?: string[];
+  projectId?: string;
   status?: SkillStatus;
   metadata?: Record<string, any>;
   content?: string;
@@ -41,6 +42,7 @@ interface AssignSkillInput {
 interface SkillListFilters {
   status?: SkillStatus;
   category?: string;
+  projectId?: string;
   search?: string;
   sort?: 'updatedAt' | 'name' | 'category';
   order?: 'asc' | 'desc';
@@ -96,6 +98,7 @@ export class SkillService {
       description: payload.description.trim(),
       category: payload.category?.trim() || 'general',
       tags: this.uniqueStrings(payload.tags || []),
+      projectId: payload.projectId?.trim() || undefined,
       status: payload.status || 'active',
       metadata: payload.metadata || {},
       metadataUpdatedAt: new Date(),
@@ -244,6 +247,14 @@ export class SkillService {
     }
     if (updates.tags) {
       updatePayload.tags = this.uniqueStrings(updates.tags);
+    }
+    if (Object.prototype.hasOwnProperty.call(updates, 'projectId')) {
+      const nextProjectId = String(updates.projectId || '').trim();
+      if (nextProjectId) {
+        updatePayload.projectId = nextProjectId;
+      } else {
+        updatePayload.$unset = { ...(updatePayload.$unset || {}), projectId: 1 };
+      }
     }
     if (Object.prototype.hasOwnProperty.call(updates, 'metadata')) {
       updatePayload.metadata = updates.metadata || {};
@@ -584,20 +595,22 @@ export class SkillService {
   }
 
   private buildSkillsQuery(filters?: SkillListFilters): Record<string, any> {
-    const query: Record<string, any> = {};
-    if (filters?.status) query.status = filters.status;
-    if (filters?.category?.trim()) query.category = filters.category.trim();
+    const conditions: Record<string, any>[] = [];
+    if (filters?.status) conditions.push({ status: filters.status });
+    if (filters?.category?.trim()) conditions.push({ category: filters.category.trim() });
+    if (filters?.projectId === 'global') {
+      conditions.push({ $or: [{ projectId: { $exists: false } }, { projectId: null }, { projectId: '' }] });
+    } else if (filters?.projectId?.trim()) {
+      conditions.push({ projectId: filters.projectId.trim() });
+    }
     if (filters?.search?.trim()) {
       const escaped = this.escapeRegex(filters.search.trim());
       const regex = new RegExp(escaped, 'i');
-      query.$or = [
-        { name: regex },
-        { description: regex },
-        { category: regex },
-        { tags: regex },
-      ];
+      conditions.push({ $or: [{ name: regex }, { description: regex }, { category: regex }, { tags: regex }] });
     }
-    return query;
+    if (conditions.length === 0) return {};
+    if (conditions.length === 1) return conditions[0];
+    return { $and: conditions };
   }
 
   private buildSort(filters?: SkillListFilters): Record<string, 1 | -1> {
@@ -708,6 +721,7 @@ export class SkillService {
       description: normalized.description,
       category: doc.category?.trim() || 'general',
       tags: this.uniqueStrings(doc.tags || []),
+      projectId: doc.projectId?.trim() || undefined,
       status: doc.status || 'active',
       metadata: doc.metadata || {},
       metadataUpdatedAt: now,
@@ -726,6 +740,7 @@ export class SkillService {
       'slug',
       'description',
       'category',
+      'projectId',
       'status',
       'contentType',
       'contentSize',

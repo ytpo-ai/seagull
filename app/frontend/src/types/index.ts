@@ -200,6 +200,7 @@ export interface Skill {
   description: string;
   category: string;
   tags: string[];
+  projectId?: string;
   status: 'active' | 'experimental' | 'deprecated' | 'disabled' | 'candidate';
   metadata?: Record<string, any>;
   content?: string;

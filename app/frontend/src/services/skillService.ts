@@ -18,6 +18,7 @@ export const skillService = {
   async getSkillsPaged(filters?: {
     status?: string;
     category?: string;
+    projectId?: string;
     search?: string;
     sort?: 'updatedAt' | 'name' | 'category';
     order?: 'asc' | 'desc';
@@ -43,6 +44,7 @@ export const skillService = {
     description?: string;
     category?: string;
     tags?: string[];
+    projectId?: string;
     status?: Skill['status'];
     metadata?: Record<string, any>;
     content?: string;

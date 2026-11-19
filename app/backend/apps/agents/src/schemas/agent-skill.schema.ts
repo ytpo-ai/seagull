@@ -34,6 +34,10 @@ export class Skill {
   @Prop({ type: [String], default: [] })
   tags: string[];
 
+  /** 项目归属：空/缺省 = 全局 skill；有值 = 项目专属 skill */
+  @Prop({ index: true })
+  projectId?: string;
+
   @Prop({ enum: ['active', 'experimental', 'deprecated', 'disabled', 'candidate'], default: 'active' })
   status: SkillStatus;
 

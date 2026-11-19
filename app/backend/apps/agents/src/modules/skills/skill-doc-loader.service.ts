@@ -13,6 +13,7 @@ export interface LoadedSkillDoc {
   description?: string;
   category?: string;
   tags?: string[];
+  projectId?: string;
   status?: SkillStatus;
   metadata?: Record<string, any>;
   content?: string;
@@ -390,6 +391,7 @@ export class SkillDocLoaderService {
       description: this.normalizeOptionalString(frontmatter.description),
       category: this.normalizeOptionalString(frontmatter.category),
       tags,
+      projectId: this.normalizeOptionalString(frontmatter.projectId),
       status: this.normalizeStatus(frontmatter.status),
       metadata,
       content: content || undefined,

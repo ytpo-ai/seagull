@@ -14,6 +14,7 @@ export class SkillController {
   async getSkills(
     @Query('status') status?: SkillStatus,
     @Query('category') category?: string,
+    @Query('projectId') projectId?: string,
     @Query('search') search?: string,
     @Query('sort') sort?: string,
     @Query('order') order?: string,
@@ -34,6 +35,7 @@ export class SkillController {
       return this.skillService.getSkillsPaged({
         status,
         category,
+        projectId,
         search,
         sort: sortFilter,
         order: orderFilter,
@@ -46,7 +48,7 @@ export class SkillController {
     }
 
     return this.skillService.getAllSkills(
-      { status, category, search, sort: sortFilter, order: orderFilter },
+      { status, category, projectId, search, sort: sortFilter, order: orderFilter },
       { includeContent: shouldIncludeContent, includeMetadata: shouldIncludeMetadata },
     );
   }
@@ -72,6 +74,7 @@ export class SkillController {
       description: string;
       category?: string;
       tags?: string[];
+      projectId?: string;
       status?: SkillStatus;
       metadata?: Record<string, any>;
       content?: string;
