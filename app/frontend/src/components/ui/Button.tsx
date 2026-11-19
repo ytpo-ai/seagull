@@ -18,18 +18,18 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 export function Button({
   variant = 'secondary',
-  size = 'sm',
+  size = 'md',
   loading,
   children,
   disabled,
   className = '',
   ...rest
 }: ButtonProps) {
-  const sizeClass = size === 'sm' ? 'px-3 py-1 text-xs' : 'px-4 py-2 text-sm';
+  const sizeClass = size === 'sm' ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm';
   return (
     <button
       disabled={disabled || loading}
-      className={`rounded-lg ${sizeClass} ${VARIANT_CLASSES[variant]} disabled:opacity-50 ${className}`}
+      className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg ${sizeClass} ${VARIANT_CLASSES[variant]} disabled:opacity-50 ${className}`}
       {...rest}
     >
       {loading ? '处理中…' : children}

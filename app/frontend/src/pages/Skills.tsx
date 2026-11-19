@@ -330,11 +330,11 @@ const Skills: React.FC = () => {
         </div>
         <div className="flex items-center gap-2">
           <Button variant="secondary" onClick={() => syncDocsMutation.mutate()} loading={syncDocsMutation.isLoading}>
-            <ArrowPathIcon className="mr-1 h-4 w-4" />
+            <ArrowPathIcon className="h-4 w-4" />
             同步文档
           </Button>
           <Button variant="primary" onClick={() => setIsCreateOpen(true)}>
-            <PlusIcon className="mr-1 h-4 w-4" />
+            <PlusIcon className="h-4 w-4" />
             新增 Skill
           </Button>
         </div>
@@ -657,7 +657,7 @@ const SkillDetailDrawer: React.FC<{
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Skill 详情抽屉">
       <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="absolute right-0 top-0 h-full w-full max-w-5xl overflow-y-auto bg-card p-5 shadow-xl">
+      <div className="absolute right-0 top-0 h-full w-[80%] overflow-y-auto bg-card p-5 shadow-xl">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-lg font-semibold text-foreground">Skill 详情</h3>
           <button ref={closeButtonRef} onClick={onClose} className="rounded p-1 text-muted-foreground hover:bg-muted" aria-label="关闭详情抽屉">
@@ -684,12 +684,12 @@ const SkillDetailDrawer: React.FC<{
               <div className="flex items-center gap-2">
                 {skill.status === 'candidate' && (
                   <>
-                    <Button variant="secondary" size="sm" onClick={() => onLifecycle('promote')}><CheckIcon className="mr-1 h-4 w-4" />审核通过</Button>
-                    <Button variant="danger" size="sm" onClick={() => onLifecycle('reject')}><XMarkIcon className="mr-1 h-4 w-4" />驳回</Button>
+                    <Button variant="secondary" size="sm" onClick={() => onLifecycle('promote')}><CheckIcon className="h-4 w-4" />审核通过</Button>
+                    <Button variant="danger" size="sm" onClick={() => onLifecycle('reject')}><XMarkIcon className="h-4 w-4" />驳回</Button>
                   </>
                 )}
                 {skill.status === 'active' && (
-                  <Button variant="danger" size="sm" onClick={() => onLifecycle('deprecate')}><TrashIcon className="mr-1 h-4 w-4" />弃用</Button>
+                  <Button variant="danger" size="sm" onClick={() => onLifecycle('deprecate')}><TrashIcon className="h-4 w-4" />弃用</Button>
                 )}
               </div>
             </div>
@@ -985,8 +985,9 @@ const SkillCreateWizard: React.FC<{
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-card" role="dialog" aria-modal="true" aria-label="新增 Skill">
-      <div className="flex items-center justify-between border-b border-border px-6 py-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label="新增 Skill">
+      <div className="flex h-[80%] w-[80%] max-w-[1400px] flex-col rounded-lg bg-card shadow-xl">
+        <div className="flex items-center justify-between border-b border-border px-6 py-4">
         <h3 className="text-lg font-semibold text-foreground">新增 Skill</h3>
         <button onClick={onClose} className="rounded p-1 text-muted-foreground hover:bg-muted" aria-label="关闭">
           <XMarkIcon className="h-5 w-5" />
@@ -998,23 +999,30 @@ const SkillCreateWizard: React.FC<{
       {step === 1 ? (
         <div className="flex-1 overflow-y-auto px-6 py-5">
           <p className="mb-3 text-sm font-medium text-foreground">第一步：选择数据编辑方式</p>
-          <div className="max-w-md space-y-3">
-            <select
-              value={source}
-              onChange={(e) => { setSource(e.target.value as CreateSource); setParseError(''); }}
-              className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground"
-            >
-              <option value="file">本地文件</option>
-              <option value="url">文件 url</option>
-              <option value="prompt">prompt 库</option>
-              <option value="direct">直接编辑</option>
-            </select>
+          <div className="max-w-2xl space-y-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {([
+                { value: 'file', title: '本地文件', desc: '选择 .md 文件并解析 frontmatter' },
+                { value: 'url', title: '文件 url', desc: '填写文件 url，后端拉取解析' },
+                { value: 'prompt', title: 'prompt 库', desc: '从已发布 prompt 模板快照导入' },
+                { value: 'direct', title: '直接编辑', desc: '空白表单手动填写' },
+              ] as Array<{ value: CreateSource; title: string; desc: string }>).map((item) => (
+                <button
+                  key={item.value}
+                  onClick={() => { setSource(item.value); setParseError(''); }}
+                  className={`rounded-md border p-4 text-left ${source === item.value ? 'border-primary bg-primary/10' : 'border-border hover:bg-muted'}`}
+                >
+                  <p className="font-medium text-foreground">{item.title}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{item.desc}</p>
+                </button>
+              ))}
+            </div>
 
             {source === 'file' && (
               <div>
                 <input ref={fileInputRef} type="file" accept=".md,.markdown" onChange={handleFileChange} className="hidden" />
                 <Button variant="secondary" onClick={() => fileInputRef.current?.click()}>
-                  <ArrowDownTrayIcon className="mr-1 h-4 w-4" />选择文件
+                  <ArrowDownTrayIcon className="h-4 w-4" />选择文件
                 </Button>
                 {fileName && <span className="ml-2 text-sm text-muted-foreground">{fileName}</span>}
               </div>
@@ -1103,6 +1111,7 @@ const SkillCreateWizard: React.FC<{
         ) : (
           <Button variant="primary" loading={loading} onClick={handleSubmit}>创建 Skill</Button>
         )}
+        </div>
       </div>
     </div>
   );

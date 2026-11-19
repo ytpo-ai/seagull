@@ -203,6 +203,7 @@ Web UI 是**给人看、给人操作**的，人在交互过程中的体验永远
 3. 卡片用统一卡片结构，禁止自造卡片 div。
 4. 表单字段用 `label` + 控件，必填项标注 `*`，说明/占位用 placeholder。
 5. 颜色一律走语义色，禁止写死浅色值；为暗色主题预留能力。
+6. 按钮统一 `inline-flex items-center justify-center gap-1.5 whitespace-nowrap`：图标+文字**同行居中、不换行**；图标与文字间距用 `gap` 控制，禁止用 `mr-*`/`ml-*` 单独撑图标间距。
 
 ---
 
