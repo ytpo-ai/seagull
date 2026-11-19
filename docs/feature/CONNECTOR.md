@@ -54,6 +54,8 @@
 | | [REQ-0086 本地 bot 编辑入口](../requirement/REQ-0086_LOCAL_BOT_EDIT.md)（done） | [开发记录](../development/REQ-0086_DEVELOPMENT.md) | — |
 | | [REQ-0087 bot 列表搜索 / 来源筛选](../requirement/REQ-0087_BOT_LIST_SEARCH_FILTER.md)（done） | [开发记录](../development/REQ-0087_DEVELOPMENT.md) | — |
 | | [REQ-0088 UI 规则合规修复](../requirement/REQ-0088_ROCK_BOT_UI_COMPLIANCE.md)（done） | [开发记录](../development/REQ-0088_DEVELOPMENT.md) | — |
+| [ROCK_RUNNER_PROBE_LLM_PLAN](../plan/ROCK_RUNNER_PROBE_LLM_PLAN.md) | [REQ-0091 执行器「安装 + 启动」状态模型与专属助理 LLM 探测服务](../requirement/REQ-0091_ROCK_RUNNER_LLM_PROBE.md)（draft） | — | — |
+| | [REQ-0092 执行器管理面板 UI 重构 + LLM 运行过程展示](../requirement/REQ-0092_ROCK_RUNNER_PROBE_UI.md)（draft） | — | — |
 
 ## 1. 功能设计
 
