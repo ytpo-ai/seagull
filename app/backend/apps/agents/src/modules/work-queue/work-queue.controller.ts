@@ -48,6 +48,12 @@ export class WorkQueueController {
     return this.workQueueService.listTaskEvents(id);
   }
 
+  /** 返回任务关联的 skill 详情列表（id + name + slug + content），用于 Rock 拉取注入。 */
+  @Get(':id/skills')
+  taskSkills(@Param('id') id: string) {
+    return this.workQueueService.getTaskSkills(id);
+  }
+
   @Post()
   create(@Body() body: CreateWorkItemInput) {
     return this.workQueueService.create(body);

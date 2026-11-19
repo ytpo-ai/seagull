@@ -12,8 +12,10 @@ import projectService from '../services/projectService';
 import { employeeService, EmployeeType } from '../services/employeeService';
 import { connectorService, type VisibleBotInfo } from '../services/connectorService';
 import { agentService } from '../services/agentService';
+import { skillService } from '../services/skillService';
 import type { Project } from '../types';
 import type { Employee } from '../services/employeeService';
+import type { Skill } from '../types';
 
 const STATUS_LABELS: Record<WorkItemStatus, string> = {
   pending: '待处理',
@@ -474,11 +476,12 @@ const WorkItemRow: React.FC<{
           <p className="text-xs text-muted-foreground mt-0.5">
             执行者：{nameOfBot(item.executorId) || '未分配'}
           </p>
-          {(item.priority || item.dueAt || (item.tags && item.tags.length > 0)) && (
+          {(item.priority || item.dueAt || (item.tags && item.tags.length > 0) || (item.skills && item.skills.length > 0)) && (
             <p className="text-xs text-muted-foreground mt-0.5">
               {item.priority && <span className="mr-2">优先级：{PRIORITY_LABELS[item.priority] || item.priority}</span>}
               {item.dueAt && <span className="mr-2">截止：{new Date(item.dueAt).toLocaleDateString()}</span>}
-              {item.tags && item.tags.length > 0 && <span>标签：{item.tags.join('、')}</span>}
+              {item.tags && item.tags.length > 0 && <span className="mr-2">标签：{item.tags.join('、')}</span>}
+              {item.skills && item.skills.length > 0 && <span>技能：{item.skills.length} 个</span>}
             </p>
           )}
         </div>
@@ -584,6 +587,19 @@ const TaskDetailModal: React.FC<{
 
         {item.description && <p className="text-sm text-muted-foreground mb-3">{item.description}</p>}
 
+        {item.skills && item.skills.length > 0 && (
+          <div className="mb-3">
+            <p className="text-xs font-medium text-foreground mb-1">关联技能</p>
+            <div className="flex flex-wrap gap-1">
+              {item.skills.map((skillId) => (
+                <span key={skillId} className="text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                  {skillId}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="text-xs text-muted-foreground mb-3 space-y-1">
           <p>负责人：{nameOf(item.assignee) || '未分配'}</p>
           <p>执行者：{nameOfBot(item.executorId) || '未分配'}</p>
@@ -680,8 +696,10 @@ const EditTaskModal: React.FC<{
   const [priority, setPriority] = useState(item.priority || '');
   const [dueAt, setDueAt] = useState(item.dueAt || '');
   const [tags, setTags] = useState((item.tags || []).join(', '));
+  const [selectedSkills, setSelectedSkills] = useState<string[]>(item.skills || []);
   const [projects, setProjects] = useState<Project[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
+  const [skills, setSkills] = useState<Skill[]>([]);
   const [loadingOptions, setLoadingOptions] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -690,12 +708,14 @@ const EditTaskModal: React.FC<{
     const loadOptions = async () => {
       setLoadingOptions(true);
       try {
-        const [projectList, employeeList] = await Promise.all([
+        const [projectList, employeeList, skillList] = await Promise.all([
           projectService.getProjects(),
           employeeService.getEmployeesByOrganization({ type: EmployeeType.HUMAN }),
+          skillService.getSkills({ status: 'active' }),
         ]);
         setProjects(projectList || []);
         setEmployees(employeeList || []);
+        setSkills(skillList || []);
       } catch {
         /* 静默处理 */
       } finally {
@@ -706,6 +726,12 @@ const EditTaskModal: React.FC<{
   }, []);
 
   const canSave = title.trim().length > 0;
+
+  const toggleSkill = (skillId: string) => {
+    setSelectedSkills((prev) =>
+      prev.includes(skillId) ? prev.filter((s) => s !== skillId) : [...prev, skillId],
+    );
+  };
 
   const handleSave = async () => {
     if (!title.trim()) return;
@@ -720,6 +746,7 @@ const EditTaskModal: React.FC<{
         priority: priority || null,
         dueAt: dueAt || null,
         tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
+        skills: selectedSkills.length > 0 ? selectedSkills : null,
       });
       onSaved();
     } catch (e) {
@@ -829,6 +856,37 @@ const EditTaskModal: React.FC<{
             />
           </div>
 
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-1">
+              关联技能（可选）
+            </label>
+            {loadingOptions ? (
+              <div className="w-full border border-border rounded-lg px-3 py-2 text-sm text-muted-foreground">加载中…</div>
+            ) : skills.length === 0 ? (
+              <div className="w-full border border-dashed border-border rounded-lg px-3 py-2 text-sm text-muted-foreground">暂无可用技能</div>
+            ) : (
+              <div className="max-h-40 overflow-y-auto border border-border rounded-lg p-2">
+                {skills.map((skill) => (
+                  <label
+                    key={skill.id}
+                    className="flex items-center gap-2 px-2 py-1 rounded hover:bg-muted cursor-pointer text-sm"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedSkills.includes(skill.id)}
+                      onChange={() => toggleSkill(skill.id)}
+                      className="shrink-0"
+                    />
+                    <span className="text-foreground truncate">{skill.name}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+            {selectedSkills.length > 0 && (
+              <p className="text-xs text-muted-foreground mt-1">已选 {selectedSkills.length} 个技能</p>
+            )}
+          </div>
+
           {error && <div className="p-3 bg-destructive/10 text-destructive rounded-lg text-sm">{error}</div>}
 
           <div className="flex justify-end gap-2 pt-2">
@@ -866,17 +924,20 @@ const CreateTaskModal: React.FC<{
   // ---- 下拉数据 ----
   const [projects, setProjects] = useState<Project[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
+  const [skills, setSkills] = useState<Skill[]>([]);
   const [loadingOptions, setLoadingOptions] = useState(true);
 
   // ---- Step 2: 任务分配 ----
   const [selectedBotId, setSelectedBotId] = useState('');
+  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [visibleBots, setVisibleBots] = useState<VisibleBotInfo[]>([]);
   const [loadingBot, setLoadingBot] = useState(false);
+  const [loadingSkills, setLoadingSkills] = useState(false);
 
   // ---- 提交 ----
   const [submitting, setSubmitting] = useState(false);
 
-  // 加载项目和员工列表
+  // 加载项目、员工和技能列表
   useEffect(() => {
     const loadOptions = async () => {
       setLoadingOptions(true);
@@ -922,6 +983,14 @@ const CreateTaskModal: React.FC<{
   const handleNext = () => {
     if (!title.trim()) return;
     setStep('assignment');
+    // Load active skills when entering assignment step
+    if (skills.length === 0) {
+      setLoadingSkills(true);
+      skillService.getSkills({ status: 'active' })
+        .then((list) => setSkills(list || []))
+        .catch(() => setSkills([]))
+        .finally(() => setLoadingSkills(false));
+    }
   };
 
   const handleBack = () => {
@@ -944,6 +1013,7 @@ const CreateTaskModal: React.FC<{
         priority: priority || undefined,
         dueAt: dueAt || undefined,
         tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
+        skills: selectedSkills.length > 0 ? selectedSkills : undefined,
       });
       onCreated();
     } finally {
@@ -1179,6 +1249,46 @@ const CreateTaskModal: React.FC<{
                 </p>
               </div>
             )}
+
+            {/* Skill 选择区域 */}
+            <div className="rounded-lg border border-border p-4">
+              <p className="text-sm font-medium text-foreground mb-2">选择执行技能</p>
+              <p className="text-xs text-muted-foreground mb-3">
+                选择任务需要的技能，执行 Bot 将获得这些技能作为执行指导
+              </p>
+              {loadingSkills ? (
+                <div className="text-sm text-muted-foreground">加载技能列表…</div>
+              ) : skills.length === 0 ? (
+                <div className="text-sm text-muted-foreground">暂无可用技能</div>
+              ) : (
+                <div className="max-h-40 overflow-y-auto">
+                  {skills.map((skill) => (
+                    <label
+                      key={skill.id}
+                      className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-muted cursor-pointer text-sm"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedSkills.includes(skill.id)}
+                        onChange={() => setSelectedSkills((prev) =>
+                          prev.includes(skill.id) ? prev.filter((s) => s !== skill.id) : [...prev, skill.id],
+                        )}
+                        className="shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <span className="text-foreground">{skill.name}</span>
+                        {skill.description && (
+                          <span className="text-muted-foreground text-xs ml-2 truncate">— {skill.description}</span>
+                        )}
+                      </div>
+                    </label>
+                  ))}
+                </div>
+              )}
+              {selectedSkills.length > 0 && (
+                <p className="text-xs text-muted-foreground mt-2">已选 {selectedSkills.length} 个技能</p>
+              )}
+            </div>
 
             <div className="flex justify-between gap-2 pt-2">
               <Button variant="secondary" size="md" onClick={handleBack}>上一步</Button>

@@ -32,6 +32,8 @@ export interface CreateWorkItemInput {
   dueAt?: string;
   /** 标签 */
   tags?: string[];
+  /** 关联的 skill ID 列表 */
+  skills?: string[];
 }
 
 /** 编辑条目元信息（REQ-007）：不改变 status/executorId。 */
@@ -43,6 +45,8 @@ export interface UpdateWorkItemInput {
   priority?: string | null;
   dueAt?: string | null;
   tags?: string[] | null;
+  /** 关联的 skill ID 列表；传 null 清空 */
+  skills?: string[] | null;
 }
 
 export interface ListWorkItemsFilter {

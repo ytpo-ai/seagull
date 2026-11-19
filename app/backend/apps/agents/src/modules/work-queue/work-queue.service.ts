@@ -19,6 +19,7 @@ import {
 } from '../../schemas/work-item.schema';
 import { ConnectorEvent, ConnectorEventDocument } from '../../schemas/connector-event.schema';
 import { InnerMessage, InnerMessageDocument } from '../../schemas/inner-message.schema';
+import { Skill, SkillDocument } from '../../schemas/agent-skill.schema';
 import {
   CreateWorkItemInput,
   ListWorkItemsFilter,
@@ -41,6 +42,7 @@ export class WorkQueueService {
     @InjectModel(WorkItem.name) private readonly workItemModel: Model<WorkItemDocument>,
     @InjectModel(ConnectorEvent.name) private readonly connectorEventModel: Model<ConnectorEventDocument>,
     @InjectModel(InnerMessage.name) private readonly innerMessageModel: Model<InnerMessageDocument>,
+    @InjectModel(Skill.name) private readonly skillModel: Model<SkillDocument>,
   ) {}
 
   async create(input: CreateWorkItemInput): Promise<WorkItemDocument> {
@@ -63,6 +65,7 @@ export class WorkQueueService {
       priority: input.priority,
       dueAt: input.dueAt,
       tags: input.tags || [],
+      skills: input.skills || [],
       wakeAt: input.wakeAt,
       wakeEvent: input.wakeEvent,
       history: [
@@ -86,26 +89,54 @@ export class WorkQueueService {
     return item;
   }
 
+  /** 返回任务关联的 skill 详情列表（id + name + slug + content），供 Rock 拉取。 */
+  async getTaskSkills(id: string): Promise<Array<{
+    id: string; name: string; slug: string; description: string; content?: string;
+  }>> {
+    const item = await this.findById(id);
+    if (!item) {
+      throw new NotFoundException(`Work item not found: ${id}`);
+    }
+    const skillIds = Array.isArray(item.skills) ? item.skills.filter((s: unknown) => typeof s === 'string') : [];
+    if (skillIds.length === 0) return [];
+
+    const skills = await this.skillModel
+      .find({ id: { $in: skillIds }, status: 'active' })
+      .select({ id: 1, name: 1, slug: 1, description: 1, content: 1 })
+      .lean()
+      .exec();
+
+    return skills.map((s) => ({
+      id: String(s.id),
+      name: String(s.name || ''),
+      slug: String(s.slug || ''),
+      description: String(s.description || ''),
+      ...(s.content ? { content: String(s.content) } : {}),
+    }));
+  }
+
   /** 编辑条目元信息（REQ-007）：标题/描述/项目/负责人，不改变状态与执行者。 */
   async update(id: string, input: UpdateWorkItemInput): Promise<WorkItemDocument> {
     const title = (input.title || '').trim();
     if (!title) {
       throw new BadRequestException('title is required');
     }
+    const $set: Record<string, unknown> = {
+      title,
+      description: input.description || '',
+      projectId: input.projectId || null,
+      assignee: input.assignee || null,
+      priority: input.priority || null,
+      dueAt: input.dueAt || null,
+      tags: input.tags || [],
+    };
+    if (input.skills !== undefined) {
+      $set.skills = input.skills || [];
+    }
     const updated = await this.workItemModel
       .findOneAndUpdate(
         { id },
-        {
-          $set: {
-            title,
-            description: input.description || '',
-            projectId: input.projectId || null,
-            assignee: input.assignee || null,
-            priority: input.priority || null,
-            dueAt: input.dueAt || null,
-            tags: input.tags || [],
-          },
-        },
+        { $set },
         { new: true },
       )
       .exec();

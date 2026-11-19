@@ -128,6 +128,10 @@ export class WorkItem {
   @Prop({ type: [String], default: [] })
   tags?: string[];
 
+  /** 关联的 skill ID 列表（从 agent_skills 集合引用） */
+  @Prop({ type: [String], default: [] })
+  skills?: string[];
+
   @Prop()
   createdAt?: Date;
 

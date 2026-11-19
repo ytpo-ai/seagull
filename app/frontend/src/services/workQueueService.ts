@@ -39,6 +39,8 @@ export interface WorkItem {
   priority?: string;
   dueAt?: string;
   tags?: string[];
+  /** 关联的 skill ID 列表 */
+  skills?: string[];
   createdAt?: string;
   updatedAt?: string;
 }
@@ -95,6 +97,7 @@ export const workQueueService = {
     priority?: string;
     dueAt?: string;
     tags?: string[];
+    skills?: string[];
   }): Promise<WorkItem> {
     const response = await api.post('/work-queue', payload);
     return response.data;
@@ -158,6 +161,7 @@ export const workQueueService = {
     priority?: string | null;
     dueAt?: string | null;
     tags?: string[] | null;
+    skills?: string[] | null;
   }): Promise<WorkItem> {
     const response = await api.patch(`/work-queue/${id}`, payload);
     return response.data;
