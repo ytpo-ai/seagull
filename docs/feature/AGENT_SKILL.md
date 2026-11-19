@@ -15,15 +15,20 @@
 
 | 集合 | Schema 文件 | 说明 |
 |------|-------------|------|
-| `agent_skills` | `agent-skill.schema.ts` | 技能主表（name/slug/description/category/tags/status/source/provider/version/promptTemplateRef 等） |
+| `agent_skills` | `agent-skill.schema.ts` | 技能主表（name/slug/description/category/tags/projectId/status/metadata/content/promptTemplateRef 等） |
 | `agents` | `agent.schema.ts` | Agent 主表中的 `skills: string[]` 维护已启用 skillId |
 
 `agent_skills` 的状态语义：
 
 - `active`：正式可用，默认可推荐。
-- `experimental`：实验能力，可推荐但优先级通常低于 active。
+- `candidate`：待审核（HR 提炼候选，审核通过→active、驳回→deprecated）。
+- `experimental`：实验能力（旧发布态，可推荐但优先级通常低于 active）。
 - `deprecated`：已弃用，不建议新绑定或推荐。
-- `disabled`：禁用下线，不参与推荐与新绑定。
+- `disabled`：禁用下线（旧发布态，不参与推荐与新绑定）。
+
+项目归属：
+
+- `projectId`：空/缺省 = **全局 skill**（所有 Agent 可用）；有值 = **项目专属 skill**（仅归属该项目的场景使用）。
 
 目标演进（文档配置 + DB + Redis）：
 

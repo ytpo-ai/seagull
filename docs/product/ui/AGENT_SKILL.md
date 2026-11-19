@@ -23,9 +23,9 @@ Skill 管理页是智能体管理下的「技能库」管理界面：创建/编�
 ```
 标题区（「Skill 管理」+ 一行 muted 描述）
    ↓
-工具条（搜索 + 状态筛选 + 分类筛选 + 排序 + 每页条数 + 右上角「新增 Skill」）
+工具条（搜索 + 状态筛选 + 分类筛选 + 项目筛选 + 排序 + 每页条数 + 「同步文档」「新增 Skill」）
    ↓
-列表主体（表格：名称 / 分类 / 状态 / 归属 Agent / 更新时间 + 行内操作 ≤3）
+列表主体（表格：名称 / 分类 / 项目 / 状态 / 归属 Agent / 更新时间 + 行内操作 ≤3）
    ↓
 分页 / 空态 / 加载态 / 错误态（含重试）
 ```
@@ -38,12 +38,13 @@ Skill 管理页是智能体管理下的「技能库」管理界面：创建/编�
 |---|---|---|
 | 名称 | `name` | 主键，可点击进入详情 |
 | 分类 | `category`（中文标签） | 语义徽标 |
+| 项目 | `projectId` → 项目名 / 全局 | 空=全局、有值=项目名 |
 | 状态 | `status`（中文 + 语义色） | 见 §7 状态色 |
 | 归属 Agent | 绑定 Agent 名称（多个） | 徽标组 |
 | 更新时间 | `updatedAt`（本地化时间） | 排序默认字段 |
 
-- 行内操作 ≤ 3：查看详情 / 编辑 / 删除（删除二次确认 `ConfirmDialog`）。
-- 排序字段：更新时间 / 名称 / 分类；筛选：状态、分类（含「全部」默认项）。
+- 行内操作 ≤ 2：查看 / 编辑、删除（删除二次确认 `ConfirmDialog`）。
+- 排序字段：更新时间 / 名称 / 分类；筛选：状态、分类、项目（全部/全局/项目）。
 
 ### 4.2 创建/编辑表单（字段收敛）
 
@@ -54,33 +55,37 @@ Skill 管理页是智能体管理下的「技能库」管理界面：创建/编�
 | `name` | ✅ | 解析 / 手动 | 名称 |
 | `description` | ✅ | 解析 / 手动 | 描述 |
 | `category` | — | 手动补（默认 general） | 分类 |
+| `projectId` | — | 手动（默认全局） | 项目归属：空=全局、有值=项目专属 |
 | `tags` | — | 解析 / 手动 | 标签 |
 | `status` | — | 手动补（默认 `active`） | 状态 |
 | `content` | ✅ | 解析 / 编辑 | 正文（左栏） |
-| `metadata` | — | 解析 / 折叠区 | 信息性元数据（含 `importedFrom` 源 hash） |
-| `promptTemplateRef` | — | 高级可选区 | 运行时绑定（与创建导入解耦） |
+| `metadata` | — | 解析（只读，不可编辑） | 信息性元数据（含 `importedFrom` 源 hash） |
 
 > 已下线字段（前端表单不再暴露，后端 schema + MCP 工具一并下线）：`sourceType`/`sourceUrl`/`repoId`/`provider`/`version`/`confidenceScore`/`usageCount`/`discoveredBy`/`lastVerifiedAt`。
+> 已从编辑 UI 移除：`promptTemplateRef`（运行时绑定，prompt 库导入已改为快照，schema 字段保留仅存量兼容）。
 
 ## 5. 详情 / 弹层
 
 - **详情抽屉**（右侧 Sheet）：「详情 / Agent 绑定」双 Tab。
-  - 详情 Tab：顶部「生命周期动作区」（按状态 + 权限渲染「审核通过/驳回/弃用」，见 §6.3）+ 核心可编辑字段（name/description/category/tags/status/content）+ 折叠元信息区（metadata/promptTemplateRef）；「保存修改」提交（乐观更新 + 失败回滚 + pending 禁用）。
+  - 详情 Tab：顶部「生命周期动作区」（按状态 + 权限渲染「审核通过/驳回/弃用」，见 §6.3）+ 左右分栏（左「正文 content」、右字段 name/description/category/projectId/tags/status）；metadata 只读不编辑；「保存修改」提交（乐观更新 + 失败回滚 + pending 禁用）。
   - Agent 绑定 Tab：Agent 勾选列表（搜索/过滤 + 全选当前列表），按差异批量提交绑定/解绑。
-- **创建向导**（详见 §6）：两步 + 左右分栏，替代原单一弹窗。
+- **创建向导**（详见 §6）：两步（全屏）+ 左右分栏，替代原单一弹窗。
 
 ## 6. 交互设计
 
-### 6.1 创建向导（两步）
+### 6.1 创建向导（两步，全屏）
 
-**第一步：选数据编辑方式（四选一）**
+**第一步：选数据编辑方式（`<select>` 四选一 + 「下一步」按钮）**
 
 | 数据源 | 交互 | 解析来源 |
 |---|---|---|
 | 本地文件 | `<input type="file">` 选 `.md`，前端 `FileReader` 读文本 | frontmatter |
 | 文件 url | 填 url，后端 `POST /skills/parse` 拉取解析（SSRF 防护） | frontmatter |
 | prompt 库 | 选 `scene + role`，取已发布模板 `content` 快照复制 | 无 frontmatter |
-| 直接编辑 | 空白进入第二步 | 手动 |
+| 直接编辑 | 无前置输入，直接进入第二步 | 手动 |
+
+- 第一步用 `<select>` 选择数据源；「下一步」按钮**满足条件才 enable**：本地文件→已选文件、url→已填、prompt→已选 scene+role、直接编辑→恒可用。
+- 点击「下一步」触发解析（本地文件/url/prompt），成功后进入第二步。
 
 **第二步：左右分栏**
 
@@ -88,7 +93,8 @@ Skill 管理页是智能体管理下的「技能库」管理界面：创建/编�
 ┌───────────────────────────┬──────────────────────────┐
 │ 左：文档编辑（content 正文）│ 右：字段编辑               │
 │   Markdown 正文           │  name / description       │
-│   （导入时预填）           │  category / tags / status │
+│   （导入时预填）           │  category / projectId     │
+│                           │  tags / status            │
 │                           │  ← 从左栏解析回填          │
 └───────────────────────────┴──────────────────────────┘
 ```
@@ -153,9 +159,9 @@ disabled     ──migrate──▶ deprecated
 
 > 以 requirement 开发文档为准。
 
-- 列表：`GET /skills`（status/category/search/page/pageSize/sort）
-- 解析：`POST /skills/parse`（`{ content? | filePath? | url? }` → `name/description/tags/content/metadata/category/sourceHash`）
-- 创建：`POST /skills`（收敛后字段 + `metadata.importedFrom`）
+- 列表：`GET /skills`（status/category/projectId/search/page/pageSize/sort/order）
+- 解析：`POST /skills/parse`（`{ content? | filePath? | url? }` → `name/description/tags/projectId/content/metadata/category/sourceHash`）
+- 创建：`POST /skills`（收敛后字段 + `projectId` + `metadata.importedFrom`）
 - 更新：`PUT /skills/:id`
 - 删除：`DELETE /skills/:id`
 - 绑定：`POST /skills/assign`、`GET /skills/all-skill-agents`
