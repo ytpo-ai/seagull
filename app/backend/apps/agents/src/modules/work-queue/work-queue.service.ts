@@ -238,12 +238,13 @@ export class WorkQueueService {
     return this.transition(item, 'awaiting-review', 'submitted', by, by);
   }
 
-  /** 验收通过：awaiting-review → done（resolution=accepted）；仅命名验收人可 accept */
-  async accept(id: string, by: string): Promise<WorkItemDocument> {
+  /** 验收通过：awaiting-review → done（resolution=accepted）；仅命名验收人可 accept；可携带验收备注 */
+  async accept(id: string, by: string, reason = ''): Promise<WorkItemDocument> {
     const item = await this.get(id);
     this.assertAssignee(item, by);
     const accepted = await this.transition(item, 'done', 'accepted', by, by, {
       extraSet: { resolution: 'accepted' as WorkItemResolution },
+      reason: reason || undefined,
     });
     await this.recomputeRequirementDone(item);
     return accepted;
@@ -259,13 +260,13 @@ export class WorkQueueService {
     });
   }
 
-  /** 需继续：awaiting-review → in-progress（打回执行，history action=continued） */
-  async continue(id: string, by = ''): Promise<WorkItemDocument> {
+  /** 需继续：awaiting-review → in-progress（打回执行，history action=continued）；可携带打回备注 */
+  async continue(id: string, by = '', reason = ''): Promise<WorkItemDocument> {
     const item = await this.get(id);
     if (item.type !== 'task') {
       throw new ConflictException(`Only task can be continued, got ${item.type}`);
     }
-    return this.transition(item, 'in-progress', 'continued', by, by);
+    return this.transition(item, 'in-progress', 'continued', by, by, { reason: reason || undefined });
   }
 
   async block(id: string, by = '', reason = ''): Promise<WorkItemDocument> {

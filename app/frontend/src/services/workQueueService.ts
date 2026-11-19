@@ -123,8 +123,8 @@ export const workQueueService = {
     return response.data;
   },
 
-  async accept(id: string, by: string): Promise<WorkItem> {
-    const response = await api.post(`/work-queue/${id}/accept`, { by });
+  async accept(id: string, by: string, reason?: string): Promise<WorkItem> {
+    const response = await api.post(`/work-queue/${id}/accept`, { by, reason });
     return response.data;
   },
 
@@ -143,8 +143,8 @@ export const workQueueService = {
     return response.data;
   },
 
-  async continue(id: string, by?: string): Promise<WorkItem> {
-    const response = await api.post(`/work-queue/${id}/continue`, { by });
+  async continue(id: string, by?: string, reason?: string): Promise<WorkItem> {
+    const response = await api.post(`/work-queue/${id}/continue`, { by, reason });
     return response.data;
   },
 

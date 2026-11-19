@@ -139,7 +139,8 @@ const WorkQueue: React.FC = () => {
   const [detailEvents, setDetailEvents] = useState<WorkItemEvent[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
   const [editItem, setEditItem] = useState<WorkItem | null>(null);
-  const [reasonAction, setReasonAction] = useState<{ item: WorkItem; kind: 'reject' | 'block' } | null>(null);
+  const [reviewItem, setReviewItem] = useState<WorkItem | null>(null);
+  const [reasonAction, setReasonAction] = useState<{ item: WorkItem } | null>(null);
 
   const listQuery = useQuery(
     ['work-queue', { typeFilter, statusFilter, search, sortBy, sortDir, page, pageSize }],
@@ -319,7 +320,8 @@ const WorkQueue: React.FC = () => {
               onDetail={() => void openDetail(item)}
               onEdit={() => setEditItem(item)}
               onDelete={() => void handleDelete(item)}
-              onReason={(kind) => setReasonAction({ item, kind })}
+              onReview={() => setReviewItem(item)}
+              onBlock={() => setReasonAction({ item })}
               onBreakdown={() => {
                 setCreateParentId(item.id);
                 setShowCreate(true);
@@ -381,18 +383,25 @@ const WorkQueue: React.FC = () => {
 
       {reasonAction && (
         <ReasonModal
-          title={reasonAction.kind === 'reject' ? '驳回任务' : '阻塞任务'}
-          confirmLabel={reasonAction.kind === 'reject' ? '驳回' : '阻塞'}
+          title="阻塞任务"
+          confirmLabel="阻塞"
           onSubmit={async (reason) => {
-            if (reasonAction.kind === 'reject') {
-              await workQueueService.reject(reasonAction.item.id, currentUserId(), reason);
-            } else {
-              await workQueueService.block(reasonAction.item.id, currentUserId(), reason);
-            }
+            await workQueueService.block(reasonAction.item.id, currentUserId(), reason);
             setReasonAction(null);
             await queryClient.invalidateQueries(['work-queue']);
           }}
           onClose={() => setReasonAction(null)}
+        />
+      )}
+
+      {reviewItem && (
+        <ReviewModal
+          item={reviewItem}
+          onClose={() => setReviewItem(null)}
+          onDone={async () => {
+            setReviewItem(null);
+            await queryClient.invalidateQueries(['work-queue']);
+          }}
         />
       )}
     </div>
@@ -407,9 +416,10 @@ const WorkItemRow: React.FC<{
   onDetail: () => void;
   onEdit: () => void;
   onDelete: () => void;
-  onReason: (kind: 'reject' | 'block') => void;
+  onReview: () => void;
+  onBlock: () => void;
   onBreakdown: () => void;
-}> = ({ item, nameOf, nameOfBot, onAction, onDetail, onEdit, onDelete, onReason, onBreakdown }) => {
+}> = ({ item, nameOf, nameOfBot, onAction, onDetail, onEdit, onDelete, onReview, onBlock, onBreakdown }) => {
   const me = currentUserId();
   const isAssignee = !!item.assignee && item.assignee === me;
   const isExecutor = !!item.executorId && item.executorId === me;
@@ -420,16 +430,6 @@ const WorkItemRow: React.FC<{
     actions.push({
       label: '提交验收',
       run: () => workQueueService.submit(item.id, me),
-    });
-  }
-  if (item.status === 'awaiting-review' && isAssignee) {
-    actions.push({
-      label: '验收通过',
-      run: () => workQueueService.accept(item.id, me),
-    });
-    actions.push({
-      label: '继续',
-      run: () => workQueueService.continue(item.id, me),
     });
   }
   if (item.status === 'blocked') {
@@ -444,11 +444,8 @@ const WorkItemRow: React.FC<{
   if (item.type === 'requirement' && item.status !== 'done' && item.status !== 'cancelled') {
     moreItems.push({ label: '拆解', onClick: onBreakdown });
   }
-  if (item.status === 'awaiting-review' && isAssignee) {
-    moreItems.push({ label: '驳回', danger: true, onClick: () => onReason('reject') });
-  }
   if (item.status === 'pending' || item.status === 'in-progress' || item.status === 'awaiting-review') {
-    moreItems.push({ label: '阻塞', onClick: () => onReason('block') });
+    moreItems.push({ label: '阻塞', onClick: onBlock });
   }
   if (item.status !== 'done' && item.status !== 'cancelled') {
     moreItems.push({ label: '删除', danger: true, onClick: onDelete });
@@ -496,6 +493,9 @@ const WorkItemRow: React.FC<{
         <div className="flex gap-2 shrink-0 flex-wrap justify-end items-start">
           {item.status !== 'cancelled' && (
             <Button variant="secondary" size="sm" onClick={onEdit}>编辑</Button>
+          )}
+          {item.status === 'awaiting-review' && isAssignee && (
+            <Button variant="primary" size="sm" onClick={onReview}>验收</Button>
           )}
           {actions.map((a) => (
             <Button key={a.label} variant="secondary" size="sm" onClick={() => onAction(a.run)}>
@@ -1580,7 +1580,107 @@ const StepIndicator: React.FC<{ num: number; label: string; active: boolean; don
   );
 };
 
-// ==================== 驳回 / 阻塞理由 ====================
+// ==================== 任务验收（通过 / 驳回 / 继续 + 备注） ====================
+
+type ReviewAction = 'accept' | 'reject' | 'continue';
+
+const ReviewModal: React.FC<{
+  item: WorkItem;
+  onClose: () => void;
+  onDone: () => void;
+}> = ({ item, onClose, onDone }) => {
+  const [action, setAction] = useState<ReviewAction>('accept');
+  const [reason, setReason] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const options: Array<{ value: ReviewAction; label: string; description: string }> = [
+    {
+      value: 'accept',
+      label: '验收通过',
+      description: '成果合格，任务完成并关闭（终态）',
+    },
+    {
+      value: 'reject',
+      label: '驳回',
+      description: '成果不合格，任务否决并关闭（终态，不再继续）',
+    },
+    {
+      value: 'continue',
+      label: '继续执行',
+      description: '成果还需完善，打回给执行者修改后再次提交验收',
+    },
+  ];
+
+  const handleConfirm = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      const remark = reason.trim() || undefined;
+      if (action === 'accept') {
+        await workQueueService.accept(item.id, currentUserId(), remark);
+      } else if (action === 'continue') {
+        await workQueueService.continue(item.id, currentUserId(), remark);
+      } else {
+        await workQueueService.reject(item.id, currentUserId(), remark);
+      }
+      onDone();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Sheet open onClose={onClose} title="验收任务" width="max-w-md">
+      <p className="text-sm text-muted-foreground mb-3">为「{item.title}」进行验收</p>
+
+      <div className="space-y-2 mb-4">
+        {options.map((opt) => (
+          <label
+            key={opt.value}
+            className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+              action === opt.value ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted'
+            }`}
+          >
+            <input
+              type="radio"
+              name="review-action"
+              checked={action === opt.value}
+              onChange={() => setAction(opt.value)}
+              className="mt-0.5"
+            />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-foreground">{opt.label}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{opt.description}</p>
+            </div>
+          </label>
+        ))}
+      </div>
+
+      <label className="block text-sm font-medium text-foreground mb-1">操作备注（可选）</label>
+      <Textarea
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+        rows={3}
+        className="w-full"
+        placeholder="填写验收结论或后续要求…"
+      />
+
+      {error && <div className="mt-3 p-3 bg-destructive/10 text-destructive rounded-lg text-sm">{error}</div>}
+
+      <div className="flex justify-end gap-2 pt-3">
+        <Button variant="secondary" size="md" onClick={onClose}>取消</Button>
+        <Button variant="primary" size="md" onClick={() => void handleConfirm()} disabled={saving}>
+          {saving ? '提交中…' : '确认'}
+        </Button>
+      </div>
+    </Sheet>
+  );
+};
+
+// ==================== 阻塞理由 ====================
 
 const ReasonModal: React.FC<{
   title: string;

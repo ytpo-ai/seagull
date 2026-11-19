@@ -90,8 +90,8 @@ export class WorkQueueController {
   }
 
   @Post(':id/accept')
-  accept(@Param('id') id: string, @Body() body: { by: string }) {
-    return this.workQueueService.accept(id, body.by);
+  accept(@Param('id') id: string, @Body() body: { by: string; reason?: string }) {
+    return this.workQueueService.accept(id, body.by, body.reason || '');
   }
 
   @Post(':id/reject')
@@ -100,8 +100,8 @@ export class WorkQueueController {
   }
 
   @Post(':id/continue')
-  continue(@Param('id') id: string, @Body() body: { by?: string }) {
-    return this.workQueueService.continue(id, body.by || '');
+  continue(@Param('id') id: string, @Body() body: { by?: string; reason?: string }) {
+    return this.workQueueService.continue(id, body.by || '', body.reason || '');
   }
 
   @Post(':id/block')
