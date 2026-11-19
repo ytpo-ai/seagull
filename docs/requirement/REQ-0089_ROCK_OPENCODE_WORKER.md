@@ -9,7 +9,7 @@
 | 所属 Plan | [ROCK_OPENCODE_WORKER_PLAN](../plan/ROCK_OPENCODE_WORKER_PLAN.md) |
 | 需求管理 ID | |
 | OpenCode Session | |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-11-19 |
 | 最后更新 | 2026-11-19 |
 
@@ -58,7 +58,7 @@ opencode v2 是桌面应用 + 本地常驻 server（本机实测 49374），`/ap
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0089_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0089_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

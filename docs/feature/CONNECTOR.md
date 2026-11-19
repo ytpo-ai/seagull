@@ -46,8 +46,8 @@
 | [ROCK_PROJECT_WORKSPACE_PLAN](../plan/ROCK_PROJECT_WORKSPACE_PLAN.md) | [REQ-0080 项目 slug + 会话落项目工作区](../requirement/REQ-0080_PROJECT_SLUG_WORKSPACE.md) | [开发记录](../development/REQ-0080_DEVELOPMENT.md) | — |
 | [ROCK_DSH_AGENT_TOOL_PLAN](../plan/ROCK_DSH_AGENT_TOOL_PLAN.md) | [REQ-0081 Rock 接入 DSH 作为 agent 工具](../requirement/REQ-0081_ROCK_DSH_AGENT_TOOL.md)（in-progress） | — | — |
 | [ROCK_CODEX_DAEMON_TRANSPORT_PLAN](../plan/ROCK_CODEX_DAEMON_TRANSPORT_PLAN.md) | [REQ-0082 Rock codex daemon socket 传输](../requirement/REQ-0082_ROCK_CODEX_DAEMON_TRANSPORT.md)（draft） | — | — |
-| [ROCK_OPENCODE_WORKER_PLAN](../plan/ROCK_OPENCODE_WORKER_PLAN.md) | [REQ-0089 Rock 接入 opencode v2 作为 agent 工具](../requirement/REQ-0089_ROCK_OPENCODE_WORKER.md)（draft） | — | — |
-| [ROCK_DSH_WORKER_PLAN](../plan/ROCK_DSH_WORKER_PLAN.md) | [REQ-0090 Rock 复用 dsh web Remote API 作为 DSH 常驻执行后端](../requirement/REQ-0090_ROCK_DSH_WORKER.md)（draft） | — | — |
+| [ROCK_OPENCODE_WORKER_PLAN](../plan/ROCK_OPENCODE_WORKER_PLAN.md) | [REQ-0089 Rock 接入 opencode v2 作为 agent 工具](../requirement/REQ-0089_ROCK_OPENCODE_WORKER.md)（done） | [开发记录](../development/REQ-0089_DEVELOPMENT.md) | — |
+| [ROCK_DSH_WORKER_PLAN](../plan/ROCK_DSH_WORKER_PLAN.md) | [REQ-0090 Rock 复用 dsh web Remote API 作为 DSH 常驻执行后端](../requirement/REQ-0090_ROCK_DSH_WORKER.md)（done） | [开发记录](../development/REQ-0090_DEVELOPMENT.md) | — |
 | [ROCK_BOT_CARD_INFO_AND_INTERACTION_PLAN](../plan/ROCK_BOT_CARD_INFO_AND_INTERACTION_PLAN.md) | [REQ-0083 bot 卡片补「模型 / 所属项目」](../requirement/REQ-0083_BOT_CARD_MODEL_PROJECT.md)（done） | [开发记录](../development/REQ-0083_DEVELOPMENT.md) | — |
 | | [REQ-0084 云端 bot 重绑执行器规则](../requirement/REQ-0084_CLOUD_BOT_REBIND_RULE.md)（done） | [开发记录](../development/REQ-0084_DEVELOPMENT.md) | — |
 | | [REQ-0085 bot 操作失败反馈](../requirement/REQ-0085_BOT_ACTION_FAILURE_FEEDBACK.md)（done） | [开发记录](../development/REQ-0085_DEVELOPMENT.md) | — |
@@ -73,15 +73,25 @@
 | **认领（claim）** | 员工排他认领 agent bot（D-033） | 云端 |
 | **Rock（ConnectorClient）** | 员工工作台，clone DSH 独立仓库 | 本地 |
 | **ConnectorGateway** | 云端网关（接收上报 + 反向推送 + 下发认领） | 云端 |
-| **agent 工具** | Codex / Pi / DSH 等真实执行引擎 | 本地 |
+| **agent 工具** | Codex / DSH / opencode 等真实执行引擎（常驻 daemon / server，经 socket / REST / HTTP 委派，非 spawn 子进程） | 本地 |
 
 ### 1.3 数据流
 
 ```
-任务 → owner=agentBot → 认领员工 → Rock（本地）→ spawn 工具 → 事件回流
+任务 → owner=agentBot → 认领员工 → Rock（本地）→ 委派常驻执行后端 → 事件回流
                                                         │
-                                    LLM 调用 → 云端 LLM Proxy（记忆/额度/路由）
+                       LLM 调用 → 云端 LLM Proxy（记忆/额度/路由）
 ```
+
+执行后端按 `toolType` 绑定为常驻 daemon/server，非 spawn 子进程：
+
+| toolType | 传输 | 常驻面 |
+|---|---|---|
+| codex | unix socket（daemon 控制 socket，JSON-RPC） | codex app-server daemon |
+| dsh | HTTP unary（Typert Remote API，token→cookie） | 已运行的 `dsh web` Host |
+| opencode | HTTP REST（Basic 鉴权） | opencode v2 本地 server |
+
+> 详细接入契约见 `docs/technical/ROCK_CODEX_DAEMON_ACCESS.MD` / `ROCK_DSH_ACCESS.MD` / `ROCK_OPENCODE_ACCESS.MD` / `ROCK_DSH_WEB_REMOTE_API.MD`。
 
 ### 1.4 数据结构（规划）
 
@@ -97,7 +107,7 @@
 
 - 产品：`docs/product/CONNECTOR_CLIENT_AND_GATEWAY.md`（Rock/Gateway 功能 + 认领模型）
 - 入职流程：[ROCK_ONBOARDING](./ROCK_ONBOARDING.md)（key → workspace → 专属助理引导）
-- 技术：`docs/technical/AGENT_CONNECTOR_PROTOCOL.MD`（接入协议）· `docs/technical/EXTERNAL_AGENT_LAUNCH_AND_TASK_ACQUISITION.MD`（任务获取/启动，v6）
+- 技术：`docs/technical/AGENT_CONNECTOR_PROTOCOL.MD`（接入协议）· `docs/technical/EXTERNAL_AGENT_LAUNCH_AND_TASK_ACQUISITION.MD`（任务获取/启动，v6）· 执行后端接入 `ROCK_CODEX_DAEMON_ACCESS.MD` / `ROCK_DSH_ACCESS.MD` / `ROCK_OPENCODE_ACCESS.MD` / `ROCK_DSH_WEB_REMOTE_API.MD`
 - 计划：`docs/plan/SEAGULL_CONTROL_PLANE_PLAN.md`（roadmap）· `docs/plan/SEAGULL_CP_M4B_REPLAN_ROCK_PLAN.md`（Rock 重规划）
 
 ## 3. 相关代码文件

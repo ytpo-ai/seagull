@@ -49,7 +49,7 @@ opencode v2 是**桌面应用 + 本地常驻 server**（默认端口动态，本
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0089 | Rock 接入 opencode v2 作为 agent 工具（SubagentProvider，非子进程 REST） | [链接](../requirement/REQ-0089_ROCK_OPENCODE_WORKER.md) | draft |
+| REQ-0089 | Rock 接入 opencode v2 作为 agent 工具（SubagentProvider，非子进程 REST） | [链接](../requirement/REQ-0089_ROCK_OPENCODE_WORKER.md) | done |
 
 ## 6. 关键影响点
 

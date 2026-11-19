@@ -9,13 +9,13 @@
 
 ## 0. 结论速览
 
-Rock = DSH web profile 的「多 agent 条目 preset」+ 3 个新插件 + **本地自包含扩展**。每个 agent bot（云端认领 ∪ 本地自定义）映射为 agent-loop 的**一个 agent 条目**，执行后端绑定一个 subagent provider（codex/acp/dsh-sdk），LLM 路由走**多 provider OpenAI-compatible adapter**（官方 API + key，或 `seagull-cloud`），session 事件经 `gateway-reporter` 出站上报 + **本地 `session-persistence` 落库**，bot 管理 + 可观测通过 **Client UI 页面**呈现。
+Rock = DSH web profile 的「多 agent 条目 preset」+ 3 个新插件 + **本地自包含扩展**。每个 agent bot（云端认领 ∪ 本地自定义）映射为 agent-loop 的**一个 agent 条目**，执行后端绑定一个 subagent provider（codex daemon socket / dsh-sdk stdio / dsh-remote / opencode REST），LLM 路由走**多 provider OpenAI-compatible adapter**（官方 API + key，或 `seagull-cloud`），session 事件经 `gateway-reporter` 出站上报 + **本地 `session-persistence` 落库**，bot 管理 + 可观测通过 **Client UI 页面**呈现。
 
 **已冻结的 DSH 扩展点**（基于源码逐一定位）：
 
 | 能力 | DSH 现成扩展点 | Rock 新增 |
 |---|---|---|
-| spawn Codex/Pi/DSH | `dsh-subagent-codex` / `dsh-subagent-acp` / `dsh-subagent-dsh-sdk`（`ctx.subagents.registerProvider`） | 复用 |
+| 接入 Codex/DSH/opencode | `dsh-subagent-codex`（daemon socket）/ `dsh-subagent-dsh-sdk`（stdio）/ `dsh-subagent-dsh-remote`（web Remote API）/ `dsh-subagent-opencode`（REST）（`ctx.subagents.registerProvider`） | 复用 |
 | 委派工具 | `dsh-tool-subagent`（`provider` + `toolName`） | 复用 |
 | 多 agent 条目 | `dsh-agent-loop` `Config.agents`（`id`/`provider`/`model`/`sessionId`/`resumeSessionId`/`cwd`） | 复用 |
 | LLM 路由（官方 API + key） | `dsh-llm` `LlmAdapter`（`ctx.llm.registerAdapter(providers, adapter)`） | 插件① cloud-llm-adapter（泛化为多 provider） |
@@ -194,7 +194,7 @@ interface BotDefinition {
 4. persona 声明 thin relay：`你是 agent bot X 的委派器，只把任务委派给绑定工具并回传结果，不自行思考/不 call model`。
 5. LLM 路由走 `seagull-cloud`（插件①）——即使最小调度 call 也走云端。
 
-> 说明：DSH 的 agent-loop 本质上仍需一次 model call 决定 tool call。委派器化的落地 = 「thin relay persona + 唯一 tool-subagent + LLM 走云端」，把「思考」外移给绑定工具，parent 只做委派转发。DSH 作为绑定工具 = `dsh-subagent-dsh-sdk` spawn 嵌套 DSH 子进程（`profile: sdk` + 隔离 `dshHome`）。
+> 说明：DSH 的 agent-loop 本质上仍需一次 model call 决定 tool call。委派器化的落地 = 「thin relay persona + 唯一 tool-subagent + LLM 走云端」，把「思考」外移给绑定工具，parent 只做委派转发。DSH 作为绑定工具有两种传输：`dsh-subagent-dsh-sdk` spawn 嵌套 DSH 子进程（`profile: sdk` + 隔离 `dshHome`，REQ-0081）或 `dsh-subagent-dsh-remote` 连常驻 `dsh web` Host（Typert Remote API，非子进程，REQ-0090）。Codex 走 daemon socket（REQ-0082）、opencode 走 REST（REQ-0089），均为非子进程。
 
 ---
 

@@ -9,7 +9,7 @@
 | 所属 Plan | [ROCK_DSH_WORKER_PLAN](../plan/ROCK_DSH_WORKER_PLAN.md) |
 | 需求管理 ID | |
 | OpenCode Session | |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-11-19 |
 | 最后更新 | 2026-11-19 |
 
@@ -58,7 +58,7 @@ DSH 的自动化协议（`sdk/server`、`dsh-acp`）都是 stdio；唯一非子�
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0090_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0090_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

@@ -56,7 +56,7 @@ DSH 自身的「非子进程」交互面现状：
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0090 | Rock 复用 dsh web Remote API 作为 DSH 常驻执行后端（非子进程） | [链接](../requirement/REQ-0090_ROCK_DSH_WORKER.md) | draft |
+| REQ-0090 | Rock 复用 dsh web Remote API 作为 DSH 常驻执行后端（非子进程） | [链接](../requirement/REQ-0090_ROCK_DSH_WORKER.md) | done |
 
 ## 6. 关键影响点
 
