@@ -19,7 +19,7 @@ interface ParsedToolIdentity {
   action: string;
 }
 
-const TOOL_IDS_TO_PURGE_ON_SYNC = [
+export const TOOL_IDS_TO_PURGE_ON_SYNC = [
   'builtin.sys-mg.internal.agent-admin.list-agents',
   'builtin.data-analysis.internal.content-analysis.extract',
   'builtin.web-retrieval.internal.web-fetch.fetch',
