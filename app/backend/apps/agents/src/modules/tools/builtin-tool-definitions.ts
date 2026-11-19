@@ -1,8 +1,6 @@
 export const TOOL_ID__CONTENT_EXTRACT = 'builtin.data-gathering.internal.content.extract';
 export const TOOL_ID__WEB_FETCH = 'builtin.data-gathering.internal.web.fetch';
 export const TOOL_ID__WEB_SEARCH_EXA = 'builtin.data-gathering.internal.web.search-exa';
-export const TOOL_ID__AGENT_MEMORY_APPEND_MEMO = 'builtin.sys-mg.mcp.agent-memory.create';
-export const TOOL_ID__AGENT_MEMORY_SEARCH_MEMO = 'builtin.sys-mg.mcp.agent-memory.list';
 export const TOOL_ID__AGENT_MODEL_ADD = 'builtin.sys-mg.mcp.agent-model.create';
 export const TOOL_ID__AGENT_MODEL_LIST = 'builtin.sys-mg.mcp.agent-model.list';
 export const TOOL_ID__AGENT_ROLE_CREATE = 'builtin.sys-mg.mcp.agent-role.create';

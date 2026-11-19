@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Tool } from '../../schemas/tool.schema';
 import { ToolExecutionContext } from './tool-execution-context.type';
-import { ModelToolHandler, SkillToolHandler, AuditToolHandler, MeetingToolHandler, WebToolsService, AgentMasterToolHandler, AgentRoleToolHandler, MemoToolHandler, CommunicationToolHandler } from './builtin';
+import { ModelToolHandler, SkillToolHandler, AuditToolHandler, MeetingToolHandler, WebToolsService, AgentMasterToolHandler, AgentRoleToolHandler, CommunicationToolHandler } from './builtin';
 import {
   TOOL_ID__AGENT_CREATE,
   TOOL_ID__AGENT_LIST,
@@ -18,8 +18,6 @@ import {
   TOOL_ID__MEETING_SAVE_SUMMARY,
   TOOL_ID__MEETING_SEND_MESSAGE,
   TOOL_ID__MEETING_UPDATE_STATUS,
-  TOOL_ID__AGENT_MEMORY_APPEND_MEMO,
-  TOOL_ID__AGENT_MEMORY_SEARCH_MEMO,
   TOOL_ID__AGENT_MODEL_ADD,
   TOOL_ID__AGENT_MODEL_LIST,
   TOOL_ID__SEND_INTERNAL_MESSAGE,
@@ -43,7 +41,6 @@ export class ToolExecutionDispatcherService {
     private readonly webToolsService: WebToolsService,
     private readonly agentMasterToolHandler: AgentMasterToolHandler,
     private readonly agentRoleToolHandler: AgentRoleToolHandler,
-    private readonly memoToolHandler: MemoToolHandler,
     private readonly communicationToolHandler: CommunicationToolHandler,
     private readonly toolRegistryService: ToolRegistryService,
   ) {}
@@ -87,10 +84,6 @@ export class ToolExecutionDispatcherService {
         return this.modelToolHandler.addModelToSystem(parameters);
       case TOOL_ID__EMPLYEE_LOGS:
         return this.auditToolHandler.listHumanOperationLogs(parameters, agentId);
-      case TOOL_ID__AGENT_MEMORY_SEARCH_MEMO:
-        return this.memoToolHandler.searchMemoMemory(parameters, agentId);
-      case TOOL_ID__AGENT_MEMORY_APPEND_MEMO:
-        return this.memoToolHandler.appendMemoMemory(parameters, agentId, executionContext);
       case TOOL_ID__GET_TOOL_SCHEMA:
         return this.getToolSchema(parameters, executionContext);
       case TOOL_ID__AGENT_SKILL_LIST:
