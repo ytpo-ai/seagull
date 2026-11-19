@@ -1,8 +1,8 @@
 # REQ-0098：任务管理 Skill 选择与注入
 
 > 全局编号：REQ-0098
-> 状态：draft
-> 所属 Plan：待定
+> 状态：in-review
+> 所属 Plan：[WORK_QUEUE_SKILL_SELECTION_PLAN](../plan/WORK_QUEUE_SKILL_SELECTION_PLAN.md)
 
 ## 1. 需求背景
 

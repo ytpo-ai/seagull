@@ -22,6 +22,7 @@
 | | [REQ-0067 驳回/阻塞 reason + 生命周期 UI](../requirement/REQ-0067_REASON_LIFECYCLE.md) | [开发记录](../development/REQ-0067_DEVELOPMENT.md) | — |
 | [TASK_MANAGEMENT_UI_REWRITE_PLAN](../plan/TASK_MANAGEMENT_UI_REWRITE_PLAN.md) | [REQ-0068 WorkQueue.tsx 全面重写](../requirement/REQ-0068_WORKQUEUE_UI_REWRITE.md) | [开发记录](../development/REQ-0068_DEVELOPMENT.md) | — |
 | [TASK_MANAGEMENT_ENHANCEMENT_PLAN](../plan/TASK_MANAGEMENT_ENHANCEMENT_PLAN.md) | [REQ-0070 需求拆解 + 字段 + 通知联动](../requirement/REQ-0070_BREAKDOWN_FIELDS_NOTIFY.md) | [开发记录](../development/REQ-0070_DEVELOPMENT.md) | — |
+| [WORK_QUEUE_SKILL_SELECTION_PLAN](../plan/WORK_QUEUE_SKILL_SELECTION_PLAN.md) | [REQ-0098 任务 Skill 选择与注入 + 任务列表 UI 优化](../requirement/REQ-0098_WORK_QUEUE_SKILL_SELECTION.md) | [开发记录](../development/REQ-0098_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 
@@ -39,17 +40,19 @@
 | 任务 task | 规划后、清晰可执行的工作项 |
 | 工作队列 work queue | 承载需求 + 任务的持久队列 |
 
-关键字段：`type`（requirement/task）、`status`、`assignee`（负责人，人类员工）、`executorId`（执行者，task=agent Bot）、`parentId`（父子）、`history`、`resolution`（done 子结果）。
+关键字段：`type`（requirement/task）、`status`、`assignee`（负责人，人类员工）、`executorId`（执行者，task=agent Bot）、`parentId`（父子）、`history`（含 reason 备注）、`resolution`（done 子结果）、`skills`（关联 skill ID，供执行 Bot 拉取注入）。
 
 ### 1.3 状态机
 
 - 需求与任务统一：`pending → in-progress → awaiting-review → done`（accept/reject 写 `resolution`；`continue` 打回 in-progress）
 - `blocked` 旁路；`cancelled` 软删除终态
 
-### 1.4 任务分发
+### 1.4 任务分发与验收
 
-- 管理台「指派执行 Bot」（`assign`）；agent 侧「领取」（`claim`，需 roleTier）。
-- 执行 Bot 生命周期：`run`（换 Bot）/ `handoff`（交接）/ `block`（阻塞）。
+- 管理台在「编辑」（两步式，与创建一致）内指派执行 Bot（`assign`）；agent 侧「领取」（`claim`，需 roleTier）。
+- 指派与 skill 选择绑定：选中执行 Bot 后，skill 列表仅展示该 agent 绑定的 skill；未选 Bot 展示全部 active skill。
+- 验收（`awaiting-review`）：任务行仅展示「验收」按钮，弹窗内选择「通过 / 驳回 / 继续执行」，均可携带操作备注（写入 `history.reason`）。
+- 执行 Bot 生命周期后端能力：`run`（换 Bot）/ `handoff`（交接）/ `block`（阻塞）；前端暂收敛为编辑内指派 + 验收弹窗。
 - Rock 执行侧（外部 agent 接入）归 [CONNECTOR](CONNECTOR.md) 模块，本模块负责云端下发与状态流转。
 
 ## 2. 相关文档
