@@ -3,7 +3,6 @@ import { Document } from 'mongoose';
 
 export type SkillDocument = Skill & Document;
 
-export type SkillSourceType = 'manual' | 'github' | 'web' | 'internal';
 export type SkillProvenanceSource = 'manual' | 'hr-synthesis';
 // 生命周期（D-025）：candidate → 审核 → active → deprecated。
 // experimental/disabled 为旧发布态，待一次性迁移（experimental→candidate、disabled→deprecated）。
@@ -35,35 +34,8 @@ export class Skill {
   @Prop({ type: [String], default: [] })
   tags: string[];
 
-  @Prop({ enum: ['manual', 'github', 'web', 'internal'], default: 'manual' })
-  sourceType: SkillSourceType;
-
-  @Prop()
-  sourceUrl?: string;
-
-  @Prop({ index: true })
-  repoId?: string;
-
-  @Prop({ default: 'system' })
-  provider: string;
-
-  @Prop({ default: '1.0.0' })
-  version: string;
-
   @Prop({ enum: ['active', 'experimental', 'deprecated', 'disabled', 'candidate'], default: 'active' })
   status: SkillStatus;
-
-  @Prop({ default: 50 })
-  confidenceScore: number;
-
-  @Prop({ default: 0 })
-  usageCount: number;
-
-  @Prop({ default: 'AgentSkillManager' })
-  discoveredBy: string;
-
-  @Prop()
-  lastVerifiedAt?: Date;
 
   @Prop({ type: Object })
   metadata?: Record<string, any>;
@@ -114,5 +86,5 @@ export class Skill {
 
 export const SkillSchema = SchemaFactory.createForClass(Skill);
 
-SkillSchema.index({ slug: 1, provider: 1, version: 1 }, { unique: true });
+SkillSchema.index({ slug: 1 }, { unique: true });
 SkillSchema.index({ status: 1, category: 1 });

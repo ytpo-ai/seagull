@@ -1,9 +1,10 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { createHash } from 'crypto';
+import { lookup } from 'dns/promises';
 import { promises as fs } from 'fs';
 import { existsSync } from 'fs';
 import * as path from 'path';
-import { SkillSourceType, SkillStatus } from '../../schemas/agent-skill.schema';
+import { SkillStatus } from '../../schemas/agent-skill.schema';
 
 export interface LoadedSkillDoc {
   filePath: string;
@@ -12,18 +13,17 @@ export interface LoadedSkillDoc {
   description?: string;
   category?: string;
   tags?: string[];
-  sourceType?: SkillSourceType;
-  sourceUrl?: string;
-  provider?: string;
-  version?: string;
   status?: SkillStatus;
-  confidenceScore?: number;
-  discoveredBy?: string;
   metadata?: Record<string, any>;
   content?: string;
   contentType: string;
   contentHash?: string;
   contentSize: number;
+}
+
+export interface ParsedSkillContent extends Omit<LoadedSkillDoc, 'filePath'> {
+  /** 导入源内容的 sha256（文件内容 / url 响应体 / 模板 content），供后续「检测更新」对比 */
+  sourceHash: string;
 }
 
 @Injectable()
@@ -72,6 +72,117 @@ export class SkillDocLoaderService {
     }
 
     return loaded;
+  }
+
+  /** 解析单段 skill 文档内容（供 /skills/parse 复用），返回字段 + sourceHash。 */
+  parseContent(raw: string): ParsedSkillContent {
+    const { frontmatter, content } = this.splitFrontmatter(raw);
+    const sourceHash = createHash('sha256').update(raw).digest('hex');
+    const doc = this.toLoadedSkillDoc('', frontmatter, content);
+    const { filePath: _filePath, ...rest } = doc;
+    return { ...rest, sourceHash };
+  }
+
+  /** 三种来源（content / filePath / url）三选一解析，带安全防护。 */
+  async parseFromSources(input: { content?: string; filePath?: string; url?: string }): Promise<ParsedSkillContent> {
+    const provided = [input.content, input.filePath, input.url].filter(
+      (value) => typeof value === 'string' && value.trim().length > 0,
+    );
+    if (provided.length !== 1) {
+      throw new BadRequestException('Exactly one of content, filePath, url is required');
+    }
+
+    let raw: string;
+    if (typeof input.content === 'string') {
+      raw = input.content;
+    } else if (typeof input.filePath === 'string') {
+      raw = await this.readFileForParse(input.filePath.trim());
+    } else {
+      raw = await this.fetchUrlForParse((input.url as string).trim());
+    }
+
+    return this.parseContent(raw);
+  }
+
+  private async readFileForParse(filePath: string): Promise<string> {
+    const root = this.resolveWorkspaceRoot();
+    const resolved = path.resolve(root, filePath);
+    const relative = path.relative(root, resolved);
+    if (relative.startsWith('..') || path.isAbsolute(relative)) {
+      throw new BadRequestException('filePath must be within workspace');
+    }
+    if (!existsSync(resolved)) {
+      throw new NotFoundException(`File not found: ${filePath}`);
+    }
+    return fs.readFile(resolved, 'utf8');
+  }
+
+  private async fetchUrlForParse(url: string): Promise<string> {
+    let parsed: URL;
+    try {
+      parsed = new URL(url);
+    } catch {
+      throw new BadRequestException('url is invalid');
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      throw new BadRequestException('url must be http/https');
+    }
+    if (this.isPrivateHost(parsed.hostname) || (await this.resolvesToPrivateIp(parsed.hostname))) {
+      throw new BadRequestException('url host is not allowed');
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10_000);
+    try {
+      const response = await fetch(url, { signal: controller.signal, redirect: 'follow' });
+      if (!response.ok) {
+        throw new BadRequestException(`url fetch failed: ${response.status}`);
+      }
+      const text = await response.text();
+      if (Buffer.byteLength(text, 'utf8') > 1_000_000) {
+        throw new BadRequestException('url content too large');
+      }
+      return text;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  private isPrivateHost(hostname: string): boolean {
+    const host = hostname.toLowerCase();
+    if (host === 'localhost' || host === '::1' || host === '0.0.0.0') return true;
+    if (/^127\./.test(host)) return true;
+    if (/^10\./.test(host)) return true;
+    if (/^192\.168\./.test(host)) return true;
+    if (/^169\.254\./.test(host)) return true;
+    if (/^172\.(1[6-9]|2\d|3[01])\./.test(host)) return true;
+    return false;
+  }
+
+  private async resolvesToPrivateIp(hostname: string): Promise<boolean> {
+    try {
+      const addresses = await lookup(hostname, { all: true });
+      return addresses.some((entry) => this.isPrivateIp(entry.address));
+    } catch {
+      return false;
+    }
+  }
+
+  private isPrivateIp(ip: string): boolean {
+    const v4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    if (v4) {
+      const [, a, b] = v4.map(Number);
+      if (a === 10) return true;
+      if (a === 127) return true;
+      if (a === 169 && b === 254) return true;
+      if (a === 172 && b >= 16 && b <= 31) return true;
+      if (a === 192 && b === 168) return true;
+      return false;
+    }
+    const ipv6 = ip.toLowerCase();
+    if (ipv6 === '::1' || ipv6 === '::') return true;
+    if (ipv6.startsWith('fc') || ipv6.startsWith('fd') || ipv6.startsWith('fe80')) return true;
+    return false;
   }
 
   private async parseSkillDoc(filePath: string): Promise<LoadedSkillDoc | null> {
@@ -279,13 +390,7 @@ export class SkillDocLoaderService {
       description: this.normalizeOptionalString(frontmatter.description),
       category: this.normalizeOptionalString(frontmatter.category),
       tags,
-      sourceType: this.normalizeSourceType(frontmatter.sourceType),
-      sourceUrl: this.normalizeOptionalString(frontmatter.sourceUrl),
-      provider: this.normalizeOptionalString(frontmatter.provider),
-      version: this.normalizeOptionalString(frontmatter.version),
       status: this.normalizeStatus(frontmatter.status),
-      confidenceScore: this.normalizeOptionalNumber(frontmatter.confidenceScore),
-      discoveredBy: this.normalizeOptionalString(frontmatter.discoveredBy),
       metadata,
       content: content || undefined,
       contentType: this.normalizeOptionalString(frontmatter.contentType) || 'text/markdown',
@@ -300,27 +405,12 @@ export class SkillDocLoaderService {
     return normalized.length ? normalized : undefined;
   }
 
-  private normalizeOptionalNumber(value: unknown): number | undefined {
-    if (typeof value === 'number' && Number.isFinite(value)) return value;
-    if (typeof value === 'string' && /^-?\d+(\.\d+)?$/.test(value.trim())) {
-      return Number(value.trim());
-    }
-    return undefined;
-  }
-
   private normalizeStringArray(value: unknown): string[] | undefined {
     if (!Array.isArray(value)) return undefined;
     const normalized = value
       .map((item) => (typeof item === 'string' ? item.trim() : ''))
       .filter(Boolean);
     return normalized.length ? Array.from(new Set(normalized)) : undefined;
-  }
-
-  private normalizeSourceType(value: unknown): SkillSourceType | undefined {
-    if (value !== 'manual' && value !== 'github' && value !== 'web' && value !== 'internal') {
-      return undefined;
-    }
-    return value;
   }
 
   private normalizeStatus(value: unknown): SkillStatus | undefined {

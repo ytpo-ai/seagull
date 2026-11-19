@@ -1,16 +1,22 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { SkillService } from './skill.service';
-import { SkillSourceType, SkillStatus } from '../../schemas/agent-skill.schema';
+import { SkillDocLoaderService } from './skill-doc-loader.service';
+import { SkillStatus } from '../../schemas/agent-skill.schema';
 
 @Controller('skills')
 export class SkillController {
-  constructor(private readonly skillService: SkillService) {}
+  constructor(
+    private readonly skillService: SkillService,
+    private readonly skillDocLoaderService: SkillDocLoaderService,
+  ) {}
 
   @Get()
   async getSkills(
     @Query('status') status?: SkillStatus,
     @Query('category') category?: string,
     @Query('search') search?: string,
+    @Query('sort') sort?: string,
+    @Query('order') order?: string,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
     @Query('includeContent') includeContent?: string,
@@ -21,12 +27,16 @@ export class SkillController {
     const shouldUsePaged = Boolean(search?.trim()) || Number.isFinite(numericPage) || Number.isFinite(numericPageSize);
     const shouldIncludeContent = includeContent === 'true' || includeContent === '1';
     const shouldIncludeMetadata = includeMetadata === 'true' || includeMetadata === '1';
+    const sortFilter = sort === 'name' || sort === 'category' || sort === 'updatedAt' ? sort : undefined;
+    const orderFilter = order === 'asc' ? 'asc' : 'desc';
 
     if (shouldUsePaged) {
       return this.skillService.getSkillsPaged({
         status,
         category,
         search,
+        sort: sortFilter,
+        order: orderFilter,
         page: numericPage,
         pageSize: numericPageSize,
       }, {
@@ -36,9 +46,21 @@ export class SkillController {
     }
 
     return this.skillService.getAllSkills(
-      { status, category, search },
+      { status, category, search, sort: sortFilter, order: orderFilter },
       { includeContent: shouldIncludeContent, includeMetadata: shouldIncludeMetadata },
     );
+  }
+
+  @Post('parse')
+  async parseSkill(
+    @Body()
+    body: {
+      content?: string;
+      filePath?: string;
+      url?: string;
+    },
+  ) {
+    return this.skillDocLoaderService.parseFromSources(body);
   }
 
   @Post()
@@ -50,13 +72,7 @@ export class SkillController {
       description: string;
       category?: string;
       tags?: string[];
-      sourceType?: SkillSourceType;
-      sourceUrl?: string;
-      provider?: string;
-      version?: string;
       status?: SkillStatus;
-      confidenceScore?: number;
-      discoveredBy?: string;
       metadata?: Record<string, any>;
       content?: string;
       contentType?: string;

@@ -2,9 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from 'react-query';
 import { useSearchParams } from 'react-router-dom';
 import {
-  BookOpenIcon,
-  EllipsisVerticalIcon,
+  ArrowDownTrayIcon,
+  CheckIcon,
+  DocumentTextIcon,
   EyeIcon,
+  LinkIcon,
   PlusIcon,
   TrashIcon,
   WrenchScrewdriverIcon,
@@ -13,10 +15,15 @@ import {
 import { PromptTemplateRefPicker } from '../components/PromptTemplateRefPicker';
 import { skillService, SkillPagedResponse } from '../services/skillService';
 import { agentService } from '../services/agentService';
+import { promptRegistryService } from '../services/promptRegistryService';
 import { PromptTemplateRef, Skill } from '../types';
+import { Button } from '../components/ui/Button';
+import { Badge, BadgeVariant } from '../components/ui/Badge';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import Toast from '../components/Toast';
+import { useToast } from '../hooks/useToast';
 
-const statusOptions: Array<Skill['status']> = ['active', 'experimental', 'deprecated', 'disabled'];
-const sourceOptions: Array<Skill['sourceType']> = ['manual', 'github', 'web', 'internal'];
+const statusOptions: Array<Skill['status']> = ['active', 'experimental', 'deprecated', 'disabled', 'candidate'];
 const skillCategoryOptions = ['meeting', 'plan', 'discussion', 'general'] as const;
 
 const statusLabelMap: Record<Skill['status'], string> = {
@@ -24,6 +31,15 @@ const statusLabelMap: Record<Skill['status'], string> = {
   experimental: '实验',
   deprecated: '弃用',
   disabled: '停用',
+  candidate: '待审核',
+};
+
+const statusBadgeVariant: Record<Skill['status'], BadgeVariant> = {
+  active: 'success',
+  experimental: 'warning',
+  deprecated: 'neutral',
+  disabled: 'error',
+  candidate: 'info',
 };
 
 const categoryLabelMap: Record<string, string> = {
@@ -31,63 +47,40 @@ const categoryLabelMap: Record<string, string> = {
   plan: '计划',
   discussion: '讨论',
   general: '通用',
-  会议: '会议',
-  计划: '计划',
-  讨论: '讨论',
-  通用: '通用',
 };
 
-const categoryAliasMap: Record<string, string> = {
-  meeting: 'meeting',
-  plan: 'plan',
-  discussion: 'discussion',
-  general: 'general',
-  会议: 'meeting',
-  计划: 'plan',
-  讨论: 'discussion',
-  通用: 'general',
+const normalizeCategory = (category: string | undefined | null): string => {
+  const normalized = String(category || '').trim();
+  if (!normalized) return 'general';
+  return categoryLabelMap[normalized] ? normalized : 'general';
 };
 
-type SkillFormPayload = {
+const formatCategory = (category: string): string => {
+  return categoryLabelMap[category] || category || '未分类';
+};
+
+const sortOptions = [
+  { value: 'updatedAt:desc', label: '更新时间（新→旧）' },
+  { value: 'updatedAt:asc', label: '更新时间（旧→新）' },
+  { value: 'name:asc', label: '名称 A→Z' },
+  { value: 'name:desc', label: '名称 Z→A' },
+  { value: 'category:asc', label: '分类 A→Z' },
+] as const;
+
+type SortField = 'updatedAt' | 'name' | 'category';
+type SortOrder = 'asc' | 'desc';
+
+interface SkillFormPayload {
   name: string;
   description: string;
   category: string;
   tags: string[];
-  sourceType: Skill['sourceType'];
-  sourceUrl?: string;
-  provider: string;
-  version: string;
   status: Skill['status'];
-  confidenceScore: number;
-  discoveredBy?: string;
+  content: string;
   metadata?: Record<string, any>;
-  content?: string;
   promptTemplateRef?: PromptTemplateRef;
   contentType?: string;
-};
-
-type SkillQueryCache = SkillPagedResponse | Skill[] | undefined;
-
-const formatCategory = (category: string) => {
-  if (!category) return '未分类';
-  const normalizedCategory = normalizeCategory(category);
-  return categoryLabelMap[normalizedCategory] || categoryLabelMap[category] || category;
-};
-
-const normalizeCategory = (category: string | undefined | null) => {
-  const normalized = String(category || '').trim();
-  if (!normalized) return '';
-  return categoryAliasMap[normalized] || normalized;
-};
-
-const formatMetadataJson = (metadata: Skill['metadata']) => {
-  if (!metadata || typeof metadata !== 'object') return '{}';
-  try {
-    return JSON.stringify(metadata, null, 2);
-  } catch {
-    return '{}';
-  }
-};
+}
 
 const parseMetadataJson = (metadataText: string): Record<string, any> => {
   const trimmed = metadataText.trim();
@@ -99,26 +92,37 @@ const parseMetadataJson = (metadataText: string): Record<string, any> => {
   return parsed as Record<string, any>;
 };
 
-const patchSkillInCache = (cached: SkillQueryCache, skillId: string, updates: Partial<Skill>): SkillQueryCache => {
+const formatMetadataJson = (metadata: Skill['metadata']): string => {
+  if (!metadata || typeof metadata !== 'object') return '{}';
+  try {
+    return JSON.stringify(metadata, null, 2);
+  } catch {
+    return '{}';
+  }
+};
+
+const patchSkillInCache = (cached: SkillPagedResponse | Skill[] | undefined, skillId: string, updates: Partial<Skill>): any => {
   if (!cached) return cached;
   if (Array.isArray(cached)) {
     return cached.map((item) => (item.id === skillId ? { ...item, ...updates } : item));
   }
-  if (!Array.isArray(cached.items)) return cached;
+  if (!Array.isArray((cached as SkillPagedResponse).items)) return cached;
   return {
     ...cached,
-    items: cached.items.map((item) => (item.id === skillId ? { ...item, ...updates } : item)),
+    items: (cached as SkillPagedResponse).items.map((item) => (item.id === skillId ? { ...item, ...updates } : item)),
   };
 };
 
 const Skills: React.FC = () => {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { toast, showToast, clearToast } = useToast();
 
   const [statusFilter, setStatusFilter] = useState<string>(searchParams.get('status') || '');
-  const [categoryFilter, setCategoryFilter] = useState(normalizeCategory(searchParams.get('category') || ''));
+  const [categoryFilter, setCategoryFilter] = useState<string>(searchParams.get('category') || '');
   const [searchKeyword, setSearchKeyword] = useState(searchParams.get('search') || '');
   const [debouncedSearchKeyword, setDebouncedSearchKeyword] = useState('');
+  const [sortValue, setSortValue] = useState<string>('updatedAt:desc');
   const [currentPage, setCurrentPage] = useState(() => {
     const page = Number(searchParams.get('page') || '1');
     return Number.isFinite(page) && page > 0 ? page : 1;
@@ -129,19 +133,27 @@ const Skills: React.FC = () => {
   });
   const [activeSkillId, setActiveSkillId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'detail' | 'binding'>('detail');
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [operationMenuOpen, setOperationMenuOpen] = useState(false);
-  const operationMenuRef = useRef<HTMLDivElement | null>(null);
-  const operationMenuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+
+  const [deleteTarget, setDeleteTarget] = useState<Skill | null>(null);
+  const [lifecycleAction, setLifecycleAction] = useState<{ skill: Skill; action: 'promote' | 'reject' | 'deprecate' } | null>(null);
+
+  const sort = useMemo(() => {
+    const [field, order] = sortValue.split(':') as [SortField, SortOrder];
+    return { field, order };
+  }, [sortValue]);
 
   const { data: agents = [] } = useQuery('agents', () => agentService.getAgents());
   const { data: allSkillAgents = {} } = useQuery('all-skill-agents', () => skillService.getAllSkillAgents());
-  const { data: skillsPagedRaw, isLoading: skillsLoading, isError: skillsError, error: skillsErrorDetail } = useQuery(
-    ['skills-paged', statusFilter, categoryFilter, debouncedSearchKeyword, currentPage, pageSize],
+
+  const { data: skillsPagedRaw, isLoading: skillsLoading, isError: skillsError, error: skillsErrorDetail, refetch: refetchSkills } = useQuery(
+    ['skills-paged', statusFilter, categoryFilter, debouncedSearchKeyword, currentPage, pageSize, sort.field, sort.order],
     () => skillService.getSkillsPaged({
       status: statusFilter || undefined,
       category: categoryFilter || undefined,
       search: debouncedSearchKeyword || undefined,
+      sort: sort.field,
+      order: sort.order,
       page: currentPage,
       pageSize,
     }),
@@ -150,25 +162,15 @@ const Skills: React.FC = () => {
 
   const normalizedSkillsPaged = useMemo(() => {
     if (Array.isArray(skillsPagedRaw)) {
-      return {
-        items: skillsPagedRaw,
-        total: skillsPagedRaw.length,
-        page: currentPage,
-        pageSize,
-        totalPages: Math.max(1, Math.ceil(skillsPagedRaw.length / pageSize)),
-      };
+      return { items: skillsPagedRaw, total: skillsPagedRaw.length, page: currentPage, pageSize, totalPages: Math.max(1, Math.ceil(skillsPagedRaw.length / pageSize)) };
     }
     return skillsPagedRaw;
   }, [skillsPagedRaw, currentPage, pageSize]);
 
-  const skills = normalizedSkillsPaged?.items || [];
+  const skills: Skill[] = (normalizedSkillsPaged?.items || []) as Skill[];
   const total = normalizedSkillsPaged?.total || 0;
   const totalPages = normalizedSkillsPaged?.totalPages || 1;
   const hasActiveSkillFilters = Boolean(statusFilter || categoryFilter || searchKeyword.trim());
-  const pageRangeStart = total === 0 ? 0 : (currentPage - 1) * pageSize + 1;
-  const pageRangeEnd = Math.min(currentPage * pageSize, total);
-
-  const categoryOptions = useMemo(() => [...skillCategoryOptions], []);
 
   const { data: activeSkillDetail, isFetching: activeSkillLoading } = useQuery(
     ['skill-detail', activeSkillId],
@@ -177,9 +179,7 @@ const Skills: React.FC = () => {
   );
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setDebouncedSearchKeyword(searchKeyword.trim().toLowerCase());
-    }, 250);
+    const timer = window.setTimeout(() => setDebouncedSearchKeyword(searchKeyword.trim().toLowerCase()), 250);
     return () => window.clearTimeout(timer);
   }, [searchKeyword]);
 
@@ -192,13 +192,6 @@ const Skills: React.FC = () => {
   }, [currentPage, totalPages]);
 
   useEffect(() => {
-    if (!normalizedSkillsPaged) return;
-    if (normalizedSkillsPaged.total > 0 && normalizedSkillsPaged.items.length === 0 && currentPage > 1) {
-      setCurrentPage(1);
-    }
-  }, [normalizedSkillsPaged, currentPage]);
-
-  useEffect(() => {
     const params = new URLSearchParams();
     if (statusFilter) params.set('status', statusFilter);
     if (categoryFilter) params.set('category', categoryFilter);
@@ -209,32 +202,16 @@ const Skills: React.FC = () => {
     if (next !== searchParams.toString()) setSearchParams(params, { replace: true });
   }, [statusFilter, categoryFilter, searchKeyword, currentPage, pageSize, searchParams, setSearchParams]);
 
-  useEffect(() => {
-    if (!operationMenuOpen) return;
-    const onPointerDown = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (operationMenuRef.current?.contains(target) || operationMenuButtonRef.current?.contains(target)) return;
-      setOperationMenuOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOperationMenuOpen(false);
-        operationMenuButtonRef.current?.focus();
-      }
-    };
-    window.addEventListener('mousedown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('mousedown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [operationMenuOpen]);
-
   const createSkillMutation = useMutation(skillService.createSkill, {
     onSuccess: () => {
       queryClient.invalidateQueries('skills-paged');
       queryClient.invalidateQueries('skills-all');
-      setIsCreateModalOpen(false);
+      setIsCreateOpen(false);
+      showToast('success', 'Skill 创建成功');
+    },
+    onError: (error) => {
+      const message = (error as any)?.response?.data?.message || (error as Error).message || '创建失败，请稍后重试';
+      showToast('error', message);
     },
   });
 
@@ -243,33 +220,21 @@ const Skills: React.FC = () => {
     {
       onMutate: async ({ id, updates }) => {
         await queryClient.cancelQueries('skills-paged');
-        await queryClient.cancelQueries('skills-all');
         await queryClient.cancelQueries(['skill-detail', id]);
-
-        const pagedSnapshots = queryClient.getQueriesData<SkillQueryCache>('skills-paged');
-        const allSkillsSnapshot = queryClient.getQueryData<Skill[]>('skills-all');
+        const pagedSnapshots = queryClient.getQueriesData<any>('skills-paged');
         const detailSnapshot = queryClient.getQueryData<Skill>(['skill-detail', id]);
-
         pagedSnapshots.forEach(([queryKey, cached]) => {
           queryClient.setQueryData(queryKey, patchSkillInCache(cached, id, updates));
         });
-        queryClient.setQueryData<Skill[]>('skills-all', (cached = []) => (
-          cached.map((item) => (item.id === id ? { ...item, ...updates } : item))
-        ));
         queryClient.setQueryData(['skill-detail', id], detailSnapshot ? { ...detailSnapshot, ...updates } : detailSnapshot);
-
-        return { pagedSnapshots, allSkillsSnapshot, detailSnapshot };
+        return { pagedSnapshots, detailSnapshot };
       },
-      onError: (_error, variables, context) => {
-        context?.pagedSnapshots.forEach(([queryKey, snapshot]) => {
-          queryClient.setQueryData(queryKey, snapshot);
-        });
-        queryClient.setQueryData('skills-all', context?.allSkillsSnapshot);
-        queryClient.setQueryData(['skill-detail', variables.id], context?.detailSnapshot);
+      onError: (_error, _variables, context) => {
+        context?.pagedSnapshots.forEach(([queryKey, snapshot]: [any, any]) => queryClient.setQueryData(queryKey, snapshot));
+        queryClient.setQueryData(['skill-detail', _variables.id], context?.detailSnapshot);
       },
       onSettled: (_result, _error, variables) => {
         queryClient.invalidateQueries('skills-paged');
-        queryClient.invalidateQueries('skills-all');
         queryClient.invalidateQueries(['skill-detail', variables.id]);
       },
     },
@@ -280,20 +245,54 @@ const Skills: React.FC = () => {
       queryClient.invalidateQueries('skills-paged');
       queryClient.invalidateQueries('skills-all');
       if (activeSkillId) setActiveSkillId(null);
+      showToast('success', 'Skill 已删除');
+    },
+    onError: (error) => {
+      const message = (error as any)?.response?.data?.message || (error as Error).message || '删除失败，请稍后重试';
+      showToast('error', message);
     },
   });
 
-  const assignSkillMutation = useMutation(skillService.assignSkillToAgent);
-
-  const syncDocsMutation = useMutation(skillService.syncDocs, {
-    onSuccess: (result) => {
-      alert(
-        `同步完成：scanned=${result.scanned}, inserted=${result.inserted}, updated=${result.updated}, skipped=${result.skipped}, failed=${result.failed}`,
-      );
-      queryClient.invalidateQueries('skills-paged');
-      queryClient.invalidateQueries('skills-all');
+  const assignSkillMutation = useMutation(skillService.assignSkillToAgent, {
+    onError: (error) => {
+      const message = (error as any)?.response?.data?.message || (error as Error).message || '绑定保存失败，请稍后重试';
+      showToast('error', message);
     },
   });
+
+  const reviewSkillMutation = useMutation(
+    ({ skillId, action }: { skillId: string; action: 'promote' | 'reject' }) => skillService.reviewSkill(skillId, action),
+    {
+      onSuccess: (_result, variables) => {
+        queryClient.invalidateQueries('skills-paged');
+        queryClient.invalidateQueries(['skill-detail', variables.skillId]);
+        showToast('success', variables.action === 'promote' ? '已审核通过' : '已驳回');
+        setLifecycleAction(null);
+      },
+      onError: (error) => {
+        const message = (error as any)?.response?.data?.message || (error as Error).message || '审核失败，请稍后重试';
+        showToast('error', message);
+        setLifecycleAction(null);
+      },
+    },
+  );
+
+  const deprecateSkillMutation = useMutation(
+    (skillId: string) => skillService.deprecateSkill(skillId),
+    {
+      onSuccess: (_result, skillId) => {
+        queryClient.invalidateQueries('skills-paged');
+        queryClient.invalidateQueries(['skill-detail', skillId]);
+        showToast('success', '已弃用');
+        setLifecycleAction(null);
+      },
+      onError: (error) => {
+        const message = (error as any)?.response?.data?.message || (error as Error).message || '弃用失败，请稍后重试';
+        showToast('error', message);
+        setLifecycleAction(null);
+      },
+    },
+  );
 
   const resetSkillFilters = () => {
     setStatusFilter('');
@@ -303,82 +302,61 @@ const Skills: React.FC = () => {
     setPageSize(10);
   };
 
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    deleteSkillMutation.mutate(deleteTarget.id);
+    setDeleteTarget(null);
+  };
+
+  const confirmLifecycle = () => {
+    if (!lifecycleAction) return;
+    if (lifecycleAction.action === 'deprecate') {
+      deprecateSkillMutation.mutate(lifecycleAction.skill.id);
+    } else {
+      reviewSkillMutation.mutate({ skillId: lifecycleAction.skill.id, action: lifecycleAction.action });
+    }
+  };
+
+  const lifecycleConfirmTitle = lifecycleAction?.action === 'promote'
+    ? '审核通过'
+    : lifecycleAction?.action === 'reject'
+      ? '驳回 Skill'
+      : '弃用 Skill';
+
   return (
     <div className="space-y-6">
+      {toast && <Toast toast={toast} onClose={clearToast} />}
+
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Skills 管理</h1>
-          <p className="mt-1 text-sm text-gray-500">管理技能库、Agent 绑定与文档同步</p>
+          <h1 className="text-xl font-semibold text-foreground">Skill 管理</h1>
+          <p className="mt-1 text-sm text-muted-foreground">管理技能库、Agent 绑定与文档同步</p>
         </div>
-        <div className="relative flex items-center gap-2">
-          <button
-            onClick={() => setIsCreateModalOpen(true)}
-            className="inline-flex items-center rounded-md border border-green-300 bg-green-50 px-4 py-2 text-sm font-medium text-green-700 hover:bg-green-100"
-          >
-            <PlusIcon className="mr-2 h-4 w-4" />
+        <div className="flex items-center gap-2">
+          <Button variant="primary" onClick={() => setIsCreateOpen(true)}>
+            <PlusIcon className="mr-1 h-4 w-4" />
             新增 Skill
-          </button>
-          <button
-            ref={operationMenuButtonRef}
-            onClick={() => setOperationMenuOpen((prev) => !prev)}
-            className="inline-flex items-center rounded-md border border-gray-300 bg-white p-2 text-gray-600 hover:bg-gray-50"
-            aria-haspopup="menu"
-            aria-expanded={operationMenuOpen}
-            aria-label="Skill 检索和文档操作"
-          >
-            <EllipsisVerticalIcon className="h-5 w-5" />
-          </button>
-          {operationMenuOpen && (
-            <div
-              ref={operationMenuRef}
-              className="absolute right-0 top-11 z-20 min-w-[220px] rounded-md border border-gray-200 bg-white p-1 shadow-lg"
-              role="menu"
-            >
-              <button
-                onClick={() => {
-                  setOperationMenuOpen(false);
-                  syncDocsMutation.mutate();
-                }}
-                disabled={syncDocsMutation.isLoading}
-                className="flex w-full items-center rounded px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-60"
-                role="menuitem"
-              >
-                <BookOpenIcon className="mr-2 h-4 w-4" />
-                {syncDocsMutation.isLoading ? '同步中...' : '同步文档到 DB'}
-              </button>
-            </div>
-          )}
+          </Button>
         </div>
       </div>
 
-        <>
-          <section id="skills-library-section" className="rounded-lg bg-white p-5 shadow">
-        <div className="mb-4 flex items-center justify-between">
-          <div className="flex items-center">
-            <WrenchScrewdriverIcon className="mr-2 h-5 w-5 text-primary-600" />
-            <h2 className="text-lg font-medium text-gray-900">技能库</h2>
+      <section className="rounded-lg bg-card p-5 border border-border shadow-sm">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <WrenchScrewdriverIcon className="h-5 w-5 text-primary" />
+            <h2 className="text-lg font-medium text-foreground">技能库</h2>
           </div>
           <div className="flex flex-wrap gap-2">
-            <div className="flex items-center gap-2">
-              <input
-                value={searchKeyword}
-                onChange={(e) => setSearchKeyword(e.target.value)}
-                className="rounded-md border border-gray-300 px-3 py-1.5 text-sm"
-                placeholder="搜索 name/description/tags"
-              />
-              {searchKeyword && (
-                <button
-                  onClick={() => setSearchKeyword('')}
-                  className="rounded-md border border-gray-300 px-2 py-1.5 text-xs text-gray-600 hover:bg-gray-50"
-                >
-                  清空
-                </button>
-              )}
-            </div>
+            <input
+              value={searchKeyword}
+              onChange={(e) => setSearchKeyword(e.target.value)}
+              className="rounded-md border border-border bg-card px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground"
+              placeholder="搜索 name/description/tags"
+            />
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded-md border border-gray-300 px-3 py-1.5 text-sm"
+              className="rounded-md border border-border bg-card px-3 py-1.5 text-sm text-foreground"
             >
               <option value="">全部状态</option>
               {statusOptions.map((status) => (
@@ -388,17 +366,26 @@ const Skills: React.FC = () => {
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="rounded-md border border-gray-300 px-3 py-1.5 text-sm"
+              className="rounded-md border border-border bg-card px-3 py-1.5 text-sm text-foreground"
             >
               <option value="">全部分类</option>
-              {categoryOptions.map((category) => (
+              {skillCategoryOptions.map((category) => (
                 <option key={category} value={category}>{formatCategory(category)}</option>
+              ))}
+            </select>
+            <select
+              value={sortValue}
+              onChange={(e) => setSortValue(e.target.value)}
+              className="rounded-md border border-border bg-card px-3 py-1.5 text-sm text-foreground"
+            >
+              {sortOptions.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
               ))}
             </select>
             <select
               value={pageSize}
               onChange={(e) => setPageSize(Number(e.target.value))}
-              className="rounded-md border border-gray-300 px-3 py-1.5 text-sm"
+              className="rounded-md border border-border bg-card px-3 py-1.5 text-sm text-foreground"
             >
               <option value={10}>每页 10 条</option>
               <option value={20}>每页 20 条</option>
@@ -407,152 +394,174 @@ const Skills: React.FC = () => {
           </div>
         </div>
 
-        <div className="mb-3 text-xs text-gray-500">共 {total} 条，当前显示 {pageRangeStart}-{pageRangeEnd}</div>
+        <div className="mb-3 text-xs text-muted-foreground">共 {total} 条</div>
 
         {skillsError ? (
-          <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-            技能列表加载失败：{(skillsErrorDetail as any)?.response?.data?.message || (skillsErrorDetail as Error)?.message || 'Unknown error'}
+          <div className="flex items-center justify-between rounded-md border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+            <span>技能列表加载失败：{(skillsErrorDetail as any)?.response?.data?.message || (skillsErrorDetail as Error)?.message || 'Unknown error'}</span>
+            <Button variant="secondary" onClick={() => refetchSkills()}>重试</Button>
           </div>
         ) : skillsLoading ? (
-          <div className="py-8 text-center text-sm text-gray-500">加载技能中...</div>
+          <div className="py-8 text-center text-sm text-muted-foreground">加载技能中...</div>
         ) : total === 0 ? (
-          <div className="py-8 text-center text-sm text-gray-500">
-            {hasActiveSkillFilters ? '未找到匹配的技能记录。' : '当前没有技能记录。'}
+          <div className="py-8 text-center text-sm text-muted-foreground">
+            {hasActiveSkillFilters ? '未找到匹配的技能记录。' : '暂无数据，点击右上角「新增 Skill」。'}
             {hasActiveSkillFilters && (
               <div className="mt-3">
-                <button
-                  onClick={resetSkillFilters}
-                  className="rounded-md border border-gray-300 px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50"
-                >
-                  清空筛选条件
-                </button>
+                <Button variant="secondary" onClick={resetSkillFilters}>清空筛选条件</Button>
               </div>
             )}
           </div>
         ) : (
-          <div className="space-y-3">
-            {skills.map((skill) => (
-              <div
-                key={skill.id}
-                className="rounded-md border border-gray-200 p-3"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2 rounded-md bg-gray-50 px-2 py-1.5">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <p className="truncate font-medium text-gray-900">{skill.name}</p>
-                      <span className="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-600">{formatCategory(skill.category)}</span>
-                      <span className="rounded bg-blue-50 px-2 py-0.5 text-xs text-blue-700">{statusLabelMap[skill.status as Skill['status']]}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b text-left text-muted-foreground">
+                <th className="py-2 pr-3 font-medium">名称</th>
+                <th className="py-2 pr-3 font-medium">分类</th>
+                <th className="py-2 pr-3 font-medium">状态</th>
+                <th className="py-2 pr-3 font-medium">归属 Agent</th>
+                <th className="py-2 pr-3 font-medium">更新时间</th>
+                <th className="py-2 text-right font-medium">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {skills.map((skill) => (
+                <tr key={skill.id} className="border-b last:border-0">
+                  <td className="py-2.5 pr-3">
                     <button
-                      onClick={() => {
-                        setActiveSkillId(skill.id);
-                        setActiveTab('detail');
-                      }}
-                      className="rounded-md border border-blue-200 bg-blue-50 p-2 text-blue-600 hover:bg-blue-100"
-                      title="查看详情"
-                      aria-label="查看详情"
+                      onClick={() => { setActiveSkillId(skill.id); setActiveTab('detail'); }}
+                      className="font-medium text-foreground hover:text-primary"
                     >
-                      <EyeIcon className="h-4 w-4" />
+                      {skill.name}
                     </button>
-                    <button
-                      onClick={() => {
-                        if (window.confirm(`确认删除 skill ${skill.name} ?`)) deleteSkillMutation.mutate(skill.id);
-                      }}
-                      className="rounded-md border border-red-200 bg-red-50 p-2 text-red-600 hover:bg-red-100"
-                      title="删除"
-                    >
-                      <TrashIcon className="h-4 w-4" />
-                    </button>
-                    </div>
-                  </div>
-                  <div className="min-w-0 md:max-w-3xl">
-                    <div className="relative">
-                      <p className="max-h-12 overflow-hidden text-sm text-gray-600">{skill.description}</p>
-                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-white to-transparent" />
-                    </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-2">
-                      <p className="text-xs text-gray-500">
-                        provider={skill.provider} · version={skill.version} · confidence={skill.confidenceScore}
-                      </p>
-                      {allSkillAgents[skill.id] && allSkillAgents[skill.id].length > 0 && (
-                        <div className="flex flex-wrap gap-1">
-                          {allSkillAgents[skill.id].map((bound) => (
-                            <span key={bound.agentId} className="rounded bg-primary-50 px-1.5 py-0.5 text-xs text-primary-700">
-                              {bound.agentName}
-                            </span>
-                          ))}
-                        </div>
+                  </td>
+                  <td className="py-2.5 pr-3">
+                    <Badge variant="neutral">{formatCategory(skill.category)}</Badge>
+                  </td>
+                  <td className="py-2.5 pr-3">
+                    <Badge variant={statusBadgeVariant[skill.status] || 'neutral'}>{statusLabelMap[skill.status] || skill.status}</Badge>
+                  </td>
+                  <td className="py-2.5 pr-3">
+                    <div className="flex flex-wrap gap-1">
+                      {(allSkillAgents[skill.id] || []).slice(0, 3).map((bound) => (
+                        <span key={bound.agentId} className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{bound.agentName}</span>
+                      ))}
+                      {allSkillAgents[skill.id] && allSkillAgents[skill.id].length > 3 && (
+                        <span className="text-xs text-muted-foreground">+{allSkillAgents[skill.id].length - 3}</span>
                       )}
+                      {(!allSkillAgents[skill.id] || allSkillAgents[skill.id].length === 0) && <span className="text-xs text-muted-foreground">—</span>}
                     </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+                  </td>
+                  <td className="py-2.5 pr-3 text-muted-foreground">
+                    {skill.updatedAt ? new Date(skill.updatedAt).toLocaleString('zh-CN') : '—'}
+                  </td>
+                  <td className="py-2.5 text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      <button
+                        onClick={() => { setActiveSkillId(skill.id); setActiveTab('detail'); }}
+                        className="rounded-md border border-border p-1.5 text-muted-foreground hover:bg-muted"
+                        title="查看 / 编辑"
+                        aria-label="查看 / 编辑"
+                      >
+                        <EyeIcon className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => setDeleteTarget(skill)}
+                        className="rounded-md border border-border p-1.5 text-destructive hover:bg-destructive/10"
+                        title="删除"
+                        aria-label="删除"
+                      >
+                        <TrashIcon className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )}
 
         {!skillsLoading && total > 0 && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3">
-            <p className="text-xs text-gray-500">第 {currentPage}/{totalPages} 页</p>
-            <div className="flex flex-wrap gap-2">
-              <button onClick={() => setCurrentPage(1)} disabled={currentPage === 1} className="rounded-md border border-gray-300 px-2 py-1 text-xs text-gray-700 disabled:opacity-50">首页</button>
-              <button onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))} disabled={currentPage === 1} className="rounded-md border border-gray-300 px-2 py-1 text-xs text-gray-700 disabled:opacity-50">上一页</button>
-              <button onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))} disabled={currentPage === totalPages} className="rounded-md border border-gray-300 px-2 py-1 text-xs text-gray-700 disabled:opacity-50">下一页</button>
-              <button onClick={() => setCurrentPage(totalPages)} disabled={currentPage === totalPages} className="rounded-md border border-gray-300 px-2 py-1 text-xs text-gray-700 disabled:opacity-50">末页</button>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+            <p className="text-xs text-muted-foreground">第 {currentPage}/{totalPages} 页</p>
+            <div className="flex gap-2">
+              <Button variant="secondary" size="sm" onClick={() => setCurrentPage(1)} disabled={currentPage === 1}>首页</Button>
+              <Button variant="secondary" size="sm" onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={currentPage === 1}>上一页</Button>
+              <Button variant="secondary" size="sm" onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>下一页</Button>
+              <Button variant="secondary" size="sm" onClick={() => setCurrentPage(totalPages)} disabled={currentPage === totalPages}>末页</Button>
             </div>
           </div>
         )}
       </section>
 
-          <SkillDetailDrawer
-            open={!!activeSkillId}
-            skill={activeSkillDetail || null}
-            loading={activeSkillLoading}
-            agents={agents}
-            activeTab={activeTab}
-            onChangeTab={setActiveTab}
-            skillAgentsData={activeSkillId && allSkillAgents[activeSkillId] ? allSkillAgents[activeSkillId] : []}
-            saving={updateSkillMutation.isLoading}
-            bindingSaving={assignSkillMutation.isLoading}
-            onClose={() => setActiveSkillId(null)}
-            onSave={async (updates) => {
-              if (!activeSkillId) return;
-              await updateSkillMutation.mutateAsync({ id: activeSkillId, updates });
-            }}
-            onSaveBinding={async ({ skillId, selectedAgentIds, initialAgentIds }) => {
-              const selectedSet = new Set(selectedAgentIds);
-              const initialSet = new Set(initialAgentIds);
+      <SkillDetailDrawer
+        open={!!activeSkillId}
+        skill={activeSkillDetail || null}
+        loading={activeSkillLoading}
+        agents={agents}
+        activeTab={activeTab}
+        onChangeTab={setActiveTab}
+        skillAgentsData={activeSkillId && allSkillAgents[activeSkillId] ? allSkillAgents[activeSkillId] : []}
+        saving={updateSkillMutation.isLoading}
+        bindingSaving={assignSkillMutation.isLoading}
+        onClose={() => setActiveSkillId(null)}
+        onSave={async (updates) => {
+          if (!activeSkillId) return;
+          await updateSkillMutation.mutateAsync({ id: activeSkillId, updates });
+        }}
+        onLifecycle={(action) => {
+          if (!activeSkillDetail) return;
+          setLifecycleAction({ skill: activeSkillDetail, action });
+        }}
+        onSaveBinding={async ({ skillId, selectedAgentIds, initialAgentIds }) => {
+          const selectedSet = new Set(selectedAgentIds);
+          const initialSet = new Set(initialAgentIds);
+          const toBind = selectedAgentIds.filter((agentId) => !initialSet.has(agentId));
+          const toUnbind = initialAgentIds.filter((agentId) => !selectedSet.has(agentId));
+          if (toBind.length === 0 && toUnbind.length === 0) return { bound: 0, unbound: 0 };
+          await Promise.all([
+            ...toBind.map((agentId) => assignSkillMutation.mutateAsync({ agentId, skillId })),
+            ...toUnbind.map((agentId) => assignSkillMutation.mutateAsync({ agentId, skillId, enabled: false })),
+          ]);
+          queryClient.invalidateQueries('all-skill-agents');
+          return { bound: toBind.length, unbound: toUnbind.length };
+        }}
+      />
 
-              const toBind = selectedAgentIds.filter((agentId) => !initialSet.has(agentId));
-              const toUnbind = initialAgentIds.filter((agentId) => !selectedSet.has(agentId));
+      <SkillCreateWizard
+        open={isCreateOpen}
+        loading={createSkillMutation.isLoading}
+        onClose={() => setIsCreateOpen(false)}
+        onSubmit={(payload) => createSkillMutation.mutate(payload)}
+      />
 
-              if (toBind.length === 0 && toUnbind.length === 0) {
-                return { bound: 0, unbound: 0 };
-              }
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+        title="删除 Skill"
+        description={`确认删除 skill「${deleteTarget?.name}」吗？此操作不可撤销。`}
+        confirmText="删除"
+        variant="danger"
+        loading={deleteSkillMutation.isLoading}
+      />
 
-              await Promise.all([
-                ...toBind.map((agentId) => assignSkillMutation.mutateAsync({ agentId, skillId })),
-                ...toUnbind.map((agentId) => assignSkillMutation.mutateAsync({ agentId, skillId, enabled: false })),
-              ]);
-
-              queryClient.invalidateQueries('all-skill-agents');
-
-              return {
-                bound: toBind.length,
-                unbound: toUnbind.length,
-              };
-            }}
-          />
-
-          <SkillFormModal
-            open={isCreateModalOpen}
-            mode="create"
-            onClose={() => setIsCreateModalOpen(false)}
-            onSubmit={(payload) => createSkillMutation.mutate(payload)}
-            loading={createSkillMutation.isLoading}
-          />
-        </>
+      <ConfirmDialog
+        open={!!lifecycleAction}
+        onClose={() => setLifecycleAction(null)}
+        onConfirm={confirmLifecycle}
+        title={lifecycleConfirmTitle}
+        description={
+          lifecycleAction?.action === 'promote'
+            ? `确认审核通过 skill「${lifecycleAction?.skill.name}」？通过后将启用。`
+            : lifecycleAction?.action === 'reject'
+              ? `确认驳回 skill「${lifecycleAction?.skill.name}」？驳回后将弃用。`
+              : `确认弃用 skill「${lifecycleAction?.skill.name}」？弃用后不再注入 Agent。`
+        }
+        confirmText={lifecycleAction?.action === 'promote' ? '通过' : lifecycleAction?.action === 'reject' ? '驳回' : '弃用'}
+        variant={lifecycleAction?.action === 'promote' ? 'default' : 'danger'}
+        loading={reviewSkillMutation.isLoading || deprecateSkillMutation.isLoading}
+      />
     </div>
   );
 };
@@ -569,52 +578,25 @@ const SkillDetailDrawer: React.FC<{
   bindingSaving: boolean;
   onClose: () => void;
   onSave: (updates: Partial<Skill>) => Promise<void>;
-  onSaveBinding: (payload: {
-    skillId: string;
-    selectedAgentIds: string[];
-    initialAgentIds: string[];
-  }) => Promise<{ bound: number; unbound: number }>;
+  onLifecycle: (action: 'promote' | 'reject' | 'deprecate') => void;
+  onSaveBinding: (payload: { skillId: string; selectedAgentIds: string[]; initialAgentIds: string[] }) => Promise<{ bound: number; unbound: number }>;
 }> = ({
-  open,
-  skill,
-  loading,
-  agents,
-  activeTab,
-  onChangeTab,
-  skillAgentsData,
-  saving,
-  bindingSaving,
-  onClose,
-  onSave,
-  onSaveBinding,
+  open, skill, loading, agents, activeTab, onChangeTab, skillAgentsData, saving, bindingSaving, onClose, onSave, onLifecycle, onSaveBinding,
 }) => {
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const [saveError, setSaveError] = useState('');
   const [form, setForm] = useState<SkillFormPayload>({
-    name: '',
-    description: '',
-    category: 'general',
-    tags: [],
-    sourceType: 'manual',
-    sourceUrl: '',
-    provider: 'system',
-    version: '1.0.0',
-    status: 'active',
-    confidenceScore: 50,
-    discoveredBy: '',
-    content: '',
-    contentType: 'text/markdown',
+    name: '', description: '', category: 'general', tags: [], status: 'active', content: '', metadata: {}, contentType: 'text/markdown',
   });
   const [tagsText, setTagsText] = useState('');
-  const [metadataText, setMetadataText] = useState('');
+  const [metadataText, setMetadataText] = useState('{}');
   const [selectedAgentIds, setSelectedAgentIds] = useState<string[]>([]);
   const [submittingBinding, setSubmittingBinding] = useState(false);
+  const [bindingError, setBindingError] = useState('');
 
   useEffect(() => {
     if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
@@ -629,17 +611,11 @@ const SkillDetailDrawer: React.FC<{
     setForm({
       name: skill.name,
       description: skill.description,
-      category: normalizeCategory(skill.category) || 'general',
+      category: normalizeCategory(skill.category),
       tags: skill.tags || [],
-      sourceType: skill.sourceType,
-      sourceUrl: skill.sourceUrl || '',
-      provider: skill.provider || 'system',
-      version: skill.version || '1.0.0',
       status: skill.status,
-      confidenceScore: skill.confidenceScore,
-      discoveredBy: skill.discoveredBy || '',
-      metadata: skill.metadata || {},
       content: skill.content || '',
+      metadata: skill.metadata || {},
       promptTemplateRef: skill.promptTemplateRef,
       contentType: skill.contentType || 'text/markdown',
     });
@@ -653,11 +629,7 @@ const SkillDetailDrawer: React.FC<{
     setSelectedAgentIds(skillAgentsData.map((item) => item.agentId));
   }, [open, skill?.id, skillAgentsData]);
 
-  const initialAgentIds = useMemo(
-    () => Array.from(new Set(skillAgentsData.map((item) => item.agentId))),
-    [skillAgentsData],
-  );
-
+  const initialAgentIds = useMemo(() => Array.from(new Set(skillAgentsData.map((item) => item.agentId))), [skillAgentsData]);
   const selectedAgentSet = useMemo(() => new Set(selectedAgentIds), [selectedAgentIds]);
   const allVisibleSelected = agents.length > 0 && agents.every((agent) => selectedAgentSet.has(agent.id));
   const hasBindingChanges = useMemo(() => {
@@ -671,60 +643,67 @@ const SkillDetailDrawer: React.FC<{
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Skill 详情抽屉">
       <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="absolute right-0 top-0 h-full w-full max-w-3xl overflow-y-auto bg-white p-5 shadow-xl">
+      <div className="absolute right-0 top-0 h-full w-full max-w-3xl overflow-y-auto bg-card p-5 shadow-xl">
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-gray-900">Skill 详情</h3>
-          <button ref={closeButtonRef} onClick={onClose} className="rounded p-1 text-gray-500 hover:bg-gray-100" aria-label="关闭详情抽屉">
+          <h3 className="text-lg font-semibold text-foreground">Skill 详情</h3>
+          <button ref={closeButtonRef} onClick={onClose} className="rounded p-1 text-muted-foreground hover:bg-muted" aria-label="关闭详情抽屉">
             <XMarkIcon className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="mb-4 flex items-center gap-2 border-b border-gray-100 pb-3">
-          <button
-            onClick={() => onChangeTab('detail')}
-            className={`rounded-md px-3 py-1.5 text-sm ${activeTab === 'detail' ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:bg-gray-100'}`}
-          >
-            详情
-          </button>
-          <button
-            onClick={() => onChangeTab('binding')}
-            className={`rounded-md px-3 py-1.5 text-sm ${activeTab === 'binding' ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:bg-gray-100'}`}
-          >
-            Agent 绑定
-          </button>
+        <div className="mb-4 flex items-center gap-2 border-b border-border pb-3">
+          <button onClick={() => onChangeTab('detail')} className={`rounded-md px-3 py-1.5 text-sm ${activeTab === 'detail' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted'}`}>详情</button>
+          <button onClick={() => onChangeTab('binding')} className={`rounded-md px-3 py-1.5 text-sm ${activeTab === 'binding' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted'}`}>Agent 绑定</button>
         </div>
 
         {loading || !skill ? (
-          <div className="py-12 text-center text-sm text-gray-500">加载详情中...</div>
+          <div className="py-12 text-center text-sm text-muted-foreground">加载详情中...</div>
         ) : activeTab === 'detail' ? (
           <div className="space-y-4">
-            {saveError && <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{saveError}</p>}
+            {saveError && <p className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{saveError}</p>}
+
+            <div className="flex items-center justify-between rounded-md border border-border bg-muted px-3 py-2">
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">当前状态</span>
+                <Badge variant={statusBadgeVariant[skill.status] || 'neutral'}>{statusLabelMap[skill.status] || skill.status}</Badge>
+              </div>
+              <div className="flex items-center gap-2">
+                {skill.status === 'candidate' && (
+                  <>
+                    <Button variant="secondary" size="sm" onClick={() => onLifecycle('promote')}><CheckIcon className="mr-1 h-4 w-4" />审核通过</Button>
+                    <Button variant="danger" size="sm" onClick={() => onLifecycle('reject')}><XMarkIcon className="mr-1 h-4 w-4" />驳回</Button>
+                  </>
+                )}
+                {skill.status === 'active' && (
+                  <Button variant="danger" size="sm" onClick={() => onLifecycle('deprecate')}><TrashIcon className="mr-1 h-4 w-4" />弃用</Button>
+                )}
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-gray-600">name</label>
-                <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" placeholder="skill 名称" />
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">名称</label>
+                <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground" placeholder="skill 名称" />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-gray-600">category</label>
-                <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm">
-                  {skillCategoryOptions.map((category) => (
-                    <option key={category} value={category}>{formatCategory(category)}</option>
-                  ))}
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">分类</label>
+                <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground">
+                  {skillCategoryOptions.map((category) => <option key={category} value={category}>{formatCategory(category)}</option>)}
                 </select>
               </div>
               <div className="md:col-span-2">
-                <label className="mb-1 block text-xs font-medium text-gray-600">description</label>
-                <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" rows={3} placeholder="描述" />
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">描述</label>
+                <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground" rows={3} placeholder="描述" />
               </div>
               <div className="md:col-span-2">
-                <label className="mb-1 block text-xs font-medium text-gray-600">metadata (JSON)</label>
-                <textarea
-                  value={metadataText}
-                  onChange={(e) => setMetadataText(e.target.value)}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 font-mono text-xs"
-                  rows={6}
-                  placeholder='{"author":"opencode"}'
-                />
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">标签</label>
+                <input value={tagsText} onChange={(e) => setTagsText(e.target.value)} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground" placeholder="tags,逗号,分隔" />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">状态</label>
+                <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as Skill['status'] })} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground">
+                  {statusOptions.map((status) => <option key={status} value={status}>{statusLabelMap[status]}</option>)}
+                </select>
               </div>
               <div className="md:col-span-2">
                 <PromptTemplateRefPicker
@@ -735,67 +714,23 @@ const SkillDetailDrawer: React.FC<{
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="mb-1 block text-xs font-medium text-gray-600">content</label>
-                <textarea
-                  value={form.content || ''}
-                  onChange={(e) => setForm({ ...form, content: e.target.value })}
-                  className={`w-full rounded-md border px-3 py-2 text-sm ${hasPromptTemplateRef ? 'border-amber-300 bg-amber-50/40' : 'border-gray-300'}`}
-                  rows={8}
-                  placeholder="Markdown 正文"
-                />
-                {hasPromptTemplateRef && (
-                  <p className="mt-1 text-xs text-amber-700">已绑定 Prompt 模板：当前 content 作为 fallback 备用。</p>
-                )}
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-gray-600">tags</label>
-                <input value={tagsText} onChange={(e) => setTagsText(e.target.value)} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" placeholder="tags,comma,separated" />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-gray-600">sourceType</label>
-                <select value={form.sourceType} onChange={(e) => setForm({ ...form, sourceType: e.target.value as Skill['sourceType'] })} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm">
-                  {sourceOptions.map((source) => (
-                    <option key={source} value={source}>{source}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-gray-600">sourceUrl</label>
-                <input value={form.sourceUrl || ''} onChange={(e) => setForm({ ...form, sourceUrl: e.target.value })} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" placeholder="sourceUrl" />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-gray-600">provider</label>
-                <input value={form.provider} onChange={(e) => setForm({ ...form, provider: e.target.value })} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" placeholder="provider" />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-gray-600">version</label>
-                <input value={form.version} onChange={(e) => setForm({ ...form, version: e.target.value })} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" placeholder="version" />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-gray-600">status</label>
-                <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as Skill['status'] })} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm">
-                  {statusOptions.map((status) => (
-                    <option key={status} value={status}>{statusLabelMap[status]}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-gray-600">confidenceScore</label>
-                <input type="number" min={0} max={100} value={form.confidenceScore} onChange={(e) => setForm({ ...form, confidenceScore: Number(e.target.value) || 0 })} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" placeholder="confidence" />
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">正文 content</label>
+                <textarea value={form.content || ''} onChange={(e) => setForm({ ...form, content: e.target.value })} className={`w-full rounded-md border px-3 py-2 text-sm ${hasPromptTemplateRef ? 'border-warning/40 bg-warning/10' : 'border-border bg-card text-foreground'}`} rows={8} placeholder="Markdown 正文" />
+                {hasPromptTemplateRef && <p className="mt-1 text-xs text-warning">已绑定 Prompt 模板：当前 content 作为 fallback 备用。</p>}
               </div>
               <div className="md:col-span-2">
-                <label className="mb-1 block text-xs font-medium text-gray-600">discoveredBy</label>
-                <input value={form.discoveredBy || ''} onChange={(e) => setForm({ ...form, discoveredBy: e.target.value })} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" placeholder="discoveredBy" />
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">metadata (JSON)</label>
+                <textarea value={metadataText} onChange={(e) => setMetadataText(e.target.value)} className="w-full rounded-md border border-border bg-card px-3 py-2 font-mono text-xs text-foreground" rows={6} placeholder='{"author":"opencode"}' />
               </div>
             </div>
+
             <div className="flex justify-end">
-              <button
+              <Button
+                variant="primary"
+                loading={saving}
                 onClick={async () => {
                   if (!skill) return;
-                  if (!form.name.trim() || !form.description.trim()) {
-                    setSaveError('name 和 description 必填');
-                    return;
-                  }
+                  if (!form.name.trim() || !form.description.trim()) { setSaveError('名称和描述必填'); return; }
                   setSaveError('');
                   try {
                     const metadata = parseMetadataJson(metadataText);
@@ -803,9 +738,7 @@ const SkillDetailDrawer: React.FC<{
                       ...form,
                       name: form.name.trim(),
                       description: form.description.trim(),
-                      category: normalizeCategory(form.category) || 'general',
-                      provider: form.provider.trim() || 'system',
-                      version: form.version.trim() || '1.0.0',
+                      category: normalizeCategory(form.category),
                       tags: tagsText.split(',').map((item) => item.trim()).filter(Boolean),
                       metadata,
                     });
@@ -814,80 +747,65 @@ const SkillDetailDrawer: React.FC<{
                     setSaveError(message);
                   }
                 }}
-                disabled={saving}
-                className="rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-60"
               >
-                {saving ? '保存中...' : '保存修改'}
-              </button>
+                保存修改
+              </Button>
             </div>
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-gray-200 bg-gray-50 px-3 py-2">
-              <p className="text-sm text-gray-700">已选择 {selectedAgentIds.length} / {agents.length} 个 Agent</p>
-              <button
-                onClick={() => {
-                  setSelectedAgentIds(allVisibleSelected ? [] : agents.map((agent) => agent.id));
-                }}
-                className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-100"
-              >
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted px-3 py-2">
+              <p className="text-sm text-foreground">已选择 {selectedAgentIds.length} / {agents.length} 个 Agent</p>
+              <Button variant="secondary" size="sm" onClick={() => setSelectedAgentIds(allVisibleSelected ? [] : agents.map((agent) => agent.id))}>
                 {allVisibleSelected ? '取消全选' : '全选当前列表'}
-              </button>
+              </Button>
             </div>
 
-            <div className="max-h-80 space-y-2 overflow-y-auto rounded-md border border-gray-200 p-2">
+            <div className="max-h-80 space-y-2 overflow-y-auto rounded-md border border-border p-2">
               {agents.map((agent) => (
-                <label key={agent.id} className="flex cursor-pointer items-center justify-between rounded-md px-2 py-2 hover:bg-gray-50">
-                  <span className="text-sm text-gray-700">{agent.name}</span>
+                <label key={agent.id} className="flex cursor-pointer items-center justify-between rounded-md px-2 py-2 hover:bg-muted">
+                  <span className="text-sm text-foreground">{agent.name}</span>
                   <input
                     type="checkbox"
                     checked={selectedAgentSet.has(agent.id)}
                     onChange={(event) => {
                       setSelectedAgentIds((prev) => {
                         const next = new Set(prev);
-                        if (event.target.checked) next.add(agent.id);
-                        else next.delete(agent.id);
+                        if (event.target.checked) next.add(agent.id); else next.delete(agent.id);
                         return Array.from(next);
                       });
                     }}
-                    className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                    className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
                   />
                 </label>
               ))}
-              {agents.length === 0 && <p className="px-2 py-3 text-xs text-gray-500">暂无可选 Agent</p>}
+              {agents.length === 0 && <p className="px-2 py-3 text-xs text-muted-foreground">暂无可选 Agent</p>}
             </div>
 
+            {bindingError && <p className="text-sm text-destructive">{bindingError}</p>}
+
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs text-gray-500">全选仅作用于当前可见列表</p>
-              <button
+              <p className="text-xs text-muted-foreground">全选仅作用于当前可见列表</p>
+              <Button
+                variant="primary"
+                loading={bindingSaving || submittingBinding}
+                disabled={!hasBindingChanges}
                 onClick={async () => {
-                  if (!skill) {
-                    return;
-                  }
+                  if (!skill) return;
                   try {
                     setSubmittingBinding(true);
-                    const result = await onSaveBinding({
-                      skillId: skill.id,
-                      selectedAgentIds,
-                      initialAgentIds,
-                    });
-                    if (result.bound === 0 && result.unbound === 0) {
-                      alert('未检测到绑定变更');
-                      return;
-                    }
-                    alert(`绑定已保存：新增 ${result.bound}，解除 ${result.unbound}`);
+                    setBindingError('');
+                    const result = await onSaveBinding({ skillId: skill.id, selectedAgentIds, initialAgentIds });
+                    if (result.bound === 0 && result.unbound === 0) { setBindingError('未检测到绑定变更'); return; }
                   } catch (error) {
-                    const message = (error as any)?.response?.data?.message || (error as Error).message || '绑定保存失败，请稍后重试';
-                    alert(message);
+                    setBindingError((error as any)?.response?.data?.message || (error as Error).message || '绑定保存失败，请稍后重试');
                   } finally {
                     setSubmittingBinding(false);
                   }
                 }}
-                disabled={bindingSaving || submittingBinding || !hasBindingChanges}
-                className="rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-60"
               >
-                {bindingSaving || submittingBinding ? '保存中...' : '保存绑定'}
-              </button>
+                保存绑定
+              </Button>
             </div>
           </div>
         )}
@@ -896,127 +814,278 @@ const SkillDetailDrawer: React.FC<{
   );
 };
 
-const SkillFormModal: React.FC<{
+type CreateSource = 'file' | 'url' | 'prompt' | 'direct';
+
+const SkillCreateWizard: React.FC<{
   open: boolean;
-  mode: 'create';
-  onClose: () => void;
-  onSubmit: (payload: SkillFormPayload) => void;
   loading: boolean;
+  onClose: () => void;
+  onSubmit: (payload: SkillFormPayload & { name: string; description: string }) => void;
 }> = ({ open, onClose, onSubmit, loading }) => {
+  const [step, setStep] = useState<1 | 2>(1);
+  const [source, setSource] = useState<CreateSource>('file');
+  const [parsing, setParsing] = useState(false);
+  const [parseError, setParseError] = useState('');
+  const [sourceHash, setSourceHash] = useState<string | null>(null);
+  const [importedFrom, setImportedFrom] = useState<Record<string, any> | null>(null);
+
+  const [fileName, setFileName] = useState('');
+  const [url, setUrl] = useState('');
+
   const [form, setForm] = useState<SkillFormPayload>({
-    name: '',
-    description: '',
-    category: 'general',
-    tags: [],
-    sourceType: 'manual',
-    sourceUrl: '',
-    provider: 'system',
-    version: '1.0.0',
-    status: 'active',
-    confidenceScore: 80,
-    discoveredBy: 'AgentSkillManager',
-    metadata: {},
-    content: '',
-    contentType: 'text/markdown',
+    name: '', description: '', category: 'general', tags: [], status: 'active', content: '', metadata: {}, contentType: 'text/markdown',
   });
   const [tagsText, setTagsText] = useState('');
-  const [metadataText, setMetadataText] = useState('');
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [scenes, setScenes] = useState<string[]>([]);
+  const [sceneRoleMap, setSceneRoleMap] = useState<Record<string, string[]>>({});
+  const [selectedScene, setSelectedScene] = useState('');
+  const [selectedRole, setSelectedRole] = useState('');
+  const [promptImportLoading, setPromptImportLoading] = useState(false);
+
+  const { data: promptFilters } = useQuery('prompt-template-filters', () => promptRegistryService.listTemplateFilters(), { staleTime: 60_000, enabled: open });
 
   useEffect(() => {
     if (!open) return;
-    setForm({
-      name: '',
-      description: '',
-      category: 'general',
-      tags: [],
-      sourceType: 'manual',
-      sourceUrl: '',
-      provider: 'system',
-      version: '1.0.0',
-      status: 'active',
-      confidenceScore: 80,
-      discoveredBy: 'AgentSkillManager',
-      metadata: {},
-      content: '',
-      contentType: 'text/markdown',
-    });
+    setStep(1);
+    setSource('file');
+    setParsing(false);
+    setParseError('');
+    setSourceHash(null);
+    setImportedFrom(null);
+    setFileName('');
+    setUrl('');
     setTagsText('');
-    setMetadataText('{}');
+    setForm({ name: '', description: '', category: 'general', tags: [], status: 'active', content: '', metadata: {}, contentType: 'text/markdown' });
+    setSelectedScene('');
+    setSelectedRole('');
   }, [open]);
+
+  useEffect(() => {
+    if (!promptFilters) return;
+    setScenes(Array.isArray(promptFilters.scenes) ? promptFilters.scenes : []);
+    setSceneRoleMap(promptFilters.sceneRoleMap || {});
+  }, [promptFilters]);
 
   if (!open) return null;
 
+  const applyParsed = (parsed: { name?: string; description?: string; category?: string; tags?: string[]; status?: Skill['status']; metadata?: Record<string, any>; content?: string; sourceHash: string }, sourceMeta: Record<string, any>) => {
+    setForm((prev) => ({
+      ...prev,
+      name: parsed.name || prev.name,
+      description: parsed.description || prev.description,
+      category: parsed.category ? normalizeCategory(parsed.category) : prev.category,
+      tags: parsed.tags || prev.tags,
+      status: parsed.status || 'active',
+      content: parsed.content || prev.content,
+      metadata: parsed.metadata || {},
+    }));
+    setTagsText((parsed.tags || []).join(','));
+    setSourceHash(parsed.sourceHash);
+    setImportedFrom(sourceMeta);
+  };
+
+  const runParse = async (input: { content?: string; url?: string }, sourceMeta: Record<string, any>) => {
+    setParsing(true);
+    setParseError('');
+    try {
+      const parsed = await skillService.parseSkillDoc(input);
+      applyParsed(parsed, sourceMeta);
+      setStep(2);
+    } catch (error) {
+      setParseError((error as any)?.response?.data?.message || (error as Error).message || '解析失败，请稍后重试');
+    } finally {
+      setParsing(false);
+    }
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setFileName(file.name);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || '');
+      runParse({ content: text }, { source: 'file', path: file.name });
+    };
+    reader.onerror = () => setParseError('文件读取失败');
+    reader.readAsText(file);
+  };
+
+  const handleUrlParse = () => {
+    if (!url.trim()) { setParseError('请输入文件 url'); return; }
+    runParse({ url: url.trim() }, { source: 'url', url: url.trim() });
+  };
+
+  const handlePromptImport = async () => {
+    if (!selectedScene || !selectedRole) { setParseError('请先选择 scene 和 role'); return; }
+    setPromptImportLoading(true);
+    setParseError('');
+    try {
+      const templates = await promptRegistryService.listTemplates({ scene: selectedScene, role: selectedRole, status: 'published', limit: 1 });
+      const templateId = String(templates?.[0]?._id || '').trim();
+      if (!templateId) throw new Error('未找到可导入的已发布模板');
+      const template = await promptRegistryService.getTemplateById(templateId);
+      const content = String(template?.content || '').trim();
+      if (!content) throw new Error('模板内容为空');
+      await runParse({ content }, { source: 'prompt', scene: selectedScene, role: selectedRole });
+    } catch (error) {
+      setParseError((error as any)?.response?.data?.message || (error as Error).message || 'Prompt 导入失败');
+    } finally {
+      setPromptImportLoading(false);
+    }
+  };
+
+  const roleOptions = selectedScene ? (sceneRoleMap[selectedScene] || []) : [];
+
+  const handleSubmit = () => {
+    if (!form.name.trim() || !form.description.trim()) { setParseError('名称和描述必填'); return; }
+    try {
+      const metadata = {
+        ...(form.metadata || {}),
+        ...(importedFrom ? { importedFrom: { ...importedFrom, sourceHash, importedAt: new Date().toISOString() } } : {}),
+      };
+      onSubmit({
+        ...form,
+        name: form.name.trim(),
+        description: form.description.trim(),
+        category: normalizeCategory(form.category),
+        tags: tagsText.split(',').map((item) => item.trim()).filter(Boolean),
+        metadata,
+      });
+    } catch (error) {
+      setParseError((error as Error).message || '提交失败');
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label="新增 Skill">
-      <div className="w-full max-w-2xl rounded-lg bg-white p-5 shadow-xl">
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-gray-900">新增 Skill</h3>
-          <button onClick={onClose} className="rounded p-1 text-gray-500 hover:bg-gray-100">
+      <div className="flex max-h-[90vh] w-full max-w-5xl flex-col rounded-lg bg-card shadow-xl">
+        <div className="flex items-center justify-between border-b border-border px-5 py-4">
+          <h3 className="text-lg font-semibold text-foreground">新增 Skill</h3>
+          <button onClick={onClose} className="rounded p-1 text-muted-foreground hover:bg-muted" aria-label="关闭">
             <XMarkIcon className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="rounded-md border border-gray-300 px-3 py-2 text-sm" placeholder="skill 名称" />
-          <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="rounded-md border border-gray-300 px-3 py-2 text-sm">
-            {skillCategoryOptions.map((category) => (
-              <option key={category} value={category}>{formatCategory(category)}</option>
-            ))}
-          </select>
-          <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="rounded-md border border-gray-300 px-3 py-2 text-sm md:col-span-2" rows={3} placeholder="描述" />
-          <input value={tagsText} onChange={(e) => setTagsText(e.target.value)} className="rounded-md border border-gray-300 px-3 py-2 text-sm" placeholder="tags,comma,separated" />
-          <select value={form.sourceType} onChange={(e) => setForm({ ...form, sourceType: e.target.value as Skill['sourceType'] })} className="rounded-md border border-gray-300 px-3 py-2 text-sm">
-            {sourceOptions.map((source) => (
-              <option key={source} value={source}>{source}</option>
-            ))}
-          </select>
-          <input value={form.provider} onChange={(e) => setForm({ ...form, provider: e.target.value })} className="rounded-md border border-gray-300 px-3 py-2 text-sm" placeholder="provider" />
-          <input value={form.version} onChange={(e) => setForm({ ...form, version: e.target.value })} className="rounded-md border border-gray-300 px-3 py-2 text-sm" placeholder="version" />
-          <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as Skill['status'] })} className="rounded-md border border-gray-300 px-3 py-2 text-sm">
-            {statusOptions.map((status) => (
-              <option key={status} value={status}>{statusLabelMap[status]}</option>
-            ))}
-          </select>
-          <input type="number" min={0} max={100} value={form.confidenceScore} onChange={(e) => setForm({ ...form, confidenceScore: Number(e.target.value) || 0 })} className="rounded-md border border-gray-300 px-3 py-2 text-sm" placeholder="confidence" />
-          <textarea
-            value={metadataText}
-            onChange={(e) => setMetadataText(e.target.value)}
-            className="rounded-md border border-gray-300 px-3 py-2 font-mono text-xs md:col-span-2"
-            rows={5}
-            placeholder='{"author":"opencode"}'
-          />
-        </div>
+        {parseError && <p className="mx-5 mt-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{parseError}</p>}
 
-        <div className="mt-5 flex justify-end gap-2">
-          <button onClick={onClose} className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">取消</button>
-          <button
-            onClick={() => {
-              if (!form.name.trim() || !form.description.trim()) {
-                alert('name 和 description 必填');
-                return;
-              }
-              try {
-                const metadata = parseMetadataJson(metadataText);
-                onSubmit({
-                  ...form,
-                  name: form.name.trim(),
-                  description: form.description.trim(),
-                  category: normalizeCategory(form.category) || 'general',
-                  provider: form.provider.trim() || 'system',
-                  version: form.version.trim() || '1.0.0',
-                  tags: tagsText.split(',').map((item) => item.trim()).filter(Boolean),
-                  metadata,
-                });
-              } catch (error) {
-                const message = error instanceof Error ? error.message : 'metadata JSON 格式错误';
-                alert(message);
-              }
-            }}
-            disabled={loading}
-            className="rounded-md bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-60"
-          >
-            {loading ? '保存中...' : '创建 Skill'}
-          </button>
+        {step === 1 ? (
+          <div className="flex-1 overflow-y-auto px-5 py-4">
+            <p className="mb-3 text-sm font-medium text-foreground">第一步：选择数据编辑方式</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {([
+                { value: 'file', title: '本地文件', desc: '选择 .md 文件并解析 frontmatter' },
+                { value: 'url', title: '文件 url', desc: '填写文件 url，后端拉取解析' },
+                { value: 'prompt', title: 'prompt 库', desc: '从已发布 prompt 模板快照导入' },
+                { value: 'direct', title: '直接编辑', desc: '空白表单手动填写' },
+              ] as Array<{ value: CreateSource; title: string; desc: string }>).map((item) => (
+                <button
+                  key={item.value}
+                  onClick={() => setSource(item.value)}
+                  className={`rounded-md border p-4 text-left ${source === item.value ? 'border-primary bg-primary/10' : 'border-border hover:bg-muted'}`}
+                >
+                  <p className="font-medium text-foreground">{item.title}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{item.desc}</p>
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-4">
+              {source === 'file' && (
+                <div>
+                  <input ref={fileInputRef} type="file" accept=".md,.markdown" onChange={handleFileChange} className="hidden" />
+                  <Button variant="secondary" onClick={() => fileInputRef.current?.click()} loading={parsing}>
+                    <ArrowDownTrayIcon className="mr-1 h-4 w-4" />选择文件
+                  </Button>
+                  {fileName && <span className="ml-2 text-sm text-muted-foreground">{fileName}</span>}
+                </div>
+              )}
+              {source === 'url' && (
+                <div className="flex gap-2">
+                  <input value={url} onChange={(e) => setUrl(e.target.value)} className="flex-1 rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground" placeholder="https://.../skill.md" />
+                  <Button variant="secondary" onClick={handleUrlParse} loading={parsing}><LinkIcon className="mr-1 h-4 w-4" />解析</Button>
+                </div>
+              )}
+              {source === 'prompt' && (
+                <div className="space-y-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <select value={selectedScene} onChange={(e) => { setSelectedScene(e.target.value); setSelectedRole(''); }} className="rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground">
+                      <option value="">选择 scene...</option>
+                      {scenes.map((scene) => <option key={scene} value={scene}>{scene}</option>)}
+                    </select>
+                    <select value={selectedRole} onChange={(e) => setSelectedRole(e.target.value)} disabled={!selectedScene} className="rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground disabled:opacity-60">
+                      <option value="">选择 role...</option>
+                      {roleOptions.map((role) => <option key={role} value={role}>{role}</option>)}
+                    </select>
+                  </div>
+                  <Button variant="secondary" onClick={handlePromptImport} loading={promptImportLoading || parsing} disabled={!selectedScene || !selectedRole}>
+                    <DocumentTextIcon className="mr-1 h-4 w-4" />导入 Prompt 内容
+                  </Button>
+                </div>
+              )}
+              {source === 'direct' && (
+                <Button variant="secondary" onClick={() => setStep(2)}>进入编辑</Button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto px-5 py-4 lg:grid-cols-2">
+              <div className="flex flex-col">
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">文档编辑（content 正文）</label>
+                <textarea
+                  value={form.content}
+                  onChange={(e) => setForm({ ...form, content: e.target.value })}
+                  className="min-h-[360px] w-full flex-1 rounded-md border border-border bg-card p-3 font-mono text-sm text-foreground"
+                  placeholder="Markdown 正文"
+                />
+              </div>
+              <div className="space-y-3">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-muted-foreground">名称 *</label>
+                  <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground" placeholder="skill 名称" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-muted-foreground">描述 *</label>
+                  <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground" rows={3} placeholder="描述" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-muted-foreground">分类</label>
+                  <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground">
+                    {skillCategoryOptions.map((category) => <option key={category} value={category}>{formatCategory(category)}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-muted-foreground">标签</label>
+                  <input value={tagsText} onChange={(e) => setTagsText(e.target.value)} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground" placeholder="tags,逗号,分隔" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-muted-foreground">状态</label>
+                  <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as Skill['status'] })} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground">
+                    {statusOptions.map((status) => <option key={status} value={status}>{statusLabelMap[status]}</option>)}
+                  </select>
+                </div>
+                {importedFrom && (
+                  <p className="rounded-md border border-border bg-muted px-3 py-2 text-xs text-muted-foreground">
+                    来源：{importedFrom.source === 'file' ? `本地文件 ${importedFrom.path}` : importedFrom.source === 'url' ? importedFrom.url : `prompt 库 ${importedFrom.scene}/${importedFrom.role}`}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="flex justify-end gap-2 border-t border-border px-5 py-3">
+          {step === 2 && (
+            <Button variant="secondary" onClick={() => setStep(1)}>上一步</Button>
+          )}
+          <Button variant="secondary" onClick={onClose}>取消</Button>
+          {step === 2 && (
+            <Button variant="primary" loading={loading} onClick={handleSubmit}>创建 Skill</Button>
+          )}
         </div>
       </div>
     </div>

@@ -8,6 +8,7 @@ import { SkillSynthesisService } from './skill-synthesis.service';
 import { SkillLifecycleController } from './skill-lifecycle.controller';
 import { Skill, SkillSchema } from '../../schemas/agent-skill.schema';
 import { Agent, AgentSchema } from '@agent/schemas/agent.schema';
+import { OperationLog, OperationLogSchema } from '../../../../../src/shared/schemas/operation-log.schema';
 import { MemoModule } from '../memos/memo.module';
 
 @Module({
@@ -15,6 +16,7 @@ import { MemoModule } from '../memos/memo.module';
     MongooseModule.forFeature([
       { name: Skill.name, schema: SkillSchema },
       { name: Agent.name, schema: AgentSchema },
+      { name: OperationLog.name, schema: OperationLogSchema },
     ]),
     MemoModule,
   ],

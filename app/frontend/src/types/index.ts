@@ -200,16 +200,7 @@ export interface Skill {
   description: string;
   category: string;
   tags: string[];
-  sourceType: 'manual' | 'github' | 'web' | 'internal';
-  sourceUrl?: string;
-  repoId?: string;
-  provider: string;
-  version: string;
-  status: 'active' | 'experimental' | 'deprecated' | 'disabled';
-  confidenceScore: number;
-  usageCount?: number;
-  discoveredBy?: string;
-  lastVerifiedAt?: string;
+  status: 'active' | 'experimental' | 'deprecated' | 'disabled' | 'candidate';
   metadata?: Record<string, any>;
   content?: string;
   promptTemplateRef?: PromptTemplateRef;

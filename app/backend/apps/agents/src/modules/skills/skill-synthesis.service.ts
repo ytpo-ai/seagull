@@ -44,12 +44,7 @@ export class SkillSynthesisService {
       description,
       category: String(input.category || 'general').trim() || 'general',
       tags: this.uniqueStrings(input.tags || []),
-      sourceType: 'manual',
-      provider: 'system',
-      version: '1.0.0',
       status: 'candidate',
-      confidenceScore: 50,
-      discoveredBy: String(input.synthesizedBy || 'hr-bot').trim() || 'hr-bot',
       metadata: {},
       content: content || undefined,
       contentType: 'text/markdown',
@@ -60,7 +55,6 @@ export class SkillSynthesisService {
         source: 'hr-synthesis',
         refRunIds: this.uniqueStrings(input.refRunIds || []),
       },
-      lastVerifiedAt: new Date(),
     });
   }
 

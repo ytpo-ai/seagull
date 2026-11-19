@@ -51,9 +51,6 @@ export class SkillToolHandler {
         category: skill.category,
         status: skill.status,
         tags: Array.isArray(skill.tags) ? skill.tags : [],
-        provider: skill.provider,
-        version: skill.version,
-        confidenceScore: skill.confidenceScore,
         metadata: includeMetadata ? (skill.metadata || {}) : undefined,
         updatedAt: skill.updatedAt,
       })),
@@ -67,12 +64,7 @@ export class SkillToolHandler {
     description?: string;
     category?: string;
     tags?: string[];
-    sourceType?: string;
-    sourceUrl?: string;
-    provider?: string;
-    version?: string;
     status?: string;
-    confidenceScore?: number;
     metadata?: Record<string, any>;
     content?: string;
     contentType?: string;
@@ -95,13 +87,7 @@ export class SkillToolHandler {
       description,
       category: params?.category,
       tags,
-      sourceType: params?.sourceType as any,
-      sourceUrl: params?.sourceUrl,
-      provider: params?.provider,
-      version: params?.version,
       status: params?.status as any,
-      confidenceScore: params?.confidenceScore,
-      discoveredBy: 'SkillMasterMCP',
       metadata: params?.metadata,
       content: params?.content,
       contentType: params?.contentType,
@@ -117,9 +103,6 @@ export class SkillToolHandler {
         category: (created as any).category,
         status: (created as any).status,
         tags: Array.isArray((created as any).tags) ? (created as any).tags : [],
-        provider: (created as any).provider,
-        version: (created as any).version,
-        confidenceScore: (created as any).confidenceScore,
         createdAt: (created as any).createdAt,
       },
       createdAt: new Date().toISOString(),

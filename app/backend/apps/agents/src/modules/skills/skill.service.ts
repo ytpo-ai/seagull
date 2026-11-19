@@ -7,7 +7,6 @@ import { Agent, AgentDocument } from '@agent/schemas/agent.schema';
 import {
   Skill,
   SkillDocument,
-  SkillSourceType,
   SkillStatus,
 } from '../../schemas/agent-skill.schema';
 import { LoadedSkillDoc, SkillDocLoaderService } from './skill-doc-loader.service';
@@ -20,13 +19,7 @@ interface CreateSkillInput {
   description: string;
   category?: string;
   tags?: string[];
-  sourceType?: SkillSourceType;
-  sourceUrl?: string;
-  provider?: string;
-  version?: string;
   status?: SkillStatus;
-  confidenceScore?: number;
-  discoveredBy?: string;
   metadata?: Record<string, any>;
   content?: string;
   contentType?: string;
@@ -49,6 +42,8 @@ interface SkillListFilters {
   status?: SkillStatus;
   category?: string;
   search?: string;
+  sort?: 'updatedAt' | 'name' | 'category';
+  order?: 'asc' | 'desc';
 }
 
 export interface SkillPagedResult {
@@ -101,13 +96,7 @@ export class SkillService {
       description: payload.description.trim(),
       category: payload.category?.trim() || 'general',
       tags: this.uniqueStrings(payload.tags || []),
-      sourceType: payload.sourceType || 'manual',
-      sourceUrl: payload.sourceUrl,
-      provider: payload.provider || 'system',
-      version: payload.version || '1.0.0',
       status: payload.status || 'active',
-      confidenceScore: this.normalizeScore(payload.confidenceScore ?? 60),
-      discoveredBy: payload.discoveredBy || 'AgentSkillManager',
       metadata: payload.metadata || {},
       metadataUpdatedAt: new Date(),
       content: normalizedContent,
@@ -116,7 +105,6 @@ export class SkillService {
       contentSize: normalizedContent ? Buffer.byteLength(normalizedContent, 'utf8') : 0,
       contentUpdatedAt: normalizedContent ? new Date() : undefined,
       promptTemplateRef: this.normalizePromptTemplateRef(payload.promptTemplateRef),
-      lastVerifiedAt: new Date(),
     });
 
     await this.cacheSkillIndex(skill as unknown as Skill);
@@ -140,7 +128,7 @@ export class SkillService {
       includeContent: options?.includeContent,
       includeMetadata: options?.includeMetadata !== false,
     });
-    return this.skillModel.find(query, projection).sort({ updatedAt: -1 }).exec();
+    return this.skillModel.find(query, projection).sort(this.buildSort(filters)).exec();
   }
 
   async getSkillsPaged(
@@ -157,7 +145,7 @@ export class SkillService {
     });
 
     const [items, total] = await Promise.all([
-      this.skillModel.find(query, projection).sort({ updatedAt: -1 }).skip(skip).limit(pageSize).exec(),
+      this.skillModel.find(query, projection).sort(this.buildSort(filters)).skip(skip).limit(pageSize).exec(),
       this.skillModel.countDocuments(query).exec(),
     ]);
 
@@ -270,9 +258,6 @@ export class SkillService {
       updatePayload.contentUpdatedAt = new Date();
     } else if (Object.prototype.hasOwnProperty.call(updates, 'contentType') && updates.contentType?.trim()) {
       updatePayload.contentType = updates.contentType.trim();
-    }
-    if (typeof updates.confidenceScore === 'number') {
-      updatePayload.confidenceScore = this.normalizeScore(updates.confidenceScore);
     }
     if (Object.prototype.hasOwnProperty.call(updates, 'promptTemplateRef')) {
       const normalizedPromptTemplateRef = this.normalizePromptTemplateRef((updates as any).promptTemplateRef);
@@ -437,10 +422,6 @@ export class SkillService {
     return normalized;
   }
 
-  private normalizeScore(score: number): number {
-    return Math.max(0, Math.min(100, Math.round(Number(score || 0))));
-  }
-
   private uniqueStrings(items: string[]): string[] {
     const normalized = items.map((item) => String(item || '').trim()).filter(Boolean);
     return Array.from(new Set(normalized));
@@ -508,8 +489,6 @@ export class SkillService {
       status: skill.status,
       category: skill.category,
       tags: skill.tags || [],
-      provider: skill.provider,
-      version: skill.version,
       metadata: skill.metadata || {},
       updatedAt: (skill as any).updatedAt,
     };
@@ -615,12 +594,15 @@ export class SkillService {
         { name: regex },
         { description: regex },
         { category: regex },
-        { provider: regex },
-        { version: regex },
         { tags: regex },
       ];
     }
     return query;
+  }
+
+  private buildSort(filters?: SkillListFilters): Record<string, 1 | -1> {
+    const field = filters?.sort === 'name' ? 'name' : filters?.sort === 'category' ? 'category' : 'updatedAt';
+    return { [field]: filters?.order === 'asc' ? 1 : -1 };
   }
 
   private escapeRegex(input: string): string {
@@ -726,13 +708,7 @@ export class SkillService {
       description: normalized.description,
       category: doc.category?.trim() || 'general',
       tags: this.uniqueStrings(doc.tags || []),
-      sourceType: doc.sourceType || 'manual',
-      sourceUrl: doc.sourceUrl?.trim(),
-      provider: doc.provider?.trim() || 'system',
-      version: doc.version?.trim() || '1.0.0',
       status: doc.status || 'active',
-      confidenceScore: this.normalizeScore(doc.confidenceScore ?? 60),
-      discoveredBy: doc.discoveredBy?.trim() || 'SkillDocSync',
       metadata: doc.metadata || {},
       metadataUpdatedAt: now,
       content: doc.content,
@@ -740,7 +716,6 @@ export class SkillService {
       contentHash: doc.contentHash,
       contentSize: doc.contentSize || 0,
       contentUpdatedAt: doc.content ? now : undefined,
-      lastVerifiedAt: now,
       updatedAt: now,
     };
   }
@@ -751,13 +726,7 @@ export class SkillService {
       'slug',
       'description',
       'category',
-      'sourceType',
-      'sourceUrl',
-      'provider',
-      'version',
       'status',
-      'confidenceScore',
-      'discoveredBy',
       'contentType',
       'contentSize',
       'contentHash',

@@ -19,6 +19,8 @@ export const skillService = {
     status?: string;
     category?: string;
     search?: string;
+    sort?: 'updatedAt' | 'name' | 'category';
+    order?: 'asc' | 'desc';
     page?: number;
     pageSize?: number;
   }): Promise<SkillPagedResponse> {
@@ -28,6 +30,26 @@ export const skillService = {
 
   async createSkill(payload: Partial<Skill> & { name: string; description: string }): Promise<Skill> {
     const response = await api.post('/skills', payload);
+    return response.data;
+  },
+
+  async parseSkillDoc(input: {
+    content?: string;
+    filePath?: string;
+    url?: string;
+  }): Promise<{
+    slug?: string;
+    name?: string;
+    description?: string;
+    category?: string;
+    tags?: string[];
+    status?: Skill['status'];
+    metadata?: Record<string, any>;
+    content?: string;
+    contentType?: string;
+    sourceHash: string;
+  }> {
+    const response = await api.post('/skills/parse', input);
     return response.data;
   },
 

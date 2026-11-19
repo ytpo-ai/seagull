@@ -22,6 +22,7 @@
 | 界面域 | 文档 | 关联产品文档 | 状态 |
 |---|---|---|---|
 | Rock 管理 | [`ROCK_MANAGEMENT.md`](./ROCK_MANAGEMENT.md) | `../CONNECTOR_CLIENT_AND_GATEWAY.md` | ⚠️ 待确认 |
+| Agent Skill（技能管理） | [`AGENT_SKILL.md`](./AGENT_SKILL.md) | `../feature/AGENT_SKILL.md`（product 层待建） | ⚠️ 待确认 |
 
 ## 与产品文档的关系
 

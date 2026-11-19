@@ -7,7 +7,10 @@ describe('SkillLifecycleService', () => {
       findOneAndUpdate: () => ({ exec: async () => null }),
       updateMany: () => ({ exec: async () => ({ modifiedCount: 1 }) }),
     };
-    return new SkillLifecycleService(model);
+    const operationLogModel: any = {
+      create: async () => ({}),
+    };
+    return new SkillLifecycleService(model, operationLogModel);
   }
 
   it('promote：非 candidate 返回 null → NotFound', async () => {
