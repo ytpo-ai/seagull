@@ -139,7 +139,6 @@ const WorkQueue: React.FC = () => {
   const [detailEvents, setDetailEvents] = useState<WorkItemEvent[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
   const [editItem, setEditItem] = useState<WorkItem | null>(null);
-  const [botAction, setBotAction] = useState<{ item: WorkItem; mode: 'assign' | 'run' | 'handoff' } | null>(null);
   const [reasonAction, setReasonAction] = useState<{ item: WorkItem; kind: 'reject' | 'block' } | null>(null);
 
   const listQuery = useQuery(
@@ -320,7 +319,6 @@ const WorkQueue: React.FC = () => {
               onDetail={() => void openDetail(item)}
               onEdit={() => setEditItem(item)}
               onDelete={() => void handleDelete(item)}
-              onBotAction={(mode) => setBotAction({ item, mode })}
               onReason={(kind) => setReasonAction({ item, kind })}
               onBreakdown={() => {
                 setCreateParentId(item.id);
@@ -381,18 +379,6 @@ const WorkQueue: React.FC = () => {
         />
       )}
 
-      {botAction && (
-        <BotActionModal
-          item={botAction.item}
-          mode={botAction.mode}
-          onClose={() => setBotAction(null)}
-          onDone={async () => {
-            setBotAction(null);
-            await queryClient.invalidateQueries(['work-queue']);
-          }}
-        />
-      )}
-
       {reasonAction && (
         <ReasonModal
           title={reasonAction.kind === 'reject' ? '驳回任务' : '阻塞任务'}
@@ -421,10 +407,9 @@ const WorkItemRow: React.FC<{
   onDetail: () => void;
   onEdit: () => void;
   onDelete: () => void;
-  onBotAction: (mode: 'assign' | 'run' | 'handoff') => void;
   onReason: (kind: 'reject' | 'block') => void;
   onBreakdown: () => void;
-}> = ({ item, nameOf, nameOfBot, onAction, onDetail, onEdit, onDelete, onBotAction, onReason, onBreakdown }) => {
+}> = ({ item, nameOf, nameOfBot, onAction, onDetail, onEdit, onDelete, onReason, onBreakdown }) => {
   const me = currentUserId();
   const isAssignee = !!item.assignee && item.assignee === me;
   const isExecutor = !!item.executorId && item.executorId === me;
@@ -458,12 +443,6 @@ const WorkItemRow: React.FC<{
   const moreItems: Array<{ label: string; danger?: boolean; onClick: () => void }> = [];
   if (item.type === 'requirement' && item.status !== 'done' && item.status !== 'cancelled') {
     moreItems.push({ label: '拆解', onClick: onBreakdown });
-  }
-  if (item.type === 'task' && (item.status === 'in-progress' || item.status === 'blocked')) {
-    moreItems.push({ label: '换 Bot', onClick: () => onBotAction('run') });
-  }
-  if (item.type === 'task' && item.status === 'in-progress') {
-    moreItems.push({ label: '交接', onClick: () => onBotAction('handoff') });
   }
   if (item.status === 'awaiting-review' && isAssignee) {
     moreItems.push({ label: '驳回', danger: true, onClick: () => onReason('reject') });
@@ -1598,113 +1577,6 @@ const StepIndicator: React.FC<{ num: number; label: string; active: boolean; don
       </span>
       <span className={`text-xs ${labelClass}`}>{label}</span>
     </div>
-  );
-};
-
-// ==================== 执行 Bot 生命周期动作（指派 / 换 Bot / 交接） ====================
-
-const BotActionModal: React.FC<{
-  item: WorkItem;
-  mode: 'assign' | 'run' | 'handoff';
-  onClose: () => void;
-  onDone: () => void;
-}> = ({ item, mode, onClose, onDone }) => {
-  const [bots, setBots] = useState<VisibleBotInfo[]>([]);
-  const [loadingBot, setLoadingBot] = useState(false);
-  const [selectedBotId, setSelectedBotId] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-
-  const title = mode === 'assign' ? '指派执行 Bot' : mode === 'run' ? '换执行 Bot' : '交接给 Bot';
-  const confirmLabel = mode === 'assign' ? '指派' : mode === 'run' ? '换 Bot' : '交接';
-
-  useEffect(() => {
-    if (!item.assignee) {
-      setBots([]);
-      return;
-    }
-    setLoadingBot(true);
-    connectorService
-      .listEmployeeBots(item.assignee)
-      .then((list) => setBots(list || []))
-      .catch(() => setBots([]))
-      .finally(() => setLoadingBot(false));
-  }, [item.assignee]);
-
-  const handleConfirm = async () => {
-    if (!selectedBotId) return;
-    setSaving(true);
-    setError('');
-    try {
-      if (mode === 'run') {
-        await workQueueService.run(item.id, selectedBotId);
-      } else if (mode === 'handoff') {
-        await workQueueService.handoff(item.id, item.executorId || '', selectedBotId);
-      } else {
-        await workQueueService.assign(item.id, selectedBotId, currentUserId());
-      }
-      onDone();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Sheet open onClose={onClose} title={title} width="max-w-lg">
-
-        <p className="text-sm text-muted-foreground mb-3">
-          为「{item.title}」{title}
-        </p>
-
-        {!item.assignee ? (
-          <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground text-center">
-            未指定负责人，无法查询可见 Bot。请先在「编辑」中指定负责人。
-          </div>
-        ) : loadingBot ? (
-          <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground text-center">
-            正在查找负责人可见的 Bot…
-          </div>
-        ) : bots.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground text-center">
-            该负责人暂无可见的执行 Bot（专属助理 / 认领助理）
-          </div>
-        ) : (
-          <div className="space-y-2 mb-4">
-            {bots.map((bot) => (
-              <label
-                key={bot.agentBotId}
-                className="flex items-start gap-3 p-3 rounded-lg border border-border cursor-pointer hover:bg-muted transition-colors"
-              >
-                <input
-                  type="radio"
-                  name="bot-action"
-                  checked={selectedBotId === bot.agentBotId}
-                  onChange={() => setSelectedBotId(bot.agentBotId)}
-                  className="mt-0.5"
-                />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-foreground">{bot.name || bot.agentBotId}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {bot.source === 'assistant' ? '专属助理' : '认领的助理'}
-                    {bot.role ? ` · ${bot.role}` : ''}
-                  </p>
-                </div>
-              </label>
-            ))}
-          </div>
-        )}
-
-        {error && <div className="mb-3 p-3 bg-destructive/10 text-destructive rounded-lg text-sm">{error}</div>}
-
-        <div className="flex justify-end gap-2 pt-2">
-          <Button variant="secondary" size="md" onClick={onClose}>取消</Button>
-          <Button variant="primary" size="md" onClick={() => void handleConfirm()} disabled={!selectedBotId || saving}>
-            {saving ? '处理中…' : confirmLabel}
-          </Button>
-        </div>
-    </Sheet>
   );
 };
 
