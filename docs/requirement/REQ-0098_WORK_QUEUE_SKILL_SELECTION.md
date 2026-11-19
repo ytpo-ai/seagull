@@ -20,7 +20,9 @@ Seagull 的任务管理（Work Queue）在创建/编辑任务时无法选择 Ski
 - [ ] 后端 `CreateWorkItemInput` / `UpdateWorkItemInput` 支持 `skills` 字段
 - [ ] 后端 `create()` / `update()` 正确读写 `skills`
 - [ ] 前端 `CreateTaskModal`（新建任务 Step 2）可搜索/多选可用的 active skill
-- [ ] 前端 `EditTaskModal` 可编辑已关联的 skill（回显已有选择）
+- [ ] 前端 `CreateTaskModal`：选中执行 Bot 时仅展示该 agent 绑定的 skill，未选 Bot 展示全部 active skill；切换 Bot 时重置已选与搜索
+- [ ] 前端 `EditTaskModal` 可编辑已关联的 skill（回显已有选择）；任务已绑定执行 Bot 时仅展示该 agent 绑定的 skill
+- [ ] 前端 skill 选择提供模糊搜索框（按 name / slug / description）
 - [ ] 前端 `TaskDetailModal` / `WorkItemRow` 展示任务关联的 skill 名称列表
 - [ ] Rock `TaskSummary` 类型新增 `skills` 字段，解析层正确提取
 - [ ] Rock `launchSession` 从云端拉取任务关联的 skill body（含 content）
