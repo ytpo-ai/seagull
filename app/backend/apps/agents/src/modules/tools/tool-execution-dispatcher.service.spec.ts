@@ -8,8 +8,6 @@ describe('ToolExecutionDispatcherService', () => {
     const meetingToolHandler = { listMeetings: jest.fn() };
     const webToolsService = { performWebSearchExa: jest.fn() };
     const agentMasterToolHandler = { getAgentsMcpList: jest.fn() };
-    const agentRoleToolHandler = { listAgentRolesByMcp: jest.fn() };
-    const memoToolHandler = { searchMemoMemory: jest.fn() };
     const communicationToolHandler = { sendSlackMessage: jest.fn() };
     const toolRegistryService = { getToolInputContract: jest.fn() };
 
@@ -20,8 +18,6 @@ describe('ToolExecutionDispatcherService', () => {
       meetingToolHandler as any,
       webToolsService as any,
       agentMasterToolHandler as any,
-      agentRoleToolHandler as any,
-      memoToolHandler as any,
       communicationToolHandler as any,
       toolRegistryService as any,
     );

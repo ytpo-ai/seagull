@@ -154,8 +154,6 @@ export function isSystemManagementTool(toolId: string): boolean {
     normalized.startsWith('builtin.sys-mg.mcp.prompt-registry.') ||
     normalized.startsWith('builtin.sys-mg.mcp.audit.') ||
     normalized.startsWith('builtin.sys-mg.mcp.agent.') ||
-    normalized.startsWith('builtin.sys-mg.mcp.agent-role.') ||
-    normalized.startsWith('builtin.sys-mg.mcp.agent-memory.') ||
     normalized.startsWith('builtin.sys-mg.mcp.tool-schema.')
   );
 }

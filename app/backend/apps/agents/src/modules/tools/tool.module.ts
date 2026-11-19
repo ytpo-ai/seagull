@@ -29,7 +29,6 @@ import { InternalApiClient } from './internal-api-client.service';
 import { ToolGovernanceService } from './tool-governance.service';
 import {
   AgentMasterToolHandler,
-  AgentRoleToolHandler,
   AuditToolHandler,
   CommunicationToolHandler,
   MeetingToolHandler,
@@ -85,7 +84,6 @@ import { ToolExecutionDispatcherService } from './tool-execution-dispatcher.serv
     AuditToolHandler,
     MeetingToolHandler,
     AgentMasterToolHandler,
-    AgentRoleToolHandler,
     CommunicationToolHandler,
     AgentToolAuthService,
     AgentToolAuthGuard,
@@ -104,7 +102,6 @@ import { ToolExecutionDispatcherService } from './tool-execution-dispatcher.serv
     AuditToolHandler,
     MeetingToolHandler,
     AgentMasterToolHandler,
-    AgentRoleToolHandler,
     CommunicationToolHandler,
     AgentToolAuthService,
     AgentToolAuthGuard,
