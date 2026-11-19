@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from 'react-query';
+import { EllipsisHorizontalIcon } from '@heroicons/react/24/outline';
 import { Badge, Button, Input, Select, Sheet, Textarea } from '../components/ui';
 import {
   workQueueService,
@@ -453,6 +454,27 @@ const WorkItemRow: React.FC<{
     });
   }
 
+  // 低频操作折叠进「更多」（⋯）
+  const moreItems: Array<{ label: string; danger?: boolean; onClick: () => void }> = [];
+  if (item.type === 'requirement' && item.status !== 'done' && item.status !== 'cancelled') {
+    moreItems.push({ label: '拆解', onClick: onBreakdown });
+  }
+  if (item.type === 'task' && (item.status === 'in-progress' || item.status === 'blocked')) {
+    moreItems.push({ label: '换 Bot', onClick: () => onBotAction('run') });
+  }
+  if (item.type === 'task' && item.status === 'in-progress') {
+    moreItems.push({ label: '交接', onClick: () => onBotAction('handoff') });
+  }
+  if (item.status === 'awaiting-review' && isAssignee) {
+    moreItems.push({ label: '驳回', danger: true, onClick: () => onReason('reject') });
+  }
+  if (item.status === 'pending' || item.status === 'in-progress' || item.status === 'awaiting-review') {
+    moreItems.push({ label: '阻塞', onClick: () => onReason('block') });
+  }
+  if (item.status !== 'done' && item.status !== 'cancelled') {
+    moreItems.push({ label: '删除', danger: true, onClick: onDelete });
+  }
+
   return (
     <li className="border rounded-lg p-4 bg-card">
       <div className="flex items-start justify-between gap-3">
@@ -465,7 +487,14 @@ const WorkItemRow: React.FC<{
                 {RESOLUTION_LABELS[item.resolution]}
               </Badge>
             )}
-            <span className="font-medium text-foreground truncate">{item.title}</span>
+            <button
+              type="button"
+              onClick={onDetail}
+              className="font-medium text-foreground truncate text-left hover:text-primary hover:underline cursor-pointer flex-1 min-w-0"
+              title="查看详情"
+            >
+              {item.title}
+            </button>
           </div>
           {item.description && (
             <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{item.description}</p>
@@ -485,34 +514,16 @@ const WorkItemRow: React.FC<{
             </p>
           )}
         </div>
-        <div className="flex gap-2 shrink-0 flex-wrap justify-end">
-          <Button variant="secondary" size="sm" onClick={onDetail}>详情</Button>
-          {item.type === 'requirement' && item.status !== 'done' && item.status !== 'cancelled' && (
-            <Button variant="secondary" size="sm" onClick={onBreakdown}>拆解</Button>
-          )}
-          {item.type === 'task' && (item.status === 'in-progress' || item.status === 'blocked') && (
-            <Button variant="secondary" size="sm" onClick={() => onBotAction('run')}>换 Bot</Button>
-          )}
-          {item.type === 'task' && item.status === 'in-progress' && (
-            <Button variant="secondary" size="sm" onClick={() => onBotAction('handoff')}>交接</Button>
-          )}
-          {item.status === 'awaiting-review' && isAssignee && (
-            <Button variant="danger" size="sm" onClick={() => onReason('reject')}>驳回</Button>
-          )}
-          {(item.status === 'pending' || item.status === 'in-progress' || item.status === 'awaiting-review') && (
-            <Button variant="secondary" size="sm" onClick={() => onReason('block')}>阻塞</Button>
-          )}
+        <div className="flex gap-2 shrink-0 flex-wrap justify-end items-start">
           {item.status !== 'cancelled' && (
             <Button variant="secondary" size="sm" onClick={onEdit}>编辑</Button>
-          )}
-          {item.status !== 'done' && item.status !== 'cancelled' && (
-            <Button variant="danger" size="sm" onClick={onDelete}>删除</Button>
           )}
           {actions.map((a) => (
             <Button key={a.label} variant="secondary" size="sm" onClick={() => onAction(a.run)}>
               {a.label}
             </Button>
           ))}
+          <MoreActionsMenu items={moreItems} />
         </div>
       </div>
     </li>
@@ -1440,6 +1451,62 @@ const CreateTaskModal: React.FC<{
     </Sheet>
   );
 };
+
+/** 低频操作的「更多」（⋯）下拉菜单，点击外部关闭。 */
+function MoreActionsMenu({
+  items,
+}: {
+  items: Array<{ label: string; danger?: boolean; onClick: () => void }>;
+}) {
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [open]);
+
+  if (items.length === 0) return null;
+
+  return (
+    <div ref={menuRef} className="relative">
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={() => setOpen((v) => !v)}
+        aria-label="更多操作"
+        className="px-2"
+      >
+        <EllipsisHorizontalIcon className="h-4 w-4" />
+      </Button>
+      {open && (
+        <div className="absolute right-0 mt-1 w-40 bg-card border border-border rounded-lg shadow-lg z-20 py-1">
+          {items.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                item.onClick();
+              }}
+              className={`block w-full text-left px-3 py-2 text-sm hover:bg-muted ${
+                item.danger ? 'text-destructive' : 'text-foreground'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** Skill 多选组件：搜索框 + 可滚动 checkbox 列表 + 选中计数。 */
 function SkillPicker({
