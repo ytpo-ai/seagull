@@ -1,182 +1,164 @@
 import { Injectable } from '@nestjs/common';
 import { Task } from '../../../../../../src/shared/types';
-import { isMeetingLikeTask } from '../agent-executor.helpers';
 import { AgentContext, EnabledAgentSkillContext } from '../agent.types';
 
-type ActivationField = 'domainType' | 'taskType' | 'phase' | 'roleInPlan';
 type ActivationRule = 'must' | 'no' | 'enable';
 
-interface ActivationTag {
-  field: ActivationField;
-  values: string[];
+interface LeveledActivationTag {
+  level: number;
+  label: string;
   rule: ActivationRule;
-}
-
-export interface SkillActivationContext {
-  domainType?: string;
-  taskType?: string;
-  phase?: string;
-  roleInPlan?: string;
 }
 
 @Injectable()
 export class ContextStrategyService {
-  parseActivationTags(tags: string[]): ActivationTag[] {
-    const validFields = new Set<ActivationField>(['domainType', 'taskType', 'phase', 'roleInPlan']);
+  /**
+   * 解析 skill.tags 中的激活标签，格式：`{level}:{label}:{rule}`
+   *
+   * 示例:
+   *   "1:rock:must" → { level: 1, label: 'rock', rule: 'must' }
+   *   "2:executor:enable" → { level: 2, label: 'executor', rule: 'enable' }
+   */
+  parseLeveledActivationTags(tags: string[]): LeveledActivationTag[] {
     const validRules = new Set<ActivationRule>(['must', 'no', 'enable']);
 
     return (tags || [])
       .map((tag) => {
-        const normalizedTag = String(tag || '').trim();
-        if (!normalizedTag) {
-          return null;
-        }
-        const parts = normalizedTag.split(':');
-        if (parts.length !== 3) {
-          return null;
-        }
-        const [rawField, rawValues, rawRule] = parts;
-        const field = String(rawField || '').trim() as ActivationField;
+        const normalized = String(tag || '').trim();
+        if (!normalized) return null;
+
+        const parts = normalized.split(':');
+        if (parts.length !== 3) return null;
+
+        const [rawLevel, rawLabel, rawRule] = parts;
+        const level = Number(rawLevel);
+        if (!Number.isInteger(level) || level < 1) return null;
+
+        const label = String(rawLabel || '').trim();
+        if (!label) return null;
+
         const rule = String(rawRule || '').trim() as ActivationRule;
-        if (!validFields.has(field) || !validRules.has(rule)) {
-          return null;
-        }
-        const values = String(rawValues || '')
-          .split(',')
-          .map((value) => value.trim())
-          .filter(Boolean);
-        if (values.length === 0) {
-          return null;
-        }
-        return {
-          field,
-          values,
-          rule,
-        };
+        if (!validRules.has(rule)) return null;
+
+        return { level, label, rule };
       })
-      .filter((item): item is ActivationTag => Boolean(item));
+      .filter((item): item is LeveledActivationTag => Boolean(item));
   }
 
-  evaluateActivationTags(
-    activationTags: ActivationTag[],
-    context: SkillActivationContext,
+  /**
+   * 按 level 从低到高逐层求值。
+   *
+   * 同一 level 内：
+   *   1. 先检查 no 规则 — 任一 label 命中 contextTags → 本层不通过，整体禁用
+   *   2. 再检查 must 规则 — 任一 label 不在 contextTags → 本层不通过
+   *   3. enable 规则仅作为 hint，不阻断
+   *
+   * 全部 level 通过 → active=true
+   */
+  evaluateLeveledActivationTags(
+    activationTags: LeveledActivationTag[],
+    contextTags: string[],
   ): { active: boolean; reason: string } {
-    for (const tag of activationTags.filter((item) => item.rule === 'no')) {
-      const contextValue = String(context[tag.field] || '').trim();
-      if (contextValue && tag.values.includes(contextValue)) {
-        return {
-          active: false,
-          reason: `no rule matched: ${tag.field}=${contextValue}`,
-        };
-      }
+    const contextSet = new Set((contextTags || []).map((t) => t.toLowerCase()));
+
+    // 按 level 分组
+    const byLevel = new Map<number, LeveledActivationTag[]>();
+    for (const tag of activationTags) {
+      const list = byLevel.get(tag.level) || [];
+      list.push(tag);
+      byLevel.set(tag.level, list);
     }
 
-    for (const tag of activationTags.filter((item) => item.rule === 'must')) {
-      const contextValue = String(context[tag.field] || '').trim();
-      if (!contextValue || !tag.values.includes(contextValue)) {
-        return {
-          active: false,
-          reason: `must rule failed: ${tag.field}=${contextValue || 'undefined'}, expected ${tag.values.join(',')}`,
-        };
+    // 按 level 从低到高排序
+    const sortedLevels = [...byLevel.keys()].sort((a, b) => a - b);
+
+    const enableHints: string[] = [];
+
+    for (const level of sortedLevels) {
+      const levelTags = byLevel.get(level)!;
+
+      // 1. 检查 no 规则
+      for (const tag of levelTags) {
+        if (tag.rule !== 'no') continue;
+        if (contextSet.has(tag.label.toLowerCase())) {
+          return {
+            active: false,
+            reason: `level=${level} no rule matched: label="${tag.label}"`,
+          };
+        }
+      }
+
+      // 2. 检查 must 规则
+      for (const tag of levelTags) {
+        if (tag.rule !== 'must') continue;
+        if (!contextSet.has(tag.label.toLowerCase())) {
+          return {
+            active: false,
+            reason: `level=${level} must rule failed: label="${tag.label}" not in context`,
+          };
+        }
+      }
+
+      // 3. 收集 enable hints
+      for (const tag of levelTags) {
+        if (tag.rule !== 'enable') continue;
+        if (contextSet.has(tag.label.toLowerCase())) {
+          enableHints.push(`level=${level}:${tag.label}`);
+        }
       }
     }
-
-    const enableHints = activationTags
-      .filter((item) => item.rule === 'enable')
-      .filter((item) => {
-        const contextValue = String(context[item.field] || '').trim();
-        return contextValue && item.values.includes(contextValue);
-      });
 
     return {
       active: true,
-      reason: enableHints.length > 0
-        ? `enable hints: ${enableHints.map((item) => `${item.field}=${item.values.join(',')}`).join('; ')}`
-        : 'all must passed',
+      reason: enableHints.length > 0 ? `enable hints: ${enableHints.join(', ')}` : 'all levels passed',
     };
   }
 
+  /**
+   * 判断是否激活 skill 的 content 正文注入到 system prompt。
+   *
+   * 两种激活方式（优先级从高到低）：
+   *   1. precise 模式：skillActivation.skillIds 白名单精确匹配
+   *   2. tags 模式：  按 `{level}:{label}:{rule}` 标签逐层匹配
+   *
+   * 无 skillActivation 或未知 mode 时，默认全部激活（向后兼容）。
+   */
   shouldActivateSkillContent(
     skill: EnabledAgentSkillContext,
     task: Task,
     context?: AgentContext,
-    activationContext?: SkillActivationContext,
   ): boolean {
     const collaborationCtx = (context?.collaborationContext || {}) as Record<string, any>;
     const skillActivation = collaborationCtx.skillActivation as
-      | { mode?: string; skillIds?: string[] }
+      | { mode?: string; skillIds?: string[]; tags?: string[] }
       | undefined;
 
-    // precise 模式（预留）：只激活白名单中的 skill
-    if (skillActivation?.mode === 'precise') {
+    if (!skillActivation) {
+      // 无 skillActivation → 全部激活（向后兼容）
+      return true;
+    }
+
+    if (skillActivation.mode === 'precise') {
       const ids = Array.isArray(skillActivation.skillIds) ? skillActivation.skillIds : [];
       return ids.includes(skill.id);
     }
 
-    const resolvedActivationContext: SkillActivationContext = activationContext || {
-      domainType: String(collaborationCtx.domainType || '').trim() || undefined,
-      taskType: String(collaborationCtx.taskType || task.type || '').trim() || undefined,
-      phase: String(collaborationCtx.phase || '').trim() || undefined,
-      roleInPlan: String(collaborationCtx.roleInPlan || '').trim() || undefined,
-    };
-
-    const activationTags = this.parseActivationTags(skill.tags || []);
-    if (activationTags.length > 0) {
-      return this.evaluateActivationTags(activationTags, resolvedActivationContext).active;
-    }
-
-    const meetingLike = isMeetingLikeTask(task, context);
-    const discussionLike =
-      task.type === 'discussion' ||
-      context?.task?.type === 'discussion' ||
-      String(collaborationCtx.scenarioMode || '').trim() === 'discussion' ||
-      String(collaborationCtx.collaborationMode || '').trim() === 'discussion';
-    const taskText = `${task.title || ''} ${task.description || ''} ${task.type || ''}`.toLowerCase();
-    const tags = (skill.tags || []).map((t) => t.toLowerCase());
-    const skillName = String(skill.name || '').toLowerCase();
-    const skillCategory = String(skill.category || '').toLowerCase();
-
-    if (meetingLike) {
-      const meetingPinnedSkills = ['meeting-resilience', 'meeting-sensitive-planner'];
-      if (meetingPinnedSkills.some((signal) => skillName.includes(signal) || tags.some((tag) => tag.includes(signal)))) {
+    if (skillActivation.mode === 'tags') {
+      const contextTags = Array.isArray(skillActivation.tags) ? skillActivation.tags : [];
+      if (contextTags.length === 0) {
+        // 未传 tags → 全部激活
         return true;
       }
-    }
-
-    if (discussionLike) {
-      const discussionSignals = ['discussion', 'discuss', 'thread', 'debate', 'brainstorm', '讨论'];
-      if (
-        skillCategory === 'discussion' ||
-        discussionSignals.some((signal) => skillName.includes(signal) || tags.some((tag) => tag.includes(signal)))
-      ) {
-        return true;
+      const activationTags = this.parseLeveledActivationTags(skill.tags || []);
+      if (activationTags.length === 0) {
+        // skill 无 activation tags → 不激活
+        return false;
       }
+      return this.evaluateLeveledActivationTags(activationTags, contextTags).active;
     }
 
-    if (task.type && tags.some((tag) => tag.includes(task.type))) {
-      return true;
-    }
-
-    // standard 模式：跳过 planning 强制激活，走普通语义匹配
-    // 未配置 skillActivation 时：保留原有 planning 强制激活逻辑（向后兼容）
-    // if (task.type === 'planning' && skillActivation?.mode !== 'standard') {
-    //   const planningSignals = ['planning', 'orchestration', 'guard', 'planner'];
-    //   if (tags.some((tag) => planningSignals.some((s) => tag.includes(s)))) {
-    //     return true;
-    //   }
-    // }
-
-    const skillSignals = [skill.name.toLowerCase(), ...tags];
-    let hitCount = 0;
-    for (const signal of skillSignals) {
-      const words = signal.split(/[\s\-_]+/).filter((w) => w.length >= 3);
-      if (words.some((word) => taskText.includes(word))) {
-        hitCount += 1;
-      }
-      if (hitCount >= 2) return true;
-    }
-
-    return false;
+    // 未知 mode → 全部激活（向后兼容）
+    return true;
   }
 
   buildToolPromptMessages(

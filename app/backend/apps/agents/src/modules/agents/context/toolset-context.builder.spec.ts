@@ -20,7 +20,7 @@ describe('ToolsetContextBuilder', () => {
       agent: { id: 'agent-1' },
       task: { id: 'task-1', title: 't', description: 'd', type: 'engineering', priority: 'high' },
       context: {
-        collaborationContext: { domainType: 'development', taskType: 'engineering', phase: 'generate' },
+        collaborationContext: {},
       },
       enabledSkills: [
         {
