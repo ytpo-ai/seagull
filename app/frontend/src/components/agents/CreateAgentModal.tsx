@@ -510,7 +510,8 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
                 <p className="text-xs text-gray-500">暂无可用工具</p>
               )}
             </div>
-            <p className="mt-1 text-xs text-gray-500">白名单模式：仅可选择当前角色工具权限集中的工具子集。</p>
+            {/* [禁用] 白名单模式：仅可选择当前角色工具权限集中的工具子集。 */}
+            <p className="mt-1 text-xs text-gray-500">工具直接分配给 Bot，不再经过角色授权。</p>
           </div>
 
           <div className="flex justify-end space-x-3 pt-4 border-t">

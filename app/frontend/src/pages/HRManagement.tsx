@@ -287,24 +287,29 @@ const HRManagement: React.FC = () => {
                 <th className="px-4 py-3 text-left font-medium text-gray-600">名称</th>
                 <th className="px-4 py-3 text-left font-medium text-gray-600">Tier</th>
                 <th className="px-4 py-3 text-left font-medium text-gray-600">状态</th>
+                {/* [禁用] 基于角色的工具数据显示
                 <th className="px-4 py-3 text-left font-medium text-gray-600">Capabilities</th>
                 <th className="px-4 py-3 text-left font-medium text-gray-600">Tools</th>
                 <th className="px-4 py-3 text-left font-medium text-gray-600">Exposed</th>
+                */}
                 <th className="px-4 py-3 text-right font-medium text-gray-600">操作</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {(roles || []).map((role) => {
-                const permissionSet = permissionSetByRoleCode.get(role.code || '');
+                // [禁用] 基于角色的工具数据显示（permissionSet 仅用于工具权限编辑器）
+                // const permissionSet = permissionSetByRoleCode.get(role.code || '');
                 return (
                   <tr key={role.id}>
                     <td className="px-4 py-3 text-gray-800 font-medium">{role.code}</td>
                     <td className="px-4 py-3 text-gray-700">{role.name}</td>
                     <td className="px-4 py-3 text-gray-700">{role.tier || 'executor'}</td>
                     <td className="px-4 py-3 text-gray-700">{role.status}</td>
+                    {/* [禁用] 基于角色的工具数据显示
                     <td className="px-4 py-3 text-gray-700">{(permissionSet?.permissions || role.capabilities || []).length}</td>
                     <td className="px-4 py-3 text-gray-700">{(permissionSet?.tools || role.tools || []).length}</td>
                     <td className="px-4 py-3 text-gray-700">{permissionSet ? (permissionSet.exposed ? '是' : '否') : '—'}</td>
+                    */}
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex items-center gap-2">
                         <button
@@ -328,7 +333,7 @@ const HRManagement: React.FC = () => {
               })}
               {(roles || []).length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-gray-500">
+                  <td colSpan={5} className="px-4 py-8 text-center text-gray-500">
                     暂无角色，请先创建角色
                   </td>
                 </tr>
@@ -506,6 +511,7 @@ const HRManagement: React.FC = () => {
                 >
                   基础信息
                 </button>
+                {/* [禁用] 基于角色的工具绑定入口（工具权限管理）
                 <button
                   type="button"
                   onClick={() => {
@@ -525,6 +531,7 @@ const HRManagement: React.FC = () => {
                 >
                   工具权限管理
                 </button>
+                */}
               </div>
             </div>
             <form onSubmit={handleRoleSubmit} className="p-6 space-y-4">

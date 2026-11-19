@@ -220,11 +220,12 @@ export class ToolExecutionService {
       ),
     );
     if (requiredPermissions.length) {
-      const roleBasedPermissions = await this.resolveRoleAndProfilePermissions(agent.roleId);
+      // [禁用] 基于角色的权限鉴权：工具权限仅来自 bot 自身 permissions + 执行上下文。
+      // const roleBasedPermissions = await this.resolveRoleAndProfilePermissions(agent.roleId);
       const granted = new Set(
         [
           ...(agent.permissions || []),
-          ...roleBasedPermissions,
+          // ...roleBasedPermissions,
           ...(executionContext?.auth?.permissions || []),
         ]
           .map((item) => String(item || '').trim())

@@ -391,6 +391,7 @@ const Tools: React.FC = () => {
         >
           调用日志
         </button>
+        {/* [禁用] 基于角色的工具绑定入口（工具权限集管理）
         <button
           onClick={() => setActiveTab('permissionSets')}
           className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
@@ -399,6 +400,7 @@ const Tools: React.FC = () => {
         >
           工具权限集管理
         </button>
+        */}
       </div>
 
       {/* 工具统计 */}

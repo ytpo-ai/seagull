@@ -9,12 +9,9 @@ interface UseAgentFormSyncInput {
 }
 
 export const useAgentFormSync = ({ businessRoles, toolPermissionSets }: UseAgentFormSyncInput) => {
-  const getAllowedToolIdsByRoleCode = useCallback(
-    (roleCode: string) => {
-      return new Set((toolPermissionSets.find((set) => set.roleCode === roleCode)?.tools || []).filter(Boolean));
-    },
-    [toolPermissionSets],
-  );
+  // [禁用] 基于角色的工具白名单：切换角色不再按角色过滤已选工具（工具直接分配给 bot）。
+  // 保留 toolPermissionSets 入参以兼容调用方，但不再参与工具过滤。
+  void toolPermissionSets;
 
   const getRoleCodeByRoleId = useCallback(
     (roleId: string) => {
@@ -27,8 +24,6 @@ export const useAgentFormSync = ({ businessRoles, toolPermissionSets }: UseAgent
     (input: AgentFormSyncInput): AgentFormSyncResult => {
       const previousRole = businessRoles.find((role) => role.id === input.currentRoleId);
       const nextRole = businessRoles.find((role) => role.id === input.nextRoleId);
-      const nextRoleCode = (nextRole?.code || '').trim();
-      const nextAllowedToolIds = getAllowedToolIdsByRoleCode(nextRoleCode);
 
       const nextPrompt = shouldApplyNextDefault(input.currentSystemPrompt, previousRole?.promptTemplate)
         ? (nextRole?.promptTemplate || (input.emptyPromptFallback === 'empty' ? '' : input.currentSystemPrompt))
@@ -37,10 +32,12 @@ export const useAgentFormSync = ({ businessRoles, toolPermissionSets }: UseAgent
       return {
         tier: normalizeTier(nextRole?.tier),
         systemPrompt: nextPrompt,
-        selectedTools: input.currentSelectedTools.filter((toolId) => nextAllowedToolIds.has(toolId)),
+        // 原逻辑：按角色工具白名单过滤已选工具
+        // selectedTools: input.currentSelectedTools.filter((toolId) => nextAllowedToolIds.has(toolId)),
+        selectedTools: input.currentSelectedTools,
       };
     },
-    [businessRoles, getAllowedToolIdsByRoleCode],
+    [businessRoles],
   );
 
   return {

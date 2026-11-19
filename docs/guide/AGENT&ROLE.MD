@@ -217,16 +217,16 @@ private async getAllowedToolIds(agent: Agent): Promise<string[]> {
 }
 ```
 
-**三层工具绑定机制**:
-1. **Agent 层** (`agent.tools[]`): 直接绑定在 agent document 上
-2. **Profile 层** (`AgentProfile.tools[]`): 按 roleCode 查找，所有同角色 agent 共享
-3. **默认注入层**: 所有 agent 自动获得 memo search/append 工具
+**工具绑定机制（2026-11-20 更新：角色不再参与工具授权）**:
+1. **Agent 层** (`agent.tools[]`): 直接绑定在 agent document 上，是**唯一**工具来源
+2. **默认注入层**: 所有 agent 自动获得 memo search/append 等免授权工具（`AUTH_FREE_TOOL_IDS`）
+3. ~~**Profile 层** (`AgentRole.tools[]`): 按 roleCode 共享的角色工具白名单~~（已注释禁用，不再作为鉴权来源）
 
-**工具授权检查** (`tool.service.ts:882-948`):
+**工具授权检查**:
 - 验证 agent 存在且激活
 - JWT scope 检查 (`tool:execute:*` 或 `tool:execute:<toolId>`)
-- 严格模式下检查 agent.tools 是否包含该工具
-- 验证 tool.requiredPermissions 是否被 agent.permissions + role profile permissions 覆盖
+- 严格模式下检查 `agent.tools` 是否包含该工具
+- 验证 `tool.requiredPermissions` 是否被 `agent.permissions`（Bot 自身）+ 执行上下文 permissions 覆盖（~~role/profile permissions~~ 已注释禁用）
 
 **OpenCode 执行权限** (`agent-opencode-policy.service.ts:45`):
 ```typescript
@@ -365,5 +365,5 @@ const agentCandidates = agents.map(agent => {
 2. **能力模型是静态标签式的**: `capabilities[]` 是自由字符串数组，无结构化评估
 3. **Agent 匹配极其简单**: 只有 keyword overlap scoring（`executor-selection.service.ts`），没有语义匹配、没有 embedding、没有能力权重
 4. **plannerAgentId 是 LLM 自主决定的**: 没有自动选择逻辑，完全依赖 LLM 在工具调用时传入
-5. **工具权限是三层合并**: agent.tools + profile.tools + 默认 memo 工具，CTO 有硬编码特权
+5. **工具权限直接落在 Bot**: `agent.tools + AUTH_FREE`（角色工具/权限白名单已注释禁用）；`agent.roleId` 仍保留，仅用于层级提示/身份渲染等非工具授权场景
 6. **没有通用的 agent 能力评估框架**: 不存在 capability scoring、agent ranking、智能路由等机制

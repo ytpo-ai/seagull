@@ -38,7 +38,7 @@
 9. Agents MCP：`agent-master` toolkit 提供 `builtin.sys-mg.internal.agent-master.list-agents`（列表）与 `builtin.sys-mg.internal.agent-master.create-agent`（创建）能力；列表返回 `identify`（来自 `identity` memo 首条内容，缺失时为空字符串），并不再返回 `roleId/type`。`list-agents` 支持可选 `agentId` 精确查询，且返回 `runtimeStatus`（Redis task tool 级状态快照）。
 10. Agent Role MCP：新增 `agent-role-master` toolkit，提供 `builtin.sys-mg.internal.agent-role-master.list-roles/create-role/update-role/delete-role` 能力，支持受控角色主数据管理。
 11. RD 文档工具：`builtin.sys-mg.internal.rd-related.docs-write` 支持在 `docs/**` 下写入 `.md` 文档（`create/update/append`），并内置路径穿越与后缀白名单防护。
-12. 治理约束：结合 Agent/MCP Profile 白名单控制工具可见性与可执行性。
+12. 治理约束：工具可见性与可执行性直接由 `Agent.tools` 控制（2026-11-20 起角色/MCP Profile 白名单不再参与工具授权，角色仅作为创建 Bot 的提示字段）。
 13. 工具级 Prompt：`tools` 支持 `prompt` 字段，Agent 运行时会按已授权工具自动注入对应 system 提示，不再依赖角色硬编码。
 14. 演进方向：对外统一为原子 `Tool`，对内保留 `Toolkit` 管理能力。
 15. 需求管理 MCP：`requirement` toolkit 当前为（list/get/create/update-status/update/sync-github）；其中看板并入 `list(view=board)`，分配与评论并入 `update(action=assign|comment)`，统一代理 EI 需求 API。
@@ -59,6 +59,7 @@
    - 第一轮：代码阅读 + 智能工程类 13 个（`fs.repo_read/repo_write/docs_read/docs.write/git.commit_list`、`statistics.*`、`data-collection.*`、`discussion-outline.manage`、`prompt-registry.*`）。
    - 第二轮：编排 + 需求类 14 个（`orchestration.*` 8 个、`requirement.*` 6 个），对应编排/需求后端能力已下线，同步删除 handler 与角色绑定。
    详见 `docs/plan/AGENT_TOOL_UNUSED_BUILTIN_CLEANUP_PLAN.md`。
+30. 工具鉴权下放 Bot（2026-11-20）：工具/权限不再经角色（`agent_roles`）白名单与权限继承，改为直接分配给 Bot（`agent.tools`/`agent.permissions`）。后端 `agent.service.ts`（创建/更新）、`agent-role.service.ts`（`getAllowedToolIds`）、`tool-execution.service.ts`（`requiredPermissions` 聚合）三处角色鉴权逻辑已注释禁用；前端取消角色工具白名单过滤，并隐藏「工具权限集管理/工具权限管理」入口与角色工具数据列。`Agent` 仍存 `roleId`，Schema 未改。详见 `docs/development/AGENT_ROLE_TOOL_AUTH_DIRECT_BOT_DEVELOPMENT.md`。
 
 ---
 

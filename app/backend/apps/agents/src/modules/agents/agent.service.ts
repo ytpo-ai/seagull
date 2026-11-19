@@ -99,11 +99,12 @@ export class AgentService {
       normalizedData.promptTemplateRef = normalizedPromptTemplateRef;
     }
 
-    normalizedData.tools = await this.agentRoleService.ensureToolsWithinRolePermissionWhitelist(
-      normalizedData.roleId,
-      normalizedData.tools || [],
-      'create',
-    );
+    // [禁用] 基于角色的工具授权：工具直接分配给 bot，不再经过角色白名单校验。
+    // normalizedData.tools = await this.agentRoleService.ensureToolsWithinRolePermissionWhitelist(
+    //   normalizedData.roleId,
+    //   normalizedData.tools || [],
+    //   'create',
+    // );
     // 任务执行 bot（非专属助理）自动绑定任务回执 skill（REQ-0076）；skill 未同步时优雅跳过。
     if (role?.code !== ASSISTANT_ROLE_CODE) {
       const receiptSkillId = await this.findSkillIdBySlug(RECEIPT_SKILL_SLUG);
@@ -112,7 +113,8 @@ export class AgentService {
       }
     }
     await this.ensureSkillsExist(normalizedData.skills || []);
-    normalizedData.permissions = await this.agentRoleService.inheritRoleProfilePermissions(normalizedData.roleId, normalizedData.permissions || []);
+    // [禁用] 基于角色的权限继承：权限直接来自 bot 自身，不再继承角色权限。
+    // normalizedData.permissions = await this.agentRoleService.inheritRoleProfilePermissions(normalizedData.roleId, normalizedData.permissions || []);
 
     try {
       const modelConfig: AIModel = {
@@ -262,21 +264,22 @@ export class AgentService {
       );
     }
 
-    const hasToolsField = Object.prototype.hasOwnProperty.call(updates, 'tools');
-    if (hasToolsField || hasRoleIdField) {
-      const candidateTools = hasToolsField
-        ? Array.isArray(updates.tools)
-          ? updates.tools
-          : []
-        : Array.isArray(existingAgent.tools)
-          ? existingAgent.tools
-          : [];
-      normalizedUpdates.tools = await this.agentRoleService.ensureToolsWithinRolePermissionWhitelist(
-        targetRoleId,
-        candidateTools,
-        'update',
-      );
-    }
+    // [禁用] 基于角色的工具授权：工具直接分配给 bot，不再经过角色白名单校验。
+    // const hasToolsField = Object.prototype.hasOwnProperty.call(updates, 'tools');
+    // if (hasToolsField || hasRoleIdField) {
+    //   const candidateTools = hasToolsField
+    //     ? Array.isArray(updates.tools)
+    //       ? updates.tools
+    //       : []
+    //     : Array.isArray(existingAgent.tools)
+    //       ? existingAgent.tools
+    //       : [];
+    //   normalizedUpdates.tools = await this.agentRoleService.ensureToolsWithinRolePermissionWhitelist(
+    //     targetRoleId,
+    //     candidateTools,
+    //     'update',
+    //   );
+    // }
 
     const hasApiKeyIdField = Object.prototype.hasOwnProperty.call(updates, 'apiKeyId');
     if (hasApiKeyIdField) {
@@ -307,16 +310,17 @@ export class AgentService {
       }
     }
 
-    if (hasRoleIdField || hasToolsField || Object.prototype.hasOwnProperty.call(updates, 'permissions')) {
-      const basePermissions = Object.prototype.hasOwnProperty.call(updates, 'permissions')
-        ? Array.isArray(updates.permissions)
-          ? updates.permissions
-          : []
-        : Array.isArray(existingAgent.permissions)
-          ? existingAgent.permissions
-          : [];
-      normalizedUpdates.permissions = await this.agentRoleService.inheritRoleProfilePermissions(targetRoleId, basePermissions);
-    }
+    // [禁用] 基于角色的权限继承：权限直接来自 bot 自身，不再继承角色权限。
+    // if (hasRoleIdField || hasToolsField || Object.prototype.hasOwnProperty.call(updates, 'permissions')) {
+    //   const basePermissions = Object.prototype.hasOwnProperty.call(updates, 'permissions')
+    //     ? Array.isArray(updates.permissions)
+    //       ? updates.permissions
+    //       : []
+    //     : Array.isArray(existingAgent.permissions)
+    //       ? existingAgent.permissions
+    //       : [];
+    //   normalizedUpdates.permissions = await this.agentRoleService.inheritRoleProfilePermissions(targetRoleId, basePermissions);
+    // }
 
     const hasSkillsField = Object.prototype.hasOwnProperty.call(updates, 'skills');
     if (hasSkillsField) {

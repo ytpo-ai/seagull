@@ -204,12 +204,14 @@ Auth API -> Caller: access_token + expires_in
 建议采用：
 
 1. agent 实例权限（`agent.permissions`）
-2. role/profile 权限（按角色聚合）
+2. ~~role/profile 权限（按角色聚合）~~（2026-11-20 已注释禁用）
 3. tool 元数据 `requiredPermissions`
 
 注：服务端应始终以实时数据为准；token 仅作快速预校验。
 
 ## 8.3 当前实现口径（2026-03）
+
+> **2026-11-20 更新**：工具/权限授权已下放 Bot——下述「role/profile 权限聚合」与「Agent 继承 role profile 权限」链路已注释禁用（`agent.service.ts`、`agent-role.service.ts`、`tool-execution.service.ts`），工具/权限直接来自 `Agent`。本段保留作为历史口径记录。
 
 以下为当前线上代码口径（用于替代仅“建议稿”的理解偏差）：
 
@@ -231,7 +233,7 @@ Auth API -> Caller: access_token + expires_in
    - 工具声明：`tool.requiredPermissions[].id`
    - 授予来源按实时聚合：
      - `agent.permissions`
-     - role/profile 权限（role 服务 + agent profile）
+     - ~~role/profile 权限（role 服务 + agent profile）~~（2026-11-20 已注释禁用）
      - token/context 注入 permissions
    - 缺失任一 required permission 即拒绝：`TOOL_PERMISSION_DENIED`
 
@@ -244,9 +246,10 @@ Auth API -> Caller: access_token + expires_in
    - `permissionsDerived` 由 profile 下 `tools.requiredPermissions` 自动计算
    - `permissions = permissionsManual ∪ permissionsDerived`
 
-7. Agent 继承口径
-   - 创建 Agent 时：自动继承 role profile 权限到 `agent.permissions`（合并补齐）
-   - 更新 Agent 时：当角色/工具/permissions 相关字段变更，重新执行继承合并
+7. Agent 继承口径（~~2026-11-20 已注释禁用~~）
+   - 创建 Agent 时：~~自动继承 role profile 权限到 `agent.permissions`（合并补齐）~~
+   - 更新 Agent 时：~~当角色/工具/permissions 相关字段变更，重新执行继承合并~~
+   - 现行口径：`agent.permissions` 直接来自请求体，不再继承角色权限
 
 8. 前端配置口径（体验层，不替代后端鉴权）
    - Agent 管理页工具项展示 `requiredPermissions`

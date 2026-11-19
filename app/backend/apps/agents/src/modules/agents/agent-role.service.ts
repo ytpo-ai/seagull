@@ -326,8 +326,11 @@ export class AgentRoleService {
   }
 
   async getAllowedToolIds(agent: { tools?: string[]; roleId: string }): Promise<string[]> {
-    const role = await this.getRoleById(agent.roleId);
-    const merged = uniqueStrings(agent.tools || [], role?.tools || [], [...AUTH_FREE_TOOL_IDS])
+    // [禁用] 基于角色的工具授权：工具直接来自 bot 自身，不再合并角色工具白名单。
+    // const role = await this.getRoleById(agent.roleId);
+    // const merged = uniqueStrings(agent.tools || [], role?.tools || [], [...AUTH_FREE_TOOL_IDS])
+    //   .map((toolId) => normalizeToolId(toolId));
+    const merged = uniqueStrings(agent.tools || [], [...AUTH_FREE_TOOL_IDS])
       .map((toolId) => normalizeToolId(toolId));
 
     return merged;

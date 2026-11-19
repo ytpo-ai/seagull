@@ -16,7 +16,7 @@
 | **扩展方式** | 硬编码switch分发 + Composio SDK | defineTool() + Cordis插件挂载 | registerTool() + jiti动态加载 |
 | **Schema语言** | 自定义简化参数描述 | 自研ValueSchemaSpec DSL | TypeBox |
 | **执行模型** | 同步 handler → 返回结果 | 异步 pipeline → 返回结果 | 异步 executor → 返回结果 |
-| **工具⇔Agent绑定** | 角色白名单 + Agent子集 | 全局/作用域 + Step准入 | activeToolNames过滤 |
+| **工具⇔Agent绑定** | Bot 直接绑定（2026-11 起角色不再授权） | 全局/作用域 + Step准入 | activeToolNames过滤 |
 
 ---
 
@@ -57,10 +57,10 @@
 
 **2. 工具注册**: `ToolRegistryService.seedBuiltinTools()` 将工具定义 upsert 到 MongoDB `agent_tools` 集合。
 
-**3. Agent-工具绑定**: 两层白名单
-- `AgentRole.tools[]` → 角色级工具白名单
-- `Agent.tools[]` → Agent实例子集（⊆ 角色工具）
-- `AUTH_FREE_TOOL_IDS` → 自动授予所有Agent（4个）
+**3. Agent-工具绑定**: 直接绑定（2026-11-20 起，角色不再参与工具授权）
+- `Agent.tools[]` → Bot 直接持有的工具 ID 列表（唯一工具来源）
+- `AUTH_FREE_TOOL_IDS` → 自动授予所有 Agent（免授权工具）
+- ~~`AgentRole.tools[]` → 角色级工具白名单~~（已注释禁用，仅保留字段；不再作为 `Agent.tools` 的子集约束或鉴权来源）
 
 **4. 执行流程**: `ToolExecutionService.executeTool()` → 鉴权 → 校验 → 限流 → 执行 → 结果清洗
 
@@ -285,7 +285,7 @@ export default function(pi) {
 
 | 维度 | Seagull | DeepSeek Harness | Pi |
 |------|---------|------------------|-----|
-| **绑定模型** | Role.tools[] → Agent.tools[] (子集白名单) | 全局→作用域→Step准入 (层层过滤) | activeToolNames[] (按名过滤) |
+| **绑定模型** | `Agent.tools[]`（Bot 直接绑定，2026-11 起） | 全局→作用域→Step准入 (层层过滤) | activeToolNames[] (按名过滤) |
 | **条件工具** | ❌ 无（全或无） | ✅ `ToolRegistrationOptions.when`（每Step评估） | ❌ 无（仅按名include/exclude） |
 | **作用域隔离** | ❌ 无作用域概念 | ✅ 全局/Agent作用域 + 覆盖 | ❌ 无（通过activeToolNames实现） |
 | **自动授权工具** | ✅ AUTH_FREE_TOOL_IDS（4个） | ❌ 无此概念 | ❌ 无此概念 |
@@ -315,7 +315,7 @@ export default function(pi) {
 ### 6.1 Seagull 的优点
 
 1. **完善的治理体系**: 限流、熔断、幂等、审计日志 —— 企业级生产必备
-2. **两级权限白名单**: Role→Agent绑定清晰，AUTH_FREE机制实用
+2. **工具直接绑定 Bot**: 工具与权限直接落在 `Agent` 上，`AUTH_FREE` 机制保留（角色不再作为工具授权中间层）
 3. **工具分组**: toolkit概念自动从工具ID前缀推导，自动同步到DB
 4. **JWT认证**: Agent工具调用可采用JWT进行外部鉴权
 5. **Context传递**: ExecutionContext支持auth、collaboration、actor多维度上下文

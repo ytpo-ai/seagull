@@ -13,9 +13,16 @@ export const useAgentToolFilter = ({ availableTools, toolPermissionSets, selecte
   const [toolProviderFilter, setToolProviderFilter] = useState('');
   const [toolNamespaceFilter, setToolNamespaceFilter] = useState('');
 
+  // [禁用] 基于角色的工具白名单：工具直接分配给 bot，所有启用的工具均可选择。
+  // 保留 toolPermissionSets / selectedRoleCode 入参以兼容调用方，但不再参与过滤。
+  void toolPermissionSets;
+  void selectedRoleCode;
+
   const allowedToolIds = useMemo(() => {
-    return new Set((toolPermissionSets.find((set) => set.roleCode === selectedRoleCode)?.tools || []).filter(Boolean));
-  }, [selectedRoleCode, toolPermissionSets]);
+    // 原逻辑（按角色工具权限集白名单过滤）：
+    // return new Set((toolPermissionSets.find((set) => set.roleCode === selectedRoleCode)?.tools || []).filter(Boolean));
+    return new Set(availableTools.filter((tool) => tool.enabled !== false).map((tool) => getToolKey(tool)).filter(Boolean));
+  }, [availableTools]);
 
   const allowedTools = useMemo(() => {
     return availableTools.filter((tool) => tool.enabled !== false && allowedToolIds.has(getToolKey(tool)));

@@ -131,7 +131,8 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
     groupedTools,
   } = useAgentToolFilter({ availableTools, toolPermissionSets, selectedRoleCode });
 
-  const invalidSelectedTools = selectedTools.filter((toolId) => !allowedToolIds.has(toolId));
+  // [禁用] 基于角色的工具白名单：不再计算「不在角色白名单内」的历史工具。
+  // const invalidSelectedTools = selectedTools.filter((toolId) => !allowedToolIds.has(toolId));
 
   const hasChanges =
     selectedModelId !== (agent.model?.id || '') ||
@@ -505,11 +506,13 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
 
         {activeTab === 'tools' && (
           <div className="space-y-3">
+            {/* [禁用] 历史工具不在角色白名单提示（基于角色的工具白名单已禁用）
             {invalidSelectedTools.length > 0 && (
               <div className="p-3 rounded-md border border-amber-200 bg-amber-50 text-amber-800 text-xs">
                 发现 {invalidSelectedTools.length} 个历史工具不在当前角色白名单中，保存时将自动移除。
               </div>
             )}
+            */}
             <label className="inline-flex items-center text-xs text-gray-700">
               <input
                 type="checkbox"
@@ -590,7 +593,8 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                 <p className="text-xs text-gray-500">暂无可配置工具</p>
               )}
             </div>
-            <p className="text-xs text-gray-500">白名单模式：仅可选择当前角色工具权限集中的工具子集。</p>
+            {/* [禁用] 白名单模式：仅可选择当前角色工具权限集中的工具子集。 */}
+            <p className="text-xs text-gray-500">工具直接分配给 Bot，不再经过角色授权。</p>
           </div>
         )}
 
