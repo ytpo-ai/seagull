@@ -67,13 +67,15 @@ export interface ListWorkItemsFilter {
 
 /**
  * 状态机合法迁移（ENUMS_AND_STATES.md §12）。
- * 需求与任务统一：pending → in-progress → awaiting-review → done（accept/reject）｜ in-progress（continue）；blocked 旁路；cancelled 软删除终态。
+ * 需求与任务统一：pending → in-progress → bot-completed → awaiting-review → done（accept/reject）｜ in-progress（continue / 重新执行）；blocked 旁路；cancelled 软删除终态。
+ * submit 严格：仅 bot-completed → awaiting-review（先 bot 完成再提交）。
  */
 export const WORK_ITEM_TRANSITIONS: Record<WorkItemStatus, WorkItemStatus[]> = {
   pending: ['in-progress', 'blocked', 'cancelled'],
-  'in-progress': ['awaiting-review', 'pending', 'blocked', 'cancelled'],
+  'in-progress': ['bot-completed', 'pending', 'blocked', 'cancelled'],
+  'bot-completed': ['awaiting-review', 'in-progress', 'blocked', 'cancelled'],
   'awaiting-review': ['done', 'in-progress', 'blocked', 'cancelled'],
-  blocked: ['pending', 'in-progress', 'awaiting-review', 'cancelled'],
+  blocked: ['pending', 'in-progress', 'bot-completed', 'awaiting-review', 'cancelled'],
   done: [],
   cancelled: [],
 };

@@ -5,6 +5,7 @@ export type WorkItemType = 'requirement' | 'task';
 export type WorkItemStatus =
   | 'pending'
   | 'in-progress'
+  | 'bot-completed'
   | 'awaiting-review'
   | 'blocked'
   | 'done'

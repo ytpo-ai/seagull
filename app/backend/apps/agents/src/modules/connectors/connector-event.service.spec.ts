@@ -3,12 +3,17 @@ import { ConnectorEventService } from './connector-event.service';
 describe('ConnectorEventService', () => {
   function buildService(overrides: {
     sessionService?: any;
+    workQueueService?: any;
     eventModel?: any;
     actionLogModel?: any;
     messageModel?: any;
   } = {}) {
     const sessionService = overrides.sessionService || {
       assertOwnedSession: async () => ({ sessionId: 's1', agentId: 'agent-1', scenario: 'plan' }),
+      completeSession: async () => undefined,
+    };
+    const workQueueService = overrides.workQueueService || {
+      markBotCompleted: async () => ({}),
     };
     const eventModel = overrides.eventModel || {
       create: async (doc: any) => doc,
@@ -21,7 +26,7 @@ describe('ConnectorEventService', () => {
     const messageModel = overrides.messageModel || {
       create: async (doc: any) => doc,
     };
-    return new ConnectorEventService(sessionService, eventModel, actionLogModel, messageModel);
+    return new ConnectorEventService(sessionService, workQueueService, eventModel, actionLogModel, messageModel);
   }
 
   it('tool.call 事件落 action-log 并标记 routed', async () => {
@@ -99,5 +104,42 @@ describe('ConnectorEventService', () => {
       { eventId: '', type: '', timestamp: new Date().toISOString() } as any,
     ]);
     expect(result.rejected).toBe(1);
+  });
+
+  it('run.complete（task-execution + taskId）自动 markBotCompleted', async () => {
+    const calls: Array<{ id: string; by: string }> = [];
+    let completed = false;
+    const service = buildService({
+      sessionService: {
+        assertOwnedSession: async () => ({ sessionId: 's1', agentId: 'agent-1', scenario: 'task-execution', taskId: 'task-1' }),
+        completeSession: async () => { completed = true; },
+      },
+      workQueueService: {
+        markBotCompleted: async (id: string, by: string) => { calls.push({ id, by }); },
+      },
+    });
+    const result = await service.ingest('agent-1', 's1', [
+      { eventId: 'e-run', type: 'run.complete', timestamp: new Date().toISOString(), payload: {} },
+    ]);
+    expect(result.accepted).toBe(1);
+    expect(completed).toBe(true);
+    expect(calls).toEqual([{ id: 'task-1', by: 'agent-1' }]);
+  });
+
+  it('run.complete（非 task-execution 或无 taskId）不 markBotCompleted', async () => {
+    const calls: string[] = [];
+    const service = buildService({
+      sessionService: {
+        assertOwnedSession: async () => ({ sessionId: 's1', agentId: 'agent-1', scenario: 'plan' }),
+        completeSession: async () => undefined,
+      },
+      workQueueService: {
+        markBotCompleted: async (id: string) => { calls.push(id); },
+      },
+    });
+    await service.ingest('agent-1', 's1', [
+      { eventId: 'e-run', type: 'run.complete', timestamp: new Date().toISOString(), payload: {} },
+    ]);
+    expect(calls).toEqual([]);
   });
 });

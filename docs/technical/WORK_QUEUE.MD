@@ -1,7 +1,7 @@
 # 工作队列（WORK QUEUE）技术设计
 
-> 版本：v1（设计稿，未实施）
-> 日期：2026-11-13
+> 版本：v2（状态机已落地，收敛为 7 态，以 `docs/product/ENUMS_AND_STATES.md` §12 为真相源）
+> 日期：2026-11-13（初版）；2026-11-20 状态机收敛（新增 `bot-completed`）
 > 范围：多 agent 协作的「义务」传递机制
 > 关联决策：`docs/product/DECISIONS.md` D-028 / D-029 / D-030
 > 关联文档：`docs/product/TEAM_AND_ROLE.md`（角色/职级）· `docs/technical/AGENT_CONNECTOR_PROTOCOL.MD`（事件）· `docs/technical/EVALUATION_FEEDBACK_AND_SKILL.MD`（验收）
@@ -65,13 +65,12 @@ interface WorkItem {
 
 type WorkItemStatus =
   | 'pending'          // 需求：待规划；任务：待执行
-  | 'planning'         // 需求：规划中
-  | 'planned'          // 需求：已规划，拆出任务
-  | 'in-progress'      // 任务：执行中
-  | 'awaiting-review'  // 任务：待验收
-  | 'accepted'         // 验收通过（完成）
-  | 'rejected'         // 验收驳回
-  | 'blocked';         // 阻塞
+  | 'in-progress'      // 任务：bot 执行中
+  | 'bot-completed'    // 任务：bot 执行完成，待人工提交（run.complete 自动流转）
+  | 'awaiting-review'  // 任务：已提交审核
+  | 'blocked'          // 阻塞（旁路）
+  | 'done'             // 终态：验收完成（resolution: accepted/rejected）
+  | 'cancelled';       // 终态：软删除（默认列表隐藏）
 ```
 
 ---
@@ -79,13 +78,14 @@ type WorkItemStatus =
 ## 4. 状态机
 
 ```
-需求: pending → planning → planned →（全部任务 accepted）→ done
+需求: pending →（规划拆解出任务）→（全部任务 done）→ done
 
-任务: pending → in-progress → awaiting-review → accepted ✅
-                                        └──► rejected → in-progress
+任务: pending → in-progress → bot-completed → awaiting-review → done ✅
+                                        └──► continue → in-progress
 ```
 
 > **完成 = accepted**（验收人接受，D-028），不是 agent 自报完成。
+> `in-progress → bot-completed` 由 bot 的 `run.complete` 事件自动流转（仅 Rock task-execution 场景）；`submit` 仅允许 `bot-completed → awaiting-review`。
 
 ---
 

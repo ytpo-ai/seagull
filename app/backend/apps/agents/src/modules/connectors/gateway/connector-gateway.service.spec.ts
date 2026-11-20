@@ -141,7 +141,7 @@ describe('ConnectorGatewayService', () => {
     await expect(service.runTask('w1', 'emp-a', 'bot-2')).rejects.toBeInstanceOf(ForbiddenException);
   });
 
-  it('提交验收：in-progress → awaiting-review', async () => {
+  it('提交验收：bot-completed → awaiting-review（委托 workQueueService.submit）', async () => {
     let submitArg: string | undefined;
     const service = buildService({
       seatClaimService: {

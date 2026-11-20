@@ -58,7 +58,7 @@ function buildService(overrides: {
       return { ...doc, _id: 'msg-id' };
     },
   };
-  return new WorkQueueService(model, buildEventModel(), innerMessageModel);
+  return new WorkQueueService(model, buildEventModel(), innerMessageModel, {} as any);
 }
 
 describe('WorkQueueService', () => {
@@ -177,7 +177,7 @@ describe('WorkQueueService', () => {
       }),
       updateOne: () => ({ exec: async () => undefined }),
     };
-    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any);
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any);
     await service.reject('item-1', 'qa-1', '实现不符合规格');
     expect(capturedUpdate.$push.history.reason).toBe('实现不符合规格');
     expect(capturedUpdate.$set.resolution).toBe('rejected');
@@ -199,7 +199,7 @@ describe('WorkQueueService', () => {
       }),
       updateOne: () => ({ exec: async () => undefined }),
     };
-    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any);
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any);
     await service.block('item-1', 'human-1', '依赖阻塞');
     expect(capturedUpdate.$push.history.reason).toBe('依赖阻塞');
   });
@@ -214,14 +214,44 @@ describe('WorkQueueService', () => {
     expect(result.status).toBe('in-progress');
   });
 
-  it('submit：提交验收 → awaiting-review', async () => {
+  it('submit：bot-completed → awaiting-review', async () => {
     const submitted = item({ type: 'task', status: 'awaiting-review', executorId: 'engineer-1' });
     const service = buildService({
-      findOneResult: item({ type: 'task', status: 'in-progress', executorId: 'engineer-1' }),
+      findOneResult: item({ type: 'task', status: 'bot-completed', executorId: 'engineer-1' }),
       findOneAndUpdateResult: submitted,
     });
     const result = await service.submit('item-1', 'engineer-1');
     expect(result.status).toBe('awaiting-review');
+  });
+
+  it('submit：in-progress 直接提交被拒（严格：先 bot 完成）', async () => {
+    const service = buildService({
+      findOneResult: item({ type: 'task', status: 'in-progress', executorId: 'engineer-1' }),
+    });
+    await expect(service.submit('item-1', 'engineer-1')).rejects.toThrow(/Invalid transition/);
+  });
+
+  it('markBotCompleted：in-progress → bot-completed', async () => {
+    const target = item({ type: 'task', status: 'bot-completed', executorId: 'bot-1' });
+    const service = buildService({
+      findOneResult: item({ type: 'task', status: 'in-progress', executorId: 'bot-1' }),
+      findOneAndUpdateResult: target,
+    });
+    const result = await service.markBotCompleted('item-1', 'bot-1');
+    expect(result.status).toBe('bot-completed');
+  });
+
+  it('markBotCompleted：非 in-progress 幂等不回退', async () => {
+    const service = buildService({
+      findOneResult: item({ type: 'task', status: 'awaiting-review', executorId: 'bot-1' }),
+    });
+    const result = await service.markBotCompleted('item-1', 'bot-1');
+    expect(result.status).toBe('awaiting-review');
+  });
+
+  it('markBotCompleted：需求不能 bot-completed', async () => {
+    const service = buildService({ findOneResult: item({ type: 'requirement', status: 'in-progress' }) });
+    await expect(service.markBotCompleted('item-1', 'bot-1')).rejects.toThrow(/Only task can be bot-completed/);
   });
 
   it('非法迁移被拒（pending → done）', async () => {
@@ -247,7 +277,7 @@ describe('WorkQueueService', () => {
       }),
       updateOne: () => ({ exec: async () => undefined }),
     };
-    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any);
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any);
     const n = await service.sweepStalled();
     expect(n).toBe(1);
     expect(reassignCalled).toBe(true);
@@ -281,11 +311,11 @@ describe('WorkQueueService', () => {
       findOneAndUpdate: () => ({ exec: async () => null }),
       updateOne: () => ({ exec: async () => undefined }),
     };
-    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any);
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any);
     const result = await service.listForEmployee(['bot-1'], 'emp-a');
     expect(result).toHaveLength(2);
     expect(capturedQuery.status).toEqual({
-      $in: ['pending', 'in-progress', 'awaiting-review', 'blocked', 'done'],
+      $in: ['pending', 'in-progress', 'bot-completed', 'awaiting-review', 'blocked', 'done'],
     });
     expect(capturedQuery.$or).toEqual([
       { executorId: { $in: ['bot-1'] } },
@@ -366,7 +396,7 @@ describe('WorkQueueService', () => {
       }),
       updateOne: () => ({ exec: async () => undefined }),
     };
-    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any);
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any);
     const result = await service.update('item-1', {
       title: '新标题',
       description: '新描述',
@@ -412,7 +442,7 @@ describe('WorkQueueService', () => {
       findOneAndUpdate: () => ({ exec: async () => null }),
       updateOne: () => ({ exec: async () => undefined }),
     };
-    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any);
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any);
     await service.list({});
     expect(capturedQuery.status).toEqual({ $ne: 'cancelled' });
   });
@@ -422,7 +452,7 @@ describe('WorkQueueService', () => {
       { eventId: 'e1', sessionId: 's1', agentId: 'bot-1', type: 'tool.call', timestamp: '2026-11-16T10:00:00Z', payload: { toolId: 'x' } },
       { eventId: 'e2', sessionId: 's1', agentId: 'bot-1', type: 'tool.result', timestamp: '2026-11-16T10:00:01Z', payload: { ok: true } },
     ];
-    const service = new WorkQueueService({} as any, buildEventModel(events), { create: async () => undefined } as any);
+    const service = new WorkQueueService({} as any, buildEventModel(events), { create: async () => undefined } as any, {} as any);
     const result = await service.listTaskEvents('task-1');
     expect(result.map((e) => e.type)).toEqual(['tool.call', 'tool.result']);
     expect(result[0].eventId).toBe('e1');

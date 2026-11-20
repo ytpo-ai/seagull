@@ -21,6 +21,7 @@ import type { Skill } from '../types';
 const STATUS_LABELS: Record<WorkItemStatus, string> = {
   pending: '待处理',
   'in-progress': '执行中',
+  'bot-completed': 'Bot 已完成',
   'awaiting-review': '待验收',
   blocked: '阻塞',
   done: '已完成',
@@ -80,6 +81,7 @@ const ACTION_LABELS: Record<string, string> = {
   assigned: '指派',
   handoff: '交接',
   submitted: '提交验收',
+  'bot-completed': 'Bot 完成',
   accepted: '验收通过',
   rejected: '驳回',
   continued: '继续',
@@ -101,6 +103,7 @@ function statusVariant(status: WorkItemStatus): StatusBadgeVariant {
     case 'done':
       return 'success';
     case 'blocked':
+    case 'bot-completed':
     case 'awaiting-review':
       return 'warning';
     case 'in-progress':
@@ -426,7 +429,7 @@ const WorkItemRow: React.FC<{
 
   const actions: Array<{ label: string; run: () => Promise<unknown> }> = [];
 
-  if (item.status === 'in-progress' && isExecutor) {
+  if (item.status === 'bot-completed' && isExecutor) {
     actions.push({
       label: '提交验收',
       run: () => workQueueService.submit(item.id, me),
@@ -444,7 +447,7 @@ const WorkItemRow: React.FC<{
   if (item.type === 'requirement' && item.status !== 'done' && item.status !== 'cancelled') {
     moreItems.push({ label: '拆解', onClick: onBreakdown });
   }
-  if (item.status === 'pending' || item.status === 'in-progress' || item.status === 'awaiting-review') {
+  if (item.status === 'pending' || item.status === 'in-progress' || item.status === 'bot-completed' || item.status === 'awaiting-review') {
     moreItems.push({ label: '阻塞', onClick: onBlock });
   }
   if (item.status !== 'done' && item.status !== 'cancelled') {
@@ -549,7 +552,7 @@ const TaskDetailModal: React.FC<{
   const isExecutor = !!item.executorId && item.executorId === me;
 
   const actions: Array<{ label: string; run: () => Promise<WorkItem> }> = [];
-  if (item.status === 'in-progress' && isExecutor) {
+  if (item.status === 'bot-completed' && isExecutor) {
     actions.push({ label: '提交验收', run: () => workQueueService.submit(item.id, me) });
   }
   if (item.status === 'awaiting-review' && isAssignee) {

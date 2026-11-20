@@ -7,8 +7,9 @@ export type WorkItemType = 'requirement' | 'task';
 
 export type WorkItemStatus =
   | 'pending' // 待处理（需求与任务统一：待执行 / 待规划）
-  | 'in-progress' // 执行中
-  | 'awaiting-review' // 待验收
+  | 'in-progress' // 执行中（已交给 bot，bot 正在执行）
+  | 'bot-completed' // bot 执行完成，待人工处理/提交审核
+  | 'awaiting-review' // 待验收（已提交审核）
   | 'blocked' // 阻塞（旁路状态）
   | 'done' // 终态：验收完成（accepted/rejected）；需求全部子任务 done
   | 'cancelled'; // 终态：软删除（保留历史，默认列表隐藏）
@@ -22,6 +23,7 @@ export type WorkItemAction =
   | 'assigned'
   | 'handoff'
   | 'submitted'
+  | 'bot-completed'
   | 'accepted'
   | 'rejected'
   | 'continued'
@@ -75,6 +77,7 @@ export class WorkItem {
     enum: [
       'pending',
       'in-progress',
+      'bot-completed',
       'awaiting-review',
       'blocked',
       'done',

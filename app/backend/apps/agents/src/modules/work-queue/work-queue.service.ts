@@ -198,7 +198,7 @@ export class WorkQueueService {
     if (item.type !== 'task') {
       throw new ConflictException(`Only task can be run, got ${item.type}`);
     }
-    const runnable: WorkItemStatus[] = ['pending', 'in-progress', 'blocked'];
+    const runnable: WorkItemStatus[] = ['pending', 'in-progress', 'bot-completed', 'blocked'];
     if (!runnable.includes(item.status)) {
       throw new ConflictException(`Task in status '${item.status}' cannot be run: ${item.id}`);
     }
@@ -229,13 +229,26 @@ export class WorkQueueService {
     return this.transition(item, item.status, 'handoff', from, to, { allowSameOwner: true });
   }
 
-  /** 提交验收：in-progress → awaiting-review */
+  /** 提交验收：bot-completed → awaiting-review（严格：先 bot 完成再提交，in-progress 直接提交被状态机拒绝） */
   async submit(id: string, by = ''): Promise<WorkItemDocument> {
     const item = await this.get(id);
     if (item.type !== 'task') {
       throw new ConflictException(`Only task can be submitted, got ${item.type}`);
     }
     return this.transition(item, 'awaiting-review', 'submitted', by, by);
+  }
+
+  /** bot 执行完成（run.complete 事件驱动）：in-progress → bot-completed；幂等（非 in-progress 不流转，重复上报不回退） */
+  async markBotCompleted(id: string, by = ''): Promise<WorkItemDocument> {
+    const item = await this.get(id);
+    if (item.type !== 'task') {
+      throw new ConflictException(`Only task can be bot-completed, got ${item.type}`);
+    }
+    if (item.status !== 'in-progress') {
+      // 幂等：已 submit/accept/blocked 等不再回退
+      return item;
+    }
+    return this.transition(item, 'bot-completed', 'bot-completed', item.executorId || by || '', item.executorId || '');
   }
 
   /** 验收通过：awaiting-review → done（resolution=accepted）；仅命名验收人可 accept；可携带验收备注 */
@@ -438,7 +451,7 @@ export class WorkQueueService {
     executorIds: string[],
     employeeId: string,
     statuses: WorkItemStatus[] = [
-      'pending', 'in-progress', 'awaiting-review', 'blocked', 'done',
+      'pending', 'in-progress', 'bot-completed', 'awaiting-review', 'blocked', 'done',
     ],
   ): Promise<WorkItemDocument[]> {
     const or: Array<Record<string, unknown>> = [];
