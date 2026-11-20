@@ -382,7 +382,7 @@ const BoardColumn: React.FC<{
   const [pageSize, setPageSize] = useState(20);
   const [collapseOverride, setCollapseOverride] = useState<boolean | null>(null);
   const query = useQuery(
-    ['work-queue-board', column.key, search, projectId, type, pageSize],
+    ['work-queue', 'board', column.key, search, projectId, type, pageSize],
     () => workQueueService.list({ ...column.filter(), projectId: projectId || undefined, type: type || undefined, search: search || undefined, page: 1, pageSize }),
     { keepPreviousData: true },
   );
@@ -792,6 +792,7 @@ const WorkQueue: React.FC = () => {
                       nameOf={nameOf}
                       nameOfBot={nameOfBot}
                       nameOfProject={nameOfProject}
+                      nameOfSkill={nameOfSkill}
                       onAction={(fn) => run(fn)}
                       onDetail={() => void openDetail(item)}
                       onEdit={() => setEditItem(item)}
@@ -913,6 +914,7 @@ const WorkItemRow: React.FC<{
   nameOf: (employeeId?: string | null) => string;
   nameOfBot: (executorId?: string | null) => string;
   nameOfProject: (projectId?: string | null) => string;
+  nameOfSkill: (skillId?: string | null) => string;
   onAction: (fn: () => Promise<unknown>) => void;
   onDetail: () => void;
   onEdit: () => void;
@@ -920,10 +922,11 @@ const WorkItemRow: React.FC<{
   onReview: () => void;
   onBlock: () => void;
   onBreakdown: () => void;
-}> = ({ item, nameOf, nameOfBot, nameOfProject, onAction, onDetail, onEdit, onDelete, onReview, onBlock, onBreakdown }) => {
+}> = ({ item, nameOf, nameOfBot, nameOfProject, nameOfSkill, onAction, onDetail, onEdit, onDelete, onReview, onBlock, onBreakdown }) => {
   const me = currentUserId();
   const isAssignee = !!item.assignee && item.assignee === me;
   const isExecutor = !!item.executorId && item.executorId === me;
+  const skills = item.skills || [];
 
   const actions: Array<{ label: string; run: () => Promise<unknown> }> = [];
 
@@ -955,7 +958,8 @@ const WorkItemRow: React.FC<{
   const danger = item.isBlocked || isDueSoon(item.dueAt) || isOverdue(item.dueAt);
 
   return (
-    <tr className={`border-b border-border last:border-0 ${danger ? 'bg-destructive/10' : 'hover:bg-muted/50'}`}>
+    <>
+      <tr className={`border-b border-border last:border-0 ${danger ? 'bg-destructive/10' : 'hover:bg-muted/50'}`}>
       <td className="px-3 py-2 align-top">
         <div className="flex items-center gap-2 min-w-0">
           <Badge variant="neutral">{TYPE_LABELS[item.type]}</Badge>
@@ -1035,7 +1039,25 @@ const WorkItemRow: React.FC<{
           <MoreActionsMenu items={moreItems} />
         </div>
       </td>
-    </tr>
+      </tr>
+      {(item.description || skills.length > 0) && (
+        <tr className="border-b border-border last:border-0 bg-muted/30">
+          <td colSpan={7} className="px-3 py-2">
+            <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
+              {item.description && <span className="line-clamp-2 max-w-xl">{item.description}</span>}
+              {skills.length > 0 && (
+                <span className="flex items-center gap-1.5">
+                  <span className="shrink-0">技能</span>
+                  {skills.map((sid) => (
+                    <Badge key={sid} variant="neutral">{nameOfSkill(sid) || sid}</Badge>
+                  ))}
+                </span>
+              )}
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
   );
 };
 
