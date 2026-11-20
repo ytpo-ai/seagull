@@ -23,11 +23,13 @@ export function Button({
   children,
   disabled,
   className = '',
+  type = 'button',
   ...rest
 }: ButtonProps) {
   const sizeClass = size === 'sm' ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm';
   return (
     <button
+      type={type}
       disabled={disabled || loading}
       className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg ${sizeClass} ${VARIANT_CLASSES[variant]} disabled:opacity-50 ${className}`}
       {...rest}

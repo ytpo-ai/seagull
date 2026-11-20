@@ -123,15 +123,20 @@ function joinTags(activation: ActivationTagDraft[], plainText: string): string[]
 const TagsEditor: React.FC<{ value: string[]; onChange: (tags: string[]) => void }> = ({ value, onChange }) => {
   const [activation, setActivation] = useState<ActivationTagDraft[]>([]);
   const [plainText, setPlainText] = useState('');
+  const lastEmittedRef = useRef<string>('');
 
   useEffect(() => {
+    const key = JSON.stringify(value);
+    if (key === lastEmittedRef.current) return;
     const { activation: a, plain } = splitActivationTags(value);
     setActivation(a);
     setPlainText(plain.join(','));
   }, [value]);
 
   const emit = (nextActivation: ActivationTagDraft[], nextPlainText: string) => {
-    onChange(joinTags(nextActivation, nextPlainText));
+    const joined = joinTags(nextActivation, nextPlainText);
+    lastEmittedRef.current = JSON.stringify(joined);
+    onChange(joined);
   };
 
   const updateActivation = (index: number, patch: Partial<ActivationTagDraft>) => {
