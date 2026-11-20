@@ -14,7 +14,7 @@
 
 `rock-tool-inventory` 的 `detect()` 只探测「安装 + 启动」状态，从不做「实际调用」冒烟测试，导致执行器（尤其 `dsh`）显示「已安装 + 运行中」却真正委派失败时无感知、无排查入口。
 
-本次在执行器检测列表**每个执行器行**新增「调试」按钮：点击后由专属助理（`assistant` preset，`tool-bash` + `tool-ask-user`）对单个执行器发起 LLM 调试循环——冒烟测试实际调用 → 诊断失败 → 尝试修复（必要时 `ask-user` 请求人工操作）→ 复测 → 回严格 JSON；面板内联展示进度（当前 shell 命令）与结果（`Tag` 成功/失败 + 结论 + 查看会话）。
+本次在执行器检测列表**每个执行器行**新增「调试」按钮：点击后由专属助理（`assistant` preset，`tool-bash` + `tool-ask-user`）对单个执行器发起 LLM 调试循环——走 Rock 与该工具的服务通信通道（常驻 daemon/server）冒烟测试 → 诊断失败 → 尝试修复（必要时 `ask-user` 请求人工操作）→ 复测 → 回严格 JSON；面板内联展示进度（当前 shell 命令）与结果（`Tag` 成功/失败 + 结论 + 查看会话）。
 
 复用 `detect()` 的既有「拉专属助理会话 + `session/event` 记录」模式，仅把探测目标从「全量工具状态表」换成「单工具调试结果」，并让 `detect`/`debugTool` 互斥避免并发拉起多个助理会话。
 
@@ -51,6 +51,7 @@
 
 ## 5. 踩坑记录
 
+- **调试语义必须对齐「服务通信」而非「子进程」**：初版 `debugPrompt` 让助理「用命令 `dsh` 执行一次最小任务」，实测导致助理走 `dsh --profile headless` 一次性子进程冒烟——这与产品「Rock 与外部工具常驻 daemon/server 服务通信」的设定不匹配。修正为：`ToolDescriptor` 新增 `serviceHint`（每工具的服务通信方式），`debugPrompt` 明确禁止一次性 CLI 子进程、要求走服务通道冒烟（`codex` daemon socket / `dsh` `dsh web` Remote API / `opencode` REST server）。
 - **Typert remote-client 声明是构建产物**：新增 `@Remote` 方法后，`client/index.ts` 注入的 `ctx.remote.rockToolInventory` 仍引用旧的 `lib/typert.remote-client.d.ts`，client 侧 typecheck 报「missing debugTool/debugState」。需先跑 `tsx scripts/generate-typert.ts` 再生声明再 typecheck（`lib/` 为 gitignore 产物，不进入提交）。
 - **`exactOptionalPropertyTypes` 与可选字段赋值**：`DebugState.toolId?: string` 在 `exactOptionalPropertyTypes` 下不能直接赋 `string | undefined`；`finalizeDebug()` 里 `this.debugToolId` 是 `string | undefined`，需用条件展开（`...(toolId === undefined ? {} : { toolId })`）收敛类型。
 - **oxlint `no-unnecessary-condition`**：`debugging && debug?.toolId === tool.id` 被判为「非空值上的多余可选链」（`debugging` 由 `debug?.running` 派生）；改成 `debug?.toolId === tool.id && debugging` 顺序后消除。

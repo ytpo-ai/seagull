@@ -21,14 +21,14 @@ Rock 已接入 DSH 与 OpenCode，`rock-tool-inventory`（执行器管理面板�
 ## 3. 目标
 
 1. 执行器检测列表的**每个执行器行**新增「调试」按钮。
-2. 点击后专属助理针对该执行器做「冒烟测试 → 诊断 → 修复 → 复测 → 回结构化 JSON」。
+2. 点击后专属助理针对该执行器做「走服务通信通道冒烟测试 → 诊断 → 修复 → 复测 → 回结构化 JSON」，禁止一次性 CLI 子进程冒烟。
 3. 面板内联展示调试进度与结果，并可「查看会话」跳转专属助理会话看完整过程。
 4. 面板 UI 遵循 `workspace/rock/docs/rules/UI.md`（复用 `ui-primitives` + `--dsw-*` token，文案 i18n）。
 
 ## 4. 执行步骤
 
-1. [x] `rock-tool-inventory/types.ts`：新增 `DebugResult` / `DebugState`。
-2. [x] `detect.ts`：新增 `debugPrompt()` / `parseDebugResult()` 纯函数。
+1. [x] `rock-tool-inventory/types.ts`：新增 `DebugResult` / `DebugState`、`ToolDescriptor.serviceHint`。
+2. [x] `detect.ts`：新增 `debugPrompt()`（服务通信通道，禁一次性子进程）/ `parseDebugResult()` 纯函数。
 3. [x] `index.ts`：新增 `debugTool(id)` / `debugState()` Remote；`launchAssistant(prompt)` 泛化；`recordDetectEvent` 分流调试会话；`finalizeDebug()` 结算；`detect`/`debugTool` 互斥。
 4. [x] `client/*`：每行「调试」按钮 + 调试进度行 + 结果行（`Tag` 成功/失败 + 结论 + 查看会话）；`locales.ts` 中英键；CSS token 化。
 5. [x] 单测：`detect.spec.ts` 补 `debugPrompt` / `parseDebugResult` 用例；`tsc -b`（host + client）+ `oxlint` 通过。
@@ -50,7 +50,7 @@ Rock 已接入 DSH 与 OpenCode，`rock-tool-inventory`（执行器管理面板�
 ## 7. 风险与依赖
 
 - **专属助理 LLM 可用性**：调试依赖 `seagull-cloud` 路由 + 专属助理 agent 已同步（`getAssistants()` 非空）；离线/未配 key 时降级为明确错误态。
-- **「调通」口径**：各执行器调用路径不同（`dsh` 走 Remote API、`codex`/`opencode`/`claude-code` 走 CLI 非交互命令），调试命令由助理 LLM 自主组合；回写 JSON 由宿主严格校验，失败即降级为 `ok:false`。
+- **「调通」口径**：统一走 Rock 与外部工具的**服务通信通道**（常驻 daemon/server），非一次性 CLI 子进程——`codex` 走 app-server daemon 的 unix socket、`dsh` 走 `dsh web` Host 的 HTTP Remote API、`opencode` 走本地 REST server（`pi`/`claude-code` 暂无 daemon）；每工具的服务通信方式经 `serviceHint` 注入调试 prompt；回写 JSON 由宿主严格校验，失败即降级为 `ok:false`。
 - **会话可见性**：调试在真实专属助理会话中运行，attach 到工作区并暴露 sessionId 供「查看会话」跳转；每次调试复用一次性会话，避免污染会话列表。
 - **并发互斥**：`detect`/`debugTool` 任一运行中即拒绝新运行，避免并发拉起多个助理会话。
 

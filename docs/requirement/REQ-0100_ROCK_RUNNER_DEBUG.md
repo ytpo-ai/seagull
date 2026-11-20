@@ -23,7 +23,7 @@
 ### 2.2 目标
 
 1. 在执行器检测列表的**每个执行器行**新增「调试」按钮。
-2. 点击后由专属助理（`assistant` preset，`tool-bash` + `tool-ask-user`）发起一次**针对该执行器**的 LLM 调试循环：实际冒烟测试该工具的调用路径 → 诊断失败 → 尝试修复（必要时用 `ask-user` 请求人工操作）→ 复测 → 回结构化 JSON。
+2. 点击后由专属助理（`assistant` preset，`tool-bash` + `tool-ask-user`）发起一次**针对该执行器**的 LLM 调试循环：实际走 Rock 与该工具的服务通信通道（常驻 daemon/server）冒烟测试 → 诊断失败 → 尝试修复（必要时用 `ask-user` 请求人工操作）→ 复测 → 回结构化 JSON。**禁止**用一次性 CLI 子进程冒烟。
 3. 面板内联展示调试进度（当前 shell 命令）与结果（通过 / 未通过 + 结论），并可「查看会话」跳转专属助理会话看完整过程。
 
 ### 2.3 验收条件
@@ -69,4 +69,4 @@
 - 专属助理路由见 `workspace/rock/packages/api/session-controller/src/agent.ts` 的 `ROCK_ASSISTANT_PRESET`。
 - `assistant` preset 定义见 `workspace/rock/packages/bundle/rock-app/cordis.patch.yml`（`tool-bash` + `tool-ask-user`）。
 - 调试 JSON schema 由宿主定义，助理仅回填；禁止助理自由发挥字段。
-- 「调通」口径因执行器而异：`dsh` 走 Remote API（`dsh web` Host + token）、`codex`/`opencode`/`claude-code` 走 CLI 非交互命令；调试 prompt 只给命令与安装文档，具体命令由助理自主组合。
+- 「调通」口径 = Rock 与外部工具的**服务通信通道**（常驻 daemon/server），**非一次性 CLI 子进程**：`codex` 走 app-server daemon 的 unix socket、`dsh` 走 `dsh web` Host 的 HTTP Remote API（token→cookie→session API）、`opencode` 走本地 REST server（Basic 鉴权）；`pi`/`claude-code` 当前无 daemon，`serviceHint` 缺省。每工具的服务通信方式经 `ToolDescriptor.serviceHint` 注入调试 prompt。
