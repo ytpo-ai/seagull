@@ -281,7 +281,7 @@ const BoardCard: React.FC<{
         )}
       </div>
 
-      {/* 内容区：标题 + 项目 + 负责人 + 执行bot + 标签 + 技能 */}
+      {/* 内容区：标题 + 项目 + 负责人 + 执行Bot + 标签 + 技能 */}
       <button
         type="button"
         onClick={onDetail}
@@ -300,7 +300,7 @@ const BoardCard: React.FC<{
           <span className="truncate text-foreground">{nameOf(item.assignee) || '未分配'}</span>
         </div>
         <div className="flex gap-1.5">
-          <span className="shrink-0 text-muted-foreground">执行bot</span>
+          <span className="shrink-0 text-muted-foreground">执行Bot</span>
           <span className="truncate text-foreground">{nameOfBot(item.executorId) || '未分配'}</span>
         </div>
       </div>
@@ -365,6 +365,7 @@ const BoardCard: React.FC<{
 const BoardColumn: React.FC<{
   column: BoardColumnDef;
   search: string;
+  projectId?: string;
   nameOf: (id?: string | null) => string;
   nameOfBot: (id?: string | null) => string;
   nameOfProject: (id?: string | null) => string;
@@ -376,12 +377,12 @@ const BoardColumn: React.FC<{
   onBlock: (item: WorkItem) => void;
   onBreakdown: (item: WorkItem) => void;
   onAction: (fn: () => Promise<unknown>) => void;
-}> = ({ column, search, nameOf, nameOfBot, nameOfProject, nameOfSkill, onDetail, onEdit, onDelete, onReview, onBlock, onBreakdown, onAction }) => {
+}> = ({ column, search, projectId, nameOf, nameOfBot, nameOfProject, nameOfSkill, onDetail, onEdit, onDelete, onReview, onBlock, onBreakdown, onAction }) => {
   const [pageSize, setPageSize] = useState(20);
   const [collapseOverride, setCollapseOverride] = useState<boolean | null>(null);
   const query = useQuery(
-    ['work-queue-board', column.key, search, pageSize],
-    () => workQueueService.list({ ...column.filter(), search: search || undefined, page: 1, pageSize }),
+    ['work-queue-board', column.key, search, projectId, pageSize],
+    () => workQueueService.list({ ...column.filter(), projectId: projectId || undefined, search: search || undefined, page: 1, pageSize }),
     { keepPreviousData: true },
   );
   const items = query.data?.items || [];
@@ -390,7 +391,7 @@ const BoardColumn: React.FC<{
   const collapsed = collapseOverride ?? total === 0;
 
   return (
-    <div className={`shrink-0 flex flex-col max-h-[70vh] transition-[width] duration-200 ${collapsed ? 'w-40' : 'w-80'}`}>
+    <div className={`shrink-0 flex flex-col max-h-[70vh] transition-[width] duration-200 ${collapsed ? 'w-[calc(20rem/3)]' : 'w-80'}`}>
       <div className="flex items-center justify-between gap-1 mb-2">
         <button
           type="button"
@@ -453,6 +454,7 @@ const WorkQueue: React.FC = () => {
   const queryClient = useQueryClient();
   const [typeFilter, setTypeFilter] = useState<WorkItemType | ''>('');
   const [statusFilter, setStatusFilter] = useState<WorkItemStatus | ''>('');
+  const [projectFilter, setProjectFilter] = useState('');
   const [search, setSearch] = useState('');
   const [view, setView] = useState<'board' | 'list'>('board');
   const [hiddenColumns, setHiddenColumns] = useState<Set<string>>(new Set());
@@ -474,11 +476,12 @@ const WorkQueue: React.FC = () => {
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   const listQuery = useQuery(
-    ['work-queue', { typeFilter, statusFilter, search, sortBy, sortDir, page, pageSize }],
+    ['work-queue', { typeFilter, statusFilter, projectFilter, search, sortBy, sortDir, page, pageSize }],
     () =>
       workQueueService.list({
         type: typeFilter || undefined,
         status: statusFilter || undefined,
+        projectId: projectFilter || undefined,
         search: search || undefined,
         sortBy,
         sortDir,
@@ -494,7 +497,7 @@ const WorkQueue: React.FC = () => {
   // 筛选/搜索/排序变化时回到第一页
   useEffect(() => {
     setPage(1);
-  }, [typeFilter, statusFilter, search, sortBy, sortDir]);
+  }, [typeFilter, statusFilter, projectFilter, search, sortBy, sortDir]);
 
   const employeeQuery = useQuery('employees-human', () =>
     employeeService.getEmployeesByOrganization({ type: EmployeeType.HUMAN }),
@@ -631,6 +634,24 @@ const WorkQueue: React.FC = () => {
         </Button>
       </div>
 
+      {/* 共享工具条：搜索 + 项目（列表/看板共用） */}
+      <div className="flex items-center gap-3 mb-4 flex-wrap">
+        <Input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="搜索标题…"
+          className="w-64"
+        />
+        <Select value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)}>
+          <option value="">全部项目</option>
+          {(projectQuery.data || []).map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </Select>
+      </div>
+
       <div className="flex gap-2 mb-4 border-b border-border">
         <button
           type="button"
@@ -666,12 +687,6 @@ const WorkQueue: React.FC = () => {
               </option>
             ))}
           </Select>
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="搜索标题…"
-            className="flex-1 min-w-[160px]"
-          />
           <Select
             value={`${sortBy}:${sortDir}`}
             onChange={(e) => {
@@ -689,12 +704,6 @@ const WorkQueue: React.FC = () => {
         </div>
       ) : (
         <div className="flex items-center gap-3 mb-4 flex-wrap">
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="搜索标题…"
-            className="flex-1 min-w-[160px]"
-          />
           <div className="relative">
             <Button variant="secondary" size="sm" onClick={() => setShowColMenu((v) => !v)}>
               列显隐
@@ -730,6 +739,7 @@ const WorkQueue: React.FC = () => {
               key={col.key}
               column={col}
               search={search}
+              projectId={projectFilter || undefined}
               nameOf={nameOf}
               nameOfBot={nameOfBot}
               nameOfProject={nameOfProject}
@@ -763,13 +773,11 @@ const WorkQueue: React.FC = () => {
                 <thead>
                   <tr className="border-b border-border text-left text-muted-foreground">
                     <th className="px-3 py-2 font-medium">标题</th>
-                    <th className="px-3 py-2 font-medium">状态</th>
+                    <th className="px-3 py-2 font-medium whitespace-nowrap">状态</th>
                     <th className="px-3 py-2 font-medium">项目</th>
-                    <th className="px-3 py-2 font-medium">负责人</th>
-                    <th className="px-3 py-2 font-medium">执行bot</th>
+                    <th className="px-3 py-2 font-medium">负责人 / 执行Bot</th>
                     <th className="px-3 py-2 font-medium">优先级</th>
-                    <th className="px-3 py-2 font-medium">截止时间</th>
-                    <th className="px-3 py-2 font-medium">创建时间</th>
+                    <th className="px-3 py-2 font-medium whitespace-nowrap">创建 / 截止</th>
                     <th className="px-3 py-2 font-medium text-right">操作</th>
                   </tr>
                 </thead>
@@ -959,7 +967,7 @@ const WorkItemRow: React.FC<{
         </div>
       </td>
       <td className="px-3 py-2 align-top">
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="flex items-center gap-1.5 whitespace-nowrap">
           <Badge variant={statusVariant(item.status)}>{STATUS_LABELS[item.status]}</Badge>
           {item.isBlocked && <Badge variant="error">阻塞</Badge>}
           {item.status === 'done' && item.resolution && (
@@ -969,9 +977,26 @@ const WorkItemRow: React.FC<{
           )}
         </div>
       </td>
-      <td className="px-3 py-2 align-top text-muted-foreground">{nameOfProject(item.projectId) || '未指定'}</td>
-      <td className="px-3 py-2 align-top text-muted-foreground">{nameOf(item.assignee) || '未分配'}</td>
-      <td className="px-3 py-2 align-top text-muted-foreground">{nameOfBot(item.executorId) || '未分配'}</td>
+      <td className="px-3 py-2 align-top">
+        <span
+          className="block w-[8em] truncate text-muted-foreground"
+          title={nameOfProject(item.projectId) || '未指定'}
+        >
+          {nameOfProject(item.projectId) || '未指定'}
+        </span>
+      </td>
+      <td className="px-3 py-2 align-top">
+        <div className="space-y-0.5 text-xs">
+          <div className="flex gap-1.5">
+            <span className="shrink-0 text-muted-foreground">负责人</span>
+            <span className="truncate text-foreground">{nameOf(item.assignee) || '未分配'}</span>
+          </div>
+          <div className="flex gap-1.5">
+            <span className="shrink-0 text-muted-foreground">执行Bot</span>
+            <span className="truncate text-foreground">{nameOfBot(item.executorId) || '未分配'}</span>
+          </div>
+        </div>
+      </td>
       <td className="px-3 py-2 align-top">
         {item.priority ? (
           <Badge variant={priorityVariant(item.priority)}>{PRIORITY_LABELS[item.priority] || item.priority}</Badge>
@@ -979,11 +1004,17 @@ const WorkItemRow: React.FC<{
           <span className="text-muted-foreground">—</span>
         )}
       </td>
-      <td className="px-3 py-2 align-top whitespace-nowrap text-muted-foreground">
-        {item.dueAt ? formatDateTime(item.dueAt) : '—'}
-      </td>
-      <td className="px-3 py-2 align-top whitespace-nowrap text-muted-foreground">
-        {formatDateTime(item.createdAt) || '—'}
+      <td className="px-3 py-2 align-top">
+        <div className="space-y-0.5 text-xs whitespace-nowrap">
+          <div className="text-muted-foreground">创建 {formatDateTime(item.createdAt)}</div>
+          {item.dueAt ? (
+            <div className="text-destructive">
+              截止 {formatDateTime(item.dueAt)}（{formatDueCountdown(item.dueAt)}）
+            </div>
+          ) : (
+            <div className="text-muted-foreground">截止 —</div>
+          )}
+        </div>
       </td>
       <td className="px-3 py-2 align-top">
         <div className="flex items-center gap-1.5 justify-end flex-wrap">
@@ -1088,7 +1119,7 @@ const TaskDetailModal: React.FC<{
 
         <div className="text-xs text-muted-foreground mb-3 space-y-1">
           <p>负责人：{nameOf(item.assignee) || '未分配'}</p>
-          <p>执行bot：{nameOfBot(item.executorId) || '未分配'}</p>
+          <p>执行Bot：{nameOfBot(item.executorId) || '未分配'}</p>
           {item.projectId && <p>项目：{nameOfProject(item.projectId)}</p>}
           {item.priority && <p>优先级：{PRIORITY_LABELS[item.priority] || item.priority}</p>}
           {item.dueAt && <p>截止：{formatDateTime(item.dueAt)}</p>}
