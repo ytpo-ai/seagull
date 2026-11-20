@@ -147,6 +147,20 @@ export class ConnectorGatewayService {
     return this.toTaskDto(item, await this.skillNamesFor(item.skills));
   }
 
+  /** 验收：把任务 accepted/rejected（assignee 权限由 workQueueService.assertAssignee 强制）。 */
+  async reviewTask(
+    taskId: string,
+    employeeId: string,
+    resolution: 'accepted' | 'rejected',
+    reason = '',
+  ): Promise<Record<string, unknown>> {
+    const item = resolution === 'accepted'
+      ? await this.workQueueService.accept(taskId, employeeId, reason)
+      : await this.workQueueService.reject(taskId, employeeId, reason);
+    this.logger.log(`reviewTask task=${taskId} employee=${employeeId} resolution=${resolution}`);
+    return this.toTaskDto(item, await this.skillNamesFor(item.skills));
+  }
+
   /** 注册 Rock 的 DSH 会话（sessionId → bot + taskId），供 report() 认领校验（越权 bot 抛 403）。 */
   async registerSession(
     employeeId: string,

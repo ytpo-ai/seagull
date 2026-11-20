@@ -122,6 +122,17 @@ export class ConnectorGatewayController {
     return this.connectorGatewayService.continueTask(id, employeeId, agentBotId);
   }
 
+  /** 验收：awaiting-review → done（resolution=accepted/rejected，assignee 权限）。 */
+  @Post('gateway/tasks/:id/review')
+  reviewTask(@Param('id') id: string, @Body() body: { employeeId?: string; resolution?: string; reason?: string }) {
+    const employeeId = String(body?.employeeId || '').trim();
+    const resolution = String(body?.resolution || '').trim();
+    if (!employeeId || (resolution !== 'accepted' && resolution !== 'rejected')) {
+      throw new BadRequestException('employeeId and resolution (accepted|rejected) are required');
+    }
+    return this.connectorGatewayService.reviewTask(id, employeeId, resolution as 'accepted' | 'rejected', String(body?.reason || '').trim());
+  }
+
   /** 注册 Rock 的 DSH 会话（sessionId → bot + taskId），供事件上报认领校验。 */
   @Post('gateway/sessions')
   async registerSession(@Req() req: Request, @Body() body: { employeeId?: string; agentBotId?: string; sessionId?: string; taskId?: string }) {

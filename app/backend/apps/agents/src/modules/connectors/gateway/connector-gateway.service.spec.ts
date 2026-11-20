@@ -204,6 +204,37 @@ describe('ConnectorGatewayService', () => {
     expect(continueArg).toBe('w1');
   });
 
+  it('验收：accept 委托 workQueueService.accept（assignee 权限由领域服务强制）', async () => {
+    let acceptBy: string | undefined;
+    const service = buildService({
+      workQueueService: {
+        listForEmployee: async () => [],
+        accept: async (id: string, by: string) => {
+          acceptBy = by;
+          return { id, type: 'task', title: 'T', description: '', status: 'done', executorId: 'bot-1', resolution: 'accepted' };
+        },
+        resolveSkillNames: async () => new Map<string, string>(),
+      },
+    });
+    const result = await service.reviewTask('w1', 'emp-a', 'accepted', 'looks good');
+    expect(result.status).toBe('done');
+    expect(result.resolution).toBe('accepted');
+    expect(acceptBy).toBe('emp-a');
+  });
+
+  it('验收：reject 委托 workQueueService.reject', async () => {
+    const service = buildService({
+      workQueueService: {
+        listForEmployee: async () => [],
+        reject: async (id: string) => ({ id, type: 'task', title: 'T', description: '', status: 'done', executorId: 'bot-1', resolution: 'rejected' }),
+        resolveSkillNames: async () => new Map<string, string>(),
+      },
+    });
+    const result = await service.reviewTask('w1', 'emp-a', 'rejected', 'redo');
+    expect(result.status).toBe('done');
+    expect(result.resolution).toBe('rejected');
+  });
+
   it('注册会话：员工可见 bot 注册成功；越权 bot 拒绝', async () => {
     let registered: { agentId: string; sessionId: string } | undefined;
     const service = buildService({
