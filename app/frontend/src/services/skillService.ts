@@ -50,6 +50,7 @@ export const skillService = {
     content?: string;
     contentType?: string;
     sourceHash: string;
+    raw?: string;
   }> {
     const response = await api.post('/skills/parse', input);
     return response.data;

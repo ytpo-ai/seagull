@@ -25,6 +25,8 @@ export interface LoadedSkillDoc {
 export interface ParsedSkillContent extends Omit<LoadedSkillDoc, 'filePath'> {
   /** 导入源内容的 sha256（文件内容 / url 响应体 / 模板 content），供后续「检测更新」对比 */
   sourceHash: string;
+  /** 原始完整 md（frontmatter + 正文），供编辑页展示/回写 */
+  raw: string;
 }
 
 @Injectable()
@@ -75,13 +77,13 @@ export class SkillDocLoaderService {
     return loaded;
   }
 
-  /** 解析单段 skill 文档内容（供 /skills/parse 复用），返回字段 + sourceHash。 */
+  /** 解析单段 skill 文档内容（供 /skills/parse 复用），返回字段 + sourceHash + raw。 */
   parseContent(raw: string): ParsedSkillContent {
     const { frontmatter, content } = this.splitFrontmatter(raw);
     const sourceHash = createHash('sha256').update(raw).digest('hex');
     const doc = this.toLoadedSkillDoc('', frontmatter, content);
     const { filePath: _filePath, ...rest } = doc;
-    return { ...rest, sourceHash };
+    return { ...rest, sourceHash, raw };
   }
 
   /** 三种来源（content / filePath / url）三选一解析，带安全防护。 */
