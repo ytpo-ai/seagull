@@ -40,12 +40,13 @@ Rock 的 `rock-llm-relay` 已上线（监听 `127.0.0.1:4090`，路由 `/v1/bots
 - **`rock-llm-relay`**：
   - 新增 `keyPath` 配置（默认 `../.rock/relay-key.json`）；新增 `RelayKeyService`（同步读、原子写、生成 `sk-rock-<hex>`）。
   - `RockLlmRelay.handle()` 在转发前校验 `authorization` header（`Bearer <key>`），不符写 401（OpenAI 风格错误体）。
+  - 转发前把请求体里的 `model` 无条件替换为 `seagull-relay`，使 Seagull 始终按 bot 绑定模型路由（忽略外部工具传入的模型）。
   - `apply()` 用 `ctx.provide('rockLlmRelay', service)` 暴露 `getFacts()`；`start()` 返回实际绑定端口供 facts 使用。
   - 出站不变：`resolveConnectorKey()` → `rockOnboarding.getRecord().key`。
 - **`rock-bot-manager`**：
   - `types.ts` 增加 `LlmProxyChecklist`（`botId`/`providerId`/`displayName`/`baseUrl`/`protocol`/`apiKey`/`modelId`/`modelName`）。
   - `index.ts` 增加 `@Remote getLlmProxy(id)`：从 `ctx.get('rockLlmRelay')` 取 facts，结合 bot 信息组装；本地 bot 抛 `rockBots/unknown` 或返回 null。
-  - providerId 规整为 `rock-{agentBotId}`（小写/连字符安全）；baseUrl = `${facts.baseUrl}/v1/bots/{agentBotId}`；protocol 固定 `OpenAI Chat Completions`；modelId = 真实模型 ID（`BotModelInfo.model`，无模型时回退 `seagull-relay`）；modelName = `{modelId}/{bot名}`。
+  - providerId 规整为 `rock-{agentBotId}`（小写/连字符安全）；baseUrl = `${facts.baseUrl}/v1/bots/{agentBotId}`；protocol 固定 `OpenAI Chat Completions`；modelId = 真实模型 ID（`BotModelInfo.model`，仅展示；无模型时回退 `seagull-relay`）；modelName = `{modelId}/{bot名}`。
 - **客户端**：
   - `RockBotManagerSection.tsx`：卡片 actions 区新增「LLM代理」按钮（`source !== 'local'` 时显示），点击调用 `remote.getLlmProxy(bot.id)` 并打开抽屉。
   - `LlmProxyDrawer.tsx`：右侧抽屉（`Modal` headless + 自定义 CSS），Provider/模型两段，字段行 `label + 等宽 value + 复制按钮`（复用 `useClipboardCopy`）。
