@@ -779,9 +779,9 @@ const WorkQueue: React.FC = () => {
                     <th className="px-3 py-2 font-medium whitespace-nowrap">状态</th>
                     <th className="px-3 py-2 font-medium">项目</th>
                     <th className="px-3 py-2 font-medium">负责人 / 执行Bot</th>
-                    <th className="px-3 py-2 font-medium">优先级</th>
+                    <th className="px-3 py-2 font-medium whitespace-nowrap">优先级</th>
                     <th className="px-3 py-2 font-medium whitespace-nowrap">创建 / 截止</th>
-                    <th className="px-3 py-2 font-medium text-right">操作</th>
+                    <th className="px-3 py-2 font-medium text-right whitespace-nowrap">操作</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1024,7 +1024,7 @@ const WorkItemRow: React.FC<{
         </div>
       </td>
       <td className="px-3 py-2 align-top">
-        <div className="flex items-center gap-1.5 justify-end flex-wrap">
+        <div className="flex items-center gap-1.5 justify-end whitespace-nowrap">
           {item.status !== 'cancelled' && (
             <Button variant="secondary" size="sm" onClick={onEdit}>编辑</Button>
           )}
@@ -1043,16 +1043,14 @@ const WorkItemRow: React.FC<{
       {(item.description || skills.length > 0) && (
         <tr className="border-b border-border last:border-0 bg-muted/30">
           <td colSpan={7} className="px-3 py-2">
-            <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
-              {item.description && <span className="line-clamp-2 max-w-xl">{item.description}</span>}
+            <div className="text-xs text-muted-foreground space-y-1">
               {skills.length > 0 && (
-                <span className="flex items-center gap-1.5">
-                  <span className="shrink-0">技能</span>
-                  {skills.map((sid) => (
-                    <Badge key={sid} variant="neutral">{nameOfSkill(sid) || sid}</Badge>
-                  ))}
-                </span>
+                <div>
+                  <span>技能：</span>
+                  <span>{skills.map((sid) => nameOfSkill(sid) || sid).join('、')}</span>
+                </div>
               )}
+              {item.description && <div className="line-clamp-2 max-w-2xl">{item.description}</div>}
             </div>
           </td>
         </tr>
