@@ -55,10 +55,10 @@ Rock 已具备 LLM 中继能力（`rock-llm-relay`，D-034/REQ-0027），外部�
 - **鉴权会改变现有行为**：relay 一旦强制鉴权，任何已直连 `4090` 的外部工具（Codex 等）都必须带上新 key，否则 401。需确认当前是否有外部工具已直连 relay。
 - **无现成 Drawer 组件**：用 `Modal` headless + 自定义 CSS 做右侧抽屉，遵守 `workspace/rock/docs/rules/UI.md`（复用 `ui-primitives` + `--dsw-*` token，禁裸 HTML）。
 - **本地 key 明文落盘**：`.rock/relay-key.json`，与 `connector-key.json` 处理方式一致，key 不写入日志。
-- **模型 ID 口径**：抽屉「模型 ID」填占位符 `seagull-relay`（Seagull `routeModel` 将其视为「按 bot 绑定模型路由」，不触发 `allowOverride`），而非 bot 的真实模型名。
+- **模型 ID 口径**：抽屉「模型 ID」填 bot 的真实模型 id（`BotModelInfo.model`），「模型名」填 `{模型ID}/{bot名}`；模型缺失时回退占位符 `seagull-relay`（按 bot 绑定模型路由）。
 
 ## 8. 备注
 
 - 分支：Rock 仓库沿用 `rock/connector-client`；文档改动在 Seagull 仓库（当前分支 `refactor/project-ui-standardize`）。
 - UI 规范：`workspace/rock/docs/rules/UI.md`。
-- 抽屉字段顺序严格遵循用户清单：Provider 5 项 → 模型定义（模型 ID + 输入类型等）。
+- 抽屉字段顺序严格遵循用户清单：Provider 5 项 → 模型定义（模型 ID + 模型名 + 输入类型等）。
