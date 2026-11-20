@@ -60,10 +60,10 @@ const topLevelNavigation = [
 
 const groupedNavigation: NavigationGroup[] = [
   {
-    name: '任务管理',
+    name: '工作管理',
     icon: ClipboardDocumentListIcon,
     items: [
-      { name: '任务队列', href: '/work-queue', icon: QueueListIcon },
+      { name: '工作列表', href: '/work-queue', icon: QueueListIcon },
       { name: 'Rock 管理', href: '/rock-management', icon: ComputerDesktopIcon },
     ],
   },

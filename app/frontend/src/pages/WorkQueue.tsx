@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from 'react-query';
-import { EllipsisHorizontalIcon } from '@heroicons/react/24/outline';
-import { Badge, Button, Input, Select, Sheet, Textarea } from '../components/ui';
+import { ChevronDownIcon, ChevronRightIcon, EllipsisHorizontalIcon } from '@heroicons/react/24/outline';
+import { Badge, Button, ConfirmDialog, Input, Select, Sheet, Textarea } from '../components/ui';
 import {
   workQueueService,
   WorkItem,
@@ -114,12 +114,78 @@ function statusVariant(status: WorkItemStatus): StatusBadgeVariant {
   }
 }
 
+function priorityVariant(priority?: string): StatusBadgeVariant {
+  switch (priority) {
+    case 'high':
+      return 'error';
+    case 'medium':
+      return 'warning';
+    case 'low':
+      return 'neutral';
+    default:
+      return 'neutral';
+  }
+}
+
 /** 截止时间距今 < 1 小时 → 红色警示（红边框 + 红半透明背景） */
 function isDueSoon(dueAt?: string): boolean {
   if (!dueAt) return false;
   const due = Date.parse(dueAt);
   if (Number.isNaN(due)) return false;
   return due - Date.now() < 60 * 60 * 1000;
+}
+
+/** 已过期（截止时间 < 现在） */
+function isOverdue(dueAt?: string): boolean {
+  if (!dueAt) return false;
+  const due = Date.parse(dueAt);
+  if (Number.isNaN(due)) return false;
+  return due - Date.now() < 0;
+}
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+/** 本地可读时间 YYYY-MM-DD HH:mm（精确到分钟） */
+function formatDateTime(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+/** 截止倒计时：剩余 / 已过期 的相对时长。 */
+function formatDueCountdown(dueAt?: string): string {
+  if (!dueAt) return '';
+  const due = Date.parse(dueAt);
+  if (Number.isNaN(due)) return '';
+  const diff = due - Date.now();
+  const abs = Math.abs(diff);
+  const totalMin = Math.floor(abs / 60000);
+  const days = Math.floor(totalMin / (60 * 24));
+  const hours = Math.floor((totalMin % (60 * 24)) / 60);
+  const mins = totalMin % 60;
+  const parts: string[] = [];
+  if (days > 0) parts.push(`${days}d`);
+  if (hours > 0 || days > 0) parts.push(`${hours}h`);
+  parts.push(`${mins}m`);
+  return diff < 0 ? `已过期 ${parts.join(' ')}` : `剩余 ${parts.join(' ')}`;
+}
+
+/** ISO → datetime-local 本地值 YYYY-MM-DDTHH:mm */
+function toDatetimeLocal(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+/** datetime-local 值 → ISO 字符串 */
+function datetimeLocalToISO(value: string): string {
+  if (!value) return '';
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? '' : d.toISOString();
 }
 
 function currentUserId(): string {
@@ -156,48 +222,141 @@ const BoardCard: React.FC<{
   item: WorkItem;
   nameOf: (id?: string | null) => string;
   nameOfBot: (id?: string | null) => string;
+  nameOfProject: (id?: string | null) => string;
+  nameOfSkill: (id?: string | null) => string;
   onDetail: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
   onReview: () => void;
+  onBlock: () => void;
+  onBreakdown: () => void;
   onAction: (fn: () => Promise<unknown>) => void;
-}> = ({ item, nameOf, nameOfBot, onDetail, onReview, onAction }) => {
+}> = ({ item, nameOf, nameOfBot, nameOfProject, nameOfSkill, onDetail, onEdit, onDelete, onReview, onBlock, onBreakdown, onAction }) => {
   const me = currentUserId();
   const isAssignee = !!item.assignee && item.assignee === me;
   const isExecutor = !!item.executorId && item.executorId === me;
-  const danger = item.isBlocked || isDueSoon(item.dueAt);
+  const danger = item.isBlocked || isDueSoon(item.dueAt) || isOverdue(item.dueAt);
+  const tags = item.tags || [];
+  const skills = item.skills || [];
+
+  const moreItems: Array<{ label: string; danger?: boolean; onClick: () => void }> = [];
+  if (item.type === 'requirement' && item.status !== 'done' && item.status !== 'cancelled') {
+    moreItems.push({ label: '拆解', onClick: onBreakdown });
+  }
+  if (!item.isBlocked && item.status !== 'done' && item.status !== 'cancelled') {
+    moreItems.push({ label: '阻塞', onClick: onBlock });
+  }
+  if (item.status !== 'done' && item.status !== 'cancelled') {
+    moreItems.push({ label: '删除', danger: true, onClick: onDelete });
+  }
+
   return (
-    <div className={`border rounded-lg p-3 ${danger ? 'border-destructive bg-destructive/10' : 'bg-card'}`}>
-      <div className="flex items-center gap-1.5 flex-wrap">
-        <Badge variant="neutral">{TYPE_LABELS[item.type]}</Badge>
-        <Badge variant={statusVariant(item.status)}>{STATUS_LABELS[item.status]}</Badge>
-        {item.isBlocked && <Badge variant="error">阻塞</Badge>}
+    <div className={`rounded-lg border p-3 ${danger ? 'border-destructive bg-destructive/10' : 'border-border bg-card'}`}>
+      {/* header：工作分类 + 优先级 + 过期倒计时 */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <Badge variant="neutral">{TYPE_LABELS[item.type]}</Badge>
+          {item.priority && (
+            <Badge variant={priorityVariant(item.priority)}>{PRIORITY_LABELS[item.priority] || item.priority}</Badge>
+          )}
+          {item.isBlocked && <Badge variant="error">阻塞</Badge>}
+          {item.status === 'done' && item.resolution && (
+            <Badge variant={item.resolution === 'accepted' ? 'success' : 'error'}>
+              {RESOLUTION_LABELS[item.resolution]}
+            </Badge>
+          )}
+        </div>
+        {item.dueAt && (
+          <span
+            className={`shrink-0 text-xs ${
+              isOverdue(item.dueAt)
+                ? 'text-destructive font-medium'
+                : isDueSoon(item.dueAt)
+                  ? 'text-warning'
+                  : 'text-muted-foreground'
+            }`}
+          >
+            {formatDueCountdown(item.dueAt)}
+          </span>
+        )}
       </div>
+
+      {/* 内容区：标题 + 项目 + 负责人 + 执行bot + 标签 + 技能 */}
       <button
         type="button"
         onClick={onDetail}
-        className="text-sm font-medium text-foreground mt-2 text-left hover:text-primary hover:underline line-clamp-2 w-full cursor-pointer"
+        className="mt-2 w-full text-left text-sm font-medium text-foreground hover:text-primary hover:underline line-clamp-2 cursor-pointer"
         title="查看详情"
       >
         {item.title}
       </button>
-      <p className="text-xs text-muted-foreground mt-1">负责人：{nameOf(item.assignee) || '未分配'}</p>
-      <p className="text-xs text-muted-foreground mt-0.5">执行者：{nameOfBot(item.executorId) || '未分配'}</p>
-      {item.dueAt && <p className="text-xs text-muted-foreground mt-0.5">截止：{new Date(item.dueAt).toLocaleDateString()}</p>}
-      <div className="flex gap-1.5 mt-2 flex-wrap">
-        {item.status === 'bot-completed' && isExecutor && (
-          <Button size="sm" variant="secondary" onClick={() => onAction(() => workQueueService.submit(item.id, me))}>
-            提交
-          </Button>
-        )}
-        {item.status === 'awaiting-review' && isAssignee && (
-          <Button size="sm" onClick={onReview}>
-            验收
-          </Button>
-        )}
-        {item.isBlocked && (
-          <Button size="sm" variant="secondary" onClick={() => onAction(() => workQueueService.unblock(item.id, me))}>
-            解除阻塞
-          </Button>
-        )}
+      <div className="mt-2 space-y-1 text-xs">
+        <div className="flex gap-1.5">
+          <span className="shrink-0 text-muted-foreground">项目</span>
+          <span className="truncate text-foreground">{nameOfProject(item.projectId) || '未指定'}</span>
+        </div>
+        <div className="flex gap-1.5">
+          <span className="shrink-0 text-muted-foreground">负责人</span>
+          <span className="truncate text-foreground">{nameOf(item.assignee) || '未分配'}</span>
+        </div>
+        <div className="flex gap-1.5">
+          <span className="shrink-0 text-muted-foreground">执行bot</span>
+          <span className="truncate text-foreground">{nameOfBot(item.executorId) || '未分配'}</span>
+        </div>
+      </div>
+      {tags.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1">
+          {tags.map((t) => (
+            <span key={t} className="text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground">
+              {t}
+            </span>
+          ))}
+        </div>
+      )}
+      {skills.length > 0 && (
+        <div className="mt-1.5 flex flex-wrap gap-1">
+          {skills.map((sid) => (
+            <span key={sid} className="text-xs px-2 py-0.5 rounded bg-primary/10 text-primary">
+              {nameOfSkill(sid) || sid}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* footer：创建时间 + 操作按钮 */}
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-2">
+        <span className="text-[11px] text-muted-foreground">{formatDateTime(item.createdAt)}</span>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {item.status !== 'cancelled' && (
+            <Button variant="secondary" size="sm" onClick={onEdit}>
+              编辑
+            </Button>
+          )}
+          {item.status === 'awaiting-review' && isAssignee && (
+            <Button variant="primary" size="sm" onClick={onReview}>
+              验收
+            </Button>
+          )}
+          {item.status === 'bot-completed' && isExecutor && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => onAction(() => workQueueService.submit(item.id, me))}
+            >
+              提交
+            </Button>
+          )}
+          {item.isBlocked && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => onAction(() => workQueueService.unblock(item.id, me))}
+            >
+              解阻
+            </Button>
+          )}
+          <MoreActionsMenu items={moreItems} />
+        </div>
       </div>
     </div>
   );
@@ -208,11 +367,18 @@ const BoardColumn: React.FC<{
   search: string;
   nameOf: (id?: string | null) => string;
   nameOfBot: (id?: string | null) => string;
+  nameOfProject: (id?: string | null) => string;
+  nameOfSkill: (id?: string | null) => string;
   onDetail: (item: WorkItem) => void;
+  onEdit: (item: WorkItem) => void;
+  onDelete: (item: WorkItem) => void;
   onReview: (item: WorkItem) => void;
+  onBlock: (item: WorkItem) => void;
+  onBreakdown: (item: WorkItem) => void;
   onAction: (fn: () => Promise<unknown>) => void;
-}> = ({ column, search, nameOf, nameOfBot, onDetail, onReview, onAction }) => {
+}> = ({ column, search, nameOf, nameOfBot, nameOfProject, nameOfSkill, onDetail, onEdit, onDelete, onReview, onBlock, onBreakdown, onAction }) => {
   const [pageSize, setPageSize] = useState(20);
+  const [collapseOverride, setCollapseOverride] = useState<boolean | null>(null);
   const query = useQuery(
     ['work-queue-board', column.key, search, pageSize],
     () => workQueueService.list({ ...column.filter(), search: search || undefined, page: 1, pageSize }),
@@ -220,40 +386,64 @@ const BoardColumn: React.FC<{
   );
   const items = query.data?.items || [];
   const total = query.data?.total || 0;
+  // 空列默认折叠；用户手动切换后以手动为准
+  const collapsed = collapseOverride ?? total === 0;
 
   return (
-    <div className="w-64 shrink-0 flex flex-col max-h-[70vh]">
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-sm font-medium text-foreground">{column.title}</span>
-        <span className="text-xs text-muted-foreground">{total}</span>
-      </div>
-      <div className="space-y-2 overflow-y-auto flex-1 pr-1">
-        {query.isLoading ? (
-          <p className="text-xs text-muted-foreground">加载中…</p>
-        ) : items.length === 0 ? (
-          <p className="text-xs text-muted-foreground">空</p>
-        ) : (
-          items.map((item) => (
-            <BoardCard
-              key={item.id}
-              item={item}
-              nameOf={nameOf}
-              nameOfBot={nameOfBot}
-              onDetail={() => onDetail(item)}
-              onReview={() => onReview(item)}
-              onAction={onAction}
-            />
-          ))
-        )}
-      </div>
-      {items.length < total && (
+    <div className={`shrink-0 flex flex-col max-h-[70vh] transition-[width] duration-200 ${collapsed ? 'w-40' : 'w-80'}`}>
+      <div className="flex items-center justify-between gap-1 mb-2">
         <button
           type="button"
-          onClick={() => setPageSize((n) => n + 20)}
-          className="text-xs text-primary hover:underline mt-2 self-start cursor-pointer"
+          onClick={() => setCollapseOverride(collapsed ? false : true)}
+          className="flex items-center gap-1 min-w-0 text-sm font-medium text-foreground cursor-pointer"
+          title={collapsed ? '展开列' : '折叠列'}
         >
-          更多
+          {collapsed ? (
+            <ChevronRightIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+          ) : (
+            <ChevronDownIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+          )}
+          <span className="truncate">{column.title}</span>
         </button>
+        <span className="text-xs text-muted-foreground shrink-0">{total}</span>
+      </div>
+      {!collapsed && (
+        <>
+          <div className="space-y-2 overflow-y-auto flex-1 pr-1">
+            {query.isLoading ? (
+              <p className="text-xs text-muted-foreground">加载中…</p>
+            ) : items.length === 0 ? (
+              <p className="text-xs text-muted-foreground">空</p>
+            ) : (
+              items.map((item) => (
+                <BoardCard
+                  key={item.id}
+                  item={item}
+                  nameOf={nameOf}
+                  nameOfBot={nameOfBot}
+                  nameOfProject={nameOfProject}
+                  nameOfSkill={nameOfSkill}
+                  onDetail={() => onDetail(item)}
+                  onEdit={() => onEdit(item)}
+                  onDelete={() => onDelete(item)}
+                  onReview={() => onReview(item)}
+                  onBlock={() => onBlock(item)}
+                  onBreakdown={() => onBreakdown(item)}
+                  onAction={onAction}
+                />
+              ))
+            )}
+          </div>
+          {items.length < total && (
+            <button
+              type="button"
+              onClick={() => setPageSize((n) => n + 20)}
+              className="text-xs text-primary hover:underline mt-2 self-start cursor-pointer"
+            >
+              更多
+            </button>
+          )}
+        </>
       )}
     </div>
   );
@@ -280,6 +470,8 @@ const WorkQueue: React.FC = () => {
   const [editItem, setEditItem] = useState<WorkItem | null>(null);
   const [reviewItem, setReviewItem] = useState<WorkItem | null>(null);
   const [reasonAction, setReasonAction] = useState<{ item: WorkItem } | null>(null);
+  const [deleteItem, setDeleteItem] = useState<WorkItem | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   const listQuery = useQuery(
     ['work-queue', { typeFilter, statusFilter, search, sortBy, sortDir, page, pageSize }],
@@ -308,6 +500,8 @@ const WorkQueue: React.FC = () => {
     employeeService.getEmployeesByOrganization({ type: EmployeeType.HUMAN }),
   );
   const agentQuery = useQuery('agents', () => agentService.getAgents());
+  const projectQuery = useQuery('projects', () => projectService.getProjects());
+  const skillQuery = useQuery('skills-all', () => skillService.getSkills());
 
   const employeeNames = useMemo(() => {
     const map = new Map<string, string>();
@@ -325,6 +519,22 @@ const WorkQueue: React.FC = () => {
     return map;
   }, [agentQuery.data]);
 
+  const projectNames = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const p of projectQuery.data || []) {
+      if (p.id) map.set(p.id, p.name || p.id);
+    }
+    return map;
+  }, [projectQuery.data]);
+
+  const skillNames = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const s of skillQuery.data || []) {
+      if (s.id) map.set(s.id, s.name || s.slug || s.id);
+    }
+    return map;
+  }, [skillQuery.data]);
+
   const nameOf = useCallback(
     (employeeId?: string | null) => (employeeId ? employeeNames.get(employeeId) || employeeId : ''),
     [employeeNames],
@@ -333,6 +543,16 @@ const WorkQueue: React.FC = () => {
   const nameOfBot = useCallback(
     (executorId?: string | null) => (executorId ? agentNames.get(executorId) || executorId : ''),
     [agentNames],
+  );
+
+  const nameOfProject = useCallback(
+    (projectId?: string | null) => (projectId ? projectNames.get(projectId) || projectId : ''),
+    [projectNames],
+  );
+
+  const nameOfSkill = useCallback(
+    (skillId?: string | null) => (skillId ? skillNames.get(skillId) || skillId : ''),
+    [skillNames],
   );
 
   const run = useCallback(
@@ -361,16 +581,23 @@ const WorkQueue: React.FC = () => {
     }
   }, []);
 
-  const handleDelete = useCallback(async (item: WorkItem) => {
-    const ok = window.confirm(`确定删除「${item.title}」？删除后可在「已取消」筛选查看`);
-    if (!ok) return;
+  const openDelete = useCallback((item: WorkItem) => {
+    setDeleteItem(item);
+  }, []);
+
+  const confirmDelete = useCallback(async () => {
+    if (!deleteItem) return;
+    setDeleteLoading(true);
     try {
-      await workQueueService.cancel(item.id, currentUserId());
+      await workQueueService.cancel(deleteItem.id, currentUserId());
       await queryClient.invalidateQueries(['work-queue']);
+      setDeleteItem(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setDeleteLoading(false);
     }
-  }, [queryClient]);
+  }, [deleteItem, queryClient]);
 
   const statusOptions = Object.keys(STATUS_LABELS) as WorkItemStatus[];
   const typeOptions = useMemo(() => Object.keys(TYPE_LABELS) as WorkItemType[], []);
@@ -389,7 +616,7 @@ const WorkQueue: React.FC = () => {
     <div className="p-6 mx-auto">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">任务队列</h1>
+          <h1 className="text-xl font-semibold text-foreground">工作列表</h1>
           <p className="text-sm text-muted-foreground">需求 → 任务 → 验收（完成 = 负责人接受）</p>
         </div>
         <Button
@@ -505,8 +732,17 @@ const WorkQueue: React.FC = () => {
               search={search}
               nameOf={nameOf}
               nameOfBot={nameOfBot}
+              nameOfProject={nameOfProject}
+              nameOfSkill={nameOfSkill}
               onDetail={(item) => void openDetail(item)}
+              onEdit={(item) => setEditItem(item)}
+              onDelete={(item) => openDelete(item)}
               onReview={(item) => setReviewItem(item)}
+              onBlock={(item) => setReasonAction({ item })}
+              onBreakdown={(item) => {
+                setCreateParentId(item.id);
+                setShowCreate(true);
+              }}
               onAction={(fn) => run(fn)}
             />
           ))}
@@ -522,26 +758,44 @@ const WorkQueue: React.FC = () => {
                 : '暂无条目，点击右上角「新建」添加需求或任务'}
             </div>
           ) : (
-            <ul className="space-y-2">
-              {items.map((item) => (
-                <WorkItemRow
-                  key={item.id}
-                  item={item}
-                  nameOf={nameOf}
-                  nameOfBot={nameOfBot}
-                  onAction={(fn) => run(fn)}
-                  onDetail={() => void openDetail(item)}
-                  onEdit={() => setEditItem(item)}
-                  onDelete={() => void handleDelete(item)}
-                  onReview={() => setReviewItem(item)}
-                  onBlock={() => setReasonAction({ item })}
-                  onBreakdown={() => {
-                    setCreateParentId(item.id);
-                    setShowCreate(true);
-                  }}
-                />
-              ))}
-            </ul>
+            <div className="overflow-x-auto rounded-lg border border-border">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border text-left text-muted-foreground">
+                    <th className="px-3 py-2 font-medium">标题</th>
+                    <th className="px-3 py-2 font-medium">状态</th>
+                    <th className="px-3 py-2 font-medium">项目</th>
+                    <th className="px-3 py-2 font-medium">负责人</th>
+                    <th className="px-3 py-2 font-medium">执行bot</th>
+                    <th className="px-3 py-2 font-medium">优先级</th>
+                    <th className="px-3 py-2 font-medium">截止时间</th>
+                    <th className="px-3 py-2 font-medium">创建时间</th>
+                    <th className="px-3 py-2 font-medium text-right">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((item) => (
+                    <WorkItemRow
+                      key={item.id}
+                      item={item}
+                      nameOf={nameOf}
+                      nameOfBot={nameOfBot}
+                      nameOfProject={nameOfProject}
+                      onAction={(fn) => run(fn)}
+                      onDetail={() => void openDetail(item)}
+                      onEdit={() => setEditItem(item)}
+                      onDelete={() => openDelete(item)}
+                      onReview={() => setReviewItem(item)}
+                      onBlock={() => setReasonAction({ item })}
+                      onBreakdown={() => {
+                        setCreateParentId(item.id);
+                        setShowCreate(true);
+                      }}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
 
           {total > pageSize && (
@@ -580,6 +834,8 @@ const WorkQueue: React.FC = () => {
           eventsLoading={detailLoading}
           nameOf={nameOf}
           nameOfBot={nameOfBot}
+          nameOfProject={nameOfProject}
+          nameOfSkill={nameOfSkill}
           onClose={() => setDetailItem(null)}
           onChanged={() => void queryClient.invalidateQueries(['work-queue'])}
         />
@@ -619,6 +875,24 @@ const WorkQueue: React.FC = () => {
           }}
         />
       )}
+
+      <ConfirmDialog
+        open={!!deleteItem}
+        onClose={() => {
+          if (!deleteLoading) setDeleteItem(null);
+        }}
+        onConfirm={() => void confirmDelete()}
+        title="删除工作项"
+        description={
+          deleteItem ? (
+            <>确定删除「{deleteItem.title}」？删除后可在「已取消」状态查看，不可撤销。</>
+          ) : null
+        }
+        confirmText="删除"
+        cancelText="取消"
+        variant="danger"
+        loading={deleteLoading}
+      />
     </div>
   );
 };
@@ -627,6 +901,7 @@ const WorkItemRow: React.FC<{
   item: WorkItem;
   nameOf: (employeeId?: string | null) => string;
   nameOfBot: (executorId?: string | null) => string;
+  nameOfProject: (projectId?: string | null) => string;
   onAction: (fn: () => Promise<unknown>) => void;
   onDetail: () => void;
   onEdit: () => void;
@@ -634,7 +909,7 @@ const WorkItemRow: React.FC<{
   onReview: () => void;
   onBlock: () => void;
   onBreakdown: () => void;
-}> = ({ item, nameOf, nameOfBot, onAction, onDetail, onEdit, onDelete, onReview, onBlock, onBreakdown }) => {
+}> = ({ item, nameOf, nameOfBot, nameOfProject, onAction, onDetail, onEdit, onDelete, onReview, onBlock, onBreakdown }) => {
   const me = currentUserId();
   const isAssignee = !!item.assignee && item.assignee === me;
   const isExecutor = !!item.executorId && item.executorId === me;
@@ -666,49 +941,52 @@ const WorkItemRow: React.FC<{
     moreItems.push({ label: '删除', danger: true, onClick: onDelete });
   }
 
-  const danger = item.isBlocked || isDueSoon(item.dueAt);
+  const danger = item.isBlocked || isDueSoon(item.dueAt) || isOverdue(item.dueAt);
 
   return (
-    <li className={`border rounded-lg p-4 ${danger ? 'border-destructive bg-destructive/10' : 'bg-card'}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <Badge variant="neutral">{TYPE_LABELS[item.type]}</Badge>
-            <Badge variant={statusVariant(item.status)}>{STATUS_LABELS[item.status]}</Badge>
-            {item.isBlocked && <Badge variant="error">阻塞</Badge>}
-            {item.status === 'done' && item.resolution && (
-              <Badge variant={item.resolution === 'accepted' ? 'success' : 'error'}>
-                {RESOLUTION_LABELS[item.resolution]}
-              </Badge>
-            )}
-            <button
-              type="button"
-              onClick={onDetail}
-              className="font-medium text-foreground truncate text-left hover:text-primary hover:underline cursor-pointer flex-1 min-w-0"
-              title="查看详情"
-            >
-              {item.title}
-            </button>
-          </div>
-          {item.description && (
-            <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{item.description}</p>
-          )}
-          <p className="text-xs text-muted-foreground mt-1">
-            负责人：{nameOf(item.assignee) || '未分配'}
-          </p>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            执行者：{nameOfBot(item.executorId) || '未分配'}
-          </p>
-          {(item.priority || item.dueAt || (item.tags && item.tags.length > 0) || (item.skills && item.skills.length > 0)) && (
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {item.priority && <span className="mr-2">优先级：{PRIORITY_LABELS[item.priority] || item.priority}</span>}
-              {item.dueAt && <span className="mr-2">截止：{new Date(item.dueAt).toLocaleDateString()}</span>}
-              {item.tags && item.tags.length > 0 && <span className="mr-2">标签：{item.tags.join('、')}</span>}
-              {item.skills && item.skills.length > 0 && <span>技能：{item.skills.length} 个</span>}
-            </p>
+    <tr className={`border-b border-border last:border-0 ${danger ? 'bg-destructive/10' : 'hover:bg-muted/50'}`}>
+      <td className="px-3 py-2 align-top">
+        <div className="flex items-center gap-2 min-w-0">
+          <Badge variant="neutral">{TYPE_LABELS[item.type]}</Badge>
+          <button
+            type="button"
+            onClick={onDetail}
+            className="text-foreground font-medium text-left truncate hover:text-primary hover:underline cursor-pointer min-w-0"
+            title="查看详情"
+          >
+            {item.title}
+          </button>
+        </div>
+      </td>
+      <td className="px-3 py-2 align-top">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <Badge variant={statusVariant(item.status)}>{STATUS_LABELS[item.status]}</Badge>
+          {item.isBlocked && <Badge variant="error">阻塞</Badge>}
+          {item.status === 'done' && item.resolution && (
+            <Badge variant={item.resolution === 'accepted' ? 'success' : 'error'}>
+              {RESOLUTION_LABELS[item.resolution]}
+            </Badge>
           )}
         </div>
-        <div className="flex gap-2 shrink-0 flex-wrap justify-end items-start">
+      </td>
+      <td className="px-3 py-2 align-top text-muted-foreground">{nameOfProject(item.projectId) || '未指定'}</td>
+      <td className="px-3 py-2 align-top text-muted-foreground">{nameOf(item.assignee) || '未分配'}</td>
+      <td className="px-3 py-2 align-top text-muted-foreground">{nameOfBot(item.executorId) || '未分配'}</td>
+      <td className="px-3 py-2 align-top">
+        {item.priority ? (
+          <Badge variant={priorityVariant(item.priority)}>{PRIORITY_LABELS[item.priority] || item.priority}</Badge>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        )}
+      </td>
+      <td className="px-3 py-2 align-top whitespace-nowrap text-muted-foreground">
+        {item.dueAt ? formatDateTime(item.dueAt) : '—'}
+      </td>
+      <td className="px-3 py-2 align-top whitespace-nowrap text-muted-foreground">
+        {formatDateTime(item.createdAt) || '—'}
+      </td>
+      <td className="px-3 py-2 align-top">
+        <div className="flex items-center gap-1.5 justify-end flex-wrap">
           {item.status !== 'cancelled' && (
             <Button variant="secondary" size="sm" onClick={onEdit}>编辑</Button>
           )}
@@ -722,8 +1000,8 @@ const WorkItemRow: React.FC<{
           ))}
           <MoreActionsMenu items={moreItems} />
         </div>
-      </div>
-    </li>
+      </td>
+    </tr>
   );
 };
 
@@ -735,9 +1013,11 @@ const TaskDetailModal: React.FC<{
   eventsLoading: boolean;
   nameOf: (employeeId?: string | null) => string;
   nameOfBot: (executorId?: string | null) => string;
+  nameOfProject: (projectId?: string | null) => string;
+  nameOfSkill: (skillId?: string | null) => string;
   onClose: () => void;
   onChanged: () => void;
-}> = ({ item: initialItem, events, eventsLoading, nameOf, nameOfBot, onClose, onChanged }) => {
+}> = ({ item: initialItem, events, eventsLoading, nameOf, nameOfBot, nameOfProject, nameOfSkill, onClose, onChanged }) => {
   const [item, setItem] = useState<WorkItem>(initialItem);
   const [error, setError] = useState('');
   const me = currentUserId();
@@ -799,7 +1079,7 @@ const TaskDetailModal: React.FC<{
             <div className="flex flex-wrap gap-1">
               {item.skills.map((skillId) => (
                 <span key={skillId} className="text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground">
-                  {skillId}
+                  {nameOfSkill(skillId)}
                 </span>
               ))}
             </div>
@@ -808,8 +1088,11 @@ const TaskDetailModal: React.FC<{
 
         <div className="text-xs text-muted-foreground mb-3 space-y-1">
           <p>负责人：{nameOf(item.assignee) || '未分配'}</p>
-          <p>执行者：{nameOfBot(item.executorId) || '未分配'}</p>
-          {item.projectId && <p>项目：{item.projectId}</p>}
+          <p>执行bot：{nameOfBot(item.executorId) || '未分配'}</p>
+          {item.projectId && <p>项目：{nameOfProject(item.projectId)}</p>}
+          {item.priority && <p>优先级：{PRIORITY_LABELS[item.priority] || item.priority}</p>}
+          {item.dueAt && <p>截止：{formatDateTime(item.dueAt)}</p>}
+          {item.tags && item.tags.length > 0 && <p>标签：{item.tags.join('、')}</p>}
           {item.isBlocked && item.blockReason && <p>阻塞原因：{item.blockReason}</p>}
         </div>
 
@@ -1117,9 +1400,9 @@ const EditTaskModal: React.FC<{
             <div>
               <label className="block text-sm font-medium text-foreground mb-1">截止时间</label>
               <Input
-                type="date"
-                value={dueAt ? dueAt.slice(0, 10) : ''}
-                onChange={(e) => setDueAt(e.target.value ? new Date(e.target.value).toISOString() : '')}
+                type="datetime-local"
+                value={toDatetimeLocal(dueAt)}
+                onChange={(e) => setDueAt(datetimeLocalToISO(e.target.value))}
                 className="w-full"
               />
             </div>
@@ -1492,9 +1775,9 @@ const CreateTaskModal: React.FC<{
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1">截止时间</label>
                 <Input
-                  type="date"
-                  value={dueAt ? dueAt.slice(0, 10) : ''}
-                  onChange={(e) => setDueAt(e.target.value ? new Date(e.target.value).toISOString() : '')}
+                  type="datetime-local"
+                  value={toDatetimeLocal(dueAt)}
+                  onChange={(e) => setDueAt(datetimeLocalToISO(e.target.value))}
                   className="w-full"
                 />
               </div>
