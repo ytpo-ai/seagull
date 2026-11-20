@@ -49,11 +49,10 @@ const categoryLabelMap: Record<string, string> = {
   general: '通用',
 };
 
-const ACTIVATION_FIELDS = ['domainType', 'taskType', 'phase', 'roleInPlan'] as const;
 const ACTIVATION_RULES = ['must', 'no', 'enable'] as const;
 
 const activationTagTip =
-  '激活标签格式「field:values:rule」：field 为上下文维度（domainType/taskType/phase/roleInPlan），values 为逗号分隔的取值，rule 为匹配规则。\n' +
+  '激活标签格式「level:label:rule」：level 为匹配层级（1/2/3…，从小到大逐层求值），label 为匹配关键词，rule 为匹配规则。\n' +
   '· no：命中即禁用（不注入）。\n· must：必须命中才启用，未命中即禁用。\n· enable：命中作为启用提示（不阻断）。';
 
 const normalizeCategory = (category: string | undefined | null): string => {
@@ -89,8 +88,8 @@ interface SkillFormPayload {
 }
 
 interface ActivationTagDraft {
-  field: string;
-  values: string;
+  level: string;
+  label: string;
   rule: string;
 }
 
@@ -101,10 +100,11 @@ function splitActivationTags(tags: string[]): { activation: ActivationTagDraft[]
     const parts = String(tag || '').split(':');
     if (
       parts.length === 3 &&
-      (ACTIVATION_FIELDS as readonly string[]).includes(parts[0]) &&
+      /^[1-9]\d*$/.test(parts[0]) &&
+      parts[1].trim().length > 0 &&
       (ACTIVATION_RULES as readonly string[]).includes(parts[2])
     ) {
-      activation.push({ field: parts[0], values: parts[1], rule: parts[2] });
+      activation.push({ level: parts[0], label: parts[1].trim(), rule: parts[2] });
     } else if (String(tag || '').trim()) {
       plain.push(String(tag).trim());
     }
@@ -114,8 +114,8 @@ function splitActivationTags(tags: string[]): { activation: ActivationTagDraft[]
 
 function joinTags(activation: ActivationTagDraft[], plainText: string): string[] {
   const activationTags = activation
-    .filter((t) => t.field && t.values.trim() && t.rule)
-    .map((t) => `${t.field}:${t.values.trim()}:${t.rule}`);
+    .filter((t) => /^[1-9]\d*$/.test(t.level) && t.label.trim().length > 0 && t.rule)
+    .map((t) => `${t.level}:${t.label.trim()}:${t.rule}`);
   const plainTags = plainText.split(',').map((s) => s.trim()).filter(Boolean);
   return [...activationTags, ...plainTags];
 }
@@ -147,7 +147,7 @@ const TagsEditor: React.FC<{ value: string[]; onChange: (tags: string[]) => void
   };
 
   const addActivation = () => {
-    const next = [...activation, { field: 'taskType', values: '', rule: 'must' }];
+    const next = [...activation, { level: '1', label: '', rule: 'must' }];
     setActivation(next);
     emit(next, plainText);
   };
@@ -164,17 +164,18 @@ const TagsEditor: React.FC<{ value: string[]; onChange: (tags: string[]) => void
       {activation.length === 0 && <p className="text-xs text-muted-foreground">暂无激活标签</p>}
       {activation.map((tag, index) => (
         <div key={index} className="flex items-center gap-2">
-          <select
-            value={tag.field}
-            onChange={(e) => updateActivation(index, { field: e.target.value })}
-            className="rounded-md border border-border bg-card px-2 py-1.5 text-xs text-foreground"
-          >
-            {ACTIVATION_FIELDS.map((field) => <option key={field} value={field}>{field}</option>)}
-          </select>
           <input
-            value={tag.values}
-            onChange={(e) => updateActivation(index, { values: e.target.value })}
-            placeholder="逗号分隔取值"
+            type="number"
+            min={1}
+            value={tag.level}
+            onChange={(e) => updateActivation(index, { level: e.target.value })}
+            placeholder="层级"
+            className="w-16 rounded-md border border-border bg-card px-2 py-1.5 text-xs text-foreground"
+          />
+          <input
+            value={tag.label}
+            onChange={(e) => updateActivation(index, { label: e.target.value })}
+            placeholder="label 关键词"
             className="flex-1 rounded-md border border-border bg-card px-2 py-1.5 text-xs text-foreground"
           />
           <select
@@ -249,8 +250,18 @@ const Skills: React.FC = () => {
   }, [sortValue]);
 
   const { data: agents = [] } = useQuery('agents', () => agentService.getAgents());
+  const { data: roles = [] } = useQuery('agent-roles', () => agentService.getRoles('all'));
   const { data: projects = [] } = useQuery('projects', () => projectService.getProjects());
   const { data: allSkillAgents = {} } = useQuery('all-skill-agents', () => skillService.getAllSkillAgents());
+
+  const roleNameMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const role of roles as Array<{ id: string; code: string; name: string }>) {
+      if (role.id) map.set(role.id, role.name);
+      if (role.code) map.set(role.code, role.name);
+    }
+    return map;
+  }, [roles]);
 
   const { data: skillsPagedRaw, isLoading: skillsLoading, isError: skillsError, error: skillsErrorDetail, refetch: refetchSkills } = useQuery(
     ['skills-paged', statusFilter, categoryFilter, projectFilter, debouncedSearchKeyword, currentPage, pageSize, sort.field, sort.order],
@@ -653,6 +664,7 @@ const Skills: React.FC = () => {
         onChangeTab={setActiveTab}
         skillAgentsData={activeSkillId && allSkillAgents[activeSkillId] ? allSkillAgents[activeSkillId] : []}
         saving={updateSkillMutation.isLoading}
+        roleNameMap={roleNameMap}
         onClose={() => setActiveSkillId(null)}
         onSave={async (updates) => {
           if (!activeSkillId) return;
@@ -724,12 +736,13 @@ const SkillDetailDrawer: React.FC<{
   onChangeTab: (tab: 'detail' | 'binding') => void;
   skillAgentsData: Array<{ agentId: string; agentName: string }>;
   saving: boolean;
+  roleNameMap: Map<string, string>;
   onClose: () => void;
   onSave: (updates: Partial<Skill>) => Promise<void>;
   onLifecycle: (action: 'promote' | 'reject' | 'deprecate') => void;
   onToggleBinding: (agentId: string, enabled: boolean) => void;
 }> = ({
-  open, skill, loading, agents, projects, activeTab, onChangeTab, skillAgentsData, saving, onClose, onSave, onLifecycle, onToggleBinding,
+  open, skill, loading, agents, projects, activeTab, onChangeTab, skillAgentsData, saving, roleNameMap, onClose, onSave, onLifecycle, onToggleBinding,
 }) => {
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const [saveError, setSaveError] = useState('');
@@ -918,7 +931,7 @@ const SkillDetailDrawer: React.FC<{
               />
               <select value={agentRoleFilter} onChange={(e) => setAgentRoleFilter(e.target.value)} className="rounded-md border border-border bg-card px-3 py-1.5 text-sm text-foreground">
                 <option value="">全部角色</option>
-                {roleOptions.map((role) => <option key={role} value={role}>{role}</option>)}
+                {roleOptions.map((role) => <option key={role} value={role}>{roleNameMap.get(role) || role}</option>)}
               </select>
               <select value={agentProjectFilter} onChange={(e) => setAgentProjectFilter(e.target.value)} className="rounded-md border border-border bg-card px-3 py-1.5 text-sm text-foreground">
                 <option value="">全部项目</option>
@@ -935,7 +948,7 @@ const SkillDetailDrawer: React.FC<{
                     <div key={agent.id} className="flex items-center justify-between rounded-md px-2 py-2 hover:bg-muted">
                       <div className="min-w-0">
                         <p className="truncate text-sm text-foreground">{agent.name}</p>
-                        <p className="truncate text-xs text-muted-foreground">{agent.roleId || '—'}{agent.projectId ? ` · ${projects.find((p) => p.id === agent.projectId)?.name || agent.projectId}` : ' · 全局'}</p>
+                        <p className="truncate text-xs text-muted-foreground">{roleNameMap.get(agent.roleId || '') || agent.roleId || '—'}{agent.projectId ? ` · ${projects.find((p) => p.id === agent.projectId)?.name || agent.projectId}` : ' · 全局'}</p>
                       </div>
                       <Button variant="secondary" size="sm" onClick={() => onToggleBinding(agent.id, true)}>绑定</Button>
                     </div>
@@ -950,7 +963,7 @@ const SkillDetailDrawer: React.FC<{
                     <div key={agent.id} className="flex items-center justify-between rounded-md px-2 py-2 hover:bg-muted">
                       <div className="min-w-0">
                         <p className="truncate text-sm text-foreground">{agent.name}</p>
-                        <p className="truncate text-xs text-muted-foreground">{agent.roleId || '—'}{agent.projectId ? ` · ${projects.find((p) => p.id === agent.projectId)?.name || agent.projectId}` : ' · 全局'}</p>
+                        <p className="truncate text-xs text-muted-foreground">{roleNameMap.get(agent.roleId || '') || agent.roleId || '—'}{agent.projectId ? ` · ${projects.find((p) => p.id === agent.projectId)?.name || agent.projectId}` : ' · 全局'}</p>
                       </div>
                       <Button variant="danger" size="sm" onClick={() => onToggleBinding(agent.id, false)}>解绑</Button>
                     </div>
