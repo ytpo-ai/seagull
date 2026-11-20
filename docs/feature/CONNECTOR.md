@@ -58,6 +58,7 @@
 | [ROCK_RUNNER_PROBE_LLM_PLAN](../plan/ROCK_RUNNER_PROBE_LLM_PLAN.md) | [REQ-0091 执行器「安装 + 启动」状态模型与专属助理 LLM 探测服务](../requirement/REQ-0091_ROCK_RUNNER_LLM_PROBE.md)（draft） | — | — |
 | | [REQ-0092 执行器管理面板 UI 重构 + LLM 运行过程展示](../requirement/REQ-0092_ROCK_RUNNER_PROBE_UI.md)（draft） | — | — |
 | [ROCK_RUNNER_DEBUG_PLAN](../plan/ROCK_RUNNER_DEBUG_PLAN.md) | [REQ-0100 执行器「调试」按钮 + 专属助理单工具 LLM 调试循环](../requirement/REQ-0100_ROCK_RUNNER_DEBUG.md)（in-review） | [开发记录](../development/REQ-0100_DEVELOPMENT.md) | — |
+| [ROCK_CONNECTION_CONFIG_PLAN](../plan/ROCK_CONNECTION_CONFIG_PLAN.md) | [REQ-0105 执行器连接配置（url + token）](../requirement/REQ-0105_ROCK_CONNECTION_CONFIG.md)（in-review） | — | — |
 
 ## 1. 功能设计
 
