@@ -366,6 +366,7 @@ const BoardColumn: React.FC<{
   column: BoardColumnDef;
   search: string;
   projectId?: string;
+  type?: WorkItemType;
   nameOf: (id?: string | null) => string;
   nameOfBot: (id?: string | null) => string;
   nameOfProject: (id?: string | null) => string;
@@ -377,12 +378,12 @@ const BoardColumn: React.FC<{
   onBlock: (item: WorkItem) => void;
   onBreakdown: (item: WorkItem) => void;
   onAction: (fn: () => Promise<unknown>) => void;
-}> = ({ column, search, projectId, nameOf, nameOfBot, nameOfProject, nameOfSkill, onDetail, onEdit, onDelete, onReview, onBlock, onBreakdown, onAction }) => {
+}> = ({ column, search, projectId, type, nameOf, nameOfBot, nameOfProject, nameOfSkill, onDetail, onEdit, onDelete, onReview, onBlock, onBreakdown, onAction }) => {
   const [pageSize, setPageSize] = useState(20);
   const [collapseOverride, setCollapseOverride] = useState<boolean | null>(null);
   const query = useQuery(
-    ['work-queue-board', column.key, search, projectId, pageSize],
-    () => workQueueService.list({ ...column.filter(), projectId: projectId || undefined, search: search || undefined, page: 1, pageSize }),
+    ['work-queue-board', column.key, search, projectId, type, pageSize],
+    () => workQueueService.list({ ...column.filter(), projectId: projectId || undefined, type: type || undefined, search: search || undefined, page: 1, pageSize }),
     { keepPreviousData: true },
   );
   const items = query.data?.items || [];
@@ -634,7 +635,7 @@ const WorkQueue: React.FC = () => {
         </Button>
       </div>
 
-      {/* 共享工具条：搜索 + 项目（列表/看板共用） */}
+      {/* 共享工具条：搜索 + 项目 + 类型（列表/看板共用） */}
       <div className="flex items-center gap-3 mb-4 flex-wrap">
         <div className="w-1/2 min-w-[200px]">
           <Input
@@ -648,6 +649,14 @@ const WorkQueue: React.FC = () => {
           {(projectQuery.data || []).map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
+            </option>
+          ))}
+        </Select>
+        <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as WorkItemType | '')}>
+          <option value="">全部类型</option>
+          {typeOptions.map((t) => (
+            <option key={t} value={t}>
+              {TYPE_LABELS[t]}
             </option>
           ))}
         </Select>
@@ -672,14 +681,6 @@ const WorkQueue: React.FC = () => {
 
       {view === 'list' ? (
         <div className="flex items-center gap-3 mb-4 flex-wrap">
-          <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as WorkItemType | '')}>
-            <option value="">全部类型</option>
-            {typeOptions.map((t) => (
-              <option key={t} value={t}>
-                {TYPE_LABELS[t]}
-              </option>
-            ))}
-          </Select>
           <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as WorkItemStatus | '')}>
             <option value="">全部状态</option>
             {statusOptions.map((s) => (
@@ -741,6 +742,7 @@ const WorkQueue: React.FC = () => {
               column={col}
               search={search}
               projectId={projectFilter || undefined}
+              type={typeFilter || undefined}
               nameOf={nameOf}
               nameOfBot={nameOfBot}
               nameOfProject={nameOfProject}
