@@ -21,7 +21,7 @@ import type { Skill } from '../types';
 const STATUS_LABELS: Record<WorkItemStatus, string> = {
   pending: '待处理',
   'in-progress': '执行中',
-  'bot-completed': 'Bot 已完成',
+  'bot-completed': 'Bot完成',
   'awaiting-review': '待验收',
   done: '已完成',
   cancelled: '已取消',
