@@ -115,6 +115,24 @@ export class WorkQueueService {
     }));
   }
 
+  /** 批量解析 skill id → name（供 Rock 任务面板展示技能名，未命中回退为 id）。 */
+  async resolveSkillNames(skillIds: string[]): Promise<Map<string, string>> {
+    const unique = [...new Set(skillIds.filter((id): id is string => typeof id === 'string' && id.length > 0))];
+    const names = new Map<string, string>(unique.map((id) => [id, id]));
+    if (unique.length === 0) return names;
+
+    const skills = await this.skillModel
+      .find({ id: { $in: unique } })
+      .select({ id: 1, name: 1 })
+      .lean()
+      .exec();
+
+    for (const skill of skills) {
+      names.set(String(skill.id), String(skill.name || skill.id));
+    }
+    return names;
+  }
+
   /** 编辑条目元信息（REQ-007）：标题/描述/项目/负责人，不改变状态与执行者。 */
   async update(id: string, input: UpdateWorkItemInput): Promise<WorkItemDocument> {
     const title = (input.title || '').trim();

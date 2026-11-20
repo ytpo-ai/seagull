@@ -506,4 +506,24 @@ describe('WorkQueueService', () => {
     expect(result.map((e) => e.type)).toEqual(['tool.call', 'tool.result']);
     expect(result[0].eventId).toBe('e1');
   });
+
+  it('resolveSkillNames：批量解析 skill id → name，未命中回退 id', async () => {
+    const skillModel: any = {
+      find: () => {
+        const chain: any = { exec: async () => [
+          { id: 'sk-1', name: 'Skill One' },
+          { id: 'sk-3', name: 'Skill Three' },
+        ] };
+        chain.select = () => chain;
+        chain.lean = () => chain;
+        return chain;
+      },
+    };
+    const service = new WorkQueueService({} as any, buildEventModel(), {} as any, skillModel);
+    const names = await service.resolveSkillNames(['sk-1', 'sk-2', 'sk-3', '']);
+    expect(names.get('sk-1')).toBe('Skill One');
+    expect(names.get('sk-2')).toBe('sk-2');
+    expect(names.get('sk-3')).toBe('Skill Three');
+    expect(names.has('')).toBe(false);
+  });
 });

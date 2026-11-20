@@ -22,6 +22,7 @@ describe('ConnectorGatewayService', () => {
     };
     const workQueueService = overrides.workQueueService || {
       listForEmployee: async () => [{ id: 'w1', type: 'task', title: 'T', executorId: 'bot-1', status: 'pending' }],
+      resolveSkillNames: async () => new Map<string, string>(),
     };
     const internalApiClient = overrides.internalApiClient || {
       listProjects: async () => [],
@@ -96,6 +97,7 @@ describe('ConnectorGatewayService', () => {
           employeeArg = employeeId;
           return [{ id: 'w1', type: 'task', title: 'T', executorId: 'bot-1', status: 'pending' }];
         },
+        resolveSkillNames: async () => new Map<string, string>(),
       },
     });
     const result = await service.pollTasks('emp-a');
@@ -103,6 +105,22 @@ describe('ConnectorGatewayService', () => {
     expect(result.tasks[0].executorId).toBe('bot-1');
     expect(ownersArg).toEqual(['bot-1']);
     expect(employeeArg).toBe('emp-a');
+  });
+
+  it('反向推送任务：解析技能 id 为 {id, name}', async () => {
+    const service = buildService({
+      workQueueService: {
+        listForEmployee: async () => [
+          { id: 'w1', type: 'task', title: 'T', executorId: 'bot-1', status: 'pending', skills: ['sk-1', 'sk-2'] },
+        ],
+        resolveSkillNames: async (ids: string[]) => new Map(ids.map((id) => [id, `name-${id}`])),
+      },
+    });
+    const result = await service.pollTasks('emp-a');
+    expect(result.tasks[0].skills).toEqual([
+      { id: 'sk-1', name: 'name-sk-1' },
+      { id: 'sk-2', name: 'name-sk-2' },
+    ]);
   });
 
   it('执行任务：分配员工可见 bot 并进入 in-progress', async () => {
@@ -121,6 +139,7 @@ describe('ConnectorGatewayService', () => {
           runOwner = executorId;
           return { id, type: 'task', title: 'T', description: '', status: 'in-progress', executorId };
         },
+        resolveSkillNames: async () => new Map<string, string>(),
       },
     });
     const result = await service.runTask('w1', 'emp-a', 'bot-1');
@@ -155,6 +174,7 @@ describe('ConnectorGatewayService', () => {
           submitArg = id;
           return { id, type: 'task', title: 'T', description: '', status: 'awaiting-review', executorId: 'bot-1' };
         },
+        resolveSkillNames: async () => new Map<string, string>(),
       },
     });
     const result = await service.submitTask('w1', 'emp-a', 'bot-1');
@@ -176,6 +196,7 @@ describe('ConnectorGatewayService', () => {
           continueArg = id;
           return { id, type: 'task', title: 'T', description: '', status: 'in-progress', executorId: 'bot-1' };
         },
+        resolveSkillNames: async () => new Map<string, string>(),
       },
     });
     const result = await service.continueTask('w1', 'emp-a', 'bot-1');

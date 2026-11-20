@@ -88,10 +88,16 @@ export class ConnectorGatewayService {
   async pollTasks(employeeId: string): Promise<{ tasks: Array<Record<string, unknown>> }> {
     const botIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
     const tasks = await this.workQueueService.listForEmployee(botIds, employeeId);
+    const skillIds = tasks.flatMap((item) =>
+      Array.isArray(item.skills)
+        ? item.skills.filter((id): id is string => typeof id === 'string' && id.length > 0)
+        : [],
+    );
+    const skillNames = await this.workQueueService.resolveSkillNames(skillIds);
     this.logger.log(
       `pollTasks employee=${employeeId} botIds=${botIds.join(',') || '(none)'} matched=${tasks.length}`,
     );
-    return { tasks: tasks.map((item) => this.toTaskDto(item)) };
+    return { tasks: tasks.map((item) => this.toTaskDto(item, skillNames)) };
   }
 
   /** 员工可见项目列表（REQ-0072 / REQ-0080）：供 Rock 同步本地 workspace/projects 目录（含 slug 作为目录名）。 */
@@ -116,7 +122,7 @@ export class ConnectorGatewayService {
     }
     const item = await this.workQueueService.run(taskId, agentBotId);
     this.logger.log(`runTask task=${taskId} employee=${employeeId} bot=${agentBotId}`);
-    return this.toTaskDto(item);
+    return this.toTaskDto(item, await this.skillNamesFor(item.skills));
   }
 
   /** 提交验收：in-progress → awaiting-review（执行 bot 所属员工提交；越权 bot 抛 403）。 */
@@ -127,7 +133,7 @@ export class ConnectorGatewayService {
     }
     const item = await this.workQueueService.submit(taskId, agentBotId);
     this.logger.log(`submitTask task=${taskId} employee=${employeeId} bot=${agentBotId}`);
-    return this.toTaskDto(item);
+    return this.toTaskDto(item, await this.skillNamesFor(item.skills));
   }
 
   /** 需继续：awaiting-review → in-progress（打回执行；越权 bot 抛 403）。 */
@@ -138,7 +144,7 @@ export class ConnectorGatewayService {
     }
     const item = await this.workQueueService.continue(taskId, agentBotId);
     this.logger.log(`continueTask task=${taskId} employee=${employeeId} bot=${agentBotId}`);
-    return this.toTaskDto(item);
+    return this.toTaskDto(item, await this.skillNamesFor(item.skills));
   }
 
   /** 注册 Rock 的 DSH 会话（sessionId → bot + taskId），供 report() 认领校验（越权 bot 抛 403）。 */
@@ -158,25 +164,39 @@ export class ConnectorGatewayService {
     return { sessionId, agentId: agentBotId, ...(taskId ? { taskId } : {}) };
   }
 
+  /** 解析单个任务条目的 skill id → name 映射（供 toTaskDto 展示技能名）。 */
+  private async skillNamesFor(skills?: string[] | null): Promise<Map<string, string>> {
+    const skillIds = Array.isArray(skills)
+      ? skills.filter((id): id is string => typeof id === 'string' && id.length > 0)
+      : [];
+    return this.workQueueService.resolveSkillNames(skillIds);
+  }
+
   /** 工作队列条目 → Rock 任务面板 DTO。 */
-  private toTaskDto(item: {
-    id: string;
-    type: string;
-    title: string;
-    description: string;
-    status: string;
-    executorId?: string | null;
-    assignee?: string;
-    projectId?: string;
-    parentId?: string;
-    resolution?: string;
-    isBlocked?: boolean;
-    blockReason?: string;
-    priority?: string;
-    dueAt?: string;
-    skills?: string[];
-    createdAt?: Date | string;
-  }): Record<string, unknown> {
+  private toTaskDto(
+    item: {
+      id: string;
+      type: string;
+      title: string;
+      description: string;
+      status: string;
+      executorId?: string | null;
+      assignee?: string;
+      projectId?: string;
+      parentId?: string;
+      resolution?: string;
+      isBlocked?: boolean;
+      blockReason?: string;
+      priority?: string;
+      dueAt?: string;
+      skills?: string[];
+      createdAt?: Date | string;
+    },
+    skillNames: Map<string, string>,
+  ): Record<string, unknown> {
+    const skills = (Array.isArray(item.skills) ? item.skills : [])
+      .filter((id): id is string => typeof id === 'string' && id.length > 0)
+      .map((id) => ({ id, name: skillNames.get(id) ?? id }));
     return {
       id: item.id,
       type: item.type,
@@ -192,7 +212,7 @@ export class ConnectorGatewayService {
       ...(item.blockReason ? { blockReason: item.blockReason } : {}),
       ...(item.priority ? { priority: item.priority } : {}),
       ...(item.dueAt ? { dueAt: item.dueAt } : {}),
-      ...(item.skills && item.skills.length > 0 ? { skills: item.skills } : {}),
+      ...(skills.length > 0 ? { skills } : {}),
       ...(item.createdAt ? { createdAt: new Date(item.createdAt).toISOString() } : {}),
     };
   }
