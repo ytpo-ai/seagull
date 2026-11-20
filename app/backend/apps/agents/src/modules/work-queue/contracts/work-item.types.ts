@@ -55,6 +55,8 @@ export interface ListWorkItemsFilter {
   executorId?: string;
   projectId?: string;
   parentId?: string;
+  /** 是否未分配（任务池）：true=仅未分配任务（type=task 且 assignee/executorId 均空）；false=排除未分配任务 */
+  unassigned?: boolean;
   /** 标题模糊搜索 */
   search?: string;
   /** 排序字段：createdAt | updatedAt */
@@ -67,15 +69,15 @@ export interface ListWorkItemsFilter {
 
 /**
  * 状态机合法迁移（ENUMS_AND_STATES.md §12）。
- * 需求与任务统一：pending → in-progress → bot-completed → awaiting-review → done（accept/reject）｜ in-progress（continue / 重新执行）；blocked 旁路；cancelled 软删除终态。
+ * 需求与任务统一：pending → in-progress → bot-completed → awaiting-review → done（accept/reject）｜ in-progress（continue / 重新执行）；cancelled 软删除终态。
+ * blocked 已移出 status（isBlocked 标志），不再参与状态迁移。
  * submit 严格：仅 bot-completed → awaiting-review（先 bot 完成再提交）。
  */
 export const WORK_ITEM_TRANSITIONS: Record<WorkItemStatus, WorkItemStatus[]> = {
-  pending: ['in-progress', 'blocked', 'cancelled'],
-  'in-progress': ['bot-completed', 'pending', 'blocked', 'cancelled'],
-  'bot-completed': ['awaiting-review', 'in-progress', 'blocked', 'cancelled'],
-  'awaiting-review': ['done', 'in-progress', 'blocked', 'cancelled'],
-  blocked: ['pending', 'in-progress', 'bot-completed', 'awaiting-review', 'cancelled'],
+  pending: ['in-progress', 'cancelled'],
+  'in-progress': ['bot-completed', 'pending', 'cancelled'],
+  'bot-completed': ['awaiting-review', 'in-progress', 'cancelled'],
+  'awaiting-review': ['done', 'in-progress', 'cancelled'],
   done: [],
   cancelled: [],
 };

@@ -10,7 +10,6 @@ export type WorkItemStatus =
   | 'in-progress' // 执行中（已交给 bot，bot 正在执行）
   | 'bot-completed' // bot 执行完成，待人工处理/提交审核
   | 'awaiting-review' // 待验收（已提交审核）
-  | 'blocked' // 阻塞（旁路状态）
   | 'done' // 终态：验收完成（accepted/rejected）；需求全部子任务 done
   | 'cancelled'; // 终态：软删除（保留历史，默认列表隐藏）
 
@@ -79,13 +78,20 @@ export class WorkItem {
       'in-progress',
       'bot-completed',
       'awaiting-review',
-      'blocked',
       'done',
       'cancelled',
     ],
     index: true,
   })
   status: WorkItemStatus;
+
+  /** 阻塞标志（方案 A）：叠加在 status 之上，卡片原地标红；status 保留进度 */
+  @Prop({ default: false })
+  isBlocked: boolean;
+
+  /** 阻塞原因（isBlocked=true 时有效） */
+  @Prop()
+  blockReason?: string;
 
   /** done 态的子结果：accepted / rejected（仅在 status=done 时有效）。 */
   @Prop({ enum: ['accepted', 'rejected'] })

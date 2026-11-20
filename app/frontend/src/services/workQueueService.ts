@@ -7,7 +7,6 @@ export type WorkItemStatus =
   | 'in-progress'
   | 'bot-completed'
   | 'awaiting-review'
-  | 'blocked'
   | 'done'
   | 'cancelled';
 
@@ -30,6 +29,10 @@ export interface WorkItem {
   status: WorkItemStatus;
   /** done 态的子结果：accepted / rejected */
   resolution?: WorkItemResolution;
+  /** 阻塞标志（方案 A）：叠加在 status 之上 */
+  isBlocked?: boolean;
+  /** 阻塞原因 */
+  blockReason?: string;
   executorId?: string | null;
   history: WorkItemHistoryEntry[];
   wakeAt?: string;
@@ -70,6 +73,7 @@ export const workQueueService = {
     executorId?: string;
     projectId?: string;
     parentId?: string;
+    unassigned?: boolean;
     search?: string;
     sortBy?: string;
     sortDir?: string;

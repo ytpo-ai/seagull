@@ -88,7 +88,7 @@ features/
 | gateway | api_management | `features/gateway/api_management.md` | ⚠️ 待建 |
 | gateway | auth | `features/gateway/auth.md` | ⚠️ 待建 |
 | connector | connector_client / connector_gateway / seat_claim | `CONNECTOR_CLIENT_AND_GATEWAY.md` | ✅ 已有（后续可迁移 `features/connector/`） |
-| work-queue | task_list / distribution | `features/work-queue/*.md` | ⚠️ 待建 |
+| work-queue | task_list / distribution | [`features/work-queue/task_list.md`](features/work-queue/task_list.md)（task_list 已建，distribution 待建） | ⚠️ 部分已建 |
 | message-center | system_notifications | `features/message-center/system_notifications.md` | ⚠️ 待建 |
 | channel | feishu | `features/channel/feishu.md` | ⚠️ 待建 |
 | life-script | submission / invite-code / admin / auth / report | `features/life-script/*.md` | ⚠️ 待建 |

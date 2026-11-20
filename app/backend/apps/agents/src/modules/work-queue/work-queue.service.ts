@@ -154,6 +154,11 @@ export class WorkQueueService {
     if (filter.executorId) query.executorId = filter.executorId;
     if (filter.projectId) query.projectId = filter.projectId;
     if (filter.parentId) query.parentId = filter.parentId;
+    if (filter.unassigned === true) {
+      Object.assign(query, { type: 'task', assignee: { $in: [null, ''] }, executorId: { $in: [null, ''] } });
+    } else if (filter.unassigned === false) {
+      query.$nor = [{ type: 'task', assignee: { $in: [null, ''] }, executorId: { $in: [null, ''] } }];
+    }
     if (filter.search) query.title = { $regex: filter.search, $options: 'i' };
 
     const page = Math.max(1, Number(filter.page) || 1);
@@ -198,7 +203,7 @@ export class WorkQueueService {
     if (item.type !== 'task') {
       throw new ConflictException(`Only task can be run, got ${item.type}`);
     }
-    const runnable: WorkItemStatus[] = ['pending', 'in-progress', 'bot-completed', 'blocked'];
+    const runnable: WorkItemStatus[] = ['pending', 'in-progress', 'bot-completed'];
     if (!runnable.includes(item.status)) {
       throw new ConflictException(`Task in status '${item.status}' cannot be run: ${item.id}`);
     }
@@ -282,14 +287,61 @@ export class WorkQueueService {
     return this.transition(item, 'in-progress', 'continued', by, by, { reason: reason || undefined });
   }
 
+  /** 阻塞（方案 A）：只翻转 isBlocked 标志，status 保留进度（卡片原地标红）；幂等：已阻塞不重复 */
   async block(id: string, by = '', reason = ''): Promise<WorkItemDocument> {
     const item = await this.get(id);
-    return this.transition(item, 'blocked', 'blocked', by, by, { reason: reason || undefined });
+    if (item.isBlocked) return item;
+    const now = new Date().toISOString();
+    const updated = await this.workItemModel
+      .findOneAndUpdate(
+        { id: item.id, isBlocked: { $ne: true } },
+        {
+          $set: { isBlocked: true, blockReason: reason || '' },
+          $push: {
+            history: {
+              from: by || '',
+              to: item.executorId || '',
+              action: 'blocked' as WorkItemAction,
+              at: now,
+              ...(reason ? { reason } : {}),
+            },
+          },
+        },
+        { new: true },
+      )
+      .exec();
+    if (!updated) {
+      throw new ConflictException(`Work item already blocked: ${item.id}`);
+    }
+    return updated;
   }
 
+  /** 解除阻塞（方案 A）：只翻转 isBlocked 标志，status 不变；幂等：未阻塞不重复 */
   async unblock(id: string, by = ''): Promise<WorkItemDocument> {
     const item = await this.get(id);
-    return this.transition(item, 'pending', 'unblocked', by, by);
+    if (!item.isBlocked) return item;
+    const now = new Date().toISOString();
+    const updated = await this.workItemModel
+      .findOneAndUpdate(
+        { id: item.id, isBlocked: true },
+        {
+          $set: { isBlocked: false, blockReason: '' },
+          $push: {
+            history: {
+              from: by || '',
+              to: item.executorId || '',
+              action: 'unblocked' as WorkItemAction,
+              at: now,
+            },
+          },
+        },
+        { new: true },
+      )
+      .exec();
+    if (!updated) {
+      throw new ConflictException(`Work item not blocked: ${item.id}`);
+    }
+    return updated;
   }
 
   /** 软删除（REQ-008）：非终态 → cancelled（终态，保留历史，默认列表隐藏）。 */
@@ -305,7 +357,7 @@ export class WorkQueueService {
   async sweepStalled(ttlMs = 30 * 60 * 1000): Promise<number> {
     const cutoff = new Date(Date.now() - ttlMs);
     const stalled = await this.workItemModel
-      .find({ status: { $in: ['in-progress'] }, updatedAt: { $lt: cutoff } })
+      .find({ status: { $in: ['in-progress'] }, isBlocked: { $ne: true }, updatedAt: { $lt: cutoff } })
       .exec();
 
     let reassigned = 0;
@@ -451,7 +503,7 @@ export class WorkQueueService {
     executorIds: string[],
     employeeId: string,
     statuses: WorkItemStatus[] = [
-      'pending', 'in-progress', 'bot-completed', 'awaiting-review', 'blocked', 'done',
+      'pending', 'in-progress', 'bot-completed', 'awaiting-review', 'done',
     ],
   ): Promise<WorkItemDocument[]> {
     const or: Array<Record<string, unknown>> = [];

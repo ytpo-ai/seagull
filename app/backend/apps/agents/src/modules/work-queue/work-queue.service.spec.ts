@@ -183,9 +183,9 @@ describe('WorkQueueService', () => {
     expect(capturedUpdate.$set.resolution).toBe('rejected');
   });
 
-  it('block：携带阻塞原因写入 history（REQ-011）', async () => {
+  it('block：只翻转 isBlocked 标志，status 保留进度，reason 写入 history（方案 A）', async () => {
     let capturedUpdate: any = null;
-    const blocked = item({ type: 'task', status: 'blocked' });
+    const blocked = item({ type: 'task', status: 'in-progress', executorId: 'bot-1', isBlocked: true, blockReason: '依赖阻塞' });
     const model: any = {
       create: async (doc: any) => doc,
       findOne: () => ({ exec: async () => item({ type: 'task', status: 'in-progress', executorId: 'bot-1' }) }),
@@ -200,8 +200,37 @@ describe('WorkQueueService', () => {
       updateOne: () => ({ exec: async () => undefined }),
     };
     const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any);
-    await service.block('item-1', 'human-1', '依赖阻塞');
+    const result = await service.block('item-1', 'human-1', '依赖阻塞');
+    expect(result.status).toBe('in-progress');
+    expect(result.isBlocked).toBe(true);
+    expect(capturedUpdate.$set.isBlocked).toBe(true);
+    expect(capturedUpdate.$set.blockReason).toBe('依赖阻塞');
+    expect(capturedUpdate.$push.history.action).toBe('blocked');
     expect(capturedUpdate.$push.history.reason).toBe('依赖阻塞');
+  });
+
+  it('unblock：只翻转 isBlocked 标志，status 不变', async () => {
+    let capturedUpdate: any = null;
+    const unblocked = item({ type: 'task', status: 'in-progress', executorId: 'bot-1', isBlocked: false });
+    const model: any = {
+      create: async (doc: any) => doc,
+      findOne: () => ({ exec: async () => item({ type: 'task', status: 'in-progress', executorId: 'bot-1', isBlocked: true, blockReason: '依赖阻塞' }) }),
+      find: () => chainableFind([]),
+      countDocuments: () => ({ exec: async () => 0 }),
+      findOneAndUpdate: (_q: any, update: any) => ({
+        exec: async () => {
+          capturedUpdate = update;
+          return unblocked;
+        },
+      }),
+      updateOne: () => ({ exec: async () => undefined }),
+    };
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any);
+    const result = await service.unblock('item-1', 'human-1');
+    expect(result.status).toBe('in-progress');
+    expect(result.isBlocked).toBe(false);
+    expect(capturedUpdate.$set.isBlocked).toBe(false);
+    expect(capturedUpdate.$push.history.action).toBe('unblocked');
   });
 
   it('continue：需继续 → in-progress（history action=continued）', async () => {
@@ -315,7 +344,7 @@ describe('WorkQueueService', () => {
     const result = await service.listForEmployee(['bot-1'], 'emp-a');
     expect(result).toHaveLength(2);
     expect(capturedQuery.status).toEqual({
-      $in: ['pending', 'in-progress', 'bot-completed', 'awaiting-review', 'blocked', 'done'],
+      $in: ['pending', 'in-progress', 'bot-completed', 'awaiting-review', 'done'],
     });
     expect(capturedQuery.$or).toEqual([
       { executorId: { $in: ['bot-1'] } },
@@ -445,6 +474,26 @@ describe('WorkQueueService', () => {
     const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any);
     await service.list({});
     expect(capturedQuery.status).toEqual({ $ne: 'cancelled' });
+  });
+
+  it('list：unassigned=true 仅未分配任务（任务池）', async () => {
+    let capturedQuery: any = null;
+    const model: any = {
+      create: async (doc: any) => doc,
+      findOne: () => ({ exec: async () => null }),
+      find: (query: any) => {
+        capturedQuery = query;
+        return { sort: () => ({ skip: () => ({ limit: () => ({ exec: async () => [] }) }) }) };
+      },
+      countDocuments: () => ({ exec: async () => 0 }),
+      findOneAndUpdate: () => ({ exec: async () => null }),
+      updateOne: () => ({ exec: async () => undefined }),
+    };
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any);
+    await service.list({ unassigned: true });
+    expect(capturedQuery.type).toBe('task');
+    expect(capturedQuery.assignee).toEqual({ $in: [null, ''] });
+    expect(capturedQuery.executorId).toEqual({ $in: [null, ''] });
   });
 
   it('listTaskEvents：按 taskId 返回回传事件（时间升序）', async () => {

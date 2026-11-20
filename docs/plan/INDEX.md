@@ -224,6 +224,7 @@
 | [SYSTEM_MEETING_MONITOR_PLAN_BINDING_PLAN.md](./SYSTEM_MEETING_MONITOR_PLAN_BINDING_PLAN.md) | system-meeting-monitor 计划可见性修复计划 | deprecated |
 | [SYSTEM_TECHNICAL_ISSUES_PLAN.md](./SYSTEM_TECHNICAL_ISSUES_PLAN.md) | 系统技术债与架构问题清单 | — |
 | [TASK_MANAGEMENT_AUDIT.md](./TASK_MANAGEMENT_AUDIT.md) | 任务管理模块审查与优化建议（Seagull + Rock） | done |
+| [TASK_MANAGEMENT_BOARD_PLAN.md](./TASK_MANAGEMENT_BOARD_PLAN.md) | Plan: 任务看板（Kanban）升级 + blocked 标志位改造 | approved |
 | [TASK_MANAGEMENT_BOT_COMPLETED_STATE_PLAN.md](./TASK_MANAGEMENT_BOT_COMPLETED_STATE_PLAN.md) | Plan: 任务管理新增 bot-completed 状态（run.complete 自动流转） | approved |
 | [TASK_MANAGEMENT_EDIT_DELETE_PLAN.md](./TASK_MANAGEMENT_EDIT_DELETE_PLAN.md) | 任务队列「编辑 + 软删除」实施计划 | done |
 | [TASK_MANAGEMENT_ENHANCEMENT_PLAN.md](./TASK_MANAGEMENT_ENHANCEMENT_PLAN.md) | Plan: 任务管理功能补齐（需求拆解 + 字段 + 通知 + 可观测性） | done |

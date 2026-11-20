@@ -24,6 +24,9 @@
 | [TASK_MANAGEMENT_ENHANCEMENT_PLAN](../plan/TASK_MANAGEMENT_ENHANCEMENT_PLAN.md) | [REQ-0070 需求拆解 + 字段 + 通知联动](../requirement/REQ-0070_BREAKDOWN_FIELDS_NOTIFY.md) | [开发记录](../development/REQ-0070_DEVELOPMENT.md) | — |
 | [WORK_QUEUE_SKILL_SELECTION_PLAN](../plan/WORK_QUEUE_SKILL_SELECTION_PLAN.md) | [REQ-0098 任务 Skill 选择与注入 + 任务列表 UI 优化](../requirement/REQ-0098_WORK_QUEUE_SKILL_SELECTION.md) | [开发记录](../development/REQ-0098_DEVELOPMENT.md) | — |
 | [TASK_MANAGEMENT_BOT_COMPLETED_STATE_PLAN](../plan/TASK_MANAGEMENT_BOT_COMPLETED_STATE_PLAN.md) | [REQ-0099 任务管理新增 bot-completed 状态](../requirement/REQ-0099_BOT_COMPLETED_STATE.md) | [开发记录](../development/REQ-0099_DEVELOPMENT.md) | — |
+| [TASK_MANAGEMENT_BOARD_PLAN](../plan/TASK_MANAGEMENT_BOARD_PLAN.md) | [REQ-0101 blocked 状态 → isBlocked 标志](../requirement/REQ-0101_BLOCKED_AS_FLAG.md) | [开发记录](../development/REQ-0101_DEVELOPMENT.md) | — |
+| | [REQ-0102 Seagull 任务看板](../requirement/REQ-0102_SEAGULL_TASK_BOARD.md) | [开发记录](../development/REQ-0102_DEVELOPMENT.md) | — |
+| | [REQ-0103 Rock 任务看板](../requirement/REQ-0103_ROCK_TASK_BOARD.md) | [开发记录](../development/REQ-0103_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

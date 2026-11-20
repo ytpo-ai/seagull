@@ -23,6 +23,8 @@
 |---|---|---|---|
 | Rock 管理 | [`ROCK_MANAGEMENT.md`](./ROCK_MANAGEMENT.md) | `../CONNECTOR_CLIENT_AND_GATEWAY.md` | ⚠️ 待确认 |
 | Agent Skill（技能管理） | [`AGENT_SKILL.md`](./AGENT_SKILL.md) | `../feature/AGENT_SKILL.md`（product 层待建） | ⚠️ 待确认 |
+| 工作队列（任务列表 / 看板） | [`WORK_QUEUE.md`](./WORK_QUEUE.md) | `../features/work-queue/task_list.md` | ⚠️ 待确认 |
+| Rock 任务面板（看板） | [`ROCK_TASK_PANEL.md`](./ROCK_TASK_PANEL.md) | `../features/work-queue/task_list.md` · `../CONNECTOR_CLIENT_AND_GATEWAY.md` | ⚠️ 待确认 |
 
 ## 与产品文档的关系
 

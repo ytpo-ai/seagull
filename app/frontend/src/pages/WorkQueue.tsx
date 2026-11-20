@@ -23,7 +23,6 @@ const STATUS_LABELS: Record<WorkItemStatus, string> = {
   'in-progress': '执行中',
   'bot-completed': 'Bot 已完成',
   'awaiting-review': '待验收',
-  blocked: '阻塞',
   done: '已完成',
   cancelled: '已取消',
 };
@@ -97,20 +96,30 @@ const PRIORITY_LABELS: Record<string, string> = {
   high: '高',
 };
 
-type StatusBadgeVariant = 'neutral' | 'info' | 'success' | 'warning' | 'error';
+type StatusBadgeVariant = 'neutral' | 'info' | 'success' | 'warning' | 'error' | 'violet' | 'muted';
 function statusVariant(status: WorkItemStatus): StatusBadgeVariant {
   switch (status) {
     case 'done':
       return 'success';
-    case 'blocked':
-    case 'bot-completed':
     case 'awaiting-review':
+      return 'violet';
+    case 'bot-completed':
       return 'warning';
     case 'in-progress':
       return 'info';
+    case 'cancelled':
+      return 'muted';
     default:
       return 'neutral';
   }
+}
+
+/** 截止时间距今 < 1 小时 → 红色警示（红边框 + 红半透明背景） */
+function isDueSoon(dueAt?: string): boolean {
+  if (!dueAt) return false;
+  const due = Date.parse(dueAt);
+  if (Number.isNaN(due)) return false;
+  return due - Date.now() < 60 * 60 * 1000;
 }
 
 function currentUserId(): string {
@@ -126,11 +135,138 @@ function currentUserId(): string {
   return 'me';
 }
 
+// ==================== 看板 ====================
+
+interface BoardColumnDef {
+  key: string;
+  title: string;
+  filter: () => { unassigned?: boolean; status?: WorkItemStatus };
+}
+
+const BOARD_COLUMNS: BoardColumnDef[] = [
+  { key: 'pool', title: '任务池', filter: () => ({ unassigned: true }) },
+  { key: 'pending', title: '待处理', filter: () => ({ status: 'pending', unassigned: false }) },
+  { key: 'in-progress', title: '执行中', filter: () => ({ status: 'in-progress' }) },
+  { key: 'bot-completed', title: 'Bot 已完成', filter: () => ({ status: 'bot-completed' }) },
+  { key: 'awaiting-review', title: '待验收', filter: () => ({ status: 'awaiting-review' }) },
+  { key: 'done', title: '已完成', filter: () => ({ status: 'done' }) },
+];
+
+const BoardCard: React.FC<{
+  item: WorkItem;
+  nameOf: (id?: string | null) => string;
+  nameOfBot: (id?: string | null) => string;
+  onDetail: () => void;
+  onReview: () => void;
+  onAction: (fn: () => Promise<unknown>) => void;
+}> = ({ item, nameOf, nameOfBot, onDetail, onReview, onAction }) => {
+  const me = currentUserId();
+  const isAssignee = !!item.assignee && item.assignee === me;
+  const isExecutor = !!item.executorId && item.executorId === me;
+  const danger = item.isBlocked || isDueSoon(item.dueAt);
+  return (
+    <div className={`border rounded-lg p-3 ${danger ? 'border-destructive bg-destructive/10' : 'bg-card'}`}>
+      <div className="flex items-center gap-1.5 flex-wrap">
+        <Badge variant="neutral">{TYPE_LABELS[item.type]}</Badge>
+        <Badge variant={statusVariant(item.status)}>{STATUS_LABELS[item.status]}</Badge>
+        {item.isBlocked && <Badge variant="error">阻塞</Badge>}
+      </div>
+      <button
+        type="button"
+        onClick={onDetail}
+        className="text-sm font-medium text-foreground mt-2 text-left hover:text-primary hover:underline line-clamp-2 w-full cursor-pointer"
+        title="查看详情"
+      >
+        {item.title}
+      </button>
+      <p className="text-xs text-muted-foreground mt-1">负责人：{nameOf(item.assignee) || '未分配'}</p>
+      <p className="text-xs text-muted-foreground mt-0.5">执行者：{nameOfBot(item.executorId) || '未分配'}</p>
+      {item.dueAt && <p className="text-xs text-muted-foreground mt-0.5">截止：{new Date(item.dueAt).toLocaleDateString()}</p>}
+      <div className="flex gap-1.5 mt-2 flex-wrap">
+        {item.status === 'bot-completed' && isExecutor && (
+          <Button size="sm" variant="secondary" onClick={() => onAction(() => workQueueService.submit(item.id, me))}>
+            提交
+          </Button>
+        )}
+        {item.status === 'awaiting-review' && isAssignee && (
+          <Button size="sm" onClick={onReview}>
+            验收
+          </Button>
+        )}
+        {item.isBlocked && (
+          <Button size="sm" variant="secondary" onClick={() => onAction(() => workQueueService.unblock(item.id, me))}>
+            解除阻塞
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const BoardColumn: React.FC<{
+  column: BoardColumnDef;
+  search: string;
+  nameOf: (id?: string | null) => string;
+  nameOfBot: (id?: string | null) => string;
+  onDetail: (item: WorkItem) => void;
+  onReview: (item: WorkItem) => void;
+  onAction: (fn: () => Promise<unknown>) => void;
+}> = ({ column, search, nameOf, nameOfBot, onDetail, onReview, onAction }) => {
+  const [pageSize, setPageSize] = useState(20);
+  const query = useQuery(
+    ['work-queue-board', column.key, search, pageSize],
+    () => workQueueService.list({ ...column.filter(), search: search || undefined, page: 1, pageSize }),
+    { keepPreviousData: true },
+  );
+  const items = query.data?.items || [];
+  const total = query.data?.total || 0;
+
+  return (
+    <div className="w-64 shrink-0 flex flex-col max-h-[70vh]">
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-sm font-medium text-foreground">{column.title}</span>
+        <span className="text-xs text-muted-foreground">{total}</span>
+      </div>
+      <div className="space-y-2 overflow-y-auto flex-1 pr-1">
+        {query.isLoading ? (
+          <p className="text-xs text-muted-foreground">加载中…</p>
+        ) : items.length === 0 ? (
+          <p className="text-xs text-muted-foreground">空</p>
+        ) : (
+          items.map((item) => (
+            <BoardCard
+              key={item.id}
+              item={item}
+              nameOf={nameOf}
+              nameOfBot={nameOfBot}
+              onDetail={() => onDetail(item)}
+              onReview={() => onReview(item)}
+              onAction={onAction}
+            />
+          ))
+        )}
+      </div>
+      {items.length < total && (
+        <button
+          type="button"
+          onClick={() => setPageSize((n) => n + 20)}
+          className="text-xs text-primary hover:underline mt-2 self-start cursor-pointer"
+        >
+          更多
+        </button>
+      )}
+    </div>
+  );
+};
+
 const WorkQueue: React.FC = () => {
   const queryClient = useQueryClient();
   const [typeFilter, setTypeFilter] = useState<WorkItemType | ''>('');
   const [statusFilter, setStatusFilter] = useState<WorkItemStatus | ''>('');
   const [search, setSearch] = useState('');
+  const [view, setView] = useState<'board' | 'list'>('board');
+  const [hiddenColumns, setHiddenColumns] = useState<Set<string>>(new Set());
+  const [showColMenu, setShowColMenu] = useState(false);
   const [sortBy, setSortBy] = useState<'createdAt' | 'updatedAt'>('createdAt');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(1);
@@ -157,7 +293,7 @@ const WorkQueue: React.FC = () => {
         page,
         pageSize,
       }),
-    { keepPreviousData: true },
+    { keepPreviousData: true, enabled: view === 'list' },
   );
   const items = listQuery.data?.items || [];
   const total = listQuery.data?.total || 0;
@@ -239,8 +375,18 @@ const WorkQueue: React.FC = () => {
   const statusOptions = Object.keys(STATUS_LABELS) as WorkItemStatus[];
   const typeOptions = useMemo(() => Object.keys(TYPE_LABELS) as WorkItemType[], []);
 
+  const visibleColumns = BOARD_COLUMNS.filter((c) => !hiddenColumns.has(c.key));
+  const toggleColumn = (key: string) => {
+    setHiddenColumns((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
   return (
-    <div className="p-6 max-w-5xl mx-auto">
+    <div className="p-6 mx-auto">
       <div className="flex items-center justify-between mb-4">
         <div>
           <h1 className="text-xl font-semibold text-foreground">任务队列</h1>
@@ -258,44 +404,91 @@ const WorkQueue: React.FC = () => {
         </Button>
       </div>
 
-      <div className="flex items-center gap-3 mb-4 flex-wrap">
-        <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as WorkItemType | '')}>
-          <option value="">全部类型</option>
-          {typeOptions.map((t) => (
-            <option key={t} value={t}>
-              {TYPE_LABELS[t]}
-            </option>
-          ))}
-        </Select>
-        <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as WorkItemStatus | '')}>
-          <option value="">全部状态</option>
-          {statusOptions.map((s) => (
-            <option key={s} value={s}>
-              {STATUS_LABELS[s]}
-            </option>
-          ))}
-        </Select>
-        <Input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="搜索标题…"
-          className="flex-1 min-w-[160px]"
-        />
-        <Select
-          value={`${sortBy}:${sortDir}`}
-          onChange={(e) => {
-            const [by, dir] = e.target.value.split(':');
-            setSortBy(by as 'createdAt' | 'updatedAt');
-            setSortDir(dir as 'asc' | 'desc');
-          }}
+      <div className="flex gap-2 mb-4 border-b border-border">
+        <button
+          type="button"
+          onClick={() => setView('board')}
+          className={`px-3 py-2 text-sm font-medium cursor-pointer ${view === 'board' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
         >
-          <option value="createdAt:desc">最新创建</option>
-          <option value="createdAt:asc">最早创建</option>
-          <option value="updatedAt:desc">最近更新</option>
-          <option value="updatedAt:asc">最早更新</option>
-        </Select>
-        <span className="text-sm text-muted-foreground">共 {total} 条</span>
+          看板
+        </button>
+        <button
+          type="button"
+          onClick={() => setView('list')}
+          className={`px-3 py-2 text-sm font-medium cursor-pointer ${view === 'list' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+        >
+          列表
+        </button>
       </div>
+
+      {view === 'list' ? (
+        <div className="flex items-center gap-3 mb-4 flex-wrap">
+          <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as WorkItemType | '')}>
+            <option value="">全部类型</option>
+            {typeOptions.map((t) => (
+              <option key={t} value={t}>
+                {TYPE_LABELS[t]}
+              </option>
+            ))}
+          </Select>
+          <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as WorkItemStatus | '')}>
+            <option value="">全部状态</option>
+            {statusOptions.map((s) => (
+              <option key={s} value={s}>
+                {STATUS_LABELS[s]}
+              </option>
+            ))}
+          </Select>
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="搜索标题…"
+            className="flex-1 min-w-[160px]"
+          />
+          <Select
+            value={`${sortBy}:${sortDir}`}
+            onChange={(e) => {
+              const [by, dir] = e.target.value.split(':');
+              setSortBy(by as 'createdAt' | 'updatedAt');
+              setSortDir(dir as 'asc' | 'desc');
+            }}
+          >
+            <option value="createdAt:desc">最新创建</option>
+            <option value="createdAt:asc">最早创建</option>
+            <option value="updatedAt:desc">最近更新</option>
+            <option value="updatedAt:asc">最早更新</option>
+          </Select>
+          <span className="text-sm text-muted-foreground">共 {total} 条</span>
+        </div>
+      ) : (
+        <div className="flex items-center gap-3 mb-4 flex-wrap">
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="搜索标题…"
+            className="flex-1 min-w-[160px]"
+          />
+          <div className="relative">
+            <Button variant="secondary" size="sm" onClick={() => setShowColMenu((v) => !v)}>
+              列显隐
+            </Button>
+            {showColMenu && (
+              <div className="absolute z-10 mt-1 right-0 bg-card border border-border rounded-lg p-2 shadow-lg w-44">
+                {BOARD_COLUMNS.map((col) => (
+                  <label key={col.key} className="flex items-center gap-2 text-sm py-1 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={!hiddenColumns.has(col.key)}
+                      onChange={() => toggleColumn(col.key)}
+                    />
+                    <span>{col.title}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {(error || (listQuery.error as Error)?.message) && (
         <div className="mb-4 p-3 bg-destructive/10 text-destructive rounded-lg text-sm">
@@ -303,51 +496,70 @@ const WorkQueue: React.FC = () => {
         </div>
       )}
 
-      {loading ? (
-        <div className="text-center text-muted-foreground py-16">加载中…</div>
-      ) : items.length === 0 ? (
-        <div className="text-center text-muted-foreground py-16">
-          {typeFilter || statusFilter || search
-            ? '无匹配条目，请调整筛选条件'
-            : '暂无条目，点击右上角「新建」添加需求或任务'}
-        </div>
-      ) : (
-        <ul className="space-y-2">
-          {items.map((item) => (
-            <WorkItemRow
-              key={item.id}
-              item={item}
+      {view === 'board' ? (
+        <div className="flex gap-3 overflow-x-auto pb-4">
+          {visibleColumns.map((col) => (
+            <BoardColumn
+              key={col.key}
+              column={col}
+              search={search}
               nameOf={nameOf}
               nameOfBot={nameOfBot}
+              onDetail={(item) => void openDetail(item)}
+              onReview={(item) => setReviewItem(item)}
               onAction={(fn) => run(fn)}
-              onDetail={() => void openDetail(item)}
-              onEdit={() => setEditItem(item)}
-              onDelete={() => void handleDelete(item)}
-              onReview={() => setReviewItem(item)}
-              onBlock={() => setReasonAction({ item })}
-              onBreakdown={() => {
-                setCreateParentId(item.id);
-                setShowCreate(true);
-              }}
             />
           ))}
-        </ul>
-      )}
-
-      {total > pageSize && (
-        <div className="flex items-center justify-between mt-4">
-          <span className="text-sm text-muted-foreground">
-            第 {page} 页 / 共 {Math.ceil(total / pageSize)} 页
-          </span>
-          <div className="flex gap-2">
-            <Button variant="secondary" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1}>
-              上一页
-            </Button>
-            <Button variant="secondary" size="sm" onClick={() => setPage((p) => p + 1)} disabled={page >= Math.ceil(total / pageSize)}>
-              下一页
-            </Button>
-          </div>
         </div>
+      ) : (
+        <>
+          {loading ? (
+            <div className="text-center text-muted-foreground py-16">加载中…</div>
+          ) : items.length === 0 ? (
+            <div className="text-center text-muted-foreground py-16">
+              {typeFilter || statusFilter || search
+                ? '无匹配条目，请调整筛选条件'
+                : '暂无条目，点击右上角「新建」添加需求或任务'}
+            </div>
+          ) : (
+            <ul className="space-y-2">
+              {items.map((item) => (
+                <WorkItemRow
+                  key={item.id}
+                  item={item}
+                  nameOf={nameOf}
+                  nameOfBot={nameOfBot}
+                  onAction={(fn) => run(fn)}
+                  onDetail={() => void openDetail(item)}
+                  onEdit={() => setEditItem(item)}
+                  onDelete={() => void handleDelete(item)}
+                  onReview={() => setReviewItem(item)}
+                  onBlock={() => setReasonAction({ item })}
+                  onBreakdown={() => {
+                    setCreateParentId(item.id);
+                    setShowCreate(true);
+                  }}
+                />
+              ))}
+            </ul>
+          )}
+
+          {total > pageSize && (
+            <div className="flex items-center justify-between mt-4">
+              <span className="text-sm text-muted-foreground">
+                第 {page} 页 / 共 {Math.ceil(total / pageSize)} 页
+              </span>
+              <div className="flex gap-2">
+                <Button variant="secondary" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1}>
+                  上一页
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => setPage((p) => p + 1)} disabled={page >= Math.ceil(total / pageSize)}>
+                  下一页
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
       )}
 
       {showCreate && (
@@ -435,7 +647,7 @@ const WorkItemRow: React.FC<{
       run: () => workQueueService.submit(item.id, me),
     });
   }
-  if (item.status === 'blocked') {
+  if (item.isBlocked) {
     actions.push({
       label: '解除阻塞',
       run: () => workQueueService.unblock(item.id, me),
@@ -447,20 +659,23 @@ const WorkItemRow: React.FC<{
   if (item.type === 'requirement' && item.status !== 'done' && item.status !== 'cancelled') {
     moreItems.push({ label: '拆解', onClick: onBreakdown });
   }
-  if (item.status === 'pending' || item.status === 'in-progress' || item.status === 'bot-completed' || item.status === 'awaiting-review') {
+  if (!item.isBlocked && item.status !== 'done' && item.status !== 'cancelled') {
     moreItems.push({ label: '阻塞', onClick: onBlock });
   }
   if (item.status !== 'done' && item.status !== 'cancelled') {
     moreItems.push({ label: '删除', danger: true, onClick: onDelete });
   }
 
+  const danger = item.isBlocked || isDueSoon(item.dueAt);
+
   return (
-    <li className="border rounded-lg p-4 bg-card">
+    <li className={`border rounded-lg p-4 ${danger ? 'border-destructive bg-destructive/10' : 'bg-card'}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <Badge variant="neutral">{TYPE_LABELS[item.type]}</Badge>
             <Badge variant={statusVariant(item.status)}>{STATUS_LABELS[item.status]}</Badge>
+            {item.isBlocked && <Badge variant="error">阻塞</Badge>}
             {item.status === 'done' && item.resolution && (
               <Badge variant={item.resolution === 'accepted' ? 'success' : 'error'}>
                 {RESOLUTION_LABELS[item.resolution]}
@@ -559,7 +774,7 @@ const TaskDetailModal: React.FC<{
     actions.push({ label: '验收通过', run: () => workQueueService.accept(item.id, me) });
     actions.push({ label: '继续', run: () => workQueueService.continue(item.id, me) });
   }
-  if (item.status === 'blocked') {
+  if (item.isBlocked) {
     actions.push({ label: '解除阻塞', run: () => workQueueService.unblock(item.id, me) });
   }
 
@@ -568,6 +783,7 @@ const TaskDetailModal: React.FC<{
       <div className="flex items-center gap-2 flex-wrap mb-3">
         <Badge variant="neutral">{TYPE_LABELS[item.type]}</Badge>
         <Badge variant={statusVariant(item.status)}>{STATUS_LABELS[item.status]}</Badge>
+        {item.isBlocked && <Badge variant="error">阻塞</Badge>}
         {item.status === 'done' && item.resolution && (
           <Badge variant={item.resolution === 'accepted' ? 'success' : 'error'}>
             {RESOLUTION_LABELS[item.resolution]}
@@ -594,6 +810,7 @@ const TaskDetailModal: React.FC<{
           <p>负责人：{nameOf(item.assignee) || '未分配'}</p>
           <p>执行者：{nameOfBot(item.executorId) || '未分配'}</p>
           {item.projectId && <p>项目：{item.projectId}</p>}
+          {item.isBlocked && item.blockReason && <p>阻塞原因：{item.blockReason}</p>}
         </div>
 
         {error && <div className="mb-3 p-3 bg-destructive/10 text-destructive rounded-lg text-sm">{error}</div>}

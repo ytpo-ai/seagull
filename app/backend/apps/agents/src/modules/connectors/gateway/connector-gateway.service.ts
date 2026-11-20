@@ -170,6 +170,8 @@ export class ConnectorGatewayService {
     projectId?: string;
     parentId?: string;
     resolution?: string;
+    isBlocked?: boolean;
+    blockReason?: string;
     priority?: string;
     dueAt?: string;
     skills?: string[];
@@ -186,6 +188,8 @@ export class ConnectorGatewayService {
       projectId: item.projectId,
       parentId: item.parentId,
       ...(item.resolution ? { resolution: item.resolution } : {}),
+      ...(item.isBlocked ? { isBlocked: item.isBlocked } : {}),
+      ...(item.blockReason ? { blockReason: item.blockReason } : {}),
       ...(item.priority ? { priority: item.priority } : {}),
       ...(item.dueAt ? { dueAt: item.dueAt } : {}),
       ...(item.skills && item.skills.length > 0 ? { skills: item.skills } : {}),

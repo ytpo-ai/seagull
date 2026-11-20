@@ -121,8 +121,9 @@
 | 事实 | 代码现状取值 | 状态 | 产品权威取值 / 来源 |
 |---|---|---|---|
 | work item type | `requirement / task` | ✅ | D-030 |
-| work item status | `pending/in-progress/bot-completed/awaiting-review/blocked/done/cancelled`（7 态；需求与任务统一） | ✅ | 需求与任务统一状态机：`pending → in-progress → bot-completed → awaiting-review → done`；`in-progress → bot-completed` 由 bot 的 `run.complete` 事件自动流转（bot 执行完成，待人工处理）；`submit` 仅 `bot-completed → awaiting-review`；`blocked` 旁路；`cancelled` 软删除终态（默认列表隐藏）；`done` 含子结果 `resolution: accepted/rejected`（均为完成）；`continue` 为动作（打回 in-progress），非独立状态（2026-11-18 收敛为 6 态，删除 `planning/planned`；2026-11-20 新增 `bot-completed` 收敛为 7 态）。验收动作（`accept`/`reject`/`continue`）均可携带 `reason` 备注写入 `history`（2026-11-20） |
-| agent task status | `queued/running/succeeded/failed/cancelled`（5 态） | ⚠️ | 与 work item 7 态是两套，关系待确认 |
+| work item status | `pending/in-progress/bot-completed/awaiting-review/done/cancelled`（6 态；需求与任务统一） | 🔶 | 需求与任务统一状态机：`pending → in-progress → bot-completed → awaiting-review → done`；`in-progress → bot-completed` 由 bot 的 `run.complete` 事件自动流转（bot 执行完成，待人工处理）；`submit` 仅 `bot-completed → awaiting-review`；`cancelled` 软删除终态（默认列表隐藏）；`done` 含子结果 `resolution: accepted/rejected`（均为完成）；`continue` 为动作（打回 in-progress），非独立状态。`blocked` 已移出 status（见下）。验收动作（`accept`/`reject`/`continue`）均可携带 `reason` 备注写入 `history`（2026-11-20）。收敛史：2026-11-18 收敛 6 态（删 `planning/planned`）→ 2026-11-20 新增 `bot-completed` 7 态 → 2026-11-20 晚 `blocked` 移出 status，收敛 6 态（🔶 待迁移） |
+| work item blocked | `blocked`（status） | 🔶 | `blocked` 由 status 改为**标志位**（方案 A，2026-11-20 确认）：`isBlocked: boolean` + `blockReason?: string`；`status` 保留进度；阻塞/解阻只翻转 `isBlocked`，卡片原地标红（🔶 待迁移） |
+| agent task status | `queued/running/succeeded/failed/cancelled`（5 态） | ⚠️ | 与 work item 6 态是两套，关系待确认 |
 | agent task event type | `status/progress/token/tool/result/error/heartbeat` | ⚠️ | 待确认 |
 
 ## 13. 模型与渠道（models / providers）

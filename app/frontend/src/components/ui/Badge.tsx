@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 
-export type BadgeVariant = 'neutral' | 'info' | 'success' | 'warning' | 'error';
+export type BadgeVariant = 'neutral' | 'info' | 'success' | 'warning' | 'error' | 'violet' | 'muted';
 
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
   neutral: 'bg-muted text-muted-foreground',
@@ -8,6 +8,8 @@ const VARIANT_CLASSES: Record<BadgeVariant, string> = {
   success: 'bg-success/10 text-success',
   warning: 'bg-warning/10 text-warning',
   error: 'bg-destructive/10 text-destructive',
+  violet: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
+  muted: 'bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400',
 };
 
 /** 语义徽标：状态/类型/结果等可读标签。 */
