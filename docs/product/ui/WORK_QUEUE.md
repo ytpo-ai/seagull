@@ -44,7 +44,7 @@ Seagull 管理台的「工作队列」是团队视角的「义务传递」面板
 | 1 | 任务池 | `type=task` 且 `assignee` 空 且 `executorId` 空 | 未分配（负责人与执行者均为空） |
 | 2 | 待处理 | `status=pending`（不含任务池） | 需求待规划 / 已分配待执行 |
 | 3 | 执行中 | `status=in-progress` | bot 执行中 |
-| 4 | Bot 已完成 | `status=bot-completed` | bot 跑完，待人工提交 |
+| 4 | Bot完成 | `status=bot-completed` | bot 跑完，待人工提交 |
 | 5 | 待验收 | `status=awaiting-review` | 已提交审核 |
 | 6 | 已完成 | `status=done`（含 `resolution`） | 终态 |
 
@@ -86,7 +86,10 @@ Seagull 管理台的「工作队列」是团队视角的「义务传递」面板
 
 ## 5. 列表设计
 
-列表 = `<table>`（`w-full text-sm`），列：标题（可点击进详情）/状态/项目/负责人/执行bot/优先级/截止时间/创建时间/操作，保留分页（`pageSize=20`）、搜索、筛选、排序。截止时间展示到分钟（`YYYY-MM-DD HH:mm`）。
+列表 = `<table>`（`w-full text-sm`），列：标题（可点击进详情）/状态/项目/负责人·执行Bot/优先级/创建·截止/操作，保留分页（`pageSize=20`）、搜索、筛选、排序。截止时间展示到分钟（`YYYY-MM-DD HH:mm`）。
+
+- **子行**：每个条目下方可有一行子行（`colSpan` 跨全表），**技能在前**（`技能：A、B、C`，顿号分隔、显示技能名），**描述另起一行**（`line-clamp-2`）。
+- **列宽约束**：优先级、操作列头 `whitespace-nowrap`（防换行）；操作行不换行；「负责人·执行Bot」列宽 `10em`，超长姓名 `truncate` 省略。
 
 ## 6. 详情 / 弹层
 
@@ -100,7 +103,7 @@ Seagull 管理台的「工作队列」是团队视角的「义务传递」面板
 |---|---|---|
 | pending | 待处理 | 灰 `neutral` |
 | in-progress | 执行中 | 蓝 `info` |
-| bot-completed | Bot 已完成 | 黄 `warning` |
+| bot-completed | Bot完成 | 黄 `warning` |
 | awaiting-review | 待验收 | 紫 `violet` |
 | blocked | 阻塞 | 红 `error` |
 | done | 已完成 | 绿 `success` |

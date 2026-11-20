@@ -16,7 +16,7 @@
 | work item status | `pending / in-progress / bot-completed / awaiting-review / done / cancelled`（6 态） | ENUMS §12 | ✅ |
 | work item blocked | `isBlocked: boolean` + `blockReason?: string`（非 status，方案 A） | 2026-11-20 确认 | ✅ |
 | 默认展示形态 | 看板；Seagull 双 tab（看板默认 / 列表），Rock 只看板 | 2026-11-20 确认 | ✅ |
-| 看板列 | `任务池 → 待处理(pending) → 执行中(in-progress) → Bot 已完成(bot-completed) → 待验收(awaiting-review) → 已完成(done)` | 2026-11-20 确认 | ✅ |
+| 看板列 | `任务池 → 待处理(pending) → 执行中(in-progress) → Bot完成(bot-completed) → 待验收(awaiting-review) → 已完成(done)` | 2026-11-20 确认 | ✅ |
 | 任务池定义 | `type=task` 且 `assignee` 空 且 `executorId` 空（既未分配给人、也未分配给 bot） | 2026-11-20 确认 | ✅ |
 | blocked 呈现 | 卡片**原地标红**（不设独立阻塞栏）；`blocked` 移出 status，改为 `isBlocked` 标志 + `blockReason` | 2026-11-20 确认 | ✅ |
 | 每列分页 | 每列默认 20 条，列底「更多」按钮每次 +20（按列独立分页） | 2026-11-20 确认 | ✅ |
