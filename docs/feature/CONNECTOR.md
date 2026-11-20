@@ -54,6 +54,7 @@
 | | [REQ-0086 本地 bot 编辑入口](../requirement/REQ-0086_LOCAL_BOT_EDIT.md)（done） | [开发记录](../development/REQ-0086_DEVELOPMENT.md) | — |
 | | [REQ-0087 bot 列表搜索 / 来源筛选](../requirement/REQ-0087_BOT_LIST_SEARCH_FILTER.md)（done） | [开发记录](../development/REQ-0087_DEVELOPMENT.md) | — |
 | | [REQ-0088 UI 规则合规修复](../requirement/REQ-0088_ROCK_BOT_UI_COMPLIANCE.md)（done） | [开发记录](../development/REQ-0088_DEVELOPMENT.md) | — |
+| [ROCK_BOT_LLM_PROXY_DRAWER_PLAN](../plan/ROCK_BOT_LLM_PROXY_DRAWER_PLAN.md) | [REQ-0104 bot 卡片 LLM代理抽屉 + relay 本地鉴权](../requirement/REQ-0104_BOT_LLM_PROXY_DRAWER.md)（in-progress） | — | — |
 | [ROCK_RUNNER_PROBE_LLM_PLAN](../plan/ROCK_RUNNER_PROBE_LLM_PLAN.md) | [REQ-0091 执行器「安装 + 启动」状态模型与专属助理 LLM 探测服务](../requirement/REQ-0091_ROCK_RUNNER_LLM_PROBE.md)（draft） | — | — |
 | | [REQ-0092 执行器管理面板 UI 重构 + LLM 运行过程展示](../requirement/REQ-0092_ROCK_RUNNER_PROBE_UI.md)（draft） | — | — |
 | [ROCK_RUNNER_DEBUG_PLAN](../plan/ROCK_RUNNER_DEBUG_PLAN.md) | [REQ-0100 执行器「调试」按钮 + 专属助理单工具 LLM 调试循环](../requirement/REQ-0100_ROCK_RUNNER_DEBUG.md)（in-review） | [开发记录](../development/REQ-0100_DEVELOPMENT.md) | — |
