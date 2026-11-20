@@ -1,7 +1,7 @@
 # REQ-0101：Seagull 任务看板
 
 > 全局编号：REQ-0102
-> 状态：draft
+> 状态：in-review
 > 所属 Plan：[TASK_MANAGEMENT_BOARD_PLAN](../plan/TASK_MANAGEMENT_BOARD_PLAN.md)
 > 所属 Feature：[WORK_QUEUE](../feature/WORK_QUEUE.md)
 > UI 描述：[ui/WORK_QUEUE.md](../product/ui/WORK_QUEUE.md)

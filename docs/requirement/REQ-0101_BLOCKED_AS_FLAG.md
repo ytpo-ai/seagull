@@ -1,7 +1,7 @@
 # REQ-0100：blocked 状态 → isBlocked 标志位
 
 > 全局编号：REQ-0101
-> 状态：draft
+> 状态：in-review
 > 所属 Plan：[TASK_MANAGEMENT_BOARD_PLAN](../plan/TASK_MANAGEMENT_BOARD_PLAN.md)
 > 所属 Feature：[WORK_QUEUE](../feature/WORK_QUEUE.md)
 
