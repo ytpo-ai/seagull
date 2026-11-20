@@ -636,12 +636,13 @@ const WorkQueue: React.FC = () => {
 
       {/* 共享工具条：搜索 + 项目（列表/看板共用） */}
       <div className="flex items-center gap-3 mb-4 flex-wrap">
-        <Input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="搜索标题…"
-          className="w-64"
-        />
+        <div className="w-1/2 min-w-[200px]">
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="搜索标题…"
+          />
+        </div>
         <Select value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)}>
           <option value="">全部项目</option>
           {(projectQuery.data || []).map((p) => (
