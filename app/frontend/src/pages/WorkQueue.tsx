@@ -213,7 +213,7 @@ const BOARD_COLUMNS: BoardColumnDef[] = [
   { key: 'pool', title: '任务池', filter: () => ({ unassigned: true }) },
   { key: 'pending', title: '待处理', filter: () => ({ status: 'pending', unassigned: false }) },
   { key: 'in-progress', title: '执行中', filter: () => ({ status: 'in-progress' }) },
-  { key: 'bot-completed', title: 'Bot 已完成', filter: () => ({ status: 'bot-completed' }) },
+  { key: 'bot-completed', title: 'Bot完成', filter: () => ({ status: 'bot-completed' }) },
   { key: 'awaiting-review', title: '待验收', filter: () => ({ status: 'awaiting-review' }) },
   { key: 'done', title: '已完成', filter: () => ({ status: 'done' }) },
 ];
