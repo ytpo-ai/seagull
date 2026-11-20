@@ -778,7 +778,7 @@ const WorkQueue: React.FC = () => {
                     <th className="px-3 py-2 font-medium">标题</th>
                     <th className="px-3 py-2 font-medium whitespace-nowrap">状态</th>
                     <th className="px-3 py-2 font-medium">项目</th>
-                    <th className="px-3 py-2 font-medium">负责人 / 执行Bot</th>
+                    <th className="px-3 py-2 font-medium w-[10em]">负责人 / 执行Bot</th>
                     <th className="px-3 py-2 font-medium whitespace-nowrap">优先级</th>
                     <th className="px-3 py-2 font-medium whitespace-nowrap">创建 / 截止</th>
                     <th className="px-3 py-2 font-medium text-right whitespace-nowrap">操作</th>
@@ -993,14 +993,14 @@ const WorkItemRow: React.FC<{
         </span>
       </td>
       <td className="px-3 py-2 align-top">
-        <div className="space-y-0.5 text-xs">
-          <div className="flex gap-1.5">
+        <div className="space-y-0.5 text-xs max-w-[10em]">
+          <div className="flex gap-1.5 min-w-0">
             <span className="shrink-0 text-muted-foreground">负责人</span>
-            <span className="truncate text-foreground">{nameOf(item.assignee) || '未分配'}</span>
+            <span className="truncate text-foreground min-w-0">{nameOf(item.assignee) || '未分配'}</span>
           </div>
-          <div className="flex gap-1.5">
+          <div className="flex gap-1.5 min-w-0">
             <span className="shrink-0 text-muted-foreground">执行Bot</span>
-            <span className="truncate text-foreground">{nameOfBot(item.executorId) || '未分配'}</span>
+            <span className="truncate text-foreground min-w-0">{nameOfBot(item.executorId) || '未分配'}</span>
           </div>
         </div>
       </td>
