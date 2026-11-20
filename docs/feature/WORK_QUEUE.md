@@ -28,6 +28,7 @@
 | | [REQ-0102 Seagull 任务看板](../requirement/REQ-0102_SEAGULL_TASK_BOARD.md) | [开发记录](../development/REQ-0102_DEVELOPMENT.md) | — |
 | | [REQ-0103 Rock 任务看板](../requirement/REQ-0103_ROCK_TASK_BOARD.md) | [开发记录](../development/REQ-0103_DEVELOPMENT.md) | — |
 | [WORK_QUEUE_LIST_BOARD_REFINEMENT_PLAN](../plan/WORK_QUEUE_LIST_BOARD_REFINEMENT_PLAN.md) | [REQ-0106 工作队列列表/看板界面收敛](../requirement/REQ-0106_WORK_QUEUE_LIST_BOARD_REFINEMENT.md) | — | — |
+| [ROCK_WORK_QUEUE_UI_REPLICA_PLAN](../plan/ROCK_WORK_QUEUE_UI_REPLICA_PLAN.md) | [REQ-0107 Rock 工作队列 UI 复刻](../requirement/REQ-0107_ROCK_WORK_QUEUE_UI_REPLICA.md) | — | — |
 
 ## 1. 功能设计
 
