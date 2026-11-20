@@ -26,8 +26,8 @@ Seagull 管理台的「工作队列」已完成「列表 / 看板」双视图，
 ## 4. 关键影响点
 
 - **前端（Rock）**：`workspace/rock/packages/rock/rock-tasks/src/client/TasksSection.tsx`、`locales.ts`、`status.ts`、`rock-tasks.module.css`。
-- **后端**：无（`listTasks` 已返回 assignee/projectId/priority/dueAt/skills/isBlocked/blockReason/resolution，字段够用）。
-- **测试**：`rock-tasks` 相关 spec（如覆盖 TasksSection）。
+- **后端（Seagull gateway）**：`connector-gateway.service.ts`（`toTaskDto` 技能 id → `{id,name}`）+ `work-queue.service.ts`（`resolveSkillNames`），供 Rock 展示技能名。
+- **测试**：`rock-tasks` 相关 spec；`connector-gateway.service.spec.ts` / `work-queue.service.spec.ts`。
 - **文档**：`docs/feature/WORK_QUEUE.md` 追溯表。
 
 ## 5. 风险与依赖

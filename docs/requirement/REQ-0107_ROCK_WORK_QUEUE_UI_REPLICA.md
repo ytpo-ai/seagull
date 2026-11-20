@@ -40,6 +40,8 @@
 | Rock 状态 | `.../client/status.ts` |
 | Rock 样式 | `.../client/rock-tasks.module.css` |
 | Rock 组件 | 复用 `@deepseek-ai/dsh-client-ui-primitives` + `--dsw-*` token |
+| Seagull gateway | `app/backend/apps/agents/src/modules/connectors/gateway/connector-gateway.service.ts`（`toTaskDto` 技能 id → `{id,name}`） |
+| Seagull work-queue | `app/backend/apps/agents/src/modules/work-queue/work-queue.service.ts`（`resolveSkillNames`） |
 
 ## 5. Fix 记录
 
