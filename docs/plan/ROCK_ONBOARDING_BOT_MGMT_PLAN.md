@@ -78,7 +78,7 @@
 
 | # | 步骤 | 仓库 | 交付物 |
 |---|------|------|--------|
-| A1 | 入职 skill 文档 + 同步 + 绑定助理 | Seagull | `docs/skill/rock-onboarding-tool-install.md`；绑定逻辑 |
+| A1 | 入职 skill 文档 + 同步 + 绑定助理 | Seagull | `docs/skill/rock-onboarding.md`；绑定逻辑 |
 | A2 | LLM Proxy bot 端点 + connector key 鉴权 + ownership + skill 注入 | Seagull | `llm-proxy.controller/service` 扩展 |
 | A3 | claims 端点返回 onboarding 状态 | Seagull | `seat-claim.controller/service` 扩展 |
 | B1 | `rock-tool-inventory` 安装动作（installDocUrl） | Rock | `rock-tool-inventory` 扩展 |

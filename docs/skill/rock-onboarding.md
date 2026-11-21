@@ -1,5 +1,5 @@
 ---
-name: rock-onboarding-tool-install
+name: rock-onboarding
 description: 专属助理入职引导：检测 codex/pi 是否已装，按官方文档安装缺失工具，安装前一次性征询同意。
 category: onboarding
 tags:

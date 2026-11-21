@@ -38,7 +38,7 @@
 
 ## 3. 技术方案摘要
 
-- **入职 skill（Seagull）**：`docs/skill/rock-onboarding-tool-install.md` 入库 `agent_skills`，绑定专属助理 `Agent.skills`；正文预设 codex/pi 官方安装文档 URL，agent 按文档安装。
+- **入职 skill（Seagull）**：`docs/skill/rock-onboarding.md` 入库 `agent_skills`，绑定专属助理 `Agent.skills`；正文预设 codex/pi 官方安装文档 URL，agent 按文档安装。
 - **LLM Proxy skill 注入**：`llm-proxy` 新增 bot 端点 `/v1/bots/{agentBotId}/chat/completions`；connector key 鉴权 → employeeId；URL 取 agentBotId → agent；ownership 校验（认领 / 专属助理）；注入该 agent 绑定 skill（专属助理常驻注入）。
 - **自动打开会话**：`rock-onboarding` client 注入 `uiWorkspace`，`addKey` 成功后 `startSession(agentPreset: 'assistant')`；已有 key 时读 claims 返回的 `onboarding` 状态决定是否自动打开。
 - **`rock-tool-inventory` 安装动作**：`ToolDescriptor` 加 `installDocUrl`，面板「未安装」行加「安装」动作。

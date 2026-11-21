@@ -7,7 +7,7 @@
 ## 2. 关键设计决策
 
 - **身份解析否决 per-bot `sk-agent-` key**：改走 connector key（员工级）鉴权 + URL `/v1/bots/{agentBotId}` 定位 agent + 服务端 ownership 校验，复用 Rock 本地已存的 connector key，避免给每个 bot 生成/分发 key。
-- **入职 skill 常驻注入**：LLM Proxy 对 `human-exclusive-assistant` 角色 agent 按稳定 slug `rock-onboarding-tool-install` 常驻注入，同时支持 `Agent.skills` 绑定注入。
+- **入职 skill 常驻注入**：LLM Proxy 对 `human-exclusive-assistant` 角色 agent 按稳定 slug `rock-onboarding` 常驻注入，同时支持 `Agent.skills` 绑定注入。
 - **安装命令不硬编码**：skill 正文预设 codex/pi 官方文档 URL，agent 按文档安装。
 
 ## 3. 代码改动点
@@ -16,7 +16,7 @@
 
 | 文件 | 改动 |
 |---|---|
-| `docs/skill/rock-onboarding-tool-install.md` | 新增入职 skill（检测 codex/pi → 官方文档安装） |
+| `docs/skill/rock-onboarding.md` | 新增入职 skill（检测 codex/pi → 官方文档安装） |
 | `apps/agents/.../connectors/llm-proxy.service.ts` | 新增 `resolvePipelineByBotId`（ownership + agent 定位）+ `completeForBot`/`streamForBot` + `renderSkillBlock`（skill 注入，`SKILL_CONTENT_MAX_INJECT_LENGTH` 截断） |
 | `apps/agents/.../connectors/llm-proxy.controller.ts` | 新增 `POST /v1/bots/:agentBotId/chat/completions`（connector key 鉴权 → employeeId） |
 | `apps/agents/.../connectors/connectors.module.ts` | 注册 `Skill` model |

@@ -123,7 +123,7 @@
 | 决策点 | 规范依据 | 落地 |
 |--------|----------|------|
 | 承载形态 | §3 详情/长文 → 会话（独立目的地） | DSH 原生会话 UI，收敛为「与专属助理的对话」，非任意 agent 聊天（D-035.4） |
-| 引导引擎 | FEATURE.md §3.3「代码路由、Skill 承载场景策略」 | 专属助理 preset（自跑 loop + `tool-bash` + `tool-ask-user`）+ 入职 skill `rock-onboarding-tool-install` |
+| 引导引擎 | FEATURE.md §3.3「代码路由、Skill 承载场景策略」 | 专属助理 preset（自跑 loop + `tool-bash` + `tool-ask-user`）+ 入职 skill `rock-onboarding` |
 | 引导动作 | §0 满足场景 + 简单易用 | skill 按序：检测 `codex` / `pi` → 汇总已装/未装 → **一次性征询同意** → 按官方文档 URL 安装缺失工具 → 逐工具回报 |
 | 可见性 | §4.3 不静默 | 检测 / 安装 / 结果在会话内流式逐步可见；失败给原因 + 官方文档链接，不反复重试同一命令 |
 | 跳过 | §0 摩擦匹配 | 员工可拒绝安装某工具（跳过该项继续），也可整体 `skipped`；一旦 `done / skipped` 不再自动打开 |
@@ -170,7 +170,7 @@
 
 - 产品：[D-035 / D-036](../product/DECISIONS.md) · [CONNECTOR_CLIENT_AND_GATEWAY](../product/CONNECTOR_CLIENT_AND_GATEWAY.md)
 - Feature：[CONNECTOR](./CONNECTOR.md)
-- Skill：[rock-onboarding-tool-install](../skill/rock-onboarding-tool-install.md)
+- Skill：[rock-onboarding](../skill/rock-onboarding.md)
 - 计划：[ROCK_ONBOARDING_BOT_MGMT_PLAN](../plan/ROCK_ONBOARDING_BOT_MGMT_PLAN.md) · [ROCK_TASK_ARCHIVE_PLAN](../plan/ROCK_TASK_ARCHIVE_PLAN.md)
 
 ## 6. 相关代码文件

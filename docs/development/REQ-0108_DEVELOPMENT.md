@@ -17,7 +17,7 @@
 | `docs/skill/rock-assistant-work-guidance.md` | 新增：通用人格 + 工具约定 + skill 检索协议 + 场景→skill 规则 |
 | `docs/skill/rock-tool-detect.md` | 新增：检测编排（推荐命令 + 顺序） |
 | `docs/skill/rock-runner-codex.md` / `rock-runner-pi.md` / `rock-runner-claude-code.md` | 新增：per-tool 检测/调试/安装 |
-| `docs/skill/rock-onboarding-tool-install.md` | 新增「todo list」段（用户动作清单） |
+| `docs/skill/rock-onboarding.md` | 新增「todo list」段（用户动作清单） |
 | `app/backend/apps/agents/src/schemas/agent.schema.ts` | 新增 `defaultActiveSkillIds: string[]` |
 | `app/backend/src/shared/types.ts` | 同步 `Agent.defaultActiveSkillIds` |
 | `app/backend/apps/agents/src/modules/agents/agent.service.ts` | create/update 归一化 + 子集校验；回执 skill 同步入默认激活 |

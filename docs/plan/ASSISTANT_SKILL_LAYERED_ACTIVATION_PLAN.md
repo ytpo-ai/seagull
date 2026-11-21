@@ -16,7 +16,7 @@
 
 专属助理（`human-exclusive-assistant`，`assistant` preset）当前的 skill 能力是「单一 + 硬编码 + 内联」三态混杂：
 
-- 唯一常驻 skill = 入职引导 `rock-onboarding-tool-install`，由 LLM Proxy 按角色常量 slug 注入（`llm-proxy.service.ts` `ONBOARDING_SKILL_SLUG`）。
+- 唯一常驻 skill = 入职引导 `rock-onboarding`，由 LLM Proxy 按角色常量 slug 注入（`llm-proxy.service.ts` `ONBOARDING_SKILL_SLUG`）。
 - 检测 / 调试的方法知识内联在 Rock 侧 `rock-tool-inventory/detect.ts` 的 `detectPrompt` / `debugPrompt` / `serviceHint`，不是 skill。
 - per-tool 协议 skill `rock-runner-dsh` / `rock-runner-opencode` 存在但**从未注入**（调试会话只拿到一行 `serviceHint`）。
 
@@ -39,7 +39,7 @@ Seagull 标准任务本就直接绑定 skill（不需动态激活），且专属
 
 1. [ ] 新增/重构 skill 文档：`rock-assistant-work-guidance`（含检索协议 + 场景→skill 提示规则）、`rock-tool-detect`（推荐工具 + 检测顺序）、`rock-runner-*`（拆检测段、补齐 codex/pi/claude-code、统一命名）、`rock-onboarding`（结构化 todo list）。
 2. [ ] `Agent` 加 `defaultActiveSkillIds`；Agent 编辑页（`AgentDetail.tsx`）加 skill 管理区块（绑定 + 默认激活）。
-3. [ ] LLM Proxy 删除硬编码 `rock-onboarding-tool-install` slug，改为注入「默认激活全文 + skills 摘要数组」。
+3. [ ] LLM Proxy 删除硬编码 `rock-onboarding` slug，改为注入「默认激活全文 + skills 摘要数组」。
 4. [ ] Seagull 新增取 skill 全文端点（connector-key 鉴权 + 绑定池范围校验）；Rock 侧 `tool-skill-get` 工具挂 `assistant` preset。
 5. [ ] `rock-tool-inventory` detect/debug、`rock-onboarding` 入口去内联方法指令 + `serviceHint`；`assistant` preset 加 todo 工具；onboarding todo → `todo_write` 渲染。
 6. [ ] 单测 + `typecheck`/`lint`；更新 feature 追溯表 + dailylog。

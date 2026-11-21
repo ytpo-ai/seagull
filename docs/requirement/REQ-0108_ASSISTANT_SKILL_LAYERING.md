@@ -27,7 +27,7 @@
    - 重构 `rock-runner-*`（拆掉与检测重复的「安装检测」段、统一命名、补齐 codex / pi / claude-code）。
    - `rock-onboarding` 增加结构化 todo list（用户动作清单）。
 2. `Agent` 新增 `defaultActiveSkillIds`（⊆ `skills`），Agent 编辑页加「skill 管理」区块（绑定 + 默认激活勾选），替代 LLM Proxy 硬编码。
-3. LLM Proxy 注入重构：删硬编码 `rock-onboarding-tool-install` slug，改为注入「默认激活 skill 全文 + 绑定 skill 摘要数组（slug/name/description/tags，不含全文）」。
+3. LLM Proxy 注入重构：删硬编码 `rock-onboarding` slug，改为注入「默认激活 skill 全文 + 绑定 skill 摘要数组（slug/name/description/tags，不含全文）」。
 
 ### 2.3 验收条件
 
@@ -38,7 +38,7 @@
 
 ## 3. 技术方案摘要
 
-- skill 文档：`docs/skill/rock-assistant-work-guidance.md` / `rock-tool-detect.md` 新增；`rock-runner-dsh.md` / `rock-runner-opencode.md` 重构；`rock-onboarding-tool-install.md` 加 todo list 段。
+- skill 文档：`docs/skill/rock-assistant-work-guidance.md` / `rock-tool-detect.md` 新增；`rock-runner-dsh.md` / `rock-runner-opencode.md` 重构；`rock-onboarding.md` 加 todo list 段。
 - 数据模型：`Agent.skills`（绑定池）保持 `string[]` 不变，新增 `defaultActiveSkillIds: string[]`。
 - 注入：`llm-proxy.service.ts` `renderSkillBlock` 改为「按 defaultActive 注入全文 + 按 skills 注入摘要数组」，删除 `ONBOARDING_SKILL_SLUG` 常量。
 
