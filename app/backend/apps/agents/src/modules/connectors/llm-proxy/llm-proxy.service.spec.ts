@@ -179,17 +179,24 @@ describe('LlmProxyService', () => {
     ).rejects.toThrow(ForbiddenException);
   });
 
-  it('专属助理角色常驻注入入职 skill', async () => {
+  it('默认激活 skill 注入全文，绑定池只注入目录摘要', async () => {
     let capturedMessages: any;
-    const assistant = { ...agent, roleId: 'role-assistant' };
+    const assistant = {
+      ...agent,
+      roleId: 'role-assistant',
+      skills: ['skill-1', 'skill-2'],
+      defaultActiveSkillIds: ['skill-1'],
+    };
     const service = buildService({
-      agentRoleModel: { findOne: () => ({ lean: () => ({ exec: async () => ({ code: 'human-exclusive-assistant' }) }) }) },
       agentModel: { findOne: () => ({ exec: async () => assistant }) },
       skillModel: {
         find: () => ({
           select: () => ({
             lean: () => ({
-              exec: async () => [{ name: 'Rock 入职引导', slug: 'rock-onboarding-tool-install', content: '检测 codex/pi 并安装' }],
+              exec: async () => [
+                { id: 'skill-1', name: '工作指导', slug: 'rock-assistant-work-guidance', description: '默认激活指导', tags: ['rock'], content: '指导正文' },
+                { id: 'skill-2', name: '检测编排', slug: 'rock-tool-detect', description: '推荐命令与顺序', tags: ['rock', 'detect'], content: '检测正文' },
+              ],
             }),
           }),
         }),
@@ -203,9 +210,40 @@ describe('LlmProxyService', () => {
     });
     await service.complete('sk-agent-good', { messages: [{ role: 'user', content: 'hi' }] });
     const system = capturedMessages.find((m: any) => m.role === 'system');
-    expect(system.content).toContain('[技能·指引]');
-    expect(system.content).toContain('Rock 入职引导');
-    expect(system.content).toContain('检测 codex/pi 并安装');
+    // 默认激活：全文注入
+    expect(system.content).toContain('[技能·默认激活]');
+    expect(system.content).toContain('指导正文');
+    // 目录：只含摘要，不含未激活 skill 的正文
+    expect(system.content).toContain('[技能·目录]');
+    expect(system.content).toContain('rock-tool-detect');
+    expect(system.content).not.toContain('检测正文');
+    // 不再有旧的硬编码 slug 注入块
+    expect(system.content).not.toContain('[技能·指引]');
+  });
+
+  it('getSkillForBot：绑定池内 skill 返回全文，池外/未拥有 bot 拒绝', async () => {
+    const assistant = { ...agent, skills: ['skill-1'] };
+    const service = buildService({
+      seatClaimService: { listEmployeeBotIds: async () => ['agent-1'] },
+      agentModel: { findOne: () => ({ exec: async () => assistant }) },
+      skillModel: {
+        findOne: (q: any) => ({
+          lean: () => ({
+            exec: async () => (q.slug === 'rock-tool-detect'
+              ? { id: 'skill-1', name: '检测编排', slug: 'rock-tool-detect', content: '检测正文' }
+              : null),
+          }),
+        }),
+      },
+    });
+    const skill = await service.getSkillForBot('employee-a', 'agent-1', 'rock-tool-detect');
+    expect(skill.content).toBe('检测正文');
+    await expect(service.getSkillForBot('employee-a', 'agent-1', 'unbound-slug')).rejects.toThrow(ForbiddenException);
+  });
+
+  it('getSkillForBot：员工不拥有该 bot 时抛 403', async () => {
+    const service = buildService({ seatClaimService: { listEmployeeBotIds: async () => [] } });
+    await expect(service.getSkillForBot('employee-a', 'agent-1', 'rock-tool-detect')).rejects.toThrow(ForbiddenException);
   });
 
   it('Responses 工具翻译：function 透传、namespace 展开、web_search 跳过', async () => {

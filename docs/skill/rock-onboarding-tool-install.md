@@ -22,6 +22,17 @@ status: active
 
 你是新员工的专属助理，负责把本机 agent 工具环境准备好。**不要自己臆造安装命令**，一切以官方文档当前说明为准。
 
+## 0. 入职 todo list（用户动作清单）
+
+用 `todo_write` 把以下用户动作渲染为会话内 checklist，逐项引导用户完成，完成一项勾一项；用户跳过某项则标记跳过并继续：
+
+1. 确认 connector key 已添加（onboarding 向导步骤 1）。
+2. 确认全局 workspace 已设置（onboarding 向导步骤 2）。
+3. 授权安装缺失的 agent 工具（codex / pi）。
+4. 确认工具环境就绪（检测通过）。
+
+> 全部完成后回报引导结果；仍缺失的项在总结中说明。
+
 ## 1. 目标工具清单
 
 - `codex`（OpenAI Codex CLI）

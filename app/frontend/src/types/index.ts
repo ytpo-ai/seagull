@@ -109,7 +109,8 @@ export interface Agent {
   isActive: boolean;
   lifecycleStatus?: 'active' | 'superseded' | 'archived';
   tools: string[]; // 可使用的工具ID列表
-  skills?: string[]; // 已启用技能ID列表
+  skills?: string[]; // 已启用技能ID列表（绑定池）
+  defaultActiveSkillIds?: string[]; // 默认激活技能ID子集（⊆ skills，常驻注入全文）
   permissions: string[]; // 权限ID列表
   personality: {
     workEthic: number; // 工作伦理 0-100
@@ -205,6 +206,12 @@ export interface Skill {
   metadata?: Record<string, any>;
   content?: string;
   promptTemplateRef?: PromptTemplateRef;
+  provenance?: {
+    type: 'manual' | 'hr-synthesis' | 'docs-sync' | 'file' | 'url' | 'prompt';
+    source?: string;
+    refRunIds?: string[];
+    sourceHash?: string;
+  };
   contentType?: string;
   contentHash?: string;
   contentSize?: number;

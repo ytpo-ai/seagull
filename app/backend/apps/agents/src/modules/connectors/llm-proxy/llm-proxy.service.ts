@@ -45,12 +45,6 @@ const TIER_LEVEL: Record<RoleTier, 'high' | 'medium' | 'low'> = {
   intern: 'low',
 };
 
-/** 专属助理角色 code（D-035），其 LLM 调用常驻注入入职 skill。 */
-const ASSISTANT_ROLE_CODE = 'human-exclusive-assistant';
-
-/** 入职 skill 的稳定 slug，来自 `docs/skill/rock-onboarding-tool-install.md` 同步。 */
-const ONBOARDING_SKILL_SLUG = 'rock-onboarding-tool-install';
-
 /** Rock 中继请求的占位模型 id：表示「由 Seagull 按 bot 绑定模型路由」，不当作显式模型覆盖。 */
 const RELAY_PLACEHOLDER_MODEL = 'seagull-relay';
 
@@ -372,6 +366,33 @@ export class LlmProxyService {
     return this.buildPipeline(agent, agentBotId, body, provenance);
   }
 
+  /** Rock 专属助理按 slug 取 skill 全文（REQ-0109）：校验 bot ownership + slug ∈ agent 绑定池。 */
+  async getSkillForBot(
+    employeeId: string,
+    agentBotId: string,
+    slug: string,
+  ): Promise<{ id: string; name: string; slug: string; content: string }> {
+    const ownedBotIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
+    if (!ownedBotIds.includes(agentBotId)) {
+      throw new ForbiddenException(`Employee '${employeeId}' does not own bot '${agentBotId}'`);
+    }
+    const agent = await this.findAgent(agentBotId);
+    if (!agent || agent.isActive === false) {
+      throw new UnauthorizedException('Agent not found or inactive');
+    }
+    const boundSkillIds = new Set((agent.skills || []).map((id) => String(id).trim()).filter(Boolean));
+    const skill = await this.skillModel.findOne({ slug, status: { $ne: 'disabled' } }).lean().exec();
+    if (!skill || !boundSkillIds.has(String((skill as any).id || '').trim())) {
+      throw new ForbiddenException(`Skill '${slug}' is not bound to bot '${agentBotId}'`);
+    }
+    return {
+      id: String((skill as any).id || ''),
+      name: String((skill as any).name || ''),
+      slug: String((skill as any).slug || ''),
+      content: String((skill as any).content || '').trim(),
+    };
+  }
+
   /** 渠道解析 → 额度校验 → 记忆+skill 注入 → 模型路由（鉴权与 agent 定位已由调用方完成）。 */
   private async buildPipeline(agent: AgentDocument, agentId: string, body: ChatCompletionRequest, provenance?: ConnectorProvenance): Promise<ResolvedPipeline> {
     const role = await this.agentRoleModel.findOne({ id: agent.roleId }).lean().exec();
@@ -507,7 +528,7 @@ export class LlmProxyService {
     messages: ChatCompletionMessage[],
   ): Promise<{ messages: ChatCompletionMessage[]; degraded: boolean }> {
     const identityBlock = this.renderIdentityBlock(agent, roleCode);
-    const skillBlock = await this.renderSkillBlock(agent, roleCode);
+    const skillBlock = await this.renderSkillBlock(agent);
 
     let memoryBlock = '';
     let degraded = false;
@@ -560,35 +581,54 @@ export class LlmProxyService {
   }
 
   /**
-   * 该 agent 可注入的 skill 指引块：`Agent.skills` 绑定的 skill + 专属助理角色的入职 skill（按稳定 slug）。
-   * 只注入 active 且带正文的 skill，正文受 `SKILL_CONTENT_MAX_INJECT_LENGTH` 截断。
+   * 该 agent 的 skill 注入块，两层：
+   * - `[技能·默认激活]`：`Agent.defaultActiveSkillIds` 的全文（常驻注入，正文受 `SKILL_CONTENT_MAX_INJECT_LENGTH` 截断）。
+   * - `[技能·目录]`：`Agent.skills` 绑定池的摘要（slug/name/description/tags，不含全文），供 LLM 用 skill 检索工具按需取全文。
+   * 只注入 active 的 skill。
    */
-  private async renderSkillBlock(agent: AgentDocument, roleCode: string): Promise<string> {
-    const skillIds = (agent.skills || []).map((id) => String(id).trim()).filter(Boolean);
-    const slugs = roleCode === ASSISTANT_ROLE_CODE ? [ONBOARDING_SKILL_SLUG] : [];
+  private async renderSkillBlock(agent: AgentDocument): Promise<string> {
+    const boundSkillIds = (agent.skills || []).map((id) => String(id).trim()).filter(Boolean);
+    if (!boundSkillIds.length) return '';
+
+    const defaultActiveIds = (agent.defaultActiveSkillIds || [])
+      .map((id) => String(id).trim())
+      .filter(Boolean);
 
     const skills = await this.skillModel
-      .find({
-        status: { $ne: 'disabled' },
-        $or: [
-          ...(skillIds.length ? [{ id: { $in: skillIds } }] : []),
-          ...(slugs.length ? [{ slug: { $in: slugs } }] : []),
-        ],
-      })
-      .select({ name: 1, slug: 1, content: 1 })
+      .find({ status: { $ne: 'disabled' }, id: { $in: boundSkillIds } })
+      .select({ id: 1, name: 1, slug: 1, description: 1, tags: 1, content: 1 })
       .lean()
       .exec();
 
-    const lines = ['[技能·指引]'];
-    for (const skill of skills) {
-      const content = String(skill.content || '').trim();
+    const skillById = new Map(skills.map((skill) => [String((skill as any).id || '').trim(), skill]));
+    const blocks: string[] = [];
+
+    const activeLines = ['[技能·默认激活]'];
+    for (const id of defaultActiveIds) {
+      const skill = skillById.get(id);
+      if (!skill) continue;
+      const content = String((skill as any).content || '').trim();
       if (!content) continue;
       const capped = content.length > SKILL_CONTENT_MAX_INJECT_LENGTH
         ? `${content.slice(0, SKILL_CONTENT_MAX_INJECT_LENGTH)}\n…（内容过长已截断）`
         : content;
-      lines.push(`### ${skill.name}\n${capped}`);
+      activeLines.push(`### ${(skill as any).name}\n${capped}`);
     }
-    return lines.length > 1 ? lines.join('\n') : '';
+    if (activeLines.length > 1) blocks.push(activeLines.join('\n'));
+
+    const catalogLines = ['[技能·目录]'];
+    for (const id of boundSkillIds) {
+      const skill = skillById.get(id);
+      if (!skill) continue;
+      const name = String((skill as any).name || '');
+      const slug = String((skill as any).slug || '');
+      const description = String((skill as any).description || '');
+      const tags = Array.isArray((skill as any).tags) ? (skill as any).tags.join(',') : '';
+      catalogLines.push(`- ${slug} | ${name} | ${description}${tags ? ` | tags: ${tags}` : ''}`);
+    }
+    if (catalogLines.length > 1) blocks.push(catalogLines.join('\n'));
+
+    return blocks.join('\n\n');
   }
 
   private renderIdentityBlock(agent: AgentDocument, roleCode: string): string {

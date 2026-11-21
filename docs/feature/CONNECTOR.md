@@ -59,6 +59,9 @@
 | | [REQ-0092 执行器管理面板 UI 重构 + LLM 运行过程展示](../requirement/REQ-0092_ROCK_RUNNER_PROBE_UI.md)（draft） | — | — |
 | [ROCK_RUNNER_DEBUG_PLAN](../plan/ROCK_RUNNER_DEBUG_PLAN.md) | [REQ-0100 执行器「调试」按钮 + 专属助理单工具 LLM 调试循环](../requirement/REQ-0100_ROCK_RUNNER_DEBUG.md)（in-review） | [开发记录](../development/REQ-0100_DEVELOPMENT.md) | — |
 | [ROCK_CONNECTION_CONFIG_PLAN](../plan/ROCK_CONNECTION_CONFIG_PLAN.md) | [REQ-0105 执行器连接配置（url + token）](../requirement/REQ-0105_ROCK_CONNECTION_CONFIG.md)（in-review） | — | — |
+| [ASSISTANT_SKILL_LAYERED_ACTIVATION_PLAN](../plan/ASSISTANT_SKILL_LAYERED_ACTIVATION_PLAN.md) | [REQ-0108 专属助理 skill 分层 + 默认激活管理](../requirement/REQ-0108_ASSISTANT_SKILL_LAYERING.md)（in-review） | [开发记录](../development/REQ-0108_DEVELOPMENT.md) | — |
+| | [REQ-0109 skill 动态检索工具与端点](../requirement/REQ-0109_SKILL_RETRIEVAL_TOOL.md)（in-review） | [开发记录](../development/REQ-0109_DEVELOPMENT.md) | — |
+| | [REQ-0110 Rock 入口自然语言化 + onboarding todo UI](../requirement/REQ-0110_ROCK_NATURAL_ENTRY_TODO.md)（in-review） | [开发记录](../development/REQ-0110_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

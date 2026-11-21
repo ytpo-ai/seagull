@@ -7,7 +7,8 @@ import { agentService } from '../../services/agentService';
 import { apiKeyService } from '../../services/apiKeyService';
 import type { ApiKey } from '../../services/apiKeyService';
 import { providerService } from '../../services/providerService';
-import type { PromptTemplateRef } from '../../types';
+import { skillService } from '../../services/skillService';
+import type { PromptTemplateRef, Skill } from '../../types';
 import { ModelTestPanel } from './ModelTestPanel';
 import { useAgentFormSync } from './hooks/useAgentFormSync';
 import { useAgentToolFilter } from './hooks/useAgentToolFilter';
@@ -72,7 +73,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   const initialRoleTier = normalizeTier(businessRoles.find((role) => role.id === agent.roleId)?.tier);
   const initialAgentTier = normalizeTier(agent.tier || initialRoleTier);
 
-  const [activeTab, setActiveTab] = useState<'model' | 'tools' | 'basic'>('model');
+  const [activeTab, setActiveTab] = useState<'model' | 'tools' | 'skills' | 'basic'>('model');
   const [autoGrantPermissions, setAutoGrantPermissions] = useState(true);
   const [selectedModelId, setSelectedModelId] = useState(agent.model?.id || '');
   const [selectedProviderId, setSelectedProviderId] = useState((agent.model as any)?.providerId || '');
@@ -91,9 +92,12 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   const [testedModelId, setTestedModelId] = useState<string | null>(null);
   const [isTesting, setIsTesting] = useState(false);
   const [streamingResponse, setStreamingResponse] = useState('');
+  const [selectedSkillIds, setSelectedSkillIds] = useState<string[]>(agent.skills || []);
+  const [defaultActiveSkillIds, setDefaultActiveSkillIds] = useState<string[]>(agent.defaultActiveSkillIds || []);
 
   const { data: apiKeys = [] } = useQuery<ApiKey[]>('api-keys', () => apiKeyService.getAllApiKeys());
   const { data: activeProviders = [] } = useQuery('providers-active', providerService.listActive);
+  const { data: skills = [] } = useQuery<Skill[]>('skills-active', () => skillService.getSkills({ status: 'active' }));
   const selectedProvider = activeProviders.find((p) => p.id === selectedProviderId);
 
   // 渠道驱动的模型过滤：选择了渠道则按渠道 supportedModels 过滤，否则回退到 API Key 过滤
@@ -146,6 +150,8 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
     systemPrompt.trim() !== (agent.systemPrompt || '').trim() ||
     !promptTemplateRefEqual(promptTemplateRef, agent.promptTemplateRef) ||
     !arraysEqual(parsedCapabilities, agent.capabilities || []) ||
+    !arraysEqual(selectedSkillIds, agent.skills || []) ||
+    !arraysEqual(defaultActiveSkillIds, agent.defaultActiveSkillIds || []) ||
     dailyCostLimitUsd.trim() !== extractDailyCostBudgetLimit(agent.config) ||
     configText.trim() !== prettyConfigText(agent.config).trim();
 
@@ -243,6 +249,8 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
       systemPrompt: systemPrompt.trim(),
       promptTemplateRef,
       capabilities: parsedCapabilities,
+      skills: selectedSkillIds,
+      defaultActiveSkillIds: defaultActiveSkillIds.filter((id) => selectedSkillIds.includes(id)),
     });
   };
 
@@ -317,6 +325,16 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
               }`}
             >
               工具管理
+            </button>
+            <button
+              onClick={() => setActiveTab('skills')}
+              className={`py-2 text-sm font-medium border-b-2 ${
+                activeTab === 'skills'
+                  ? 'border-primary-600 text-primary-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              技能
             </button>
             <button
               onClick={() => setActiveTab('basic')}
@@ -595,6 +613,68 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
             </div>
             {/* [禁用] 白名单模式：仅可选择当前角色工具权限集中的工具子集。 */}
             <p className="text-xs text-gray-500">工具直接分配给 Bot，不再经过角色授权。</p>
+          </div>
+        )}
+
+        {activeTab === 'skills' && (
+          <div className="space-y-3">
+            <p className="text-xs text-gray-500">
+              勾选「绑定」将 skill 加入该 Agent 的绑定池（运行时可检索激活）；「默认激活」的 skill 会常驻注入全文（仅对已绑定的 skill 生效）。
+            </p>
+            <div className="max-h-[58vh] overflow-y-auto border border-gray-200 rounded-md p-3 space-y-2">
+              {skills.length === 0 && <p className="text-xs text-gray-500">暂无可绑定的 active skill</p>}
+              {skills.map((skill) => {
+                const bound = selectedSkillIds.includes(skill.id);
+                const defaultActive = bound && defaultActiveSkillIds.includes(skill.id);
+                return (
+                  <div key={skill.id} className="border border-gray-100 rounded-md p-2 hover:bg-gray-50">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-medium text-gray-900">{skill.name}</p>
+                        {skill.description && <p className="text-xs text-gray-500 mt-0.5">{skill.description}</p>}
+                        <p className="text-xs text-gray-400 mt-0.5">slug: {skill.slug}</p>
+                      </div>
+                      <div className="flex flex-col items-end gap-1.5">
+                        <label className="inline-flex items-center text-xs text-gray-700">
+                          <input
+                            type="checkbox"
+                            checked={bound}
+                            onChange={(e) => {
+                              const next = e.target.checked
+                                ? [...selectedSkillIds, skill.id]
+                                : selectedSkillIds.filter((id) => id !== skill.id);
+                              setSelectedSkillIds(next);
+                              if (!e.target.checked) {
+                                setDefaultActiveSkillIds((prev) => prev.filter((id) => id !== skill.id));
+                              }
+                            }}
+                            className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                          />
+                          <span className="ml-2">绑定</span>
+                        </label>
+                        {bound && (
+                          <label className="inline-flex items-center text-xs text-gray-700">
+                            <input
+                              type="checkbox"
+                              checked={defaultActive}
+                              onChange={(e) => {
+                                setDefaultActiveSkillIds((prev) => (
+                                  e.target.checked
+                                    ? [...prev, skill.id]
+                                    : prev.filter((id) => id !== skill.id)
+                                ));
+                              }}
+                              className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                            />
+                            <span className="ml-2">默认激活</span>
+                          </label>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
 

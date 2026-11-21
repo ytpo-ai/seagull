@@ -69,6 +69,12 @@ export class AgentService {
     const normalizedPromptTemplateRef = this.normalizePromptTemplateRef((agentData as any).promptTemplateRef);
     const { promptTemplateRef: _ignoredPromptTemplateRef, ...agentDataWithoutPromptTemplateRef } = agentData as any;
 
+    const normalizedSkills = this.normalizeSkillIds(agentData.skills || []);
+    const normalizedDefaultActive = this.normalizeDefaultActiveSkillIds(
+      agentData.defaultActiveSkillIds || [],
+      normalizedSkills,
+    );
+
     const normalizedData: Omit<Agent, 'id' | 'createdAt' | 'updatedAt'> = {
       ...agentDataWithoutPromptTemplateRef,
       roleId: agentData.roleId.trim(),
@@ -83,7 +89,8 @@ export class AgentService {
       capabilities: agentData.capabilities || [],
       config: this.normalizeAgentConfig(agentData.config),
       tools: agentData.tools || [],
-      skills: this.normalizeSkillIds(agentData.skills || []),
+      skills: normalizedSkills,
+      defaultActiveSkillIds: normalizedDefaultActive,
       permissions: agentData.permissions || [],
       personality: agentData.personality || {
         workEthic: 80,
@@ -106,10 +113,14 @@ export class AgentService {
     //   'create',
     // );
     // 任务执行 bot（非专属助理）自动绑定任务回执 skill（REQ-0076）；skill 未同步时优雅跳过。
+    // 回执 skill 作为默认激活注入全文，保持既有「绑定即注入回执指引」的行为。
     if (role?.code !== ASSISTANT_ROLE_CODE) {
       const receiptSkillId = await this.findSkillIdBySlug(RECEIPT_SKILL_SLUG);
       if (receiptSkillId && !normalizedData.skills.includes(receiptSkillId)) {
         normalizedData.skills.push(receiptSkillId);
+        if (!normalizedData.defaultActiveSkillIds.includes(receiptSkillId)) {
+          normalizedData.defaultActiveSkillIds.push(receiptSkillId);
+        }
       }
     }
     await this.ensureSkillsExist(normalizedData.skills || []);
@@ -327,6 +338,17 @@ export class AgentService {
       const normalizedSkills = this.normalizeSkillIds(Array.isArray(updates.skills) ? updates.skills : []);
       await this.ensureSkillsExist(normalizedSkills);
       normalizedUpdates.skills = normalizedSkills;
+    }
+
+    const hasDefaultActiveField = Object.prototype.hasOwnProperty.call(updates, 'defaultActiveSkillIds');
+    if (hasDefaultActiveField) {
+      const boundSkills = hasSkillsField
+        ? normalizedUpdates.skills
+        : Array.isArray(existingAgent.skills) ? existingAgent.skills : [];
+      normalizedUpdates.defaultActiveSkillIds = this.normalizeDefaultActiveSkillIds(
+        Array.isArray(updates.defaultActiveSkillIds) ? updates.defaultActiveSkillIds : [],
+        boundSkills,
+      );
     }
 
     const updated = await this.agentModel.findByIdAndUpdate(
@@ -578,6 +600,12 @@ export class AgentService {
 
   private normalizeSkillIds(skillIds: string[]): string[] {
     return uniqueStrings(skillIds || []);
+  }
+
+  /** 默认激活 skill 必须是绑定池（skills）的子集，越界项静默剔除。 */
+  private normalizeDefaultActiveSkillIds(defaultActiveSkillIds: string[], boundSkillIds: string[]): string[] {
+    const bound = new Set(this.normalizeSkillIds(boundSkillIds));
+    return this.normalizeSkillIds(defaultActiveSkillIds).filter((skillId) => bound.has(skillId));
   }
 
   private resolveAgentTierOrThrow(

@@ -17,7 +17,8 @@ export interface Agent {
 	systemPrompt?: string;
 	isActive: boolean;
 	tools: string[]; // 可使用的工具ID列表
-	skills?: string[]; // 已启用技能ID列表
+	skills?: string[]; // 已启用技能ID列表（绑定池）
+	defaultActiveSkillIds?: string[]; // 默认激活技能ID子集（⊆ skills，常驻注入全文）
 	permissions: string[]; // 权限ID列表
 	personality: {
 		workEthic: number; // 工作伦理 0-100

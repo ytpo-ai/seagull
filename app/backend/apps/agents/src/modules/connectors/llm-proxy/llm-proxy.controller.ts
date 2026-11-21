@@ -1,4 +1,4 @@
-import { Body, Controller, Param, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Req, Res } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { LlmProxyService } from './llm-proxy.service';
 import { ConnectorClientService } from '../connector-client/connector-client.service';
@@ -109,6 +109,28 @@ export class LlmProxyController {
       }
       const response = await this.llmProxyService.completeForBotResponses(identity.employeeId, agentBotId, body, provenance);
       res.status(200).json(response);
+    } catch (error) {
+      const status = this.resolveErrorStatus(error);
+      this.writeError(res, status, this.errMsg(error));
+    }
+  }
+
+  /** Rock 专属助理按 slug 取 skill 全文（REQ-0109）：connector key 鉴权 + URL agent id，绑定池校验在 service。 */
+  @Get('bots/:agentBotId/skills/:slug')
+  async skillForBot(
+    @Req() req: Request,
+    @Res() res: Response,
+    @Param('agentBotId') agentBotId: string,
+    @Param('slug') slug: string,
+  ): Promise<void> {
+    const identity = await this.resolveConnectorIdentity(req);
+    if (!identity) {
+      return this.writeError(res, 401, 'Invalid Connector Key');
+    }
+
+    try {
+      const skill = await this.llmProxyService.getSkillForBot(identity.employeeId, agentBotId, slug);
+      res.status(200).json(skill);
     } catch (error) {
       const status = this.resolveErrorStatus(error);
       this.writeError(res, status, this.errMsg(error));

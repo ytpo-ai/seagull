@@ -93,7 +93,10 @@ export class Agent {
   tools: string[]; // 可使用的工具ID列表
 
   @Prop({ type: [String], default: [] })
-  skills?: string[]; // 已启用的技能ID列表
+  skills?: string[]; // 已启用的技能ID列表（绑定池，运行时可检索激活）
+
+  @Prop({ type: [String], default: [] })
+  defaultActiveSkillIds?: string[]; // 默认激活的技能ID子集（⊆ skills，LLM Proxy 常驻注入全文）
 
   @Prop({ type: [String], default: [] })
   permissions: string[]; // 权限ID列表
