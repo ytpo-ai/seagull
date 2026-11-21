@@ -179,6 +179,6 @@ export const AGENT_DETAIL_QUERY_KEYS = {
     ['agent-memos', agentId, memoSearch, memoPage, memoCategory] as const,
   logs: (agentId: string, filters: unknown) => ['agent-logs', agentId, filters] as const,
   runtimeRun: (runId: string) => ['agent-runtime-run', runId] as const,
-  sessions: (agentId: string, keyword: string, page: number) => ['agent-runtime-sessions', agentId, keyword, page] as const,
+  sessions: (agentId: string, keyword: string, page: number, source: string) => ['agent-runtime-sessions', agentId, keyword, page, source] as const,
   sessionDetail: (sessionId: string) => ['agent-runtime-session-detail', sessionId] as const,
 };

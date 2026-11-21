@@ -142,6 +142,7 @@ export interface AgentRuntimeSession {
   status: 'active' | 'archived' | 'closed';
   runIds?: string[];
   messageIds?: string[];
+  metadata?: Record<string, unknown>;
   messages: AgentRuntimeSessionMessage[];
   parts?: AgentRuntimeSessionPart[];
   planContext?: {
@@ -175,6 +176,7 @@ export interface AgentRuntimeSessionListQuery {
   ownerId?: string;
   status?: 'active' | 'archived' | 'closed';
   sessionType?: 'meeting' | 'task' | 'plan' | 'chat';
+  source?: string;
   keyword?: string;
   page?: number;
   pageSize?: number;

@@ -1023,6 +1023,7 @@ export class RuntimePersistenceService {
     ownerId?: string;
     status?: 'active' | 'archived' | 'closed';
     sessionType?: 'meeting' | 'task' | 'plan' | 'chat';
+    source?: string;
     keyword?: string;
     page?: number;
     pageSize?: number;
@@ -1042,6 +1043,9 @@ export class RuntimePersistenceService {
     }
     if (options?.sessionType) {
       filter.sessionType = options.sessionType;
+    }
+    if (options?.source) {
+      filter['metadata.source'] = options.source;
     }
     if (options?.keyword) {
       const keyword = options.keyword.trim();
@@ -1069,6 +1073,7 @@ export class RuntimePersistenceService {
     ownerId?: string;
     status?: 'active' | 'archived' | 'closed';
     sessionType?: 'meeting' | 'task' | 'plan' | 'chat';
+    source?: string;
     keyword?: string;
   }): Promise<number> {
     const filter: Record<string, unknown> = {};
@@ -1083,6 +1088,9 @@ export class RuntimePersistenceService {
     }
     if (options?.sessionType) {
       filter.sessionType = options.sessionType;
+    }
+    if (options?.source) {
+      filter['metadata.source'] = options.source;
     }
     if (options?.keyword) {
       const keyword = options.keyword.trim();

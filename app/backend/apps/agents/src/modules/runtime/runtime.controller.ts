@@ -516,6 +516,7 @@ export class RuntimeController {
     @Query('ownerId') ownerId?: string,
     @Query('status') status?: 'active' | 'archived' | 'closed',
     @Query('sessionType') sessionType?: 'meeting' | 'task' | 'plan' | 'chat',
+    @Query('source') source?: string,
     @Query('keyword') keyword?: string,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
@@ -528,6 +529,7 @@ export class RuntimeController {
         ownerId: ownerId?.trim() || undefined,
         status,
         sessionType,
+        source: source?.trim() || undefined,
         keyword: keyword?.trim() || undefined,
         page: normalizedPage,
         pageSize: normalizedPageSize,
@@ -537,6 +539,7 @@ export class RuntimeController {
         ownerId: ownerId?.trim() || undefined,
         status,
         sessionType,
+        source: source?.trim() || undefined,
         keyword: keyword?.trim() || undefined,
       }),
     ]);

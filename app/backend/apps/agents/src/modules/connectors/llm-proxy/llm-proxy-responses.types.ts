@@ -58,6 +58,8 @@ export interface ResponsesRequest {
   model?: string;
   instructions?: string;
   input: Array<ResponsesInputItem | string>;
+  /** 会话归并主键：Rock 中继透传 DSH sessionId；直连缺省时 Seagull 侧生成。 */
+  sessionId?: string;
   stream?: boolean;
   max_output_tokens?: number;
   temperature?: number;

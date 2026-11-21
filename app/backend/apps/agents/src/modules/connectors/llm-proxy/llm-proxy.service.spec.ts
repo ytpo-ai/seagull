@@ -35,6 +35,10 @@ describe('LlmProxyService', () => {
       providerModel: { findById: () => ({ exec: async () => provider }), findOne: () => ({ exec: async () => provider }) },
       modelRegistryModel: { findOne: () => ({ exec: async () => modelDoc }) },
       agentMessageModel: { create: async (doc: any) => doc, aggregate: async () => [] },
+      agentSessionModel: {
+        findOneAndUpdate: () => ({ exec: async () => ({ id: 'session-1' }) }),
+        updateOne: () => ({ exec: async () => undefined }),
+      },
       skillModel: { find: () => ({ select: () => ({ lean: () => ({ exec: async () => [] }) }) }) },
       messageBus: { publish: async () => undefined },
       ...overrides,
@@ -50,6 +54,7 @@ describe('LlmProxyService', () => {
       deps.providerModel as any,
       deps.modelRegistryModel as any,
       deps.agentMessageModel as any,
+      deps.agentSessionModel as any,
       deps.skillModel as any,
       deps.messageBus as any,
     );
@@ -293,5 +298,69 @@ describe('LlmProxyService', () => {
     expect(assistant.tool_calls.map((c: any) => c.id)).toEqual(['call-1', 'call-2']);
     expect(assistant.reasoning_content).toBe('');
     expect(capturedMessages.filter((m: any) => m.role === 'tool').map((t: any) => t.tool_call_id)).toEqual(['call-1', 'call-2']);
+  });
+
+  it('直连无 sessionId：生成 bot- 前缀会话并同时落 user + assistant 消息', async () => {
+    const created: any[] = [];
+    let sessionUpsertFilter: any;
+    let sessionUpsertDoc: any;
+    const service = buildService({
+      agentMessageModel: {
+        create: async (doc: any) => { created.push(doc); return doc; },
+        aggregate: async () => [],
+      },
+      agentSessionModel: {
+        findOneAndUpdate: (filter: any, doc: any) => {
+          sessionUpsertFilter = filter;
+          sessionUpsertDoc = doc;
+          return { exec: async () => ({ id: filter.id }) };
+        },
+        updateOne: () => ({ exec: async () => undefined }),
+      },
+    });
+    await service.complete('sk-agent-good', { messages: [{ role: 'user', content: '你好' }] });
+
+    const userMsg = created.find((m: any) => m.role === 'user');
+    const assistantMsg = created.find((m: any) => m.role === 'assistant');
+    expect(userMsg).toBeTruthy();
+    expect(assistantMsg).toBeTruthy();
+    expect(userMsg.sessionId).toMatch(/^bot-/);
+    expect(assistantMsg.sessionId).toBe(userMsg.sessionId);
+    expect(sessionUpsertFilter).toEqual({ id: userMsg.sessionId });
+    expect(sessionUpsertDoc.$setOnInsert.sessionType).toBe('chat');
+    expect(sessionUpsertDoc.$setOnInsert.ownerType).toBe('agent');
+    expect(sessionUpsertDoc.$setOnInsert.ownerId).toBe('agent-1');
+    expect(sessionUpsertDoc.$setOnInsert.metadata).toEqual({ source: 'llm-proxy' });
+  });
+
+  it('带 sessionId：复用同一会话，user + assistant 均回填该 sessionId', async () => {
+    const created: any[] = [];
+    const service = buildService({
+      agentMessageModel: {
+        create: async (doc: any) => { created.push(doc); return doc; },
+        aggregate: async () => [],
+      },
+    });
+    await service.complete('sk-agent-good', { sessionId: 'bot-test-123', messages: [{ role: 'user', content: 'hi' }] });
+    const userMsg = created.find((m: any) => m.role === 'user');
+    const assistantMsg = created.find((m: any) => m.role === 'assistant');
+    expect(userMsg.sessionId).toBe('bot-test-123');
+    expect(assistantMsg.sessionId).toBe('bot-test-123');
+  });
+
+  it('Responses 路径：sessionId 透传到落库', async () => {
+    const created: any[] = [];
+    const service = buildService({
+      agentMessageModel: {
+        create: async (doc: any) => { created.push(doc); return doc; },
+        aggregate: async () => [],
+      },
+    });
+    await service.completeForBotResponses('employee-a', 'agent-1', {
+      sessionId: 'bot-resp-1',
+      input: [{ type: 'message', role: 'user', content: [{ type: 'input_text', text: 'hi' }] }],
+    });
+    const assistantMsg = created.find((m: any) => m.role === 'assistant');
+    expect(assistantMsg.sessionId).toBe('bot-resp-1');
   });
 });

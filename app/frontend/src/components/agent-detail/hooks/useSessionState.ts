@@ -5,6 +5,7 @@ import { agentService, AgentRuntimeSession, AgentRuntimeSessionMessage } from '.
 
 export const useSessionState = (agentId: string) => {
   const [sessionKeyword, setSessionKeyword] = useState('');
+  const [sessionSource, setSessionSource] = useState('');
   const [sessionIdInput, setSessionIdInput] = useState('');
   const [sessionPage, setSessionPage] = useState(1);
   const [selectedSessionId, setSelectedSessionId] = useState('');
@@ -16,12 +17,13 @@ export const useSessionState = (agentId: string) => {
   const [expandedSessionPartContentIds, setExpandedSessionPartContentIds] = useState<Record<string, boolean>>({});
 
   const sessionListQuery = useQuery(
-    AGENT_DETAIL_QUERY_KEYS.sessions(agentId, sessionKeyword, sessionPage),
+    AGENT_DETAIL_QUERY_KEYS.sessions(agentId, sessionKeyword, sessionPage, sessionSource),
     () =>
       agentService.getAgentRuntimeSessions({
         ownerType: 'agent',
         ownerId: agentId,
         keyword: sessionKeyword.trim() || undefined,
+        source: sessionSource.trim() || undefined,
         page: sessionPage,
         pageSize: DEFAULT_SESSION_PAGE_SIZE,
       }),
@@ -144,6 +146,7 @@ export const useSessionState = (agentId: string) => {
 
   const clearSessionFilter = () => {
     setSessionKeyword('');
+    setSessionSource('');
     setSessionIdInput('');
     setSessionPage(1);
     setSelectedSessionId('');
@@ -153,6 +156,8 @@ export const useSessionState = (agentId: string) => {
   return {
     sessionKeyword,
     setSessionKeyword,
+    sessionSource,
+    setSessionSource,
     sessionIdInput,
     setSessionIdInput,
     sessionPage,

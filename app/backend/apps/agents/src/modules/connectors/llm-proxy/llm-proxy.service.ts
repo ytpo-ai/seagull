@@ -7,6 +7,7 @@ import { AgentRole, AgentRoleDocument } from '../../../schemas/agent-role.schema
 import { Provider, ProviderDocument } from '../../../schemas/provider.schema';
 import { ModelRegistry, ModelRegistryDocument } from '../../../schemas/model-registry.schema';
 import { AgentMessage, AgentMessageDocument } from '../../../schemas/agent-message.schema';
+import { AgentSession, AgentSessionDocument } from '../../../schemas/agent-session.schema';
 import { Skill, SkillDocument } from '../../../schemas/agent-skill.schema';
 import { AgentApiKeyService } from '../../agent-api-keys/agent-api-key.service';
 import { MemoryRouterService } from '../../memory/memory-router.service';
@@ -82,6 +83,7 @@ export class LlmProxyService {
     @InjectModel(Provider.name) private readonly providerModel: Model<ProviderDocument>,
     @InjectModel(ModelRegistry.name) private readonly modelRegistryModel: Model<ModelRegistryDocument>,
     @InjectModel(AgentMessage.name) private readonly agentMessageModel: Model<AgentMessageDocument>,
+    @InjectModel(AgentSession.name) private readonly agentSessionModel: Model<AgentSessionDocument>,
     @InjectModel(Skill.name) private readonly skillModel: Model<SkillDocument>,
     @Inject(MESSAGE_BUS) private readonly messageBus: MessageBus,
   ) {}
@@ -115,6 +117,7 @@ export class LlmProxyService {
   /** Responses 非流式完成尾段：复用 ProxyService + usage 回收，输出 Responses 格式。 */
   private async completeResponsesWith(ctx: ResolvedPipeline, chatRequest: ChatCompletionRequest): Promise<ResponsesResponse> {
     const start = Date.now();
+    const sessionId = await this.beginProxyTurn(ctx, chatRequest);
     const result = await this.proxyService.chat(ctx.model, ctx.provider, ctx.messages, {
       maxTokens: chatRequest.max_tokens,
       temperature: chatRequest.temperature,
@@ -127,13 +130,14 @@ export class LlmProxyService {
     this.emitRoutedMetric(ctx, result.model || ctx.modelKey);
     this.logInjectLatency(start);
 
-    await this.recordUsage(ctx, result.content, internalUsageOf(result.usage));
+    await this.recordUsage(ctx, result.content, internalUsageOf(result.usage), sessionId);
     return chatResultToResponses(result, ctx.modelKey, responsesUsageOf(result.usage));
   }
 
   /** 非流式完成尾段：模型转发 + 路由度量 + usage 回收。 */
   private async completeWith(ctx: ResolvedPipeline, body: ChatCompletionRequest): Promise<ChatCompletionResponse> {
     const start = Date.now();
+    const sessionId = await this.beginProxyTurn(ctx, body);
 
     const result = await this.proxyService.chat(ctx.model, ctx.provider, ctx.messages, {
       maxTokens: body.max_tokens,
@@ -153,7 +157,7 @@ export class LlmProxyService {
         }
       : undefined;
 
-    await this.recordUsage(ctx, result.content, usage);
+    await this.recordUsage(ctx, result.content, usage, sessionId);
 
     return {
       id: `chatcmpl-${randomUUID()}`,
@@ -211,6 +215,7 @@ export class LlmProxyService {
   /** Responses 流式完成尾段：文本按 token 流式，工具调用原子输出，usage 回收。 */
   private async streamResponsesWith(ctx: ResolvedPipeline, chatRequest: ChatCompletionRequest, onChunk: (chunk: ResponsesStreamEvent) => void): Promise<void> {
     const start = Date.now();
+    const sessionId = await this.beginProxyTurn(ctx, chatRequest);
     const id = `resp_${randomUUID()}`;
     const created = Math.floor(Date.now() / 1000);
     const modelKey = ctx.modelKey;
@@ -266,7 +271,7 @@ export class LlmProxyService {
     this.emitRoutedMetric(ctx, result.model || modelKey);
     this.logInjectLatency(start);
 
-    await this.recordUsage(ctx, fullContent, internalUsageOf(result.usage));
+    await this.recordUsage(ctx, fullContent, internalUsageOf(result.usage), sessionId);
 
     onChunk({
       type: 'response.completed',
@@ -289,6 +294,7 @@ export class LlmProxyService {
     onChunk: (chunk: ChatCompletionChunk) => void,
   ): Promise<void> {
     const start = Date.now();
+    const sessionId = await this.beginProxyTurn(ctx, body);
     const id = `chatcmpl-${randomUUID()}`;
     const created = Math.floor(Date.now() / 1000);
     const modelKey = ctx.modelKey;
@@ -335,7 +341,7 @@ export class LlmProxyService {
     this.emitRoutedMetric(ctx, result.model || modelKey);
     this.logInjectLatency(start);
 
-    await this.recordUsage(ctx, fullContent, internalUsageOf(result.usage));
+    await this.recordUsage(ctx, fullContent, internalUsageOf(result.usage), sessionId);
   }
 
   // ---- 流水线 1-5 ----
@@ -655,13 +661,16 @@ export class LlmProxyService {
   private async recordUsage(
     ctx: ResolvedPipeline,
     content: string,
-    usage?: { prompt_tokens: number; completion_tokens: number; total_tokens: number },
+    usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number } | undefined,
+    sessionId: string,
   ): Promise<void> {
     const cost = await this.computeCost(ctx, usage);
+    const messageId = randomUUID();
     await this.agentMessageModel.create({
-      id: randomUUID(),
+      id: messageId,
       runId: `proxy-${randomUUID()}`,
       agentId: ctx.agentId,
+      sessionId,
       role: 'assistant',
       sequence: 0,
       content,
@@ -680,6 +689,79 @@ export class LlmProxyService {
       },
       timestamp: new Date(),
     } as unknown as AgentMessage);
+    await this.appendMessageId(sessionId, messageId);
+  }
+
+  /** 转发前：解析/生成 sessionId、确保 session 存在、落 user 消息。返回本次会话 id。 */
+  private async beginProxyTurn(ctx: ResolvedPipeline, body: ChatCompletionRequest): Promise<string> {
+    const sessionId = this.resolveSessionId(body);
+    const userContent = this.extractLastUserContent(body.messages);
+    await this.ensureProxySession(sessionId, ctx.agentId, this.deriveSessionTitle(userContent));
+    if (userContent) {
+      const messageId = randomUUID();
+      await this.agentMessageModel.create({
+        id: messageId,
+        runId: `proxy-${randomUUID()}`,
+        agentId: ctx.agentId,
+        sessionId,
+        role: 'user',
+        sequence: 0,
+        content: userContent,
+        status: 'completed',
+        metadata: { source: 'llm-proxy' },
+        timestamp: new Date(),
+      } as unknown as AgentMessage);
+      await this.appendMessageId(sessionId, messageId);
+    }
+    return sessionId;
+  }
+
+  private resolveSessionId(body: ChatCompletionRequest): string {
+    const requested = String(body.sessionId ?? '').trim();
+    return requested || `bot-${randomUUID()}`;
+  }
+
+  private extractLastUserContent(messages: ChatCompletionMessage[]): string {
+    const lastUser = [...messages].reverse().find((m) => m.role === 'user');
+    return lastUser ? this.extractText(lastUser.content).trim() : '';
+  }
+
+  private deriveSessionTitle(userContent: string): string {
+    const firstLine = userContent.split('\n').map((line) => line.trim()).find(Boolean) || '';
+    return firstLine ? firstLine.slice(0, 60) : 'LLM Proxy 会话';
+  }
+
+  private async ensureProxySession(sessionId: string, agentId: string, title: string): Promise<void> {
+    await this.agentSessionModel
+      .findOneAndUpdate(
+        { id: sessionId },
+        {
+          $setOnInsert: {
+            id: sessionId,
+            sessionType: 'chat',
+            ownerType: 'agent',
+            ownerId: agentId,
+            title,
+            status: 'active',
+            runIds: [],
+            memoIds: [],
+            messageIds: [],
+            metadata: { source: 'llm-proxy' },
+          },
+          $set: { lastActiveAt: new Date() },
+        },
+        { upsert: true },
+      )
+      .exec();
+  }
+
+  private async appendMessageId(sessionId: string, messageId: string): Promise<void> {
+    await this.agentSessionModel
+      .updateOne(
+        { id: sessionId },
+        { $push: { messageIds: messageId }, $set: { lastActiveAt: new Date() } },
+      )
+      .exec();
   }
 
   private async computeCost(
@@ -855,6 +937,7 @@ function responsesToChatRequest(body: ResponsesRequest): ChatCompletionRequest {
   return {
     ...(body.model === undefined ? {} : { model: body.model }),
     messages,
+    ...(body.sessionId === undefined ? {} : { sessionId: body.sessionId }),
     ...(body.max_output_tokens === undefined ? {} : { max_tokens: body.max_output_tokens }),
     ...(body.temperature === undefined ? {} : { temperature: body.temperature }),
     ...(body.top_p === undefined ? {} : { top_p: body.top_p }),

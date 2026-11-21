@@ -140,6 +140,12 @@ export const SessionDrawer: React.FC<SessionDrawerProps> = ({ state, agentName }
                     {agentName || '-'}
                   </span>
                 </span>
+                {sessionDetail?.metadata?.source ? (
+                  <span className="inline-flex items-center rounded-full bg-violet-100 px-2.5 py-1">
+                    <span className="mr-1 text-violet-500">来源</span>
+                    <span className="text-violet-700">{String(sessionDetail.metadata.source)}</span>
+                  </span>
+                ) : null}
               </div>
             </div>
             <div className="flex items-center gap-2">

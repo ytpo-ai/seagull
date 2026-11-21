@@ -94,6 +94,19 @@ export const SessionTab: React.FC<SessionTabProps> = ({ agentId, agentName, exte
             >
               清空筛选
             </button>
+            <button
+              onClick={() => {
+                state.setSessionSource((prev) => (prev === 'llm-proxy' ? '' : 'llm-proxy'));
+                state.setSessionPage(1);
+              }}
+              className={`inline-flex items-center justify-center rounded-lg border px-4 py-2.5 text-sm font-medium transition-all ${
+                state.sessionSource === 'llm-proxy'
+                  ? 'border-violet-300 bg-violet-50 text-violet-700'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+              }`}
+            >
+              仅看 LLM Proxy
+            </button>
           </div>
           <div className="mt-4 text-sm text-slate-500">
             当前共 <span className="font-semibold text-slate-700">{state.sessionListQuery.data?.total || 0}</span> 条，页码{' '}
@@ -143,9 +156,16 @@ export const SessionTab: React.FC<SessionTabProps> = ({ agentId, agentName, exte
                   >
                     <div className="flex items-start justify-between gap-3">
                       <p className="flex-1 truncate text-sm font-semibold text-slate-900">{session.title || sid}</p>
-                      <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-slate-200/60">
-                        {session.sessionType}
-                      </span>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {session.metadata?.source ? (
+                          <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-[11px] font-medium text-violet-700 ring-1 ring-violet-200/60">
+                            {String(session.metadata.source)}
+                          </span>
+                        ) : null}
+                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-slate-200/60">
+                          {session.sessionType}
+                        </span>
+                      </div>
                     </div>
                     <p className="mt-1.5 truncate font-mono text-xs text-slate-400">{sid}</p>
                     <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-slate-500">{lastMessage?.content || '暂无消息内容'}</p>

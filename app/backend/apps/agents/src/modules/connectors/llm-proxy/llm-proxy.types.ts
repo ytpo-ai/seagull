@@ -28,6 +28,8 @@ export interface ChatCompletionMessage {
 export interface ChatCompletionRequest {
   model?: string;
   messages: ChatCompletionMessage[];
+  /** 会话归并主键：Rock 中继透传 DSH sessionId；直连缺省时 Seagull 侧生成。 */
+  sessionId?: string;
   stream?: boolean;
   tools?: ChatCompletionTool[];
   tool_choice?: 'auto' | 'none' | string;

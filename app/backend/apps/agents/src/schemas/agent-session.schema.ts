@@ -195,6 +195,7 @@ export const AgentSessionSchema = SchemaFactory.createForClass(AgentSession);
 
 AgentSessionSchema.index({ ownerType: 1, ownerId: 1, createdAt: -1 });
 AgentSessionSchema.index({ status: 1, lastActiveAt: -1 });
+AgentSessionSchema.index({ 'metadata.source': 1 });
 AgentSessionSchema.index({ 'planContext.linkedPlanId': 1, 'planContext.linkedTaskId': 1 });
 AgentSessionSchema.index({ 'planContext.linkedPlanId': 1, ownerId: 1, sessionType: 1 });
 AgentSessionSchema.index({ 'planContext.linkedPlanId': 1, 'planContext.orchestrationRunId': 1, ownerId: 1, sessionType: 1 });
