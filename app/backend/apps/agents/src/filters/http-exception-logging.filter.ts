@@ -31,6 +31,19 @@ export class HttpExceptionLoggingFilter implements ExceptionFilter {
       return;
     }
 
+    // body-parser 的 PayloadTooLargeError 不是 HttpException，需单独识别并返回 413，避免被当成 500。
+    if (this.isPayloadTooLarge(exception)) {
+      this.logger.warn(
+        `[payload_too_large] method=${request.method} path=${request.originalUrl || request.url} requestId=${requestId || 'none'} error=${exception instanceof Error ? exception.message : String(exception)}`,
+      );
+      response.status(HttpStatus.PAYLOAD_TOO_LARGE).json({
+        statusCode: HttpStatus.PAYLOAD_TOO_LARGE,
+        message: 'Payload too large',
+        error: 'Payload Too Large',
+      });
+      return;
+    }
+
     const message = exception instanceof Error ? exception.message : String(exception || 'Unknown error');
     this.logger.error(
       `[unhandled_exception] method=${request.method} path=${request.originalUrl || request.url} requestId=${requestId || 'none'} error=${message}`,
@@ -41,6 +54,13 @@ export class HttpExceptionLoggingFilter implements ExceptionFilter {
       statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
       message: 'Internal server error',
     });
+  }
+
+  /** body-parser/raw-body 在请求体超限时抛出的 PayloadTooLargeError（status/statusCode=413，type=entity.too.large）。 */
+  private isPayloadTooLarge(exception: unknown): boolean {
+    if (!exception || typeof exception !== 'object') return false;
+    const err = exception as { type?: unknown; status?: unknown; statusCode?: unknown };
+    return err.type === 'entity.too.large' || err.status === 413 || err.statusCode === 413;
   }
 
   private extractDetail(payload: unknown): string {

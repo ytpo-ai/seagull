@@ -5,8 +5,8 @@ import { ResponseInterceptor } from '../../../src/shared/common/interceptors/res
 
 async function bootstrap() {
   const app = await NestFactory.create(GatewayAppModule);
-  app.use(json({ limit: '5mb' }));
-  app.use(urlencoded({ limit: '5mb', extended: true }));
+  app.use(json({ limit: '16mb' }));
+  app.use(urlencoded({ limit: '16mb', extended: true }));
   app.useGlobalInterceptors(new ResponseInterceptor());
 
   const corsOrigins = (process.env.CORS_ORIGINS || process.env.FRONTEND_URL || 'http://localhost:3000')
