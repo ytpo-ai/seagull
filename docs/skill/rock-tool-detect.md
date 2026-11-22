@@ -20,7 +20,7 @@ status: active
 
 # 工具检测编排
 
-检测目标是判断每个执行器「是否已安装」与「是否有常驻服务 / daemon 在运行」。本 skill 只定义**推荐命令与检测顺序**；每个工具的具体方法（端口、发现文件路径、协议）在对应 `rock-runner-<tool>` 中，检测时需一并检索。
+检测目标是判断每个执行器「是否已安装」「是否有常驻服务 / daemon 在运行」，以及「客户端类型（GUI/TUI）」「根目录」「启动命令」（能确定才填）。本 skill 只定义**推荐命令与检测顺序**；每个工具的具体方法（端口、发现文件路径、协议）在对应 `rock-runner-<tool>` 中，检测时需一并检索。
 
 ## 1. 推荐检测命令（按顺序）
 
@@ -40,5 +40,5 @@ status: active
 
 ## 4. 回报格式
 
-1. 一个 Markdown 表格：执行器 | 是否安装 | 是否运行 | 版本。
-2. 一个 ```json 代码块：JSON 数组，每项 `{"id":"<执行器id>","installed":true/false,"running":true/false,"version":"<版本或省略>"}`。
+1. 一个 Markdown 表格：执行器 | 是否安装 | 是否运行 | 版本 | 客户端类型。
+2. 一个 ```json 代码块：JSON 数组，每项 `{"id":"<执行器id>","installed":true/false,"running":true/false,"version":"<版本或省略>","clientType":"gui|tui（能确定才填）","rootDir":"<根目录或省略>","startupCommand":"<启动命令或省略>"}`。

@@ -58,7 +58,12 @@
 | [ROCK_RUNNER_PROBE_LLM_PLAN](../plan/ROCK_RUNNER_PROBE_LLM_PLAN.md) | [REQ-0091 执行器「安装 + 启动」状态模型与专属助理 LLM 探测服务](../requirement/REQ-0091_ROCK_RUNNER_LLM_PROBE.md)（draft） | — | — |
 | | [REQ-0092 执行器管理面板 UI 重构 + LLM 运行过程展示](../requirement/REQ-0092_ROCK_RUNNER_PROBE_UI.md)（draft） | — | — |
 | [ROCK_RUNNER_DEBUG_PLAN](../plan/ROCK_RUNNER_DEBUG_PLAN.md) | [REQ-0100 执行器「调试」按钮 + 专属助理单工具 LLM 调试循环](../requirement/REQ-0100_ROCK_RUNNER_DEBUG.md)（in-review） | [开发记录](../development/REQ-0100_DEVELOPMENT.md) | — |
+| [LLM_PROXY_SESSION_PERSISTENCE_PLAN](../plan/LLM_PROXY_SESSION_PERSISTENCE_PLAN.md) | [REQ-0111 LLM Proxy 会话持久化到 agent_sessions（与 Rock 同 session id）](../requirement/REQ-0111_LLM_PROXY_SESSION_PERSISTENCE.md)（draft） | — | — |
+| [ROCK_LLM_RELAY_FORWARD_LOG_PLAN](../plan/ROCK_LLM_RELAY_FORWARD_LOG_PLAN.md) | [REQ-0112 rock-llm-relay 转发日志（模型映射 + 双 session id，本地落盘 + Logs 页展示）](../requirement/REQ-0112_ROCK_LLM_RELAY_FORWARD_LOG.md)（in-progress） | — | — |
+| [ROCK_BOT_DEPLOY_UI_PLAN](../plan/ROCK_BOT_DEPLOY_UI_PLAN.md) | [REQ-0113 bot 部署能力（部署状态 + 后端触发 + 助理执行 + skill + dsh token）](../requirement/REQ-0113_ROCK_BOT_DEPLOY.md)（draft） | — | — |
+| | [REQ-0114 bot 部署 UI（部署按钮 + 一键部署 + 单卡部署）](../requirement/REQ-0114_ROCK_BOT_DEPLOY_UI.md)（draft） | — | — |
 | [ROCK_CONNECTION_CONFIG_PLAN](../plan/ROCK_CONNECTION_CONFIG_PLAN.md) | [REQ-0105 执行器连接配置（url + token）](../requirement/REQ-0105_ROCK_CONNECTION_CONFIG.md)（in-review） | — | — |
+| [ROCK_TOOL_CONFIG_UNIFY_PLAN](../plan/ROCK_TOOL_CONFIG_UNIFY_PLAN.md) | [REQ-0115 执行器统一配置编辑（clientType/rootDir/startupCommand）+ 检测回填 + 连接文件热加载](../requirement/REQ-0115_ROCK_TOOL_CONFIG_UNIFY.md)（in-progress） | — | — |
 | [ASSISTANT_SKILL_LAYERED_ACTIVATION_PLAN](../plan/ASSISTANT_SKILL_LAYERED_ACTIVATION_PLAN.md) | [REQ-0108 专属助理 skill 分层 + 默认激活管理](../requirement/REQ-0108_ASSISTANT_SKILL_LAYERING.md)（in-review） | [开发记录](../development/REQ-0108_DEVELOPMENT.md) | — |
 | | [REQ-0109 skill 动态检索工具与端点](../requirement/REQ-0109_SKILL_RETRIEVAL_TOOL.md)（in-review） | [开发记录](../development/REQ-0109_DEVELOPMENT.md) | — |
 | | [REQ-0110 Rock 入口自然语言化 + onboarding todo UI](../requirement/REQ-0110_ROCK_NATURAL_ENTRY_TODO.md)（in-review） | [开发记录](../development/REQ-0110_DEVELOPMENT.md) | — |
