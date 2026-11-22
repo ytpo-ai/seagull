@@ -79,15 +79,29 @@ export class OpenCodeExecutionService {
         payload: this.mapOpenCodeEventToRuntimePayload(event),
       };
     }
-    if (normalizedType.includes('failed') || normalizedType.includes('error')) {
+    // 精确匹配 run 完成事件，避免 step.complete / tool.completed 等中间事件误判
+    const runCompletePatterns = new Set([
+      'run.complete',
+      'run.completed',
+      'run:complete',
+      'run:completed',
+    ]);
+    if (runCompletePatterns.has(normalizedType)) {
       return {
-        runtimeEventType: 'run.failed',
+        runtimeEventType: 'run.completed',
         payload: this.mapOpenCodeEventToRuntimePayload(event),
       };
     }
-    if (normalizedType.includes('completed') || normalizedType.includes('done')) {
+    // 精确匹配 run 失败事件，避免其他 error 事件误报
+    const runFailedPatterns = new Set([
+      'run.failed',
+      'run:failed',
+      'run.error',
+      'run:error',
+    ]);
+    if (runFailedPatterns.has(normalizedType)) {
       return {
-        runtimeEventType: 'run.completed',
+        runtimeEventType: 'run.failed',
         payload: this.mapOpenCodeEventToRuntimePayload(event),
       };
     }

@@ -1,6 +1,89 @@
 import { OpenCodeExecutionService } from './opencode-execution.service';
 
 describe('OpenCodeExecutionService', () => {
+  describe('mapOpenCodeEventToRuntimeEvent', () => {
+    let service: OpenCodeExecutionService;
+
+    beforeEach(() => {
+      service = new OpenCodeExecutionService({} as any, {} as any, {} as any);
+    });
+
+    it.each([
+      ['run.complete', 'run.completed'],
+      ['run.completed', 'run.completed'],
+      ['run:complete', 'run.completed'],
+      ['run:completed', 'run.completed'],
+    ])('maps "%s" to runtimeEventType "%s"', (type, expected) => {
+      const result = service.mapOpenCodeEventToRuntimeEvent({
+        type,
+        payload: { text: 'done' },
+      } as any);
+      expect(result.runtimeEventType).toBe(expected);
+    });
+
+    it.each([
+      'step.complete',
+      'step.completed',
+      'tool.completed',
+      'initialization.completed',
+      'session.completed',
+      'task.done',
+      'step.done',
+      'run_success', // not in allow-list
+    ])('does NOT map intermediate event "%s" to run.completed', (type) => {
+      const result = service.mapOpenCodeEventToRuntimeEvent({
+        type,
+        payload: {},
+      } as any);
+      expect(result.runtimeEventType).not.toBe('run.completed');
+      expect(result.runtimeEventType).toBe('ignore');
+    });
+
+    it.each([
+      ['run.failed', 'run.failed'],
+      ['run:failed', 'run.failed'],
+      ['run.error', 'run.failed'],
+      ['run:error', 'run.failed'],
+    ])('maps "%s" to runtimeEventType "%s"', (type, expected) => {
+      const result = service.mapOpenCodeEventToRuntimeEvent({
+        type,
+        payload: { error: 'oops' },
+      } as any);
+      expect(result.runtimeEventType).toBe(expected);
+    });
+
+    it.each([
+      'step.failed',
+      'tool.error',
+      'tool_call.error',
+      'llm.error',
+      'step.error',
+    ])('does NOT map intermediate error "%s" to run.failed', (type) => {
+      const result = service.mapOpenCodeEventToRuntimeEvent({
+        type,
+        payload: {},
+      } as any);
+      expect(result.runtimeEventType).not.toBe('run.failed');
+      expect(result.runtimeEventType).toBe('ignore');
+    });
+
+    it('normalizes case: "Run.Complete" → run.completed', () => {
+      const result = service.mapOpenCodeEventToRuntimeEvent({
+        type: 'Run.Complete',
+        payload: {},
+      } as any);
+      expect(result.runtimeEventType).toBe('run.completed');
+    });
+
+    it('maps progress/delta events to llm.delta', () => {
+      const result = service.mapOpenCodeEventToRuntimeEvent({
+        type: 'step.progress',
+        payload: { delta: 'hello' },
+      } as any);
+      expect(result.runtimeEventType).toBe('llm.delta');
+    });
+  });
+
   it('extracts delta from parts payload', () => {
     const service = new OpenCodeExecutionService({} as any, {} as any, {} as any);
     const text = service['extractDeltaText']({
