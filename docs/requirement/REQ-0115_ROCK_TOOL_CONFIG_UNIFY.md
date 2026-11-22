@@ -18,32 +18,32 @@
 
 ### 2.1 背景
 
-`ToolConnectionConfig`（`.rock/tool-connections.json`）目前只有 `url` + `token`，无法承载「客户端类型 / 根目录 / 启动命令」等检测与调试所需的已知信息；LLM 检测发现的这些字段也不会回写。同时，专属助理用 bash 直接写 `tool-connections.json` 时只改文件、不刷新内存缓存，运行中的 Rock 读旧 token，必须重启才生效。
+`ToolConnectionConfig`（`.rock/tool-connections.json`）目前只有 `url` + `token`，无法承载「客户端类型 / 根目录 / 配置根目录 / 启动命令」等检测与调试所需的已知信息；LLM 检测发现的这些字段也不会回写。同时，专属助理用 bash 直接写 `tool-connections.json` 时只改文件、不刷新内存缓存，运行中的 Rock 读旧 token，必须重启才生效。
 
 ### 2.2 目标
 
-1. `ToolConnectionConfig` 扩展 `clientType`（`gui`/`tui` 单选、可选）、`rootDir`、`startupCommand`，统一执行器「配置编辑」。
+1. `ToolConnectionConfig` 扩展 `clientType`（`gui`/`tui` 单选、可选）、`rootDir`、`configRootDir`（如 `~/.dsh`）、`startupCommand`，统一执行器「配置编辑」。
 2. LLM 检测发现的新字段空位回填进连接配置并持久化（不覆盖手填值）。
 3. 配置弹窗打开时从缓存回填已知字段，保存时全字段落盘。
 4. `connectionsPath` 加文件监听热加载，写文件即时生效、无需重启 Rock。
 
 ### 2.3 验收条件
 
-- [ ] `ToolClientType = 'gui' | 'tui'`；`ToolConnectionConfig` 含 `clientType?` / `rootDir?` / `startupCommand?`，均可选填。
+- [ ] `ToolClientType = 'gui' | 'tui'`；`ToolConnectionConfig` 含 `clientType?` / `rootDir?` / `configRootDir?` / `startupCommand?`，均可选填。
 - [ ] `setConnectionConfig` / `normalizeConnection` 对新字段「非空保留、空清除」；`dsh` 的 `requiresToken` 校验不变。
-- [ ] `detectPrompt` 让专属助理额外输出 `clientType` / `rootDir` / `startupCommand`；新增 `parseDetectConnectionPatches` 解析。
-- [ ] 检测完成后，`finalizeDetect` 把发现的 clientType/rootDir/startupCommand **仅空位回填**进 `connections` 并 `persistConnections()`，不覆盖手填值。
-- [ ] `debugPrompt` 把已配置的 clientType/rootDir/startupCommand 一并传给专属助理。
-- [ ] `ConfigModal` 新增客户端类型下拉（gui/tui，可留空）+ 根目录 + 启动命令输入；打开回填全字段、保存提交全字段；i18n 补全。
+- [ ] `detectPrompt` 让专属助理额外输出 `clientType` / `rootDir` / `configRootDir` / `startupCommand`；新增 `parseDetectConnectionPatches` 解析。
+- [ ] 检测完成后，`finalizeDetect` 把发现的 clientType/rootDir/configRootDir/startupCommand **仅空位回填**进 `connections` 并 `persistConnections()`，不覆盖手填值。
+- [ ] `debugPrompt` 把已配置的 clientType/rootDir/configRootDir/startupCommand 一并传给专属助理。
+- [ ] `ConfigModal` 新增客户端类型下拉（gui/tui，可留空）+ 根目录 + 配置根目录 + 启动命令输入；打开回填全字段、保存提交全字段；i18n 补全。
 - [ ] `connectionsPath` 加 chokidar 监听（`ignoreInitial` + `awaitWriteFinish`），文件变更即 `loadConnections()` 刷新内存，dispose 时 close watcher。
 - [ ] `subagent-dsh-remote` / `subagent-opencode` 无需改动，仍经 `connectionConfig(id)` 读到最新配置。
-- [ ] `docs/skill/rock-tool-detect.md` 回报格式补三字段；新字段可被专属助理检测时写入。
+- [ ] `docs/skill/rock-tool-detect.md` 回报格式补四字段；新字段可被专属助理检测时写入。
 
 ## 3. 技术方案摘要
 
-- **配置模型**：`ToolConnectionConfig { url?, token?, clientType?, rootDir?, startupCommand? }`；`ToolClientType = 'gui' | 'tui'`。
+- **配置模型**：`ToolConnectionConfig { url?, token?, clientType?, rootDir?, configRootDir?, startupCommand? }`；`ToolClientType = 'gui' | 'tui'`。
 - **归一化**：`setConnectionConfig` 与 `normalizeConnection` 统一「非空才保留」策略，空值清除对应字段。
-- **检测回填**：`detectPrompt` 输出 JSON 数组元素扩展新字段；`parseDetectConnectionPatches` 产出 `{ id, clientType?, rootDir?, startupCommand? }` 补丁；`finalizeDetect` 按「字段为空才回填」合并进 `this.connections` 后 `persistConnections()`。
+- **检测回填**：`detectPrompt` 输出 JSON 数组元素扩展新字段；`parseDetectConnectionPatches` 产出 `{ id, clientType?, rootDir?, configRootDir?, startupCommand? }` 补丁；`finalizeDetect` 按「字段为空才回填」合并进 `this.connections` 后 `persistConnections()`。
 - **热加载**：参照 `credentials-local` 用 chokidar 监听 `connectionsPath`（`awaitWriteFinish` + `ready` reconcile），变更即 `loadConnections()`；`setConnectionConfig` 自触发重载幂等。
 - **UI**：`ConfigModal` 复用 `@deepseek-ai/dsh-client-ui-primitives` + `--dsw-*` token + i18n。
 
