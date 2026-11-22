@@ -42,6 +42,7 @@ export const PromptTemplateRefPicker: React.FC<PromptTemplateRefPickerProps> = (
   const [previewError, setPreviewError] = useState('');
   const [previewLoading, setPreviewLoading] = useState(false);
   const [applyLoading, setApplyLoading] = useState(false);
+  const [searchKeyword, setSearchKeyword] = useState('');
 
   const { data: filters, isLoading: filtersLoading } = useQuery(
     ['prompt-template-filters'],
@@ -49,13 +50,17 @@ export const PromptTemplateRefPicker: React.FC<PromptTemplateRefPickerProps> = (
     { staleTime: 60_000 },
   );
 
+  const normalizedSearch = searchKeyword.trim().toLowerCase();
+
   const sceneOptions = useMemo(() => {
     const scenes = Array.isArray(filters?.scenes) ? [...filters.scenes] : [];
     if (selectedScene && !scenes.includes(selectedScene)) {
       scenes.push(selectedScene);
     }
-    return scenes.sort((a, b) => a.localeCompare(b));
-  }, [filters?.scenes, selectedScene]);
+    return scenes
+      .filter((scene) => !normalizedSearch || scene.toLowerCase().includes(normalizedSearch))
+      .sort((a, b) => a.localeCompare(b));
+  }, [filters?.scenes, selectedScene, normalizedSearch]);
 
   const roleOptions = useMemo(() => {
     const sceneRoleMap = filters?.sceneRoleMap || {};
@@ -63,8 +68,10 @@ export const PromptTemplateRefPicker: React.FC<PromptTemplateRefPickerProps> = (
     if (selectedRole && !roles.includes(selectedRole)) {
       roles.push(selectedRole);
     }
-    return roles.sort((a, b) => a.localeCompare(b));
-  }, [filters?.sceneRoleMap, selectedRole, selectedScene]);
+    return roles
+      .filter((role) => !normalizedSearch || role.toLowerCase().includes(normalizedSearch))
+      .sort((a, b) => a.localeCompare(b));
+  }, [filters?.sceneRoleMap, selectedRole, selectedScene, normalizedSearch]);
 
   useEffect(() => {
     setSelectedScene(value?.scene || '');
@@ -164,6 +171,13 @@ export const PromptTemplateRefPicker: React.FC<PromptTemplateRefPickerProps> = (
   return (
     <div className="rounded-md border border-gray-200 bg-gray-50 p-3">
       <p className="text-sm font-medium text-gray-700">{label}</p>
+      <input
+        type="text"
+        value={searchKeyword}
+        onChange={(event) => setSearchKeyword(event.target.value)}
+        placeholder="搜索 scene / role..."
+        className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+      />
       <div className="mt-2 space-y-2">
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
         <select

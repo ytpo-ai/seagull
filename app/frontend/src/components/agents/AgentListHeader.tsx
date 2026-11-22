@@ -1,7 +1,7 @@
 import React from 'react';
 import { MagnifyingGlassIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { TIER_FILTER_OPTIONS } from './constants';
-import type { TierFilter } from './types';
+import type { AgentSort, TierFilter } from './types';
 import type { Project } from '../../types';
 
 interface AgentListHeaderProps {
@@ -13,6 +13,8 @@ interface AgentListHeaderProps {
   projectIdFilter?: string;
   onProjectIdFilterChange?: (value: string | undefined) => void;
   projects?: Project[];
+  sortBy: AgentSort;
+  onSortByChange: (value: AgentSort) => void;
 }
 
 export const AgentListHeader: React.FC<AgentListHeaderProps> = ({
@@ -24,13 +26,15 @@ export const AgentListHeader: React.FC<AgentListHeaderProps> = ({
   projectIdFilter,
   onProjectIdFilterChange,
   projects,
+  sortBy,
+  onSortByChange,
 }) => {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">AgentBot管理</h1>
-          <p className="mt-1 text-sm text-gray-500">管理和配置AI AgentBot</p>
+          <h1 className="text-xl font-semibold text-foreground">AgentBot管理</h1>
+          <p className="mt-1 text-sm text-muted-foreground">管理和配置AI AgentBot</p>
         </div>
         <div className="flex items-center gap-3">
           <button
@@ -84,6 +88,19 @@ export const AgentListHeader: React.FC<AgentListHeaderProps> = ({
             {TIER_FILTER_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>{option.label}</option>
             ))}
+          </select>
+        </div>
+        <div className="flex items-center gap-2">
+          <label htmlFor="agent-sort" className="text-sm text-gray-600">排序</label>
+          <select
+            id="agent-sort"
+            value={sortBy}
+            onChange={(e) => onSortByChange(e.target.value as AgentSort)}
+            className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+          >
+            <option value="default">默认排序</option>
+            <option value="name">名称（A → Z）</option>
+            <option value="createdAt">创建时间（新 → 旧）</option>
           </select>
         </div>
       </div>

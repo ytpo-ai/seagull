@@ -7,17 +7,19 @@ import { meetingService } from '../services/meetingService';
 import projectService from '../services/projectService';
 import { connectorService } from '../services/connectorService';
 import { employeeService, EmployeeType } from '../services/employeeService';
-import { agentService } from '../services/agentService';
 import type { Agent } from '../types';
+import { useToast } from '../hooks/useToast';
+import Toast from '../components/Toast';
+import { ConfirmDialog } from '../components/ui';
 import {
   AgentCard,
   AgentListHeader,
   CreateAgentModal,
   EditAgentModal,
   getRoleDisplayName,
-  getTierBadgeClassName,
   getTierLabel,
   normalizeTier,
+  type AgentSort,
   type TierFilter,
   useAgentListData,
 } from '../components/agents';
@@ -28,6 +30,13 @@ const ADMIN_ROLES = ['founder', 'co_founder', 'ceo', 'cto'];
 
 type AgentListPersistedFilters = {
   tierFilter?: string;
+};
+
+type ConfirmAction = { kind: 'delete' | 'toggle' | 'release'; agent: Agent };
+
+const getErrorMessage = (error: unknown, fallback: string): string => {
+  const message = (error as any)?.response?.data?.message;
+  return typeof message === 'string' && message ? message : fallback;
 };
 
 const getInitialFilters = (): { tierFilter: TierFilter } => {
@@ -54,12 +63,15 @@ const getInitialFilters = (): { tierFilter: TierFilter } => {
 
 const Agents: React.FC = () => {
   const navigate = useNavigate();
+  const { toast, showToast, clearToast } = useToast();
   const [persistedFilters] = useState(getInitialFilters);
   const [projectIdFilter, setProjectIdFilter] = useState<string | undefined>(undefined);
 
   const {
     agents,
     isLoading,
+    agentsError,
+    refetchAgents,
     availableModels,
     availableTools,
     toolPermissionSets,
@@ -84,26 +96,6 @@ const Agents: React.FC = () => {
   const releaseMutation = useMutation(
     (agentBotId: string) => connectorService.release(agentBotId),
     { onSuccess: () => queryClient.invalidateQueries('connector-claims-all') },
-  );
-  const setTemplateMutation = useMutation(
-    ({ id, position }: { id: string; position: string }) => agentService.setAssistantTemplate(id, position),
-    {
-      onSuccess: () => queryClient.invalidateQueries('agents'),
-      onError: (error: any) => {
-        const message = error?.response?.data?.message;
-        alert(typeof message === 'string' && message ? message : '设置岗位模版失败');
-      },
-    },
-  );
-  const clearTemplateMutation = useMutation(
-    (id: string) => agentService.clearAssistantTemplate(id),
-    {
-      onSuccess: () => queryClient.invalidateQueries('agents'),
-      onError: (error: any) => {
-        const message = error?.response?.data?.message;
-        alert(typeof message === 'string' && message ? message : '取消岗位模版失败');
-      },
-    },
   );
 
   const myEmployeeId = currentUser?.id || '';
@@ -132,7 +124,9 @@ const Agents: React.FC = () => {
   const [avatarLoadErrors, setAvatarLoadErrors] = useState<Record<string, boolean>>({});
   const [tierFilter, setTierFilter] = useState<TierFilter>(persistedFilters.tierFilter);
   const [searchKeyword, setSearchKeyword] = useState('');
+  const [sortBy, setSortBy] = useState<AgentSort>('default');
   const [claimAssignAgent, setClaimAssignAgent] = useState<Agent | null>(null);
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -187,34 +181,103 @@ const Agents: React.FC = () => {
     });
   }, [agents, roleMap, tierFilter, searchKeyword]);
 
-  const handleDelete = (agent: Agent) => {
+  const sortedAgents = useMemo(() => {
+    const list = [...filteredAgents];
+    if (sortBy === 'name') {
+      list.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN'));
+    } else if (sortBy === 'createdAt') {
+      list.sort((a, b) => {
+        const ta = new Date(a.createdAt as unknown as string).getTime() || 0;
+        const tb = new Date(b.createdAt as unknown as string).getTime() || 0;
+        return tb - ta;
+      });
+    }
+    return list;
+  }, [filteredAgents, sortBy]);
+
+  const confirmLoading =
+    confirmAction?.kind === 'delete'
+      ? deleteAgentMutation.isLoading
+      : confirmAction?.kind === 'toggle'
+        ? toggleAgentMutation.isLoading
+        : confirmAction?.kind === 'release'
+          ? releaseMutation.isLoading
+          : false;
+
+  const confirmTitle =
+    confirmAction?.kind === 'delete'
+      ? '删除 AgentBot'
+      : confirmAction?.kind === 'toggle'
+        ? (confirmAction.agent.isActive ? '停用 AgentBot' : '启用 AgentBot')
+        : '释放认领';
+
+  const confirmDescription = confirmAction
+    ? confirmAction.kind === 'delete'
+      ? `确定要删除「${confirmAction.agent.name}」吗？此操作不可撤销。`
+      : confirmAction.kind === 'toggle'
+        ? `确定要${confirmAction.agent.isActive ? '停用' : '启用'}「${confirmAction.agent.name}」吗？`
+        : `确定要释放「${confirmAction.agent.name}」的认领吗？`
+    : '';
+
+  const confirmText =
+    confirmAction?.kind === 'toggle'
+      ? (confirmAction.agent.isActive ? '停用' : '启用')
+      : confirmAction?.kind === 'release'
+        ? '释放'
+        : '删除';
+
+  const executeConfirm = () => {
+    if (!confirmAction) return;
+    const { kind, agent } = confirmAction;
     const id = getAgentId(agent);
     if (!id) {
-      alert('AgentBot ID 无效，无法删除');
+      showToast('error', 'AgentBot ID 无效，无法执行操作');
+      setConfirmAction(null);
       return;
     }
-    if (window.confirm('确定要删除这个AgentBot吗？')) {
-      deleteAgentMutation.mutate(id);
+
+    if (kind === 'delete') {
+      deleteAgentMutation.mutate(id, {
+        onSuccess: () => showToast('success', 'AgentBot 已删除'),
+        onError: (error) => showToast('error', getErrorMessage(error, '删除失败，请稍后重试')),
+      });
+    } else if (kind === 'toggle') {
+      toggleAgentMutation.mutate(
+        { id, isActive: !agent.isActive },
+        {
+          onSuccess: () => showToast('success', agent.isActive ? '已停用' : '已启用'),
+          onError: (error) => showToast('error', getErrorMessage(error, '更新状态失败，请稍后重试')),
+        },
+      );
+    } else if (kind === 'release') {
+      releaseMutation.mutate(id, {
+        onSuccess: () => showToast('success', '已释放认领'),
+        onError: (error) => showToast('error', getErrorMessage(error, '释放失败，请稍后重试')),
+      });
     }
+    setConfirmAction(null);
+  };
+
+  const handleDelete = (agent: Agent) => {
+    setConfirmAction({ kind: 'delete', agent });
   };
 
   const handleToggleActive = (agent: Agent) => {
-    const id = getAgentId(agent);
-    if (!id) {
-      alert('AgentBot ID 无效，无法更新状态');
-      return;
-    }
-    toggleAgentMutation.mutate({ id, isActive: !agent.isActive });
+    setConfirmAction({ kind: 'toggle', agent });
+  };
+
+  const handleRelease = (agent: Agent) => {
+    setConfirmAction({ kind: 'release', agent });
   };
 
   const handleStartChat = async (agent: Agent) => {
     const agentId = getAgentId(agent);
     if (!agentId) {
-      alert('AgentBot ID 无效，无法开始聊天');
+      showToast('error', 'AgentBot ID 无效，无法开始聊天');
       return;
     }
     if (!agent.isActive) {
-      alert('该 AgentBot 当前未激活，请先启用后再开始聊天');
+      showToast('error', '该 AgentBot 当前未激活，请先启用后再开始聊天');
       return;
     }
 
@@ -233,7 +296,7 @@ const Agents: React.FC = () => {
 
       navigate(`/meetings?meetingId=${encodeURIComponent(meeting.id)}`);
     } catch (error) {
-      alert(error instanceof Error ? error.message : '创建一对一聊天失败');
+      showToast('error', error instanceof Error ? error.message : '创建一对一聊天失败');
     } finally {
       setStartingChatAgentId('');
     }
@@ -242,7 +305,7 @@ const Agents: React.FC = () => {
   const handleViewDetail = (agent: Agent) => {
     const agentId = getAgentId(agent);
     if (!agentId) {
-      alert('AgentBot ID 无效，无法查看详情');
+      showToast('error', 'AgentBot ID 无效，无法查看详情');
       return;
     }
     navigate(`/agents/${encodeURIComponent(agentId)}`);
@@ -251,19 +314,20 @@ const Agents: React.FC = () => {
   const handleClaim = (agent: Agent) => {
     const agentId = getAgentId(agent);
     if (!agentId) {
-      alert('AgentBot ID 无效，无法认领');
+      showToast('error', 'AgentBot ID 无效，无法认领');
       return;
     }
     if (isAdmin) {
       setClaimAssignAgent(agent);
       return;
     }
-    claimMutation.mutate({ agentBotId: agentId }, {
-      onError: (error: any) => {
-        const message = error?.response?.data?.message;
-        alert(typeof message === 'string' && message ? message : '认领失败，请稍后重试');
+    claimMutation.mutate(
+      { agentBotId: agentId },
+      {
+        onSuccess: () => showToast('success', '认领成功'),
+        onError: (error) => showToast('error', getErrorMessage(error, '认领失败，请稍后重试')),
       },
-    });
+    );
   };
 
   const handleAssignClaim = (targetEmployeeId: string) => {
@@ -272,42 +336,40 @@ const Agents: React.FC = () => {
     }
     const agentId = getAgentId(claimAssignAgent);
     if (!agentId) {
-      alert('AgentBot ID 无效，无法分配');
+      showToast('error', 'AgentBot ID 无效，无法分配');
       return;
     }
     claimMutation.mutate(
       { agentBotId: agentId, employeeId: targetEmployeeId },
       {
-        onSuccess: () => setClaimAssignAgent(null),
-        onError: (error: any) => {
-          const message = error?.response?.data?.message;
-          alert(typeof message === 'string' && message ? message : '分配失败，请稍后重试');
+        onSuccess: () => {
+          setClaimAssignAgent(null);
+          showToast('success', '分配成功');
         },
+        onError: (error) => showToast('error', getErrorMessage(error, '分配失败，请稍后重试')),
       },
     );
-  };
-
-  const handleRelease = (agent: Agent) => {
-    const agentId = getAgentId(agent);
-    if (!agentId) {
-      alert('AgentBot ID 无效，无法释放');
-      return;
-    }
-    if (!window.confirm('确定释放该 agent bot 的认领？')) {
-      return;
-    }
-    releaseMutation.mutate(agentId, {
-      onError: (error: any) => {
-        const message = error?.response?.data?.message;
-        alert(typeof message === 'string' && message ? message : '释放失败，请稍后重试');
-      },
-    });
   };
 
   if (isLoading) {
     return (
       <div className="flex justify-center items-center h-64">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+      </div>
+    );
+  }
+
+  if (agentsError) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 text-center">
+        <p className="text-sm font-medium text-gray-900">加载 AgentBot 失败</p>
+        <p className="mt-1 text-sm text-gray-500">{getErrorMessage(agentsError, '请稍后重试')}</p>
+        <button
+          onClick={() => refetchAgents()}
+          className="mt-4 inline-flex items-center rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+        >
+          重试
+        </button>
       </div>
     );
   }
@@ -323,10 +385,12 @@ const Agents: React.FC = () => {
         projectIdFilter={projectIdFilter}
         onProjectIdFilterChange={setProjectIdFilter}
         projects={projects}
+        sortBy={sortBy}
+        onSortByChange={setSortBy}
       />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {filteredAgents.map((agent) => {
+        {sortedAgents.map((agent) => {
           const agentId = getAgentId(agent) || agent.name;
           const role = roleMap.get(agent.roleId);
           const agentTier = normalizeTier(agent.tier || role?.tier);
@@ -337,7 +401,6 @@ const Agents: React.FC = () => {
             ? (claimedBy === myEmployeeId ? 'mine' : 'others')
             : 'unclaimed';
           const isClaiming = claimMutation.isLoading || releaseMutation.isLoading;
-          const isExclusiveAssistant = role?.code === 'human-exclusive-assistant';
 
           return (
             <AgentCard
@@ -345,7 +408,6 @@ const Agents: React.FC = () => {
               agent={agent}
               roleName={getRoleDisplayName(role)}
               tierLabel={getTierLabel(agentTier)}
-              tierBadgeClassName={getTierBadgeClassName(agentTier)}
               isStartingChat={startingChatAgentId === getAgentId(agent)}
               hasAvatarLoadError={!!avatarLoadErrors[agentId]}
               onAvatarError={() => setAvatarLoadErrors((prev) => ({ ...prev, [agentId]: true }))}
@@ -360,13 +422,9 @@ const Agents: React.FC = () => {
               isClaimable={isClaimable}
               claimState={claimState}
               isClaiming={isClaiming}
+              isAdmin={isAdmin}
               onClaim={() => handleClaim(agent)}
               onRelease={() => handleRelease(agent)}
-              isExclusiveAssistant={isExclusiveAssistant}
-              assistantTemplatePosition={agent.assistantTemplatePosition}
-              isUpdatingTemplate={setTemplateMutation.isLoading || clearTemplateMutation.isLoading}
-              onSetTemplate={(position) => setTemplateMutation.mutate({ id: getAgentId(agent), position })}
-              onClearTemplate={() => clearTemplateMutation.mutate(getAgentId(agent))}
             />
           );
         })}
@@ -376,6 +434,16 @@ const Agents: React.FC = () => {
             <UserGroupIcon className="mx-auto h-12 w-12 text-gray-400" />
             <h3 className="mt-2 text-sm font-medium text-gray-900">暂无匹配结果</h3>
             <p className="mt-1 text-sm text-gray-500">当前筛选条件下暂无 AgentBot</p>
+            <button
+              onClick={() => {
+                setSearchKeyword('');
+                setTierFilter('all');
+                setProjectIdFilter(undefined);
+              }}
+              className="mt-4 inline-flex items-center rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+            >
+              清除筛选
+            </button>
           </div>
         )}
 
@@ -387,9 +455,9 @@ const Agents: React.FC = () => {
             <div className="mt-6">
               <button
                 onClick={() => setIsCreateModalOpen(true)}
-                className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+                className="inline-flex items-center gap-1.5 px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
               >
-                <PlusIcon className="h-4 w-4 mr-2" />
+                <PlusIcon className="h-4 w-4" />
                 创建AgentBot
               </button>
             </div>
@@ -408,6 +476,7 @@ const Agents: React.FC = () => {
           onCreate={(payload) => {
             createAgentMutation.mutate(payload as any, {
               onSuccess: () => setIsCreateModalOpen(false),
+              onError: (error) => showToast('error', getErrorMessage(error, '创建失败，请稍后重试')),
             });
           }}
         />
@@ -428,7 +497,7 @@ const Agents: React.FC = () => {
           onSave={(updates) => {
             const id = getAgentId(editingAgent);
             if (!id) {
-              alert('AgentBot ID 无效，无法保存配置');
+              showToast('error', 'AgentBot ID 无效，无法保存配置');
               return;
             }
             updateAgentMutation.mutate(
@@ -437,7 +506,9 @@ const Agents: React.FC = () => {
                 onSuccess: () => {
                   setIsEditModalOpen(false);
                   setEditingAgent(null);
+                  showToast('success', '已保存变更');
                 },
+                onError: (error) => showToast('error', getErrorMessage(error, '保存失败，请稍后重试')),
               },
             );
           }}
@@ -485,6 +556,19 @@ const Agents: React.FC = () => {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!confirmAction}
+        onClose={() => setConfirmAction(null)}
+        onConfirm={executeConfirm}
+        title={confirmTitle}
+        description={confirmDescription}
+        confirmText={confirmText}
+        variant={confirmAction?.kind === 'toggle' ? 'default' : 'danger'}
+        loading={confirmLoading}
+      />
+
+      {toast && <Toast toast={toast} onClose={clearToast} />}
     </div>
   );
 };

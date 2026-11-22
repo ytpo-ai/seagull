@@ -3,6 +3,8 @@ import type { Agent, AIModel } from '../../types';
 
 export type TierFilter = 'all' | AgentTier;
 
+export type AgentSort = 'default' | 'name' | 'createdAt';
+
 export interface AgentToolItem {
   id: string;
   toolId?: string;
@@ -70,7 +72,6 @@ export interface AgentCardProps {
   agent: Agent;
   roleName: string;
   tierLabel: string;
-  tierBadgeClassName: string;
   isStartingChat: boolean;
   hasAvatarLoadError: boolean;
   onAvatarError: () => void;
@@ -83,12 +84,8 @@ export interface AgentCardProps {
   isClaimable: boolean;
   claimState: 'mine' | 'others' | 'unclaimed';
   isClaiming: boolean;
+  /** 系统管理员：认领按钮显示「分配」；普通成员：显示「认领」 */
+  isAdmin: boolean;
   onClaim: () => void;
   onRelease: () => void;
-  /** 助理模版（AGENT_MG_REQ-006）：仅专属助理角色展示 */
-  isExclusiveAssistant: boolean;
-  assistantTemplatePosition?: string;
-  isUpdatingTemplate: boolean;
-  onSetTemplate: (position: string) => void;
-  onClearTemplate: () => void;
 }

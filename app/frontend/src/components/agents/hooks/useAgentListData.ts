@@ -11,10 +11,12 @@ export const useAgentListData = (projectIdFilter?: string) => {
   const queryClient = useQueryClient();
 
   const agentFilters = projectIdFilter !== undefined ? { projectId: projectIdFilter } : undefined;
-  const { data: agents, isLoading } = useQuery(
-    ['agents', projectIdFilter],
-    () => agentService.getAgents(agentFilters),
-  );
+  const {
+    data: agents,
+    isLoading,
+    error: agentsError,
+    refetch: refetchAgents,
+  } = useQuery(['agents', projectIdFilter], () => agentService.getAgents(agentFilters));
   const { data: availableModels } = useQuery('models', modelService.getAvailableModels);
   const { data: availableTools } = useQuery('tools', toolService.getTools);
   const { data: toolPermissionSets } = useQuery('agentToolPermissionSets', agentService.getToolPermissionSets);
@@ -63,6 +65,8 @@ export const useAgentListData = (projectIdFilter?: string) => {
   return {
     agents: agents || [],
     isLoading,
+    agentsError,
+    refetchAgents,
     availableModels: availableModels || [],
     availableTools: (availableTools || []) as AgentToolItem[],
     toolPermissionSets: toolPermissionSets || [],

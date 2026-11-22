@@ -3,6 +3,8 @@ import { CpuChipIcon, LockClosedIcon, GlobeAltIcon } from '@heroicons/react/24/o
 import { useQuery } from 'react-query';
 import { PromptTemplateRefPicker } from '../PromptTemplateRefPicker';
 import type { PromptTemplateRefValue } from '../PromptTemplateRefPicker';
+import { useToast } from '../../hooks/useToast';
+import Toast from '../Toast';
 import { apiKeyService } from '../../services/apiKeyService';
 import type { ApiKey } from '../../services/apiKeyService';
 import { providerService } from '../../services/providerService';
@@ -35,6 +37,7 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
   onClose,
   onCreate,
 }) => {
+  const { toast, showToast, clearToast } = useToast();
   const [autoGrantPermissions, setAutoGrantPermissions] = useState(true);
   const [formData, setFormData] = useState<{
     name: string;
@@ -150,7 +153,7 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedModel) {
-      alert('请选择一个模型');
+      showToast('error', '请选择一个模型');
       return;
     }
 
@@ -161,13 +164,13 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
 
     const configParsed = parseConfigText(formData.configText);
     if (configParsed.error) {
-      alert(configParsed.error);
+      showToast('error', configParsed.error);
       return;
     }
 
     const budgetConflict = validateDailyCostBudgetConflict(configParsed.config || {}, formData.dailyCostLimitUsd);
     if (budgetConflict) {
-      alert(budgetConflict);
+      showToast('error', budgetConflict);
       return;
     }
 
@@ -241,10 +244,10 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
               onChange={(e) => setFormData((prev) => ({ ...prev, tier: normalizeTier(e.target.value) }))}
               className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
             >
-              <option value="core_kernel">core_kernel（高管层）</option>
-              <option value="manager">manager（经理层）</option>
-              <option value="executor">executor（执行层）</option>
-              <option value="intern">intern（实习生）</option>
+              <option value="core_kernel">高管层</option>
+              <option value="manager">经理层</option>
+              <option value="executor">执行层</option>
+              <option value="intern">实习生</option>
             </select>
             <p className="mt-1 text-xs text-gray-500">建议与角色默认层级保持一致；不一致会被后端校验拒绝。</p>
           </div>
@@ -532,6 +535,8 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
           </div>
         </form>
       </div>
+
+      {toast && <Toast toast={toast} onClose={clearToast} />}
     </div>
   );
 };

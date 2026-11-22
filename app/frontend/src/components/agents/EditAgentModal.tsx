@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircleIcon, LockClosedIcon, GlobeAltIcon } from '@heroicons/react/24/outline';
+import { CheckCircleIcon, LockClosedIcon, GlobeAltIcon, MagnifyingGlassIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
 import { useQuery } from 'react-query';
 import { PromptTemplateRefPicker } from '../PromptTemplateRefPicker';
 import type { AgentTestResult } from '../../services/agentService';
@@ -9,10 +9,14 @@ import type { ApiKey } from '../../services/apiKeyService';
 import { providerService } from '../../services/providerService';
 import { skillService } from '../../services/skillService';
 import type { PromptTemplateRef, Skill } from '../../types';
+import { Sheet, ConfirmDialog } from '../ui';
+import { useToast } from '../../hooks/useToast';
+import Toast from '../Toast';
 import { ModelTestPanel } from './ModelTestPanel';
 import { useAgentFormSync } from './hooks/useAgentFormSync';
 import { useAgentToolFilter } from './hooks/useAgentToolFilter';
 import type { EditAgentModalProps } from './types';
+import { POSITION_OPTIONS } from './constants';
 import {
   buildAutoGrantedPermissions,
   extractDailyCostBudgetLimit,
@@ -31,22 +35,6 @@ import {
   validateDailyCostBudgetConflict,
 } from './utils';
 
-const getProviderColor = (provider: string) => {
-  const colors: Record<string, string> = {
-    openai: '#10a37f',
-    anthropic: '#d97757',
-    google: '#4285f4',
-    deepseek: '#4f46e5',
-    mistral: '#ff7000',
-    alibaba: '#ff6a00',
-    moonshotai: '#6366f1',
-    xai: '#1d1d1f',
-    minimax: '#f59e0b',
-    zhipuai: '#3b82f6',
-  };
-  return colors[provider] || '#6b7280';
-};
-
 const arraysEqual = (a: string[] = [], b: string[] = []) => {
   if (a.length !== b.length) return false;
   const sortedA = [...a].sort();
@@ -60,6 +48,11 @@ const promptTemplateRefEqual = (a?: PromptTemplateRef, b?: PromptTemplateRef) =>
   return a.scene === b.scene && a.role === b.role;
 };
 
+const getErrorMessage = (error: unknown, fallback: string): string => {
+  const message = (error as any)?.response?.data?.message;
+  return typeof message === 'string' && message ? message : fallback;
+};
+
 export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   agent,
   availableModels,
@@ -70,6 +63,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   onSave,
   isLoading,
 }) => {
+  const { toast, showToast, clearToast } = useToast();
   const initialRoleTier = normalizeTier(businessRoles.find((role) => role.id === agent.roleId)?.tier);
   const initialAgentTier = normalizeTier(agent.tier || initialRoleTier);
 
@@ -94,6 +88,15 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   const [streamingResponse, setStreamingResponse] = useState('');
   const [selectedSkillIds, setSelectedSkillIds] = useState<string[]>(agent.skills || []);
   const [defaultActiveSkillIds, setDefaultActiveSkillIds] = useState<string[]>(agent.defaultActiveSkillIds || []);
+  const [skillSearchKeyword, setSkillSearchKeyword] = useState('');
+  const [skillCategoryFilter, setSkillCategoryFilter] = useState('');
+  const [skillBindFilter, setSkillBindFilter] = useState<'all' | 'bound' | 'unbound'>('all');
+  const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
+  const [showPromptPicker, setShowPromptPicker] = useState(false);
+  const [assistantTemplatePosition, setAssistantTemplatePosition] = useState<string | undefined>(
+    agent.assistantTemplatePosition,
+  );
+  const [showAdvancedConfig, setShowAdvancedConfig] = useState(false);
 
   const { data: apiKeys = [] } = useQuery<ApiKey[]>('api-keys', () => apiKeyService.getAllApiKeys());
   const { data: activeProviders = [] } = useQuery('providers-active', providerService.listActive);
@@ -114,6 +117,35 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
     return isProviderCompatible(selectedModel.provider, key.provider) && key.isActive !== false;
   });
 
+  const skillCategories = useMemo(() => {
+    return Array.from(new Set(skills.map((skill) => skill.category).filter(Boolean))).sort();
+  }, [skills]);
+
+  const filteredSkills = useMemo(() => {
+    const keyword = skillSearchKeyword.trim().toLowerCase();
+    return skills.filter((skill) => {
+      if (skillCategoryFilter && skill.category !== skillCategoryFilter) return false;
+      if (skillBindFilter === 'bound' && !selectedSkillIds.includes(skill.id)) return false;
+      if (skillBindFilter === 'unbound' && selectedSkillIds.includes(skill.id)) return false;
+
+      if (keyword) {
+        const haystack = [
+          skill.name,
+          skill.description,
+          skill.slug,
+          skill.category,
+          ...(skill.tags || []),
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(keyword)) return false;
+      }
+
+      return true;
+    });
+  }, [skills, skillSearchKeyword, skillCategoryFilter, skillBindFilter, selectedSkillIds]);
+
   const parsedCapabilities = useMemo(() => {
     return capabilitiesText
       .split(',')
@@ -123,6 +155,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
 
   const { getRoleCodeByRoleId, syncRoleChange } = useAgentFormSync({ businessRoles, toolPermissionSets });
   const selectedRoleCode = getRoleCodeByRoleId(roleId);
+  const isExclusiveAssistant = selectedRoleCode === 'human-exclusive-assistant';
   const {
     toolProviderFilter,
     setToolProviderFilter,
@@ -197,31 +230,71 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
     setSelectedTools(synced.selectedTools);
   };
 
+  const handleClose = () => {
+    if (hasChanges && !isLoading) {
+      setDiscardConfirmOpen(true);
+      return;
+    }
+    onClose();
+  };
+
+  const handleSetTemplate = async (position: string) => {
+    const withMongoId = agent as typeof agent & { _id?: string };
+    const id = withMongoId.id || withMongoId._id;
+    if (!id) {
+      showToast('error', 'AgentBot ID 无效，无法设置岗位模版');
+      return;
+    }
+    try {
+      await agentService.setAssistantTemplate(id, position);
+      setAssistantTemplatePosition(position);
+      showToast('success', '已设为岗位模版');
+    } catch (error) {
+      showToast('error', getErrorMessage(error, '设置岗位模版失败'));
+    }
+  };
+
+  const handleClearTemplate = async () => {
+    const withMongoId = agent as typeof agent & { _id?: string };
+    const id = withMongoId.id || withMongoId._id;
+    if (!id) {
+      showToast('error', 'AgentBot ID 无效，无法取消岗位模版');
+      return;
+    }
+    try {
+      await agentService.clearAssistantTemplate(id);
+      setAssistantTemplatePosition(undefined);
+      showToast('success', '已取消岗位模版');
+    } catch (error) {
+      showToast('error', getErrorMessage(error, '取消岗位模版失败'));
+    }
+  };
+
   const handleSave = () => {
     if (!selectedModel) {
-      alert('请选择一个模型');
+      showToast('error', '请选择一个模型');
       setActiveTab('model');
       return;
     }
     if (!name.trim()) {
-      alert('Agent 名称不能为空');
+      showToast('error', 'Agent 名称不能为空');
       setActiveTab('basic');
       return;
     }
     if (!roleId.trim()) {
-      alert('角色不能为空');
+      showToast('error', '角色不能为空');
       setActiveTab('basic');
       return;
     }
     const configParsed = parseConfigText(configText);
     if (configParsed.error) {
-      alert(configParsed.error);
+      showToast('error', configParsed.error);
       setActiveTab('basic');
       return;
     }
     const budgetConflict = validateDailyCostBudgetConflict(configParsed.config || {}, dailyCostLimitUsd);
     if (budgetConflict) {
-      alert(budgetConflict);
+      showToast('error', budgetConflict);
       setActiveTab('basic');
       return;
     }
@@ -297,14 +370,34 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-      <div className="relative top-10 mx-auto p-6 border w-[680px] shadow-lg rounded-lg bg-white max-h-[90vh] overflow-y-auto">
-        <h3 className="text-xl font-semibold text-gray-900 mb-2">编辑 Agent</h3>
-        <p className="text-sm text-gray-500 mb-5">
-          当前编辑对象：<span className="font-medium text-gray-900">{agent.name}</span>
-        </p>
+    <Sheet
+      open
+      onClose={handleClose}
+      title="编辑 Agent"
+      width="max-w-3xl"
+      footer={
+        <div className="flex justify-end gap-3">
+          <button
+            onClick={handleClose}
+            className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
+          >
+            取消
+          </button>
+          <button
+            onClick={handleSave}
+            disabled={isLoading || !hasChanges}
+            className="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50"
+          >
+            {isLoading ? '保存中...' : '保存变更'}
+          </button>
+        </div>
+      }
+    >
+      <p className="text-sm text-gray-500">
+        当前编辑对象：<span className="font-medium text-gray-900">{agent.name}</span>
+      </p>
 
-        <div className="border-b border-gray-200 mb-5">
+      <div className="mt-4 border-b border-gray-200 mb-5">
           <nav className="-mb-px flex space-x-6">
             <button
               onClick={() => setActiveTab('model')}
@@ -355,10 +448,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
               <p className="text-sm text-gray-600 mb-1">当前模型</p>
               <div className="flex items-center">
                 <span className="font-medium text-gray-900">{agent.model?.name}</span>
-                <span
-                  className="ml-2 px-2 py-0.5 rounded text-xs text-white"
-                  style={{ backgroundColor: getProviderColor(agent.model?.provider || '') }}
-                >
+                <span className="ml-2 inline-flex items-center rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-700">
                   {agent.model?.provider}
                 </span>
               </div>
@@ -491,10 +581,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                   </div>
                   <div className="flex justify-between">
                     <span className="text-blue-700">提供商:</span>
-                    <span
-                      className="px-2 py-0.5 rounded text-xs text-white"
-                      style={{ backgroundColor: getProviderColor(selectedModel.provider) }}
-                    >
+                    <span className="inline-flex items-center rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-700">
                       {selectedModel.provider}
                     </span>
                   </div>
@@ -621,9 +708,51 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
             <p className="text-xs text-gray-500">
               勾选「绑定」将 skill 加入该 Agent 的绑定池（运行时可检索激活）；「默认激活」的 skill 会常驻注入全文（仅对已绑定的 skill 生效）。
             </p>
+
+            <div className="relative">
+              <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                value={skillSearchKeyword}
+                onChange={(e) => setSkillSearchKeyword(e.target.value)}
+                placeholder="搜索 Skill（名称 / 描述 / slug / 分类 / 标签）"
+                className="w-full rounded-md border border-gray-300 py-2 pl-9 pr-3 text-sm text-gray-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <select
+                value={skillCategoryFilter}
+                onChange={(e) => setSkillCategoryFilter(e.target.value)}
+                className="border border-gray-300 rounded-md px-2 py-1.5 text-xs text-gray-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+              >
+                <option value="">全部类别</option>
+                {skillCategories.map((category) => (
+                  <option key={category} value={category}>{category}</option>
+                ))}
+              </select>
+              <select
+                value={skillBindFilter}
+                onChange={(e) => setSkillBindFilter(e.target.value as 'all' | 'bound' | 'unbound')}
+                className="border border-gray-300 rounded-md px-2 py-1.5 text-xs text-gray-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+              >
+                <option value="all">全部（已绑定 + 未绑定）</option>
+                <option value="bound">已绑定</option>
+                <option value="unbound">未绑定</option>
+              </select>
+            </div>
+
+            <p className="text-xs text-gray-500">
+              共 {skills.length} 个 Skill，已绑定 {selectedSkillIds.length} 个
+              {filteredSkills.length !== skills.length ? `，当前筛选 ${filteredSkills.length} 个` : ''}
+            </p>
+
             <div className="max-h-[58vh] overflow-y-auto border border-gray-200 rounded-md p-3 space-y-2">
               {skills.length === 0 && <p className="text-xs text-gray-500">暂无可绑定的 active skill</p>}
-              {skills.map((skill) => {
+              {skills.length > 0 && filteredSkills.length === 0 && (
+                <p className="text-xs text-gray-500">没有匹配当前搜索 / 筛选条件的 Skill</p>
+              )}
+              {filteredSkills.map((skill) => {
                 const bound = selectedSkillIds.includes(skill.id);
                 const defaultActive = bound && defaultActiveSkillIds.includes(skill.id);
                 return (
@@ -632,7 +761,6 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                       <div>
                         <p className="text-sm font-medium text-gray-900">{skill.name}</p>
                         {skill.description && <p className="text-xs text-gray-500 mt-0.5">{skill.description}</p>}
-                        <p className="text-xs text-gray-400 mt-0.5">slug: {skill.slug}</p>
                       </div>
                       <div className="flex flex-col items-end gap-1.5">
                         <label className="inline-flex items-center text-xs text-gray-700">
@@ -714,13 +842,49 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                 onChange={(e) => setTier(normalizeTier(e.target.value))}
                 className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
               >
-                <option value="core_kernel">core_kernel（高管层）</option>
-                <option value="manager">manager（经理层）</option>
-                <option value="executor">executor（执行层）</option>
-                <option value="intern">intern（实习生）</option>
+                <option value="core_kernel">高管层</option>
+                <option value="manager">经理层</option>
+                <option value="executor">执行层</option>
+                <option value="intern">实习生</option>
               </select>
               <p className="mt-1 text-xs text-gray-500">建议与角色默认层级保持一致；不一致会被后端校验拒绝。</p>
             </div>
+
+            {isExclusiveAssistant && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">岗位模版</label>
+                {assistantTemplatePosition ? (
+                  <div className="flex items-center justify-between gap-2 rounded-md border border-gray-200 bg-gray-50 px-3 py-2">
+                    <span className="text-sm text-gray-700">
+                      当前岗位：
+                      <span className="font-medium text-indigo-700">
+                        {POSITION_OPTIONS.find((p) => p.value === assistantTemplatePosition)?.label || assistantTemplatePosition}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleClearTemplate}
+                      className="text-xs text-red-500 hover:text-red-700"
+                    >
+                      取消模版
+                    </button>
+                  </div>
+                ) : (
+                  <select
+                    value=""
+                    onChange={(e) => {
+                      if (e.target.value) handleSetTemplate(e.target.value);
+                    }}
+                    className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                  >
+                    <option value="">选择岗位...</option>
+                    {POSITION_OPTIONS.map((p) => (
+                      <option key={p.value} value={p.value}>{p.label}</option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            )}
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">描述</label>
@@ -745,7 +909,16 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Prompt</label>
+              <div className="mb-1 flex items-center justify-between">
+                <label className="block text-sm font-medium text-gray-700">Prompt</label>
+                <button
+                  type="button"
+                  onClick={() => setShowPromptPicker(true)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50"
+                >
+                  从模版库导入
+                </button>
+              </div>
               <textarea
                 value={systemPrompt}
                 onChange={(e) => setSystemPrompt(e.target.value)}
@@ -756,45 +929,72 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
             </div>
 
             <div>
-              <PromptTemplateRefPicker
-                value={promptTemplateRef}
-                onChange={setPromptTemplateRef}
-                onApplyTemplate={({ content }) => setSystemPrompt(content)}
-                helperText="仅用于填充 Prompt 文本，不会在 Agent 上保存模板绑定关系。"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Config (JSON)</label>
-              <textarea
-                value={configText}
-                onChange={(e) => setConfigText(e.target.value)}
-                className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500 font-mono text-xs"
-                rows={8}
-                placeholder='例如: {"execution":{"provider":"opencode"},"budget":{"period":"day","limit":10,"unit":"runCount"}}'
-              />
-              <p className="mt-1 text-xs text-gray-500">编辑并保存后将更新 Agent 的 `config` 字段。</p>
+              <button
+                type="button"
+                onClick={() => setShowAdvancedConfig((v) => !v)}
+                className="flex items-center gap-1 text-sm font-medium text-gray-700"
+              >
+                <ChevronDownIcon className={`h-4 w-4 transition-transform ${showAdvancedConfig ? 'rotate-180' : ''}`} />
+                高级配置（Config JSON）
+              </button>
+              {showAdvancedConfig && (
+                <div className="mt-2">
+                  <textarea
+                    value={configText}
+                    onChange={(e) => setConfigText(e.target.value)}
+                    className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500 font-mono text-xs"
+                    rows={8}
+                    placeholder='例如: {"execution":{"provider":"opencode"},"budget":{"period":"day","limit":10,"unit":"runCount"}}'
+                  />
+                  <p className="mt-1 text-xs text-gray-500">编辑并保存后将更新 Agent 的 `config` 字段。</p>
+                </div>
+              )}
             </div>
 
           </div>
         )}
 
-        <div className="flex justify-end space-x-3 mt-6 pt-4 border-t">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
-          >
-            取消
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={isLoading || !hasChanges}
-            className="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50"
-          >
-            {isLoading ? '保存中...' : '保存变更'}
-          </button>
+      {showPromptPicker && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/30 p-4">
+          <div className="w-full max-w-lg rounded-lg border border-gray-200 bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-gray-200 px-5 py-3">
+              <h3 className="text-base font-semibold text-gray-900">从模版库导入 Prompt</h3>
+              <button
+                onClick={() => setShowPromptPicker(false)}
+                className="text-sm text-gray-500 hover:text-gray-700"
+              >
+                关闭
+              </button>
+            </div>
+            <div className="max-h-[70vh] overflow-y-auto p-5">
+              <PromptTemplateRefPicker
+                value={promptTemplateRef}
+                onChange={setPromptTemplateRef}
+                onApplyTemplate={({ content }) => {
+                  setSystemPrompt(content);
+                  setShowPromptPicker(false);
+                }}
+                helperText="仅用于填充 Prompt 文本，不会在 Agent 上保存模板绑定关系。"
+              />
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
+      )}
+
+      <ConfirmDialog
+        open={discardConfirmOpen}
+        onClose={() => setDiscardConfirmOpen(false)}
+        onConfirm={() => {
+          setDiscardConfirmOpen(false);
+          onClose();
+        }}
+        title="放弃未保存的变更？"
+        description="当前存在未保存的修改，关闭后将丢失。"
+        confirmText="放弃变更"
+        variant="danger"
+      />
+
+      {toast && <Toast toast={toast} onClose={clearToast} />}
+    </Sheet>
   );
 };
