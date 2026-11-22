@@ -46,11 +46,8 @@
 
 ## 5. Requirement 拆解
 
-| ID | 描述 | 状态 |
-|----|------|------|
-| REQ-TASK-OPT-01 | 导航独立：任务管理从智能体管理组独立 | ✅ done |
-| REQ-TASK-OPT-02 | 新建任务改为两步向导（基础信息 + 任务分配） | ✅ done |
-| REQ-TASK-OPT-03 | 项目改为下拉选择 | ✅ done |
-| REQ-TASK-OPT-04 | 负责人改为下拉选人 | ✅ done |
-| REQ-TASK-OPT-05 | 验收人文案统一改为负责人 | ✅ done |
-| REQ-TASK-OPT-06 | 后端支持创建时传入 owner | ✅ done |
+| 全局编号 | 描述 | 状态 |
+|----------|------|------|
+| [REQ-0056](../requirement/REQ-0056.md) | 任务管理优化（导航独立 + 两步向导 + 项目/负责人下拉 + 文案统一 + owner 支持） | ✅ done |
+
+> 本 plan 所有步骤属同一功能点（任务管理优化），按「1 plan → 1 requirement」原则合并为单个 requirement `REQ-0056`。

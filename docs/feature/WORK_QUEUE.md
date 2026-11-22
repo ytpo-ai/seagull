@@ -10,7 +10,7 @@
 |------|-------------|-------------|-----|
 | [SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN](../plan/SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN.md) | [REQ-0017 工作队列](../requirement/REQ-0017_WORK_QUEUE.md) | [开发记录](../development/REQ-0017_DEVELOPMENT.md) | — |
 | [SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN](../plan/SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN.md) | [REQ-0018 领取端点 + claim 租约](../requirement/REQ-0018_TASK_CLAIM_ENDPOINT.md) | [开发记录](../development/REQ-0018_DEVELOPMENT.md) | — |
-| [TASK_MANAGEMENT_OPTIMIZE](../plan/TASK_MANAGEMENT_OPTIMIZE.md) | [REQ-0056 任务管理优化](../requirement/REQ-0056.md) | — | — |
+| [TASK_MANAGEMENT_OPTIMIZE](../plan/TASK_MANAGEMENT_OPTIMIZE.md) | [REQ-0056 任务管理优化](../requirement/REQ-0056.md) | [开发记录](../development/REQ-0056_DEVELOPMENT.md) | — |
 | [TASK_QUEUE_INTERACTION_EVENT_PLAN](../plan/TASK_QUEUE_INTERACTION_EVENT_PLAN.md) | [REQ-0057 状态收敛 + 按状态交互](../requirement/REQ-0057_STATUS_CONVERGE.md) | — | — |
 | | [REQ-0058 事件→任务关联 + 任务详情展示事件](../requirement/REQ-0058_EVENT_TASK_DETAIL.md) | — | — |
 | [TASK_MANAGEMENT_P0_PLAN](../plan/TASK_MANAGEMENT_P0_PLAN.md) | [REQ-0060 字段重命名 + 执行 Bot 补展示](../requirement/REQ-0060_FIELD_RENAME.md) | — | — |
