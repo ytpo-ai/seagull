@@ -1,0 +1,73 @@
+# Requirement: REQ-0122_ROCK_BOT_DETAIL_DRAWER
+
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 需求编号 | REQ-0122 |
+| 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
+| 所属 Plan | [ROCK_BOT_MANAGER_UI_ALIGN_PLAN](../plan/ROCK_BOT_MANAGER_UI_ALIGN_PLAN.md) |
+| 需求管理 ID | — |
+| OpenCode Session | — |
+| 状态 | in-review |
+| 创建日期 | 2026-11-23 |
+| 最后更新 | 2026-11-23 |
+
+## 2. 需求描述
+
+### 2.1 背景
+
+Seagull 侧已为 AgentBot 提供独立详情页与「基础信息」Tab（`REQ-0119`）。Rock 侧 bot 没有任何详情视图：模型、协议、上下文窗口、部署时间、失败原因、最近调试结果等信息在卡片上放不下，也不能逐项查看。
+
+### 2.2 目标
+
+- 新增 Bot 详情抽屉（右侧 Sheet），从卡片名称或「…→详情」打开。
+- 展示三组基础信息：基础信息（名称/角色/来源/所属项目/运行状态）、模型（Provider/模型/协议/上下文窗口/最大输出/输入类型/推理档位）、执行与部署（执行工具/部署状态/最近变更/失败原因/最近调试）。
+- 承载全部操作：换绑、部署/重新部署、调试、LLM 代理（仅认领 bot）、编辑（仅本地 bot）、删除（有权删除的 bot）。
+- 专属助理：隐藏「执行与部署」段与全部操作，展示一行说明原因。
+
+### 2.3 验收条件
+
+- [x] 名称与「…→详情」都能打开抽屉，抽屉可关闭并回到列表。
+- [x] 抽屉展示基础信息 / 模型 / 执行与部署三段；空值统一显示「—」。
+- [x] 未绑定 bot 的执行工具显示「待绑定」，绑定按钮文案同为「待绑定」。
+- [x] 已部署 bot 的部署按钮文案为「重新部署」。
+- [x] LLM 代理只在认领 bot 上出现；编辑只在本地 bot 上出现；删除只在 `canDelete` 时出现。
+- [x] 专属助理不出现绑定/部署/调试/LLM 代理，且展示 `detail.assistantHint`。
+- [x] 调试结果（通过/失败 + 摘要）在抽屉内可见。
+
+## 3. 技术方案摘要
+
+| 位置 | 变更 |
+|------|------|
+| `client/BotDetailDrawer.tsx`（新增） | 复用 `Modal headless` + `.drawer` 抽屉壳体；`Field` 只读字段；底部操作区按 `detailActions` 渲染 |
+| `client/RockBotManagerSection.tsx` | `detailId` 状态，卡片名称/菜单打开抽屉；`onBind` / `onDeploy` / `onDebug` / `onProxy` / `onEdit` / `onDelete` 复用列表动作 |
+| `client/rock-bot-manager.module.css` | `.detailSection` / `.detailGrid` / `.detailField(Wide)` / `.detailHint` / `.drawerHeading` / `.drawerSubtitle` |
+| 数据来源 | 既有 Remote：`listBotsUnified` / `listDeployableBots` / `deploymentState` / `testState` / `getLlmProxy` |
+
+### 影响范围
+
+- **后端**：无新增接口。
+- **前端**：`rock-bot-manager` 面板新增抽屉组件。
+- **数据库**：无。
+- **API**：仅消费既有 Remote。
+
+## 4. 交付物与追溯
+
+### 4.1 Development
+
+| 文档 | 状态 |
+|------|------|
+| [开发记录](../development/REQ-0121_DEVELOPMENT.md)（同批开发，合并记录） | 已完成 |
+
+### 4.2 Fix 记录
+
+| 日期 | 问题简述 | 文档 |
+|------|----------|------|
+| — | — | — |
+
+## 5. 备注
+
+- 选择抽屉而非独立页：Rock 面板是 `main` keyed slot，无前端路由；抽屉与同包既有 `BotFormDrawer` / `LlmProxyDrawer` 的壳体一致，并保留列表上下文。
+- 抽屉不提供「查看调试会话」跳转按钮，先展示 session id 与结果摘要；跳转仍是列表上方的调试进度行。
+- 部署状态来自 Rock 本地记录（不实时探测），因此「最近变更」缺失时显示「—」。

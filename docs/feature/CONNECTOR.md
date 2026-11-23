@@ -64,6 +64,9 @@
 | | [REQ-0114 bot 部署 UI（部署按钮 + 一键部署 + 单卡部署）](../requirement/REQ-0114_ROCK_BOT_DEPLOY_UI.md)（draft） | — | — |
 | [ROCK_CONNECTION_CONFIG_PLAN](../plan/ROCK_CONNECTION_CONFIG_PLAN.md) | [REQ-0105 执行器连接配置（url + token）](../requirement/REQ-0105_ROCK_CONNECTION_CONFIG.md)（in-review） | — | — |
 | [ROCK_TOOL_CONFIG_UNIFY_PLAN](../plan/ROCK_TOOL_CONFIG_UNIFY_PLAN.md) | [REQ-0115 执行器统一配置编辑（clientType/rootDir/startupCommand）+ 检测回填 + 连接文件热加载](../requirement/REQ-0115_ROCK_TOOL_CONFIG_UNIFY.md)（in-progress） | — | — |
+| [ROCK_BOT_MANAGER_UI_ALIGN_PLAN](../plan/ROCK_BOT_MANAGER_UI_ALIGN_PLAN.md) | [REQ-0120 bot 默认不绑定执行后端](../requirement/REQ-0120_BOT_UNBOUND_DEFAULT.md)（in-review） | [开发记录](../development/REQ-0121_DEVELOPMENT.md) | — |
+| | [REQ-0121 Rock bot 卡片对齐 Seagull 布局 + 卡片动作矩阵](../requirement/REQ-0121_ROCK_BOT_CARD_ALIGN.md)（in-review） | [开发记录](../development/REQ-0121_DEVELOPMENT.md) | — |
+| | [REQ-0122 Rock bot 详情抽屉（基础信息 + 全部操作）](../requirement/REQ-0122_ROCK_BOT_DETAIL_DRAWER.md)（in-review） | [开发记录](../development/REQ-0121_DEVELOPMENT.md) | — |
 | [ASSISTANT_SKILL_LAYERED_ACTIVATION_PLAN](../plan/ASSISTANT_SKILL_LAYERED_ACTIVATION_PLAN.md) | [REQ-0108 专属助理 skill 分层 + 默认激活管理](../requirement/REQ-0108_ASSISTANT_SKILL_LAYERING.md)（in-review） | [开发记录](../development/REQ-0108_DEVELOPMENT.md) | — |
 | | [REQ-0109 skill 动态检索工具与端点](../requirement/REQ-0109_SKILL_RETRIEVAL_TOOL.md)（in-review） | [开发记录](../development/REQ-0109_DEVELOPMENT.md) | — |
 | | [REQ-0110 Rock 入口自然语言化 + onboarding todo UI](../requirement/REQ-0110_ROCK_NATURAL_ENTRY_TODO.md)（in-review） | [开发记录](../development/REQ-0110_DEVELOPMENT.md) | — |
