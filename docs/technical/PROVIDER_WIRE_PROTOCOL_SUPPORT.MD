@@ -88,24 +88,42 @@ type WireProtocol = 'anthropic-messages' | 'openai-responses' | 'chat-completion
 | `anthropic` | Claude Opus / Sonnet / Haiku（4.6 / 4.5 / 4.1 代际） |
 | `gemini` | Gemini 3.1 / 3 Pro / 3 Flash / 2.5 / 2.0 / 1.5（Pro / Flash） |
 | `deepseek` | DeepSeek Flash（V4.1）+ DeepSeek V4 Pro |
-| `mistral` | Mistral Large 3 / Medium 3.5 / Small 4 + Codestral 25.08 |
+| `mistral` | Mistral Large / Medium / Small（`-latest` 别名）+ Codestral |
 | `alibaba` | Qwen4 Max（旗舰）/ Qwen3.8 Max / Qwen3.6 Plus / 3.5 Plus / Coder 系列 / Plus / Flash |
 | `alibaba-token-plan` | Qwen3 Max / Qwen3 Coder Plus（Token Plan 套餐） |
-| `moonshot` | Kimi K3（旗舰）+ K2.7 Code + K2.6 |
+| `moonshot` | Kimi K3.1 Pro（旗舰）/ K3 / K2.7 Code / K2.6 |
 | `xai` | Grok 4 / Grok 3 |
 | `minimax` | MiniMax M3（旗舰） |
 | `zhipu` | GLM-5.3（旗舰）/ GLM-5.3 Flash / GLM-5.3 FlashX |
-| `doubao` | Doubao Seed 2.1 Pro / 2.1 Lite / 2.0 Mini |
+| `doubao` | Doubao Seed 2.1 Pro / 2.1 Turbo / 2.0 Mini（版本化 ID） |
 
 > 备注：
 > - DeepSeek 旧名 `deepseek-chat` / `deepseek-reasoner` 为 pre-V4 别名，已替换为 `deepseek-flash` / `deepseek-v4-pro`。
 > - Qwen4-Max 于 2026-11-16 正式发布（Qwen4 系列另有 Flash / Plus / 27B 为预览版）；`qwen-max` 别名随平台自动升级到最新旗舰。
-> - Doubao 火山方舟标准 API（`api/v3`）的模型 ID 常带日期后缀（如 `doubao-seed-2-1-pro-260915`）；预设采用配置文档中的稳定名 `doubao-seed-2.1-pro` 等，接入时如遇 model_not_found 需换用版本化 ID。
+> - Doubao 火山方舟标准 API（`api/v3`）模型 ID 为版本化格式（`doubao-seed-2-1-pro-260628` 等，取自 models.dev 价格缓存）；可改用 `doubao-seed-evolving` 别名自动跟随最新快照，避免版本号过期。
 > - `alibaba-token-plan` 模型列表按套餐映射，本次仅保留既有映射，未随主站新增旗舰（套餐内模型以平台为准）。
 
 ---
 
-## 7. 参考资料
+## 7. 模型价格机制（models.dev 同步）
+
+Seagull 已内置模型价格同步机制（`apps/agents/src/modules/models/model-pricing.service.ts`）：
+
+- **数据源**：`https://models.dev/api.json`，启动时拉取并缓存到 `data/cache/models-pricing.json`（当前 8572 个模型、226 家 provider，更新时间 2026-11-10）。
+- **用途**：目前仅用于**成本核算**（`calculateCost`），**未**用于生成/校验官方预设的模型清单。
+- **刷新**：`POST /api/usage/pricing/refresh` 手动刷新；另有 60 分钟定时刷新。
+
+结论：该价格数据**可作为模型清单的较新来源**（覆盖 Kimi K3.1 Pro / GLM-5.3 / MiniMax M3.1 / Mistral Large 4 / Grok 4.7 / DeepSeek V4 等），但有三点局限：
+
+1. 只含「模型名 + 价格」，**不含上下文长度 / 能力标签**，无法完全替代预设里的元数据。
+2. provider 命名与预设不一致（models.dev 用 `alibaba` / `volcengine` / `moonshotai` / `zhipuai` / `xai`，且有 `-cn` / `coding-plan` / `token-plan` 变体），需映射。
+3. 缓存相对厂商发布有滞后（如 `qwen4-max` 11-16 发布，11-10 的缓存尚无）。
+
+后续可将预设模型清单改为「从价格缓存同步模型名/价格 + 人工维护上下文/能力」的混合方案，避免反复人工刷新。
+
+---
+
+## 8. 参考资料
 
 - OpenAI Responses API 迁移：[developers.openai.com](https://developers.openai.com/api/docs/guides/migrate-to-responses)
 - DeepSeek 模型与价格（含 Anthropic BASE URL + Responses/Anthropic 支持）：[api-docs.deepseek.com/zh-cn/quick_start/pricing](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) · [Messages API](https://api-docs.deepseek.com/zh-cn/api/create-message/)

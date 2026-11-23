@@ -97,6 +97,7 @@ export const AVAILABLE_MODELS: AIModel[] = [
   // ============================================================
   // Moonshot (Kimi) Models — provider = moonshotai
   // ============================================================
+  { id: 'kimi-k3.1-pro', name: 'Kimi K3.1 Pro', provider: 'moonshotai', model: 'kimi-k3.1-pro', maxTokens: 32768, temperature: 1, topP: 0.95 },
   { id: 'kimi-k3', name: 'Kimi K3', provider: 'moonshotai', model: 'kimi-k3', maxTokens: 32768, temperature: 1, topP: 0.95 },
   { id: 'kimi-k2.7-code', name: 'Kimi K2.7 Code', provider: 'moonshotai', model: 'kimi-k2.7-code', maxTokens: 32768, temperature: 1, topP: 0.95 },
   { id: 'kimi-k2.6', name: 'Kimi K2.6', provider: 'moonshotai', model: 'kimi-k2.6', maxTokens: 32768, temperature: 1, topP: 0.95 },
