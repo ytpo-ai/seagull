@@ -18,6 +18,7 @@
 6. 工具权限可视化：创建/编辑 Agent 时，工具项显示 `requiredPermissions`，并提供“自动赋权”开关（默认开启），可在勾选工具时自动补齐 `agent.permissions`。
 7. 菜单归属：前端导航将“Role”入口挂载到“智能体管理”分组下，统一 Agent 与角色配置入口。
 8. 基础信息布局：编辑弹窗中“能力集（逗号分隔）”字段位于“描述”字段下方，便于连续维护职责与能力标签。
+9. 详情页（`/agents/:id`）：Tab 为「基础信息 / Session / 日志 / 备忘录」，默认「基础信息」；「基础信息」只读展示基础设置、模型（含渠道/API Key/每日 Cost 额度）、技能（标注默认激活）、工具（命名空间）与其它设置（能力集/权限数/Prompt 摘要），所有 id 解析为名称；头部提供「编辑 / 交接 / 删除」——编辑复用列表页的编辑抽屉、删除复用二次确认后回列表、交接打开右侧抽屉承载岗位交接（支持 `?tab=handover` 深链自动展开）。
 
 ### 1.3 Agent Config 设计（本轮新增）
 
@@ -66,6 +67,7 @@
 | [AGENT_MG_UI_COMPLIANCE_PLAN](../plan/AGENT_MG_UI_COMPLIANCE_PLAN.md) | [REQ-0116_AGENT_BOT_LIST_CARD_REFACTOR](../requirement/REQ-0116_AGENT_BOT_LIST_CARD_REFACTOR.md) | [开发记录](../development/REQ-0116_DEVELOPMENT.md) | — |
 | | [REQ-0117_AGENT_EDIT_CREATE_DRAWER_PROMPT](../requirement/REQ-0117_AGENT_EDIT_CREATE_DRAWER_PROMPT.md) | [开发记录](../development/REQ-0117_DEVELOPMENT.md) | — |
 | | [REQ-0118_AGENT_MG_SEMANTIC_UI_COMPONENTS](../requirement/REQ-0118_AGENT_MG_SEMANTIC_UI_COMPONENTS.md) | [开发记录](../development/REQ-0118_DEVELOPMENT.md) | — |
+| | [REQ-0119_AGENT_DETAIL_BASIC_INFO_TAB](../requirement/REQ-0119_AGENT_DETAIL_BASIC_INFO_TAB.md) | 待创建 | — |
 
 ---
 

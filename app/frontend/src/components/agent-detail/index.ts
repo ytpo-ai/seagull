@@ -1,5 +1,6 @@
 export * from './constants';
 export * from './utils';
+export * from './BasicInfoTab';
 export * from './MemoTab';
 export * from './LogTab';
 export * from './SessionTab';

@@ -5,7 +5,7 @@
 | 字段 | 值 |
 |------|-----|
 | 所属 Feature | [智能体管理（Agent 管理）](../feature/AGENT_MG.md) |
-| 需求管理 ID | 待拆解（见 §5） |
+| 需求管理 ID | REQ-0116 / REQ-0117 / REQ-0118（已落地）、REQ-0119（待登记，见 §5） |
 | 所属项目 | Seagull |
 | OpenCode Session | — |
 | 状态 | in-progress |
@@ -88,6 +88,46 @@
 | UI-34 | Prompt 编辑改为「从模版库导入」小按钮 + 弹窗（弹窗内场景/角色筛选 + 搜索） | — | 待处理 |
 | UI-35 | 核查 Config (JSON) 作用，若无用则隐藏该字段编辑 | — | 已调研（见 §8.4） |
 
+### 用户第三轮诉求（2026-11-23 补充）：Bot 详情页「基础信息」Tab + 交接抽屉化
+
+> 现状：从列表页点击 Bot 名进入详情页（`pages/AgentDetail.tsx`）后，只有 `Session / 日志 / 备忘录 / 交接` 四个 Tab；
+> 详情页**看不到**该 Bot 的模型、技能、工具、基础设置，也无法就地编辑/删除/交接（需退回列表页操作）。
+> 本轮诉求即补齐「详情页作为 Bot 单点信息中心」的定位（UI.md §3：详情 = 信息 + 历史 + 关联记录 → 独立页/抽屉）。
+
+| ID | 诉求 | 现状 | 状态 |
+|----|------|------|------|
+| UI-36 | 详情页新增「基础信息」Tab（默认激活），**只读**展示模型、技能、工具、基础设置 | 无该 Tab，详情页仅运营数据 | 已完成 |
+| UI-37 | 详情页提供「编辑」「删除」按钮，**复用列表页**的编辑抽屉与删除确认能力 | 编辑/删除仅在列表卡片菜单内 | 已完成 |
+| UI-38 | 详情页提供「交接」按钮，点击打开右侧抽屉展示现有交接能力；「交接」从 Tab 栏移除 | 交接是 Tab 栏里的一个 Tab（左侧平铺） | 已完成 |
+
+#### UI-36 信息范围（只读，按信息卡分组）
+
+| 分组 | 字段 | 数据来源 |
+|------|------|----------|
+| 基础设置 | 名称、描述、角色、职级、岗位、启用状态、生命周期、创建时间 | `Agent`（`name/description/roleId/tier/position/isActive/lifecycleStatus/createdAt`）+ `roleMap` |
+| 模型 | 模型名称、所属渠道（provider 中文名）、API Key 名称、每日 Cost 额度 | `agent.model`、`providers`、`apiKeyService`、`config.budget`（`extractDailyCostBudgetLimit`） |
+| 技能 | 已绑定技能名称标签，默认激活技能加「默认」标记，空态提示 | `agent.skills` / `agent.defaultActiveSkillIds` + `skillService` |
+| 工具 | 已绑定工具名称 + 命名空间（`getToolNamespaceDisplay`），空态提示 | `agent.tools` + `toolService`（`availableTools`） |
+| 其它 | 能力集、权限数量、Prompt 摘要（折叠预览，不直接铺全文） | `capabilities` / `permissions` / `systemPrompt` |
+
+#### 交互设计
+
+- Tab 栏：`基础信息 | Session | 日志 | 备忘录`（默认 `基础信息`；`交接` 移出 Tab 栏）。
+- 头部操作区（右侧，与现有状态徽标同一行下方）：`编辑`（主按钮）、`交接`（次按钮）、`删除`（危险按钮，放最后）。
+- 编辑：复用 `EditAgentModal`（已是 `ui/Sheet` 右侧抽屉），保存成功 → 关闭抽屉 + Toast + `invalidateQueries(['agent-detail', agentId])` + `['agents']`。
+- 删除：复用 `ui/ConfirmDialog` + `deleteAgentMutation`，成功后 Toast 并 `navigate('/agents')`。
+- 交接：`ui/Sheet` 承载现有 `HandoverTab` 内容（标题「岗位交接」，宽度与编辑抽屉一致）；交接成功 → `invalidate agent-detail/agents/handovers`，详情页头部状态徽标即时刷新。
+- 深链兼容：`/agents/:id?tab=handover` 打开详情即自动展开交接抽屉（低成本，便于从其它页面跳转发起交接）。
+- 权限/错误/加载/空态：与列表页对齐（B1 已落地），信息卡无数据时展示 `空态引导` 而非空白。
+
+#### 实施要点
+
+- `useAgentDetail` 增加「模型/密钥/技能/工具名称解析」所需查询，或直接复用 `useAgentListData`（`models`/`tools`/`agentToolPermissionSets`/`agentBusinessRoles` 查询 key 与列表页共享，无重复请求）。
+- `HandoverTab` 保持组件与导出不变（避免破坏其它引用），仅在外层包 `ui/Sheet`；如后续需要，再拆出 `HandoverPanel` 纯视图。
+- 只读展示不新增后端接口：全部字段来自 `GET /agents/:id`。
+- 新增文件：`components/agent-detail/BasicInfoTab.tsx`；改动：`pages/AgentDetail.tsx`、`components/agent-detail/index.ts`、`hooks/useAgentDetail.ts`。
+- 遵循 UI.md §5.1.1（不显示原始 id/枚举）、§5.6.21/22（语义色）、§7.6（`gap` 间距）。
+
 ## 4. 执行计划（分批）
 
 > 按「用户核心诉求 → 合规硬伤 → 一致性收尾」排序；每批可独立验收。`[ ]` 为待执行。
@@ -151,6 +191,19 @@
 1. [ ] 交互回归：卡片操作、编辑抽屉、Prompt 导入、认领/分配、分页排序
 2. [ ] 工具编辑相关问题（UI-05/06/22）单独立项，本次不处理
 
+### B6 详情页「基础信息」Tab + 编辑/删除/交接入口（第三轮诉求）
+
+> 覆盖：UI-36/37/38。
+> 主要文件：`pages/AgentDetail.tsx`、新增 `components/agent-detail/BasicInfoTab.tsx`、`components/agent-detail/index.ts`、`components/agent-detail/hooks/useAgentDetail.ts`。
+
+1. [x] UI-36 新增 `BasicInfoTab`：只读信息卡（基础设置 / 模型 / 技能 / 工具 / 其它），id → 名称解析，空态/加载态
+2. [x] UI-36 Tab 栏加入「基础信息」并设为默认 Tab
+3. [x] UI-37 头部「编辑」→ 复用 `EditAgentModal`（保存后刷新 `agent-detail` + `agents`）
+4. [x] UI-37 头部「删除」→ 复用 `ConfirmDialog` + `deleteAgentMutation`（成功后回列表）
+5. [x] UI-38 头部「交接」→ `ui/Sheet` 包裹现有 `HandoverTab`；「交接」Tab 移出 Tab 栏
+6. [x] UI-38 支持 `?tab=handover` 深链自动展开交接抽屉
+7. [ ] 回归：编辑/删除/交接后列表页与详情页状态一致；只读信息与列表卡片一致（待人工点击回归）
+
 ## 5. Requirement 拆解（拟，开工时登记）
 
 > 开工时按以下拆分登记到 `docs/requirement/INDEX.md` 并创建文件（全局唯一编号 REQ-<NNNN>）。
@@ -162,10 +215,12 @@
 | B3 | 创建弹窗交互合规 | UI-02/04/15/16/08（创建侧）、UI-19（讨论项） |
 | B4 | 全局语义色 + 统一组件复用 | UI-17/18/20/24/23 |
 | B5 | 回归测试 + 工具编辑后续 | UI-05/06/22（后置） |
+| B6 | Bot 详情页「基础信息」Tab + 编辑/删除/交接入口（交接 Tab → 右侧抽屉） | UI-36/37/38 |
 
 ## 6. 关键影响点
 
-- **前端页面**：`pages/Agents.tsx`、`components/agents/AgentCard.tsx`、`AgentListHeader.tsx`、`CreateAgentModal.tsx`、`EditAgentModal.tsx`。
+- **前端页面**：`pages/Agents.tsx`、`pages/AgentDetail.tsx`、`components/agents/AgentCard.tsx`、`AgentListHeader.tsx`、`CreateAgentModal.tsx`、`EditAgentModal.tsx`。
+- **前端组件（B6）**：新增 `components/agent-detail/BasicInfoTab.tsx`；复用 `components/agents/EditAgentModal.tsx`（编辑抽屉）、`ui/ConfirmDialog`（删除确认）、`ui/Sheet`（交接抽屉）、`components/agent-detail/HandoverTab.tsx`（抽屉内容）。
 - **前端组件**：复用 `components/ui/*`（Sheet/ConfirmDialog/Badge/Button/Input/Select/Textarea）、`components/Toast.tsx` + `hooks/useToast`、`PromptTemplateRefPicker.tsx`（Prompt 导入弹窗）。
 - **前端入口**：`components/Layout.tsx`（菜单改名）。
 - **后端**：`GET /agents` 分页/排序参数（若后端未支持需扩展）；Config JSON 高级字段无需后端改动。
@@ -180,6 +235,9 @@
 - 编辑改抽屉涉及表单状态迁移（原居中弹窗 → Sheet），需保证未保存变更拦截不回归。
 - 组件迁移（`ui/*`）与语义色改造跨文件，B4 单独成批以避免 B1~B3 反复返工；B1~B3 新增代码尽量复用 `ui/*`。
 - Prompt 导入弹窗依赖 `promptRegistryService` 的场景/角色筛选接口与搜索能力，需确认现有接口是否足够。
+- **B6 状态同步风险**：详情页编辑/删除/交接后需同时失效 `agent-detail(agentId)`、`agents`、`agent-handovers` 三类 query，否则列表卡片与详情页信息不一致。
+- **B6 交接 Tab 移除**：`?tab=handover` 深链与历史链接需兼容（自动展开抽屉），避免旧入口失效。
+- **B6 只读展示口径**：模型/技能/工具需 id → 名称映射，缺失映射时显示「已下线/未知」占位，禁止直接显示原始 id（UI-05/06 同类问题不得在详情页复现）。
 
 ## 8. 备注
 
@@ -197,3 +255,5 @@
 
    当前 UI 暴露粗糙：默认只注入 `execution.provider=opencode`，`budget.dailyCost` 已单独抽成「每日 Cost 额度」字段，其余高级字段（endpoint / modelPolicy / taskRouting 等）只能手写 JSON。**建议**把 Config JSON 收敛为「高级配置」折叠区，而非删除；是否隐藏待产品决策。
 5. **执行进度**：B1~B4 已落地（REQ-0116/0117/0118 状态 `in-review`），`tsc` 与 `npm run build` 均通过。剩余：B5 交互回归测试、UI-11 分页（后端后置）、创建抽屉化讨论项、弹窗全量语义色迁移。工具编辑相关问题（UI-05/06/22）仍暂不处理。
+6. **B6 新增说明（2026-11-23）**：用户第三轮诉求已在 §3「用户第三轮诉求」与 §4 B6 记录，需求编号拟 `REQ-0119`（开工时在 `docs/requirement/INDEX.md` 登记并创建 `REQ-0119_AGENT_DETAIL_BASIC_INFO_TAB.md`）。B6 为**新增功能**（非合规缺陷），实现上要求最大限度复用现有组件（`EditAgentModal` / `ConfirmDialog` / `Sheet` / `HandoverTab`），不新增后端接口。
+7. **B6 执行结果（2026-11-23，REQ-0119）**：已落地。详情页 Tab 收敛为 `基础信息 | Session | 日志 | 备忘录`（默认「基础信息」），头部新增「编辑 / 交接 / 删除」三个入口；新增 `components/agent-detail/BasicInfoTab.tsx`（只读信息卡：基础设置 / 模型 / 技能 / 工具 / 其它，id 全部解析为名称）；交接复用 `HandoverTab` 并包进 `ui/Sheet` 右侧抽屉，`?tab=handover` 深链自动展开；`useAgentDetail` 补充 `role` / `tierLabel`。`tsc --noEmit` 与 `npm run build` 均通过，Vite dev 模块转换正常。剩余：人工点击回归（B6-7）。

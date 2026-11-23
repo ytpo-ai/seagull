@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { agentService } from '../../../services/agentService';
 import type { AgentBusinessRole } from '../../../services/agentService';
 import { providerService } from '../../../services/providerService';
+import { getTierLabel } from '../../agents/utils';
 import { AGENT_DETAIL_QUERY_KEYS } from '../constants';
 import { resolveAgentRoleDisplayName } from '../utils';
 
@@ -47,6 +48,18 @@ export const useAgentDetail = (agentId: string) => {
     return resolveAgentRoleDisplayName(agentQuery.data?.roleId, roleMap);
   }, [agentQuery.data?.roleId, roleMap]);
 
+  const role = useMemo(() => {
+    const roleId = String(agentQuery.data?.roleId || '').trim();
+    if (!roleId) return undefined;
+    const roleCode = roleId.startsWith('role-') ? roleId.slice('role-'.length) : roleId;
+    return roleMap.get(roleId) || roleMap.get(roleCode);
+  }, [agentQuery.data?.roleId, roleMap]);
+
+  const tierLabel = useMemo(() => {
+    const rawTier = agentQuery.data?.tier || role?.tier;
+    return rawTier ? getTierLabel(rawTier) : '';
+  }, [agentQuery.data?.tier, role?.tier]);
+
   const channelName = useMemo(() => {
     const providerId = (agentQuery.data?.model as any)?.providerId;
     if (!providerId) return undefined;
@@ -56,7 +69,9 @@ export const useAgentDetail = (agentId: string) => {
 
   return {
     ...agentQuery,
+    role,
     roleDisplayName,
+    tierLabel,
     channelName,
     goBackToList: () => navigate('/agents'),
   };
