@@ -369,13 +369,17 @@ export const agentService = {
     if (filters?.pageSize) params.pageSize = filters.pageSize;
 
     const response = await api.get('/agents', { params });
-    const data = response.data || {};
+    const raw = response.data;
+    // 兼容旧后端：分页改造前接口返回数组而非 { items, total, ... }
+    const isLegacyArray = Array.isArray(raw);
+    const data = isLegacyArray ? { items: raw } : (raw || {});
+    const items = agentService.normalizeAgentList(data?.items ?? raw);
     return {
-      items: agentService.normalizeAgentList(data?.items ?? data),
-      total: Number(data?.total || 0),
-      page: Number(data?.page || 1),
-      pageSize: Number(data?.pageSize || 20),
-      totalPages: Number(data?.totalPages || 1),
+      items,
+      total: isLegacyArray ? items.length : Number(data?.total || 0),
+      page: isLegacyArray ? 1 : Number(data?.page || 1),
+      pageSize: isLegacyArray ? items.length || 20 : Number(data?.pageSize || 20),
+      totalPages: isLegacyArray ? 1 : Number(data?.totalPages || 1),
     };
   },
 
