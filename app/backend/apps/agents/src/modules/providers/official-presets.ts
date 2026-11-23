@@ -111,19 +111,18 @@ const geminiModels: PresetModel[] = [
 // DeepSeek
 // ============================================================
 const deepseekModels: PresetModel[] = [
-  M('deepseek-chat', 'DeepSeek Chat', 'deepseek-chat', { maxTokens: 4096, contextLength: 128000, maxOutputLength: 32768, capabilities: ['chat', 'code'] }),
-  M('deepseek-reasoner', 'DeepSeek Reasoner', 'deepseek-reasoner', { maxTokens: 4096, contextLength: 128000, maxOutputLength: 32768, capabilities: ['reasoning', 'chat', 'code'] }),
+  M('deepseek-flash', 'DeepSeek Flash', 'deepseek-flash', { maxTokens: 8192, contextLength: 1000000, maxOutputLength: 384000, capabilities: ['chat', 'code', 'reasoning', 'vision'] }),
+  M('deepseek-v4-pro', 'DeepSeek V4 Pro', 'deepseek-v4-pro', { maxTokens: 8192, contextLength: 1000000, maxOutputLength: 384000, capabilities: ['reasoning', 'chat', 'code'] }),
 ];
 
 // ============================================================
 // Mistral
 // ============================================================
 const mistralModels: PresetModel[] = [
-  M('mistral-large', 'Mistral Large', 'mistral-large-latest', { maxTokens: 8192, contextLength: 128000, maxOutputLength: 32768, capabilities: ['chat', 'code'] }),
-  M('mistral-medium', 'Mistral Medium', 'mistral-medium-latest', { maxTokens: 8192, contextLength: 32000, maxOutputLength: 8192, capabilities: ['chat', 'code'] }),
-  M('mistral-small', 'Mistral Small', 'mistral-small-latest', { maxTokens: 8192, contextLength: 32000, maxOutputLength: 8192, capabilities: ['chat', 'code'] }),
-  M('mixtral-8x7b', 'Mixtral 8x7B', 'open-mixtral-8x7b', { maxTokens: 4096, contextLength: 32000, maxOutputLength: 4096, capabilities: ['chat', 'code'] }),
-  M('mixtral-8x22b', 'Mixtral 8x22B', 'open-mixtral-8x22b', { maxTokens: 4096, contextLength: 64000, maxOutputLength: 4096, capabilities: ['chat', 'code'] }),
+  M('mistral-large', 'Mistral Large 3', 'mistral-large-latest', { maxTokens: 131072, contextLength: 256000, maxOutputLength: 131072, capabilities: ['chat', 'code', 'vision'] }),
+  M('mistral-medium', 'Mistral Medium 3.5', 'mistral-medium-latest', { maxTokens: 8192, contextLength: 128000, maxOutputLength: 32768, capabilities: ['chat', 'code'] }),
+  M('mistral-small', 'Mistral Small 4', 'mistral-small-latest', { maxTokens: 8192, contextLength: 128000, maxOutputLength: 32768, capabilities: ['chat', 'code', 'vision'] }),
+  M('codestral', 'Codestral 25.08', 'codestral-latest', { maxTokens: 8192, contextLength: 256000, maxOutputLength: 32768, capabilities: ['code'] }),
 ];
 
 // ============================================================
@@ -131,14 +130,12 @@ const mistralModels: PresetModel[] = [
 // ============================================================
 const alibabaModels: PresetModel[] = [
   M('qwen-max', 'Qwen Max', 'qwen-max', { maxTokens: 8192, contextLength: 128000, maxOutputLength: 8192, capabilities: ['chat', 'code'] }),
-  M('qwen3-max', 'Qwen3 Max', 'qwen3-max', { maxTokens: 8192, contextLength: 128000, maxOutputLength: 32768, capabilities: ['chat', 'code', 'vision'] }),
+  M('qwen3.8-max', 'Qwen3.8 Max', 'qwen3.8-max', { maxTokens: 131072, contextLength: 1000000, maxOutputLength: 131072, capabilities: ['chat', 'code', 'vision', 'reasoning'] }),
   M('qwen3.6-plus', 'Qwen3.6 Plus', 'qwen3.6-plus', { maxTokens: 8192, contextLength: 128000, maxOutputLength: 32768, capabilities: ['chat', 'code', 'vision'] }),
   M('qwen3.5-plus', 'Qwen3.5 Plus', 'qwen3.5-plus', { maxTokens: 8192, contextLength: 128000, maxOutputLength: 32768, capabilities: ['chat', 'code', 'vision'] }),
-  M('qwen3-235b-a22b', 'Qwen3 235B', 'qwen3-235b-a22b', { maxTokens: 8192, contextLength: 128000, maxOutputLength: 32768, capabilities: ['chat', 'code'] }),
   M('qwen3-coder-plus', 'Qwen3 Coder Plus', 'qwen3-coder-plus', { maxTokens: 8192, contextLength: 128000, maxOutputLength: 32768, capabilities: ['code', 'chat'] }),
   M('qwen3-coder-flash', 'Qwen3 Coder Flash', 'qwen3-coder-flash', { maxTokens: 8192, contextLength: 128000, maxOutputLength: 32768, capabilities: ['code', 'chat'] }),
   M('qwen-plus', 'Qwen Plus', 'qwen-plus', { maxTokens: 8192, contextLength: 128000, maxOutputLength: 8192, capabilities: ['chat', 'code'] }),
-  M('qwen-turbo', 'Qwen Turbo', 'qwen-turbo', { maxTokens: 8192, contextLength: 1000000, maxOutputLength: 8192, capabilities: ['chat', 'code'] }),
   M('qwen-flash', 'Qwen Flash', 'qwen-flash', { maxTokens: 8192, contextLength: 1000000, maxOutputLength: 8192, capabilities: ['chat', 'code'] }),
 ];
 
@@ -146,10 +143,9 @@ const alibabaModels: PresetModel[] = [
 // Moonshot (Kimi)
 // ============================================================
 const moonshotModels: PresetModel[] = [
-  M('kimi-k2-turbo-preview', 'Kimi K2 Turbo', 'kimi-k2-turbo-preview', { maxTokens: 32768, temperature: 1, topP: 0.95, contextLength: 128000, maxOutputLength: 32768, capabilities: ['chat', 'code'] }),
-  M('kimi-k2-thinking-turbo', 'Kimi K2 Thinking Turbo', 'kimi-k2-thinking-turbo', { maxTokens: 32768, temperature: 1, topP: 0.95, contextLength: 128000, maxOutputLength: 32768, capabilities: ['reasoning', 'chat', 'code'] }),
-  M('kimi-k2.5', 'Kimi K2.5', 'kimi-k2.5', { maxTokens: 32768, temperature: 1, topP: 0.95, contextLength: 128000, maxOutputLength: 32768, capabilities: ['chat', 'code'] }),
-  M('kimi-k2-thinking', 'Kimi K2 Thinking', 'kimi-k2-thinking', { maxTokens: 32768, temperature: 1, topP: 0.95, contextLength: 128000, maxOutputLength: 32768, capabilities: ['reasoning', 'chat', 'code'] }),
+  M('kimi-k3', 'Kimi K3', 'kimi-k3', { maxTokens: 32768, temperature: 1, topP: 0.95, contextLength: 256000, maxOutputLength: 32768, capabilities: ['reasoning', 'chat', 'code'] }),
+  M('kimi-k2.7-code', 'Kimi K2.7 Code', 'kimi-k2.7-code', { maxTokens: 32768, temperature: 1, topP: 0.95, contextLength: 128000, maxOutputLength: 32768, capabilities: ['code', 'chat'] }),
+  M('kimi-k2.6', 'Kimi K2.6', 'kimi-k2.6', { maxTokens: 32768, temperature: 1, topP: 0.95, contextLength: 128000, maxOutputLength: 32768, capabilities: ['chat', 'code', 'vision'] }),
 ];
 
 // ============================================================
@@ -164,23 +160,25 @@ const xaiModels: PresetModel[] = [
 // MiniMax
 // ============================================================
 const minimaxModels: PresetModel[] = [
-  M('minimax-m2-5', 'MiniMax M2.5', 'minimax-m2.5', { maxTokens: 8192, contextLength: 1000000, maxOutputLength: 8192, capabilities: ['chat', 'code'] }),
+  M('minimax-m3', 'MiniMax M3', 'minimax-m3', { maxTokens: 131072, contextLength: 512000, maxOutputLength: 131072, capabilities: ['chat', 'code', 'vision'] }),
 ];
 
 // ============================================================
 // Zhipu AI (GLM)
 // ============================================================
 const zhipuModels: PresetModel[] = [
-  M('glm-4-5', 'GLM-4.5', 'glm-4.5', { maxTokens: 8192, contextLength: 128000, maxOutputLength: 8192, capabilities: ['chat', 'code', 'vision'] }),
+  M('glm-5.3', 'GLM-5.3', 'glm-5.3', { maxTokens: 131072, contextLength: 1000000, maxOutputLength: 131072, capabilities: ['chat', 'code', 'vision', 'reasoning'] }),
+  M('glm-5.3-flash', 'GLM-5.3 Flash', 'glm-5.3-flash', { maxTokens: 131072, contextLength: 1000000, maxOutputLength: 131072, capabilities: ['chat', 'code', 'vision'] }),
+  M('glm-5.3-flashx', 'GLM-5.3 FlashX', 'glm-5.3-flashx', { maxTokens: 131072, contextLength: 1000000, maxOutputLength: 131072, capabilities: ['chat', 'code', 'vision'] }),
 ];
 
 // ============================================================
 // Doubao (ByteDance)
 // ============================================================
 const doubaoModels: PresetModel[] = [
-  M('doubao-1.5-pro-256k', 'Doubao 1.5 Pro 256K', 'doubao-1.5-pro-256k', { maxTokens: 8192, contextLength: 256000, maxOutputLength: 8192, capabilities: ['chat', 'code'] }),
-  M('doubao-1.5-pro-32k', 'Doubao 1.5 Pro 32K', 'doubao-1.5-pro-32k', { maxTokens: 8192, contextLength: 32000, maxOutputLength: 8192, capabilities: ['chat', 'code'] }),
-  M('doubao-1.5-lite-32k', 'Doubao 1.5 Lite 32K', 'doubao-1.5-lite-32k', { maxTokens: 8192, contextLength: 32000, maxOutputLength: 8192, capabilities: ['chat', 'code'] }),
+  M('doubao-seed-2.1-pro', 'Doubao Seed 2.1 Pro', 'doubao-seed-2.1-pro', { maxTokens: 131072, contextLength: 1024000, maxOutputLength: 131072, capabilities: ['chat', 'code', 'vision', 'reasoning'] }),
+  M('doubao-seed-2.1-lite', 'Doubao Seed 2.1 Lite', 'doubao-seed-2.1-lite', { maxTokens: 8192, contextLength: 256000, maxOutputLength: 32768, capabilities: ['chat', 'code', 'vision'] }),
+  M('doubao-seed-2.0-mini', 'Doubao Seed 2.0 Mini', 'doubao-seed-2.0-mini', { maxTokens: 8192, contextLength: 256000, maxOutputLength: 32768, capabilities: ['chat', 'code'] }),
 ];
 
 // ============================================================

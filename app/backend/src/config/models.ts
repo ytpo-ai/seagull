@@ -70,39 +70,35 @@ export const AVAILABLE_MODELS: AIModel[] = [
   // ============================================================
   // DeepSeek Models
   // ============================================================
-  { id: 'deepseek-chat', name: 'DeepSeek Chat', provider: 'deepseek', model: 'deepseek-chat', maxTokens: 4096, temperature: 0.7, topP: 1 },
-  { id: 'deepseek-reasoner', name: 'DeepSeek Reasoner', provider: 'deepseek', model: 'deepseek-reasoner', maxTokens: 4096, temperature: 0.7, topP: 1 },
+  { id: 'deepseek-flash', name: 'DeepSeek Flash', provider: 'deepseek', model: 'deepseek-flash', maxTokens: 8192, temperature: 0.7, topP: 1 },
+  { id: 'deepseek-v4-pro', name: 'DeepSeek V4 Pro', provider: 'deepseek', model: 'deepseek-v4-pro', maxTokens: 8192, temperature: 0.7, topP: 1 },
 
   // ============================================================
   // Mistral Models
   // ============================================================
-  { id: 'mistral-large', name: 'Mistral Large', provider: 'mistral', model: 'mistral-large-latest', maxTokens: 8192, temperature: 0.7, topP: 1 },
-  { id: 'mistral-medium', name: 'Mistral Medium', provider: 'mistral', model: 'mistral-medium-latest', maxTokens: 8192, temperature: 0.7, topP: 1 },
-  { id: 'mistral-small', name: 'Mistral Small', provider: 'mistral', model: 'mistral-small-latest', maxTokens: 8192, temperature: 0.7, topP: 1 },
-  { id: 'mixtral-8x7b', name: 'Mixtral 8x7B', provider: 'mistral', model: 'open-mixtral-8x7b', maxTokens: 4096, temperature: 0.7, topP: 1 },
-  { id: 'mixtral-8x22b', name: 'Mixtral 8x22B', provider: 'mistral', model: 'open-mixtral-8x22b', maxTokens: 4096, temperature: 0.7, topP: 1 },
+  { id: 'mistral-large', name: 'Mistral Large 3', provider: 'mistral', model: 'mistral-large-latest', maxTokens: 131072, temperature: 0.7, topP: 1 },
+  { id: 'mistral-medium', name: 'Mistral Medium 3.5', provider: 'mistral', model: 'mistral-medium-latest', maxTokens: 8192, temperature: 0.7, topP: 1 },
+  { id: 'mistral-small', name: 'Mistral Small 4', provider: 'mistral', model: 'mistral-small-latest', maxTokens: 8192, temperature: 0.7, topP: 1 },
+  { id: 'codestral', name: 'Codestral 25.08', provider: 'mistral', model: 'codestral-latest', maxTokens: 8192, temperature: 0.7, topP: 1 },
 
   // ============================================================
   // Alibaba (Qwen) Models
   // ============================================================
   { id: 'qwen-max', name: 'Qwen Max', provider: 'alibaba', model: 'qwen-max', maxTokens: 8192, temperature: 0.7, topP: 1 },
-  { id: 'qwen3-max', name: 'Qwen3 Max', provider: 'alibaba', model: 'qwen3-max', maxTokens: 8192, temperature: 0.7, topP: 1 },
+  { id: 'qwen3.8-max', name: 'Qwen3.8 Max', provider: 'alibaba', model: 'qwen3.8-max', maxTokens: 131072, temperature: 0.7, topP: 1 },
   { id: 'qwen3.6-plus', name: 'Qwen3.6 Plus', provider: 'alibaba', model: 'qwen3.6-plus', maxTokens: 8192, temperature: 0.7, topP: 1 },
   { id: 'qwen3.5-plus', name: 'Qwen3.5 Plus', provider: 'alibaba', model: 'qwen3.5-plus', maxTokens: 8192, temperature: 0.7, topP: 1 },
-  { id: 'qwen3-235b-a22b', name: 'Qwen3 235B', provider: 'alibaba', model: 'qwen3-235b-a22b', maxTokens: 8192, temperature: 0.7, topP: 1 },
   { id: 'qwen3-coder-plus', name: 'Qwen3 Coder Plus', provider: 'alibaba', model: 'qwen3-coder-plus', maxTokens: 8192, temperature: 0.7, topP: 1 },
   { id: 'qwen3-coder-flash', name: 'Qwen3 Coder Flash', provider: 'alibaba', model: 'qwen3-coder-flash', maxTokens: 8192, temperature: 0.7, topP: 1 },
   { id: 'qwen-plus', name: 'Qwen Plus', provider: 'alibaba', model: 'qwen-plus', maxTokens: 8192, temperature: 0.7, topP: 1 },
-  { id: 'qwen-turbo', name: 'Qwen Turbo', provider: 'alibaba', model: 'qwen-turbo', maxTokens: 8192, temperature: 0.7, topP: 1 },
   { id: 'qwen-flash', name: 'Qwen Flash', provider: 'alibaba', model: 'qwen-flash', maxTokens: 8192, temperature: 0.7, topP: 1 },
 
   // ============================================================
   // Moonshot (Kimi) Models — provider = moonshotai
   // ============================================================
-  { id: 'kimi-k2-turbo-preview', name: 'Kimi K2 Turbo', provider: 'moonshotai', model: 'kimi-k2-turbo-preview', maxTokens: 32768, temperature: 1, topP: 0.95 },
-  { id: 'kimi-k2-thinking-turbo', name: 'Kimi K2 Thinking Turbo', provider: 'moonshotai', model: 'kimi-k2-thinking-turbo', maxTokens: 32768, temperature: 1, topP: 0.95 },
-  { id: 'kimi-k2.5', name: 'Kimi K2.5', provider: 'moonshotai', model: 'kimi-k2.5', maxTokens: 32768, temperature: 1, topP: 0.95 },
-  { id: 'kimi-k2-thinking', name: 'Kimi K2 Thinking', provider: 'moonshotai', model: 'kimi-k2-thinking', maxTokens: 32768, temperature: 1, topP: 0.95 },
+  { id: 'kimi-k3', name: 'Kimi K3', provider: 'moonshotai', model: 'kimi-k3', maxTokens: 32768, temperature: 1, topP: 0.95 },
+  { id: 'kimi-k2.7-code', name: 'Kimi K2.7 Code', provider: 'moonshotai', model: 'kimi-k2.7-code', maxTokens: 32768, temperature: 1, topP: 0.95 },
+  { id: 'kimi-k2.6', name: 'Kimi K2.6', provider: 'moonshotai', model: 'kimi-k2.6', maxTokens: 32768, temperature: 1, topP: 0.95 },
 
   // ============================================================
   // xAI (Grok) Models
@@ -113,12 +109,13 @@ export const AVAILABLE_MODELS: AIModel[] = [
   // ============================================================
   // MiniMax Models
   // ============================================================
-  { id: 'minimax-m2-5', name: 'MiniMax M2.5', provider: 'minimax', model: 'minimax-m2.5', maxTokens: 8192, temperature: 0.7, topP: 1 },
+  { id: 'minimax-m3', name: 'MiniMax M3', provider: 'minimax', model: 'minimax-m3', maxTokens: 131072, temperature: 0.7, topP: 1 },
 
   // ============================================================
   // Zhipu AI (GLM) Models — provider = zhipuai
   // ============================================================
-  { id: 'glm-4-5', name: 'GLM-4.5', provider: 'zhipuai', model: 'glm-4.5', maxTokens: 8192, temperature: 0.7, topP: 1 },
+  { id: 'glm-5.3', name: 'GLM-5.3', provider: 'zhipuai', model: 'glm-5.3', maxTokens: 131072, temperature: 0.7, topP: 1 },
+  { id: 'glm-5.3-flash', name: 'GLM-5.3 Flash', provider: 'zhipuai', model: 'glm-5.3-flash', maxTokens: 131072, temperature: 0.7, topP: 1 },
 ];
 
 export const MODEL_CATEGORIES: Record<string, { name: string; color: string }> = {
@@ -136,7 +133,7 @@ export const MODEL_CATEGORIES: Record<string, { name: string; color: string }> =
 
 export const getRecommendedModels = (): AIModel[] => {
   return AVAILABLE_MODELS.filter((model) =>
-    ['gpt-5', 'claude-sonnet-4-6', 'gemini-2.5-pro', 'deepseek-chat', 'grok-4', 'qwen-max'].includes(model.id),
+    ['gpt-5', 'claude-sonnet-4-6', 'gemini-2.5-pro', 'deepseek-flash', 'grok-4', 'qwen-max'].includes(model.id),
   );
 };
 

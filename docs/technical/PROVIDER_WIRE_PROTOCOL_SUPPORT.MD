@@ -78,7 +78,33 @@ type WireProtocol = 'anthropic-messages' | 'openai-responses' | 'chat-completion
 
 ---
 
-## 6. 参考资料
+## 6. 各官方渠道模型类别（当前阵容）
+
+> 2026-11-24 审计：DeepSeek / Mistral / Qwen / Kimi / MiniMax / GLM / Doubao 的模型列表已从旧代际刷新为当前阵容（同步 `official-presets.ts` 与旧模型库 `src/config/models.ts`）。
+
+| 预设 key | 模型类别 / 阵容 |
+|---|---|
+| `openai` | GPT-5.x 旗舰（Pro / 标准 / Mini / Nano）、Codex 代码系列、GPT-4.x、o 系列推理（o3 / o4） |
+| `anthropic` | Claude Opus / Sonnet / Haiku（4.6 / 4.5 / 4.1 代际） |
+| `gemini` | Gemini 3.1 / 3 Pro / 3 Flash / 2.5 / 2.0 / 1.5（Pro / Flash） |
+| `deepseek` | DeepSeek Flash（V4.1）+ DeepSeek V4 Pro |
+| `mistral` | Mistral Large 3 / Medium 3.5 / Small 4 + Codestral 25.08 |
+| `alibaba` | Qwen3.8 Max（旗舰）/ Qwen3.6 Plus / 3.5 Plus / Coder 系列 / Plus / Flash |
+| `alibaba-token-plan` | Qwen3 Max / Qwen3 Coder Plus（Token Plan 套餐） |
+| `moonshot` | Kimi K3（旗舰）+ K2.7 Code + K2.6 |
+| `xai` | Grok 4 / Grok 3 |
+| `minimax` | MiniMax M3（旗舰） |
+| `zhipu` | GLM-5.3（旗舰）/ GLM-5.3 Flash / GLM-5.3 FlashX |
+| `doubao` | Doubao Seed 2.1 Pro / 2.1 Lite / 2.0 Mini |
+
+> 备注：
+> - DeepSeek 旧名 `deepseek-chat` / `deepseek-reasoner` 为 pre-V4 别名，已替换为 `deepseek-flash` / `deepseek-v4-pro`。
+> - Doubao 火山方舟标准 API（`api/v3`）的模型 ID 常带日期后缀（如 `doubao-seed-2-1-pro-260915`）；预设采用配置文档中的稳定名 `doubao-seed-2.1-pro` 等，接入时如遇 model_not_found 需换用版本化 ID。
+> - `alibaba-token-plan` 模型列表按套餐映射，本次仅保留既有映射，未随主站新增旗舰（套餐内模型以平台为准）。
+
+---
+
+## 7. 参考资料
 
 - OpenAI Responses API 迁移：[developers.openai.com](https://developers.openai.com/api/docs/guides/migrate-to-responses)
 - DeepSeek 模型与价格（含 Anthropic BASE URL + Responses/Anthropic 支持）：[api-docs.deepseek.com/zh-cn/quick_start/pricing](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) · [Messages API](https://api-docs.deepseek.com/zh-cn/api/create-message/)
