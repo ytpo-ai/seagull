@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { Fragment, useState } from 'react';
+import { Menu, Transition } from '@headlessui/react';
 import {
   ArrowLeftIcon,
   ArrowsRightLeftIcon,
+  EllipsisHorizontalIcon,
   PencilSquareIcon,
   TrashIcon,
 } from '@heroicons/react/24/outline';
@@ -173,49 +175,95 @@ const AgentDetail: React.FC = () => {
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">{agent?.name || 'Bot 详情'}</h1>
             <p className="mt-1.5 text-sm text-slate-500">{agent?.description || '查看 Bot 基础信息与运营数据'}</p>
           </div>
-          <div className="flex flex-col gap-3 sm:items-end">
-            <div className="flex flex-wrap gap-2">
-              <span className="rounded-full bg-slate-100/80 px-3.5 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200/60">
-                {roleDisplayName}
+          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+            <span className="rounded-full bg-slate-100/80 px-3.5 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200/60">
+              {roleDisplayName}
+            </span>
+            <span className="rounded-full bg-slate-100/80 px-3.5 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200/60">
+              {agent?.model?.name || '-'}
+            </span>
+            {channelName && (
+              <span className="rounded-full bg-indigo-50/80 px-3.5 py-1.5 text-xs font-medium text-indigo-700 ring-1 ring-indigo-200/60">
+                渠道: {channelName}
               </span>
-              <span className="rounded-full bg-slate-100/80 px-3.5 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200/60">
-                {agent?.model?.name || '-'}
-              </span>
-              {channelName && (
-                <span className="rounded-full bg-indigo-50/80 px-3.5 py-1.5 text-xs font-medium text-indigo-700 ring-1 ring-indigo-200/60">
-                  渠道: {channelName}
-                </span>
-              )}
-              <span
-                className={`rounded-full px-3.5 py-1.5 text-xs font-medium ring-1 ${
-                  agent?.isActive
-                    ? 'bg-success/10 text-success ring-success/30'
-                    : 'bg-muted text-muted-foreground ring-border'
-                }`}
-              >
-                {agent?.lifecycleStatus === 'superseded'
-                  ? '已交接'
-                  : agent?.lifecycleStatus === 'archived'
-                    ? '已归档'
-                    : agent?.isActive
-                      ? '活跃'
-                      : '非活跃'}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button onClick={() => setIsEditOpen(true)} disabled={!agent}>
-                <PencilSquareIcon className="h-4 w-4" />
-                编辑
-              </Button>
-              <Button onClick={handleOpenHandover} disabled={!agent}>
-                <ArrowsRightLeftIcon className="h-4 w-4" />
-                交接
-              </Button>
-              <Button variant="danger" onClick={() => setIsDeleteOpen(true)} disabled={!agent}>
-                <TrashIcon className="h-4 w-4" />
-                删除
-              </Button>
-            </div>
+            )}
+            <span
+              className={`rounded-full px-3.5 py-1.5 text-xs font-medium ring-1 ${
+                agent?.isActive
+                  ? 'bg-success/10 text-success ring-success/30'
+                  : 'bg-muted text-muted-foreground ring-border'
+              }`}
+            >
+              {agent?.lifecycleStatus === 'superseded'
+                ? '已交接'
+                : agent?.lifecycleStatus === 'archived'
+                  ? '已归档'
+                  : agent?.isActive
+                    ? '活跃'
+                    : '非活跃'}
+            </span>
+            {agent && (
+              <Menu as="div" className="relative">
+                <Menu.Button
+                  className="inline-flex items-center justify-center rounded-full border border-slate-200/70 bg-white/70 p-2 text-slate-500 transition-colors hover:bg-white hover:text-slate-700"
+                  title="更多操作"
+                  aria-label="更多操作"
+                >
+                  <EllipsisHorizontalIcon className="h-4 w-4" />
+                </Menu.Button>
+                <Transition
+                  as={Fragment}
+                  enter="transition ease-out duration-100"
+                  enterFrom="transform opacity-0 scale-95"
+                  enterTo="transform opacity-100 scale-100"
+                  leave="transition ease-in duration-75"
+                  leaveFrom="transform opacity-100 scale-100"
+                  leaveTo="transform opacity-0 scale-95"
+                >
+                  <Menu.Items className="absolute right-0 z-20 mt-1 w-32 origin-top-right rounded-md border border-border bg-card py-1 shadow-lg focus:outline-none">
+                    <Menu.Item>
+                      {({ active }) => (
+                        <button
+                          onClick={() => setIsEditOpen(true)}
+                          className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground ${
+                            active ? 'bg-muted' : ''
+                          }`}
+                        >
+                          <PencilSquareIcon className="h-4 w-4" />
+                          编辑
+                        </button>
+                      )}
+                    </Menu.Item>
+                    <Menu.Item>
+                      {({ active }) => (
+                        <button
+                          onClick={handleOpenHandover}
+                          className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground ${
+                            active ? 'bg-muted' : ''
+                          }`}
+                        >
+                          <ArrowsRightLeftIcon className="h-4 w-4" />
+                          交接
+                        </button>
+                      )}
+                    </Menu.Item>
+                    <Menu.Item>
+                      {({ active }) => (
+                        <button
+                          onClick={() => setIsDeleteOpen(true)}
+                          className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-destructive ${
+                            active ? 'bg-destructive/10' : ''
+                          }`}
+                        >
+                          <TrashIcon className="h-4 w-4" />
+                          删除
+                        </button>
+                      )}
+                    </Menu.Item>
+                  </Menu.Items>
+                </Transition>
+              </Menu>
+            )}
           </div>
         </div>
       </div>

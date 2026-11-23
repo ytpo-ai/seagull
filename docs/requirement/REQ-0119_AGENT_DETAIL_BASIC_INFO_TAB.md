@@ -9,7 +9,7 @@
 | 所属 Plan | [AGENT_MG_UI_COMPLIANCE_PLAN](../plan/AGENT_MG_UI_COMPLIANCE_PLAN.md) |
 | 需求管理 ID | |
 | OpenCode Session | |
-| 状态 | in-progress |
+| 状态 | in-review |
 | 创建日期 | 2026-11-23 |
 | 最后更新 | 2026-11-23 |
 
@@ -77,7 +77,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0119_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0119_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
@@ -90,3 +90,4 @@
 1. 本需求对应 Plan 中 `UI-36 / UI-37 / UI-38`（§3「用户第三轮诉求」）与 `B6` 批次。
 2. 「交接」Tab 移除为已确认产品决策；`HandoverTab` 组件本体与导出保持不变，避免影响其它引用。
 3. 只读信息展示不得显示原始 id/枚举（沿用 UI-05/06 的教训），缺失映射时显示「已下线/未知」占位。
+4. 头部操作最终形态（2026-11-23 调整）：三个按钮收敛为 `…` 更多操作菜单，避免详情页头部按钮堆叠。

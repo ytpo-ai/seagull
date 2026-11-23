@@ -113,7 +113,7 @@
 #### 交互设计
 
 - Tab 栏：`基础信息 | Session | 日志 | 备忘录`（默认 `基础信息`；`交接` 移出 Tab 栏）。
-- 头部操作区（右侧，与现有状态徽标同一行下方）：`编辑`（主按钮）、`交接`（次按钮）、`删除`（危险按钮，放最后）。
+- 头部操作区（右侧）：状态徽标同行末尾收敛为一个 `…` 更多操作菜单，菜单内为 `编辑` / `交接` / `删除`（删除用 destructive 色、置末），与列表卡片「更多操作」保持一致（UI-10 操作收敛原则）。
 - 编辑：复用 `EditAgentModal`（已是 `ui/Sheet` 右侧抽屉），保存成功 → 关闭抽屉 + Toast + `invalidateQueries(['agent-detail', agentId])` + `['agents']`。
 - 删除：复用 `ui/ConfirmDialog` + `deleteAgentMutation`，成功后 Toast 并 `navigate('/agents')`。
 - 交接：`ui/Sheet` 承载现有 `HandoverTab` 内容（标题「岗位交接」，宽度与编辑抽屉一致）；交接成功 → `invalidate agent-detail/agents/handovers`，详情页头部状态徽标即时刷新。
@@ -256,4 +256,4 @@
    当前 UI 暴露粗糙：默认只注入 `execution.provider=opencode`，`budget.dailyCost` 已单独抽成「每日 Cost 额度」字段，其余高级字段（endpoint / modelPolicy / taskRouting 等）只能手写 JSON。**建议**把 Config JSON 收敛为「高级配置」折叠区，而非删除；是否隐藏待产品决策。
 5. **执行进度（收尾完成）**：B1~B4 已落地并收尾（REQ-0116/0117/0118 状态 `in-review`）。收尾轮补齐 UI-11 分页（后端 `GET /agents` 分页/排序/搜索/层级筛选 + 前端分页控件）与弹窗全量语义色迁移，`tsc` 与 `npm run build` 均通过。剩余：B5 交互回归测试、创建抽屉化（用户已确认暂不需要）。工具编辑相关问题（UI-05/06/22）仍暂不处理。
 6. **B6 新增说明（2026-11-23）**：用户第三轮诉求已在 §3「用户第三轮诉求」与 §4 B6 记录，需求编号拟 `REQ-0119`（开工时在 `docs/requirement/INDEX.md` 登记并创建 `REQ-0119_AGENT_DETAIL_BASIC_INFO_TAB.md`）。B6 为**新增功能**（非合规缺陷），实现上要求最大限度复用现有组件（`EditAgentModal` / `ConfirmDialog` / `Sheet` / `HandoverTab`），不新增后端接口。
-7. **B6 执行结果（2026-11-23，REQ-0119）**：已落地。详情页 Tab 收敛为 `基础信息 | Session | 日志 | 备忘录`（默认「基础信息」），头部新增「编辑 / 交接 / 删除」三个入口；新增 `components/agent-detail/BasicInfoTab.tsx`（只读信息卡：基础设置 / 模型 / 技能 / 工具 / 其它，id 全部解析为名称）；交接复用 `HandoverTab` 并包进 `ui/Sheet` 右侧抽屉，`?tab=handover` 深链自动展开；`useAgentDetail` 补充 `role` / `tierLabel`。`tsc --noEmit` 与 `npm run build` 均通过，Vite dev 模块转换正常。剩余：人工点击回归（B6-7）。
+7. **B6 执行结果（2026-11-23，REQ-0119）**：已落地。详情页 Tab 收敛为 `基础信息 | Session | 日志 | 备忘录`（默认「基础信息」），头部操作收敛为 `…` 更多操作菜单（内含 编辑 / 交接 / 删除）；新增 `components/agent-detail/BasicInfoTab.tsx`（只读信息卡：基础设置 / 模型 / 技能 / 工具 / 其它，id 全部解析为名称）；交接复用 `HandoverTab` 并包进 `ui/Sheet` 右侧抽屉，`?tab=handover` 深链自动展开；`useAgentDetail` 补充 `role` / `tierLabel`。`tsc --noEmit` 与 `npm run build` 均通过，Vite dev 模块转换正常。剩余：人工点击回归（B6-7）。
