@@ -351,6 +351,34 @@ export const agentService = {
     return agentService.normalizeAgentList(response.data);
   },
 
+  // 分页获取 agent（REQ-0116）：支持 keyword/tier/sort/page/pageSize
+  async getAgentsPaginated(filters?: {
+    projectId?: string;
+    keyword?: string;
+    tier?: string;
+    sort?: string;
+    page?: number;
+    pageSize?: number;
+  }): Promise<{ items: Agent[]; total: number; page: number; pageSize: number; totalPages: number }> {
+    const params: Record<string, unknown> = {};
+    if (filters?.projectId !== undefined) params.projectId = filters.projectId;
+    if (filters?.keyword) params.keyword = filters.keyword;
+    if (filters?.tier && filters.tier !== 'all') params.tier = filters.tier;
+    if (filters?.sort && filters.sort !== 'default') params.sort = filters.sort;
+    if (filters?.page) params.page = filters.page;
+    if (filters?.pageSize) params.pageSize = filters.pageSize;
+
+    const response = await api.get('/agents', { params });
+    const data = response.data || {};
+    return {
+      items: agentService.normalizeAgentList(data?.items ?? data),
+      total: Number(data?.total || 0),
+      page: Number(data?.page || 1),
+      pageSize: Number(data?.pageSize || 20),
+      totalPages: Number(data?.totalPages || 1),
+    };
+  },
+
   // 获取可分配agent（优先 active）
   async getAssignableAgents(projectId?: string): Promise<Agent[]> {
     const normalizedProjectId = String(projectId || '').trim();

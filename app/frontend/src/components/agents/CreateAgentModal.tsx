@@ -203,29 +203,29 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-      <div className="relative top-10 mx-auto p-6 border w-[600px] shadow-lg rounded-lg bg-white max-h-[90vh] overflow-y-auto">
-        <h3 className="text-xl font-semibold text-gray-900 mb-6">创建新Agent</h3>
+    <div className="fixed inset-0 bg-black/30 overflow-y-auto h-full w-full z-50">
+      <div className="relative top-10 mx-auto p-6 border w-[600px] shadow-lg rounded-lg bg-card max-h-[90vh] overflow-y-auto">
+        <h3 className="text-xl font-semibold text-foreground mb-6">创建新Agent</h3>
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">名称 <span className="text-red-500">*</span></label>
+            <label className="block text-sm font-medium text-foreground mb-1">名称 <span className="text-destructive">*</span></label>
             <input
               type="text"
               required
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+              className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
               placeholder="例如: 智能助手"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">角色 <span className="text-red-500">*</span></label>
+            <label className="block text-sm font-medium text-foreground mb-1">角色 <span className="text-destructive">*</span></label>
             <select
               required
               value={formData.roleId}
               onChange={(e) => handleCreateRoleChange(e.target.value)}
-              className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+              className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
             >
               <option value="">选择角色...</option>
               {businessRoles.map((role) => (
@@ -237,38 +237,38 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">层级 Tier <span className="text-red-500">*</span></label>
+            <label className="block text-sm font-medium text-foreground mb-1">层级 Tier <span className="text-destructive">*</span></label>
             <select
               required
               value={formData.tier}
               onChange={(e) => setFormData((prev) => ({ ...prev, tier: normalizeTier(e.target.value) }))}
-              className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+              className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
             >
               <option value="core_kernel">高管层</option>
               <option value="manager">经理层</option>
               <option value="executor">执行层</option>
               <option value="intern">实习生</option>
             </select>
-            <p className="mt-1 text-xs text-gray-500">建议与角色默认层级保持一致；不一致会被后端校验拒绝。</p>
+            <p className="mt-1 text-xs text-muted-foreground">建议与角色默认层级保持一致；不一致会被后端校验拒绝。</p>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">描述</label>
+            <label className="block text-sm font-medium text-foreground mb-1">描述</label>
             <textarea
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+              className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
               rows={2}
               placeholder="简要描述这个AgentBot的职责和能力..."
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">系统提示 (System Prompt)</label>
+            <label className="block text-sm font-medium text-foreground mb-1">系统提示 (System Prompt)</label>
             <textarea
               value={formData.systemPrompt}
               onChange={(e) => setFormData({ ...formData, systemPrompt: e.target.value })}
-              className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500 font-mono text-sm"
+              className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500 font-mono text-sm"
               rows={4}
               placeholder="定义Agent的行为和角色，例如: 你是一位专业的软件工程师..."
             />
@@ -289,25 +289,25 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">能力 (逗号分隔)</label>
+            <label className="block text-sm font-medium text-foreground mb-1">能力 (逗号分隔)</label>
             <input
               type="text"
               value={formData.capabilities}
               onChange={(e) => setFormData({ ...formData, capabilities: e.target.value })}
-              className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+              className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
               placeholder="例如: 文本生成, 代码编写, 数据分析"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-foreground mb-2">
               <GlobeAltIcon className="h-4 w-4 inline mr-1" />
-              渠道 <span className="text-red-500">*</span>
+              渠道 <span className="text-destructive">*</span>
             </label>
             <select
               value={formData.providerId}
               onChange={(e) => setFormData({ ...formData, providerId: e.target.value, modelId: '', apiKeyId: '' })}
-              className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+              className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
             >
               <option value="">自动匹配（基于 API Key）</option>
               {activeProviders.map((provider) => (
@@ -317,27 +317,27 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
               ))}
             </select>
             {activeProviders.length === 0 && (
-              <p className="mt-1 text-xs text-gray-500">
+              <p className="mt-1 text-xs text-muted-foreground">
                 暂无可用渠道，请先在「渠道管理」中开通渠道，或使用 API Key 自动匹配模式。
               </p>
             )}
             {selectedProvider && (
-              <p className="mt-1 text-xs text-blue-600">
+              <p className="mt-1 text-xs text-info">
                 已选择渠道：{selectedProvider.name}，仅显示该渠道支持的模型
               </p>
             )}
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-foreground mb-2">
               <CpuChipIcon className="h-4 w-4 inline mr-1" />
-              模型设置 <span className="text-red-500">*</span>
+              模型设置 <span className="text-destructive">*</span>
             </label>
             <select
               required
               value={formData.modelId}
               onChange={(e) => setFormData({ ...formData, modelId: e.target.value, apiKeyId: '' })}
-              className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+              className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
             >
               <option value="">请选择模型...</option>
               {selectableModels.map((model) => (
@@ -347,18 +347,18 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
               ))}
             </select>
             {selectableModels.length === 0 && (
-              <p className="mt-2 text-sm text-amber-600">
+              <p className="mt-2 text-sm text-warning">
                 当前没有已配置 API Key 的供应商可用，请先在 API Key 管理中启用供应商密钥。
               </p>
             )}
             {selectedModel && (
-              <div className="mt-2 rounded-md bg-gray-50 p-3 text-sm">
+              <div className="mt-2 rounded-md bg-muted p-3 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Max Tokens:</span>
+                  <span className="text-muted-foreground">Max Tokens:</span>
                   <span className="font-medium">{selectedModel.maxTokens.toLocaleString()}</span>
                 </div>
                 <div className="mt-1 flex justify-between">
-                  <span className="text-gray-600">Temperature:</span>
+                  <span className="text-muted-foreground">Temperature:</span>
                   <span className="font-medium">{selectedModel.temperature}</span>
                 </div>
               </div>
@@ -367,15 +367,15 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
 
           {selectedModel && (
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">
+              <label className="mb-2 block text-sm font-medium text-foreground">
                 <LockClosedIcon className="mr-1 inline h-4 w-4" />
                 选择API密钥
-                <span className="ml-1 text-xs text-gray-500">(可选，使用环境变量作为默认)</span>
+                <span className="ml-1 text-xs text-muted-foreground">(可选，使用环境变量作为默认)</span>
               </label>
               <select
                 value={formData.apiKeyId}
                 onChange={(e) => setFormData({ ...formData, apiKeyId: e.target.value })}
-                className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
               >
                 <option value="">{formData.providerId ? '使用渠道 Key（默认）' : '使用系统默认密钥'}</option>
                 {filteredApiKeys.map((key) => {
@@ -389,14 +389,14 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
                 })}
               </select>
               {filteredApiKeys.length === 0 && (
-                <p className="mt-2 text-sm text-amber-600">
+                <p className="mt-2 text-sm text-warning">
                   {formData.providerId
                     ? '未找到匹配的自定义 API 密钥，将使用渠道 Key'
                     : `未找到 ${selectedModel.provider} 的活跃API密钥，将使用系统默认配置`}
                 </p>
               )}
               {filteredApiKeys.length > 0 && !formData.apiKeyId && (
-                <p className="mt-2 text-sm text-blue-600">
+                <p className="mt-2 text-sm text-info">
                   已配置 {filteredApiKeys.length} 个 {selectedModel.provider} API密钥可供选择
                 </p>
               )}
@@ -404,39 +404,39 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
           )}
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">每日 Cost 额度 USD</label>
+            <label className="block text-sm font-medium text-foreground mb-1">每日 Cost 额度 USD</label>
             <input
               type="number"
               min="0"
               step="0.000001"
               value={formData.dailyCostLimitUsd}
               onChange={(e) => setFormData({ ...formData, dailyCostLimitUsd: e.target.value })}
-              className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+              className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
               placeholder="例如: 2.5"
             />
-            <p className="mt-1 text-xs text-gray-500">为空或 0 表示不启用每日 Cost 管控；创建时会写入 config.budget。</p>
+            <p className="mt-1 text-xs text-muted-foreground">为空或 0 表示不启用每日 Cost 管控；创建时会写入 config.budget。</p>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Config (JSON)</label>
+            <label className="block text-sm font-medium text-foreground mb-1">Config (JSON)</label>
             <textarea
               value={formData.configText}
               onChange={(e) => setFormData({ ...formData, configText: e.target.value })}
-              className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500 font-mono text-xs"
+              className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500 font-mono text-xs"
               rows={8}
               placeholder='例如: {"execution":{"provider":"opencode"},"budget":{"period":"day","limit":10,"unit":"runCount"}}'
             />
-            <p className="mt-1 text-xs text-gray-500">仅支持 JSON 对象，创建时将原样传给后端 `config` 字段。</p>
+            <p className="mt-1 text-xs text-muted-foreground">仅支持 JSON 对象，创建时将原样传给后端 `config` 字段。</p>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">工具设置</label>
-            <label className="mb-2 inline-flex items-center text-xs text-gray-700">
+            <label className="block text-sm font-medium text-foreground mb-2">工具设置</label>
+            <label className="mb-2 inline-flex items-center text-xs text-foreground">
               <input
                 type="checkbox"
                 checked={autoGrantPermissions}
                 onChange={(e) => setAutoGrantPermissions(e.target.checked)}
-                className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                className="h-4 w-4 rounded border-input text-primary-600 focus:ring-primary-500"
               />
               <span className="ml-2">自动赋权（默认开启）：勾选工具时自动补齐工具所需权限</span>
             </label>
@@ -444,7 +444,7 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
               <select
                 value={toolProviderFilter}
                 onChange={(e) => setToolProviderFilter(e.target.value)}
-                className="border border-gray-300 rounded-md px-2 py-1.5 text-xs"
+                className="border border-input rounded-md px-2 py-1.5 text-xs"
               >
                 <option value="">全部 Provider</option>
                 {providerOptions.map((provider) => (
@@ -454,7 +454,7 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
               <select
                 value={toolNamespaceFilter}
                 onChange={(e) => setToolNamespaceFilter(e.target.value)}
-                className="border border-gray-300 rounded-md px-2 py-1.5 text-xs"
+                className="border border-input rounded-md px-2 py-1.5 text-xs"
               >
                 <option value="">全部 Namespace</option>
                 {namespaceOptions.map((namespace) => (
@@ -462,29 +462,29 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
                 ))}
               </select>
             </div>
-            <div className="max-h-40 overflow-y-auto border border-gray-200 rounded-md p-3 space-y-2">
+            <div className="max-h-40 overflow-y-auto border border-border rounded-md p-3 space-y-2">
               {groupedTools.map((group) => (
                 <div key={group.namespace} className="space-y-1">
-                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{getToolNamespaceDisplay(group.namespace)}</p>
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{getToolNamespaceDisplay(group.namespace)}</p>
                   {group.items.map((tool) => {
                     const toolId = getToolKey(tool);
                     const checked = formData.selectedTools.includes(toolId);
                     const requiredPermissionIds = getToolRequiredPermissionIds(tool);
                     return (
-                      <label key={toolId} className="block border border-gray-100 rounded-md p-2 hover:bg-gray-50">
-                        <div className="flex items-start justify-between gap-3 text-sm text-gray-700">
+                      <label key={toolId} className="block border border-border rounded-md p-2 hover:bg-muted">
+                        <div className="flex items-start justify-between gap-3 text-sm text-foreground">
                           <div>
-                            <p className="font-medium text-gray-900">{tool.name}</p>
-                            <p className="text-xs text-gray-400 mt-0.5">ID: {toolId}</p>
+                            <p className="font-medium text-foreground">{tool.name}</p>
+                            <p className="text-xs text-muted-foreground mt-0.5">ID: {toolId}</p>
                             <div className="mt-1 flex flex-wrap gap-1">
                               {requiredPermissionIds.length > 0 ? (
                                 requiredPermissionIds.map((permissionId) => (
-                                  <span key={`${toolId}-${permissionId}`} className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 border border-blue-200">
+                                  <span key={`${toolId}-${permissionId}`} className="inline-flex items-center rounded-full bg-info/10 px-2 py-0.5 text-[10px] font-medium text-info border border-info/20">
                                     {permissionId}
                                   </span>
                                 ))
                               ) : (
-                                <span className="inline-flex items-center rounded-full bg-gray-50 px-2 py-0.5 text-[10px] font-medium text-gray-600 border border-gray-200">
+                                <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground border border-border">
                                   无需额外权限
                                 </span>
                               )}
@@ -501,7 +501,7 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
                                   : prev.selectedTools.filter((id) => id !== toolId),
                               }));
                             }}
-                            className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500 mt-1"
+                            className="h-4 w-4 rounded border-input text-primary-600 focus:ring-primary-500 mt-1"
                           />
                         </div>
                       </label>
@@ -510,25 +510,25 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
                 </div>
               ))}
               {groupedTools.length === 0 && (
-                <p className="text-xs text-gray-500">暂无可用工具</p>
+                <p className="text-xs text-muted-foreground">暂无可用工具</p>
               )}
             </div>
             {/* [禁用] 白名单模式：仅可选择当前角色工具权限集中的工具子集。 */}
-            <p className="mt-1 text-xs text-gray-500">工具直接分配给 Bot，不再经过角色授权。</p>
+            <p className="mt-1 text-xs text-muted-foreground">工具直接分配给 Bot，不再经过角色授权。</p>
           </div>
 
           <div className="flex justify-end space-x-3 pt-4 border-t">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
+              className="px-4 py-2 border border-input rounded-md text-foreground hover:bg-muted"
             >
               取消
             </button>
             <button
               type="submit"
               disabled={isLoading || !formData.modelId || !formData.roleId}
-              className="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50"
+              className="px-4 py-2 bg-primary-600 text-primary-foreground rounded-md hover:bg-primary-700 disabled:opacity-50"
             >
               {isLoading ? '创建中...' : '创建AgentBot'}
             </button>

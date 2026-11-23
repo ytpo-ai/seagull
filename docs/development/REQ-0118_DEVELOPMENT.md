@@ -28,5 +28,5 @@
 
 ## 5. 遗留 / 待确认
 
-- 创建/编辑弹窗内部仍有大量硬编码 `bg-gray-*`/`text-gray-*`，全量迁移到语义 token 未完成（范围较大，建议后续专项）。
-- 表单控件（`ui/Button/Input/Select/Textarea`）的复用迁移未在本批完成。
+- 弹窗内部硬编码色已在收尾轮全量迁移到语义 token（`CreateAgentModal`/`EditAgentModal`/`ModelTestPanel`/`PromptTemplateRefPicker`/`Agents` 弹窗），`grep` 无残留。
+- 表单控件（`ui/Button/Input/Select/Textarea`）的组件替换迁移仍未完成（颜色 token 已对齐，但控件仍未替换为 `ui/*` 组件）。

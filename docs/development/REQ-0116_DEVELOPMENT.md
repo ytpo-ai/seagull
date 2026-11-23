@@ -39,5 +39,5 @@
 
 ## 5. 遗留 / 待确认
 
-- 分页（UI-11）依赖后端 `GET /agents` 分页参数，本次暂缓。
+- 分页（UI-11）已在收尾轮补齐：后端 `GET /agents` 支持 `page/pageSize/sort/keyword/tier`（`agent.service.ts:getAllAgentsPaginated` + controller），前端 `useAgentListData` 分页查询 + `Agents.tsx` 分页控件；`tsc`/`npm run build` 通过。
 - 「分配」成员选择弹窗仍为自定义 overlay，后续可复用 `ui/Sheet` 统一。

@@ -106,27 +106,42 @@ export class AgentController {
   @Get()
   async getAllAgents(
     @Query('projectId') projectId?: string,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+    @Query('sort') sort?: string,
+    @Query('keyword') keyword?: string,
+    @Query('tier') tier?: string,
     @Req() req?: Request & { projectApiKeyContext?: { projectId?: string; allowedAgentIds?: string[] } },
   ) {
     const projectApiKeyContext = req?.projectApiKeyContext;
-    // Project API Key: 优先使用 allowedAgentIds 过滤
+    const filters: { projectId?: string; agentIds?: string[]; keyword?: string; tier?: string } = {};
+
     if (projectApiKeyContext?.allowedAgentIds?.length) {
-      const agents = await this.agentService.getAllAgents({
-        agentIds: projectApiKeyContext.allowedAgentIds,
-      });
-      return agents.map((agent) => this.normalizeAgent(agent));
+      // Project API Key: 优先使用 allowedAgentIds 过滤
+      filters.agentIds = projectApiKeyContext.allowedAgentIds;
+    } else if (projectApiKeyContext?.projectId) {
+      // Project API Key (全部项目Agent): 按 projectId 过滤
+      filters.projectId = projectApiKeyContext.projectId;
+    } else if (projectId !== undefined) {
+      // 兼容旧方式: projectId query param
+      filters.projectId = projectId;
     }
-    // Project API Key (全部项目Agent): 按 projectId 过滤
-    if (projectApiKeyContext?.projectId) {
-      const agents = await this.agentService.getAllAgents({
-        projectId: projectApiKeyContext.projectId,
-      });
-      return agents.map((agent) => this.normalizeAgent(agent));
-    }
-    // 兼容旧方式: projectId query param
-    const filters = projectId !== undefined ? { projectId } : undefined;
-    const agents = await this.agentService.getAllAgents(filters);
-    return agents.map((agent) => this.normalizeAgent(agent));
+    if (keyword) filters.keyword = keyword;
+    if (tier) filters.tier = tier;
+
+    const result = await this.agentService.getAllAgentsPaginated(filters, {
+      page: page ? Number(page) : undefined,
+      pageSize: pageSize ? Number(pageSize) : undefined,
+      sort,
+    });
+
+    return {
+      items: result.items.map((agent) => this.normalizeAgent(agent)),
+      total: result.total,
+      page: result.page,
+      pageSize: result.pageSize,
+      totalPages: result.totalPages,
+    };
   }
 
   @Get('active')

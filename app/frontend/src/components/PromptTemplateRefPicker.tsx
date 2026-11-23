@@ -169,14 +169,14 @@ export const PromptTemplateRefPicker: React.FC<PromptTemplateRefPickerProps> = (
   };
 
   return (
-    <div className="rounded-md border border-gray-200 bg-gray-50 p-3">
-      <p className="text-sm font-medium text-gray-700">{label}</p>
+    <div className="rounded-md border border-border bg-muted p-3">
+      <p className="text-sm font-medium text-foreground">{label}</p>
       <input
         type="text"
         value={searchKeyword}
         onChange={(event) => setSearchKeyword(event.target.value)}
         placeholder="搜索 scene / role..."
-        className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+        className="mt-2 w-full rounded-md border border-input px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
       />
       <div className="mt-2 space-y-2">
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
@@ -184,7 +184,7 @@ export const PromptTemplateRefPicker: React.FC<PromptTemplateRefPickerProps> = (
           value={selectedScene}
           onChange={(event) => handleSceneChange(event.target.value)}
           disabled={filtersLoading}
-          className="w-full min-w-0 rounded-md border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-100"
+          className="w-full min-w-0 rounded-md border border-input px-3 py-2 text-sm disabled:bg-muted"
         >
           <option value="">选择 scene...</option>
           {sceneOptions.map((scene) => (
@@ -197,7 +197,7 @@ export const PromptTemplateRefPicker: React.FC<PromptTemplateRefPickerProps> = (
           value={selectedRole}
           onChange={(event) => handleRoleChange(event.target.value)}
           disabled={!selectedScene || filtersLoading}
-          className="w-full min-w-0 rounded-md border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-100"
+          className="w-full min-w-0 rounded-md border border-input px-3 py-2 text-sm disabled:bg-muted"
         >
           <option value="">选择 role...</option>
           {roleOptions.map((role) => (
@@ -212,7 +212,7 @@ export const PromptTemplateRefPicker: React.FC<PromptTemplateRefPickerProps> = (
           type="button"
           onClick={handlePreview}
           disabled={!selectedScene || !selectedRole || previewLoading}
-          className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-60"
+          className="rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground hover:bg-muted disabled:opacity-60"
         >
           {previewLoading ? '预览中...' : '预览'}
         </button>
@@ -220,7 +220,7 @@ export const PromptTemplateRefPicker: React.FC<PromptTemplateRefPickerProps> = (
           type="button"
           onClick={handleClear}
           disabled={!selectedScene && !selectedRole}
-          className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-60"
+          className="rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground hover:bg-muted disabled:opacity-60"
         >
           清除
         </button>
@@ -237,17 +237,17 @@ export const PromptTemplateRefPicker: React.FC<PromptTemplateRefPickerProps> = (
         </div>
       </div>
 
-      {filtersLoading && <p className="mt-2 text-xs text-gray-500">模板列表加载中...</p>}
+      {filtersLoading && <p className="mt-2 text-xs text-muted-foreground">模板列表加载中...</p>}
       {selectedScene && selectedRole && (
-        <p className="mt-2 text-xs text-gray-600">已绑定: {selectedScene} / {selectedRole}</p>
+        <p className="mt-2 text-xs text-muted-foreground">已绑定: {selectedScene} / {selectedRole}</p>
       )}
-      {helperText && <p className="mt-1 text-xs text-gray-500">{helperText}</p>}
+      {helperText && <p className="mt-1 text-xs text-muted-foreground">{helperText}</p>}
 
-      {previewError && <p className="mt-2 text-xs text-red-600">{previewError}</p>}
+      {previewError && <p className="mt-2 text-xs text-destructive">{previewError}</p>}
       {previewContent && (
-        <div className="mt-2 rounded-md border border-gray-200 bg-white p-2">
-          <p className="mb-1 text-xs font-medium text-gray-500">模板预览</p>
-          <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words text-xs text-gray-700">
+        <div className="mt-2 rounded-md border border-border bg-card p-2">
+          <p className="mb-1 text-xs font-medium text-muted-foreground">模板预览</p>
+          <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words text-xs text-foreground">
             {previewContent}
           </pre>
         </div>

@@ -66,12 +66,20 @@ const Agents: React.FC = () => {
   const { toast, showToast, clearToast } = useToast();
   const [persistedFilters] = useState(getInitialFilters);
   const [projectIdFilter, setProjectIdFilter] = useState<string | undefined>(undefined);
+  const [tierFilter, setTierFilter] = useState<TierFilter>(persistedFilters.tierFilter);
+  const [searchKeyword, setSearchKeyword] = useState('');
+  const [sortBy, setSortBy] = useState<AgentSort>('default');
+  const [page, setPage] = useState(1);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
 
   const {
     agents,
     isLoading,
+    isFetching,
     agentsError,
     refetchAgents,
+    total,
+    totalPages,
     availableModels,
     availableTools,
     toolPermissionSets,
@@ -81,7 +89,7 @@ const Agents: React.FC = () => {
     toggleAgentMutation,
     updateAgentMutation,
     createAgentMutation,
-  } = useAgentListData(projectIdFilter);
+  } = useAgentListData({ projectIdFilter, tierFilter, searchKeyword: debouncedSearch, sortBy, page });
 
   const { data: projects = [] } = useQuery('projects', projectService.getProjects);
 
@@ -122,9 +130,6 @@ const Agents: React.FC = () => {
   const [editingAgent, setEditingAgent] = useState<Agent | null>(null);
   const [startingChatAgentId, setStartingChatAgentId] = useState('');
   const [avatarLoadErrors, setAvatarLoadErrors] = useState<Record<string, boolean>>({});
-  const [tierFilter, setTierFilter] = useState<TierFilter>(persistedFilters.tierFilter);
-  const [searchKeyword, setSearchKeyword] = useState('');
-  const [sortBy, setSortBy] = useState<AgentSort>('default');
   const [claimAssignAgent, setClaimAssignAgent] = useState<Agent | null>(null);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
 
@@ -143,6 +148,15 @@ const Agents: React.FC = () => {
     }
   }, [tierFilter]);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(searchKeyword), 300);
+    return () => window.clearTimeout(timer);
+  }, [searchKeyword]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [tierFilter, debouncedSearch, projectIdFilter, sortBy]);
+
   const getAgentId = (agent: Agent | null): string => {
     const withMongoId = agent as (Agent & { _id?: string }) | null;
     return withMongoId?.id || withMongoId?._id || '';
@@ -153,47 +167,7 @@ const Agents: React.FC = () => {
     return Array.from(new Set([withMongoId.id, withMongoId._id].filter(Boolean) as string[]));
   };
 
-  const filteredAgents = useMemo(() => {
-    const normalizedKeyword = searchKeyword.trim().toLowerCase();
-    return agents.filter((agent) => {
-      if (tierFilter !== 'all') {
-        const role = roleMap.get(agent.roleId);
-        const tier = normalizeTier(agent.tier || role?.tier);
-        if (tier !== tierFilter) return false;
-      }
-
-      if (normalizedKeyword) {
-        const role = roleMap.get(agent.roleId);
-        const haystack = [
-          agent.name,
-          agent.description,
-          ...(agent.capabilities || []),
-          role?.name,
-          role?.code,
-        ]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase();
-        if (!haystack.includes(normalizedKeyword)) return false;
-      }
-
-      return true;
-    });
-  }, [agents, roleMap, tierFilter, searchKeyword]);
-
-  const sortedAgents = useMemo(() => {
-    const list = [...filteredAgents];
-    if (sortBy === 'name') {
-      list.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN'));
-    } else if (sortBy === 'createdAt') {
-      list.sort((a, b) => {
-        const ta = new Date(a.createdAt as unknown as string).getTime() || 0;
-        const tb = new Date(b.createdAt as unknown as string).getTime() || 0;
-        return tb - ta;
-      });
-    }
-    return list;
-  }, [filteredAgents, sortBy]);
+  const hasActiveFilters = tierFilter !== 'all' || searchKeyword.trim() !== '' || projectIdFilter !== undefined;
 
   const confirmLoading =
     confirmAction?.kind === 'delete'
@@ -362,11 +336,11 @@ const Agents: React.FC = () => {
   if (agentsError) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
-        <p className="text-sm font-medium text-gray-900">加载 AgentBot 失败</p>
-        <p className="mt-1 text-sm text-gray-500">{getErrorMessage(agentsError, '请稍后重试')}</p>
+        <p className="text-sm font-medium text-foreground">加载 AgentBot 失败</p>
+        <p className="mt-1 text-sm text-muted-foreground">{getErrorMessage(agentsError, '请稍后重试')}</p>
         <button
           onClick={() => refetchAgents()}
-          className="mt-4 inline-flex items-center rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+          className="mt-4 inline-flex items-center rounded-md border border-input px-3 py-2 text-sm text-foreground hover:bg-muted"
         >
           重试
         </button>
@@ -390,7 +364,7 @@ const Agents: React.FC = () => {
       />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {sortedAgents.map((agent) => {
+        {agents.map((agent) => {
           const agentId = getAgentId(agent) || agent.name;
           const role = roleMap.get(agent.roleId);
           const agentTier = normalizeTier(agent.tier || role?.tier);
@@ -429,41 +403,67 @@ const Agents: React.FC = () => {
           );
         })}
 
-        {agents.length > 0 && filteredAgents.length === 0 && (
+        {total === 0 && (
           <div className="col-span-full py-12 text-center">
-            <UserGroupIcon className="mx-auto h-12 w-12 text-gray-400" />
-            <h3 className="mt-2 text-sm font-medium text-gray-900">暂无匹配结果</h3>
-            <p className="mt-1 text-sm text-gray-500">当前筛选条件下暂无 AgentBot</p>
-            <button
-              onClick={() => {
-                setSearchKeyword('');
-                setTierFilter('all');
-                setProjectIdFilter(undefined);
-              }}
-              className="mt-4 inline-flex items-center rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
-            >
-              清除筛选
-            </button>
-          </div>
-        )}
-
-        {agents.length === 0 && (
-          <div className="col-span-full py-12 text-center">
-            <UserGroupIcon className="mx-auto h-12 w-12 text-gray-400" />
-            <h3 className="mt-2 text-sm font-medium text-gray-900">没有AgentBot</h3>
-            <p className="mt-1 text-sm text-gray-500">开始创建你的第一个AI AgentBot</p>
-            <div className="mt-6">
-              <button
-                onClick={() => setIsCreateModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-              >
-                <PlusIcon className="h-4 w-4" />
-                创建AgentBot
-              </button>
-            </div>
+            <UserGroupIcon className="mx-auto h-12 w-12 text-muted-foreground" />
+            {hasActiveFilters ? (
+              <>
+                <h3 className="mt-2 text-sm font-medium text-foreground">暂无匹配结果</h3>
+                <p className="mt-1 text-sm text-muted-foreground">当前筛选条件下暂无 AgentBot</p>
+                <button
+                  onClick={() => {
+                    setSearchKeyword('');
+                    setTierFilter('all');
+                    setProjectIdFilter(undefined);
+                  }}
+                  className="mt-4 inline-flex items-center rounded-md border border-input px-3 py-2 text-sm text-foreground hover:bg-muted"
+                >
+                  清除筛选
+                </button>
+              </>
+            ) : (
+              <>
+                <h3 className="mt-2 text-sm font-medium text-foreground">没有AgentBot</h3>
+                <p className="mt-1 text-sm text-muted-foreground">开始创建你的第一个AI AgentBot</p>
+                <div className="mt-6">
+                  <button
+                    onClick={() => setIsCreateModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+                  >
+                    <PlusIcon className="h-4 w-4" />
+                    创建AgentBot
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between pt-2">
+          <span className="text-sm text-muted-foreground">共 {total} 个 AgentBot</span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page <= 1 || isFetching}
+              className="inline-flex items-center rounded-md border border-border px-3 py-1.5 text-sm text-foreground hover:bg-muted disabled:opacity-50"
+            >
+              上一页
+            </button>
+            <span className="text-sm text-muted-foreground">
+              {page} / {totalPages}
+            </span>
+            <button
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={page >= totalPages || isFetching}
+              className="inline-flex items-center rounded-md border border-border px-3 py-1.5 text-sm text-foreground hover:bg-muted disabled:opacity-50"
+            >
+              下一页
+            </button>
+          </div>
+        </div>
+      )}
 
       {isCreateModalOpen && (
         <CreateAgentModal
@@ -517,30 +517,30 @@ const Agents: React.FC = () => {
 
       {claimAssignAgent && (
         <div className="fixed inset-0 z-[66] bg-black/30 flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-lg border border-gray-200 bg-white shadow-xl p-5">
-            <h3 className="text-base font-semibold text-gray-900">分配 bot 给成员</h3>
-            <p className="mt-1 text-sm text-gray-600">为「{claimAssignAgent.name}」选择认领成员。</p>
+          <div className="w-full max-w-md rounded-lg border border-border bg-card shadow-xl p-5">
+            <h3 className="text-base font-semibold text-foreground">分配 bot 给成员</h3>
+            <p className="mt-1 text-sm text-muted-foreground">为「{claimAssignAgent.name}」选择认领成员。</p>
 
-            <ul className="mt-4 max-h-80 overflow-y-auto divide-y divide-gray-100 rounded-md border border-gray-200">
+            <ul className="mt-4 max-h-80 overflow-y-auto divide-y divide-gray-100 rounded-md border border-border">
               {humanMembers.map((member) => (
                 <li key={member.id}>
                   <button
                     type="button"
                     onClick={() => handleAssignClaim(member.id)}
                     disabled={claimMutation.isLoading}
-                    className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-gray-50 disabled:opacity-50"
+                    className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-muted disabled:opacity-50"
                   >
-                    <span className="truncate text-sm text-gray-900">
+                    <span className="truncate text-sm text-foreground">
                       {member.name || member.email || member.id}
                     </span>
                     {member.id === myEmployeeId && (
-                      <span className="text-xs text-gray-400">自己</span>
+                      <span className="text-xs text-muted-foreground">自己</span>
                     )}
                   </button>
                 </li>
               ))}
               {humanMembers.length === 0 && (
-                <li className="px-3 py-4 text-center text-sm text-gray-400">暂无成员</li>
+                <li className="px-3 py-4 text-center text-sm text-muted-foreground">暂无成员</li>
               )}
             </ul>
 
@@ -548,7 +548,7 @@ const Agents: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setClaimAssignAgent(null)}
-                className="px-3 py-1.5 text-sm rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50"
+                className="px-3 py-1.5 text-sm rounded-md border border-input text-foreground hover:bg-muted"
               >
                 取消
               </button>

@@ -379,32 +379,32 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
         <div className="flex justify-end gap-3">
           <button
             onClick={handleClose}
-            className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
+            className="px-4 py-2 border border-input rounded-md text-foreground hover:bg-muted"
           >
             取消
           </button>
           <button
             onClick={handleSave}
             disabled={isLoading || !hasChanges}
-            className="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50"
+            className="px-4 py-2 bg-primary-600 text-primary-foreground rounded-md hover:bg-primary-700 disabled:opacity-50"
           >
             {isLoading ? '保存中...' : '保存变更'}
           </button>
         </div>
       }
     >
-      <p className="text-sm text-gray-500">
-        当前编辑对象：<span className="font-medium text-gray-900">{agent.name}</span>
+      <p className="text-sm text-muted-foreground">
+        当前编辑对象：<span className="font-medium text-foreground">{agent.name}</span>
       </p>
 
-      <div className="mt-4 border-b border-gray-200 mb-5">
+      <div className="mt-4 border-b border-border mb-5">
           <nav className="-mb-px flex space-x-6">
             <button
               onClick={() => setActiveTab('model')}
               className={`py-2 text-sm font-medium border-b-2 ${
                 activeTab === 'model'
                   ? 'border-primary-600 text-primary-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
               模型
@@ -414,7 +414,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
               className={`py-2 text-sm font-medium border-b-2 ${
                 activeTab === 'tools'
                   ? 'border-primary-600 text-primary-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
               工具管理
@@ -424,7 +424,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
               className={`py-2 text-sm font-medium border-b-2 ${
                 activeTab === 'skills'
                   ? 'border-primary-600 text-primary-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
               技能
@@ -434,7 +434,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
               className={`py-2 text-sm font-medium border-b-2 ${
                 activeTab === 'basic'
                   ? 'border-primary-600 text-primary-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
               基础信息
@@ -444,15 +444,15 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
 
         {activeTab === 'model' && (
           <div className="space-y-5">
-            <div className="p-4 bg-gray-50 rounded-lg">
-              <p className="text-sm text-gray-600 mb-1">当前模型</p>
+            <div className="p-4 bg-muted rounded-lg">
+              <p className="text-sm text-muted-foreground mb-1">当前模型</p>
               <div className="flex items-center">
-                <span className="font-medium text-gray-900">{agent.model?.name}</span>
-                <span className="ml-2 inline-flex items-center rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-700">
+                <span className="font-medium text-foreground">{agent.model?.name}</span>
+                <span className="ml-2 inline-flex items-center rounded bg-muted px-2 py-0.5 text-xs text-foreground">
                   {agent.model?.provider}
                 </span>
               </div>
-              <p className="mt-2 text-xs text-gray-600">
+              <p className="mt-2 text-xs text-muted-foreground">
                 {(agent.model as any)?.providerId
                   ? `渠道: ${activeProviders.find((p) => p.id === (agent.model as any).providerId)?.name || '未知渠道'}`
                   : '未绑定渠道'}
@@ -462,7 +462,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-foreground mb-2">
                 <GlobeAltIcon className="h-4 w-4 inline mr-1" />
                 渠道
               </label>
@@ -475,7 +475,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                   setTestResult(null);
                   setStreamingResponse('');
                 }}
-                className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
               >
                 <option value="">自动匹配（基于 API Key）</option>
                 {activeProviders.map((provider) => (
@@ -485,14 +485,14 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                 ))}
               </select>
               {selectedProvider && (
-                <p className="mt-1 text-xs text-blue-600">
+                <p className="mt-1 text-xs text-info">
                   已选择渠道：{selectedProvider.name}，仅显示该渠道支持的模型
                 </p>
               )}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">选择模型 <span className="text-red-500">*</span></label>
+              <label className="block text-sm font-medium text-foreground mb-2">选择模型 <span className="text-destructive">*</span></label>
               <select
                 value={selectedModelId}
                 onChange={(e) => {
@@ -501,7 +501,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                   setTestedModelId(null);
                   setStreamingResponse('');
                 }}
-                className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
               >
                 <option value="">请选择模型...</option>
                 {selectableModels.map((model) => (
@@ -511,7 +511,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                 ))}
               </select>
               {selectableModels.length === 0 && (
-                <p className="mt-2 text-sm text-amber-600">
+                <p className="mt-2 text-sm text-warning">
                   当前没有已配置 API Key 的供应商可用，请先在 API Key 管理中启用供应商密钥。
                 </p>
               )}
@@ -519,10 +519,10 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
 
             {selectedModel && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-foreground mb-2">
                   <LockClosedIcon className="h-4 w-4 inline mr-1" />
                   选择 API 密钥
-                  <span className="text-xs text-gray-500 ml-1">(可选，默认使用系统密钥)</span>
+                  <span className="text-xs text-muted-foreground ml-1">(可选，默认使用系统密钥)</span>
                 </label>
                 <select
                   value={selectedApiKeyId}
@@ -531,7 +531,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                     setTestResult(null);
                     setStreamingResponse('');
                   }}
-                  className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                  className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
                 >
                   <option value="">{selectedProviderId ? '使用渠道 Key（默认）' : '使用系统默认密钥'}</option>
                   {filteredApiKeys.map((key) => {
@@ -545,7 +545,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                   })}
                 </select>
                 {filteredApiKeys.length === 0 && (
-                  <p className="mt-2 text-sm text-amber-600">
+                  <p className="mt-2 text-sm text-warning">
                     {selectedProviderId
                       ? '未找到匹配的自定义 API 密钥，将使用渠道 Key'
                       : `未找到 ${selectedModel.provider} 的可用密钥，将使用系统默认配置`}
@@ -555,42 +555,42 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
             )}
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">每日 Cost 额度 USD</label>
+              <label className="block text-sm font-medium text-foreground mb-1">每日 Cost 额度 USD</label>
               <input
                 type="number"
                 min="0"
                 step="0.000001"
                 value={dailyCostLimitUsd}
                 onChange={(e) => setDailyCostLimitUsd(e.target.value)}
-                className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
                 placeholder="例如: 2.5"
               />
-              <p className="mt-1 text-xs text-gray-500">为空或 0 表示不启用每日 Cost 管控；保存后会写入 config.budget。</p>
+              <p className="mt-1 text-xs text-muted-foreground">为空或 0 表示不启用每日 Cost 管控；保存后会写入 config.budget。</p>
             </div>
 
             {selectedModel && (
-              <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+              <div className="p-4 bg-info/10 border border-info/20 rounded-lg">
                 <div className="flex items-center mb-3">
-                  <CheckCircleIcon className="h-5 w-5 text-blue-600 mr-2" />
-                  <span className="font-medium text-blue-900">模型信息</span>
+                  <CheckCircleIcon className="h-5 w-5 text-info mr-2" />
+                  <span className="font-medium text-info">模型信息</span>
                 </div>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-blue-700">模型名称:</span>
-                    <span className="font-medium text-blue-900">{selectedModel.name}</span>
+                    <span className="text-info">模型名称:</span>
+                    <span className="font-medium text-info">{selectedModel.name}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-blue-700">提供商:</span>
-                    <span className="inline-flex items-center rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-700">
+                    <span className="text-info">提供商:</span>
+                    <span className="inline-flex items-center rounded bg-muted px-2 py-0.5 text-xs text-foreground">
                       {selectedModel.provider}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-blue-700">Max Tokens:</span>
+                    <span className="text-info">Max Tokens:</span>
                     <span className="font-medium">{selectedModel.maxTokens.toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-blue-700">Temperature:</span>
+                    <span className="text-info">Temperature:</span>
                     <span className="font-medium">{selectedModel.temperature}</span>
                   </div>
                 </div>
@@ -613,17 +613,17 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
           <div className="space-y-3">
             {/* [禁用] 历史工具不在角色白名单提示（基于角色的工具白名单已禁用）
             {invalidSelectedTools.length > 0 && (
-              <div className="p-3 rounded-md border border-amber-200 bg-amber-50 text-amber-800 text-xs">
+              <div className="p-3 rounded-md border border-warning/30 bg-warning/10 text-warning text-xs">
                 发现 {invalidSelectedTools.length} 个历史工具不在当前角色白名单中，保存时将自动移除。
               </div>
             )}
             */}
-            <label className="inline-flex items-center text-xs text-gray-700">
+            <label className="inline-flex items-center text-xs text-foreground">
               <input
                 type="checkbox"
                 checked={autoGrantPermissions}
                 onChange={(e) => setAutoGrantPermissions(e.target.checked)}
-                className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                className="h-4 w-4 rounded border-input text-primary-600 focus:ring-primary-500"
               />
               <span className="ml-2">自动赋权（默认开启）：勾选工具时自动补齐工具所需权限</span>
             </label>
@@ -631,7 +631,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
               <select
                 value={toolProviderFilter}
                 onChange={(e) => setToolProviderFilter(e.target.value)}
-                className="border border-gray-300 rounded-md px-2 py-1.5 text-xs"
+                className="border border-input rounded-md px-2 py-1.5 text-xs"
               >
                 <option value="">全部 Provider</option>
                 {providerOptions.map((provider) => (
@@ -641,7 +641,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
               <select
                 value={toolNamespaceFilter}
                 onChange={(e) => setToolNamespaceFilter(e.target.value)}
-                className="border border-gray-300 rounded-md px-2 py-1.5 text-xs"
+                className="border border-input rounded-md px-2 py-1.5 text-xs"
               >
                 <option value="">全部 Namespace</option>
                 {namespaceOptions.map((namespace) => (
@@ -649,30 +649,30 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                 ))}
               </select>
             </div>
-            <div className="max-h-[58vh] overflow-y-auto border border-gray-200 rounded-md p-3 space-y-2">
+            <div className="max-h-[58vh] overflow-y-auto border border-border rounded-md p-3 space-y-2">
               {groupedTools.map((group) => (
                 <div key={group.namespace} className="space-y-1">
-                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{getToolNamespaceDisplay(group.namespace)}</p>
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{getToolNamespaceDisplay(group.namespace)}</p>
                   {group.items.map((tool) => {
                     const toolId = getToolKey(tool);
                     const checked = selectedTools.includes(toolId);
                     const requiredPermissionIds = getToolRequiredPermissionIds(tool);
                     return (
-                      <label key={toolId} className="block border border-gray-100 rounded-md p-2 hover:bg-gray-50">
+                      <label key={toolId} className="block border border-border rounded-md p-2 hover:bg-muted">
                         <div className="flex items-start justify-between gap-3">
                           <div>
-                            <p className="text-sm font-medium text-gray-900">{tool.name}</p>
-                            {tool.description && <p className="text-xs text-gray-500 mt-0.5">{tool.description}</p>}
-                            <p className="text-xs text-gray-400 mt-0.5">ID: {toolId}</p>
+                            <p className="text-sm font-medium text-foreground">{tool.name}</p>
+                            {tool.description && <p className="text-xs text-muted-foreground mt-0.5">{tool.description}</p>}
+                            <p className="text-xs text-muted-foreground mt-0.5">ID: {toolId}</p>
                             <div className="mt-1 flex flex-wrap gap-1">
                               {requiredPermissionIds.length > 0 ? (
                                 requiredPermissionIds.map((permissionId) => (
-                                  <span key={`${toolId}-${permissionId}`} className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 border border-blue-200">
+                                  <span key={`${toolId}-${permissionId}`} className="inline-flex items-center rounded-full bg-info/10 px-2 py-0.5 text-[10px] font-medium text-info border border-info/20">
                                     {permissionId}
                                   </span>
                                 ))
                               ) : (
-                                <span className="inline-flex items-center rounded-full bg-gray-50 px-2 py-0.5 text-[10px] font-medium text-gray-600 border border-gray-200">
+                                <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground border border-border">
                                   无需额外权限
                                 </span>
                               )}
@@ -686,7 +686,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                                 e.target.checked ? [...prev, toolId] : prev.filter((id) => id !== toolId)
                               ));
                             }}
-                            className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500 mt-1"
+                            className="h-4 w-4 rounded border-input text-primary-600 focus:ring-primary-500 mt-1"
                           />
                         </div>
                       </label>
@@ -695,28 +695,28 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                 </div>
               ))}
               {groupedTools.length === 0 && (
-                <p className="text-xs text-gray-500">暂无可配置工具</p>
+                <p className="text-xs text-muted-foreground">暂无可配置工具</p>
               )}
             </div>
             {/* [禁用] 白名单模式：仅可选择当前角色工具权限集中的工具子集。 */}
-            <p className="text-xs text-gray-500">工具直接分配给 Bot，不再经过角色授权。</p>
+            <p className="text-xs text-muted-foreground">工具直接分配给 Bot，不再经过角色授权。</p>
           </div>
         )}
 
         {activeTab === 'skills' && (
           <div className="space-y-3">
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-muted-foreground">
               勾选「绑定」将 skill 加入该 Agent 的绑定池（运行时可检索激活）；「默认激活」的 skill 会常驻注入全文（仅对已绑定的 skill 生效）。
             </p>
 
             <div className="relative">
-              <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+              <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
                 value={skillSearchKeyword}
                 onChange={(e) => setSkillSearchKeyword(e.target.value)}
                 placeholder="搜索 Skill（名称 / 描述 / slug / 分类 / 标签）"
-                className="w-full rounded-md border border-gray-300 py-2 pl-9 pr-3 text-sm text-gray-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                className="w-full rounded-md border border-input py-2 pl-9 pr-3 text-sm text-foreground focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
               />
             </div>
 
@@ -724,7 +724,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
               <select
                 value={skillCategoryFilter}
                 onChange={(e) => setSkillCategoryFilter(e.target.value)}
-                className="border border-gray-300 rounded-md px-2 py-1.5 text-xs text-gray-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                className="border border-input rounded-md px-2 py-1.5 text-xs text-foreground focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
               >
                 <option value="">全部类别</option>
                 {skillCategories.map((category) => (
@@ -734,7 +734,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
               <select
                 value={skillBindFilter}
                 onChange={(e) => setSkillBindFilter(e.target.value as 'all' | 'bound' | 'unbound')}
-                className="border border-gray-300 rounded-md px-2 py-1.5 text-xs text-gray-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                className="border border-input rounded-md px-2 py-1.5 text-xs text-foreground focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
               >
                 <option value="all">全部（已绑定 + 未绑定）</option>
                 <option value="bound">已绑定</option>
@@ -742,28 +742,28 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
               </select>
             </div>
 
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-muted-foreground">
               共 {skills.length} 个 Skill，已绑定 {selectedSkillIds.length} 个
               {filteredSkills.length !== skills.length ? `，当前筛选 ${filteredSkills.length} 个` : ''}
             </p>
 
-            <div className="max-h-[58vh] overflow-y-auto border border-gray-200 rounded-md p-3 space-y-2">
-              {skills.length === 0 && <p className="text-xs text-gray-500">暂无可绑定的 active skill</p>}
+            <div className="max-h-[58vh] overflow-y-auto border border-border rounded-md p-3 space-y-2">
+              {skills.length === 0 && <p className="text-xs text-muted-foreground">暂无可绑定的 active skill</p>}
               {skills.length > 0 && filteredSkills.length === 0 && (
-                <p className="text-xs text-gray-500">没有匹配当前搜索 / 筛选条件的 Skill</p>
+                <p className="text-xs text-muted-foreground">没有匹配当前搜索 / 筛选条件的 Skill</p>
               )}
               {filteredSkills.map((skill) => {
                 const bound = selectedSkillIds.includes(skill.id);
                 const defaultActive = bound && defaultActiveSkillIds.includes(skill.id);
                 return (
-                  <div key={skill.id} className="border border-gray-100 rounded-md p-2 hover:bg-gray-50">
+                  <div key={skill.id} className="border border-border rounded-md p-2 hover:bg-muted">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="text-sm font-medium text-gray-900">{skill.name}</p>
-                        {skill.description && <p className="text-xs text-gray-500 mt-0.5">{skill.description}</p>}
+                        <p className="text-sm font-medium text-foreground">{skill.name}</p>
+                        {skill.description && <p className="text-xs text-muted-foreground mt-0.5">{skill.description}</p>}
                       </div>
                       <div className="flex flex-col items-end gap-1.5">
-                        <label className="inline-flex items-center text-xs text-gray-700">
+                        <label className="inline-flex items-center text-xs text-foreground">
                           <input
                             type="checkbox"
                             checked={bound}
@@ -776,12 +776,12 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                                 setDefaultActiveSkillIds((prev) => prev.filter((id) => id !== skill.id));
                               }
                             }}
-                            className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                            className="h-4 w-4 rounded border-input text-primary-600 focus:ring-primary-500"
                           />
                           <span className="ml-2">绑定</span>
                         </label>
                         {bound && (
-                          <label className="inline-flex items-center text-xs text-gray-700">
+                          <label className="inline-flex items-center text-xs text-foreground">
                             <input
                               type="checkbox"
                               checked={defaultActive}
@@ -792,7 +792,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                                     : prev.filter((id) => id !== skill.id)
                                 ));
                               }}
-                              className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                              className="h-4 w-4 rounded border-input text-primary-600 focus:ring-primary-500"
                             />
                             <span className="ml-2">默认激活</span>
                           </label>
@@ -809,22 +809,22 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
         {activeTab === 'basic' && (
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Agent 名称 <span className="text-red-500">*</span></label>
+              <label className="block text-sm font-medium text-foreground mb-1">Agent 名称 <span className="text-destructive">*</span></label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
                 placeholder="例如: 智能助手"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">角色 <span className="text-red-500">*</span></label>
+              <label className="block text-sm font-medium text-foreground mb-1">角色 <span className="text-destructive">*</span></label>
               <select
                 value={roleId}
                 onChange={(e) => handleEditRoleChange(e.target.value)}
-                className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
               >
                 <option value="">选择角色...</option>
                 {businessRoles.map((role) => (
@@ -836,35 +836,35 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">层级 Tier <span className="text-red-500">*</span></label>
+              <label className="block text-sm font-medium text-foreground mb-1">层级 Tier <span className="text-destructive">*</span></label>
               <select
                 value={tier}
                 onChange={(e) => setTier(normalizeTier(e.target.value))}
-                className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
               >
                 <option value="core_kernel">高管层</option>
                 <option value="manager">经理层</option>
                 <option value="executor">执行层</option>
                 <option value="intern">实习生</option>
               </select>
-              <p className="mt-1 text-xs text-gray-500">建议与角色默认层级保持一致；不一致会被后端校验拒绝。</p>
+              <p className="mt-1 text-xs text-muted-foreground">建议与角色默认层级保持一致；不一致会被后端校验拒绝。</p>
             </div>
 
             {isExclusiveAssistant && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">岗位模版</label>
+                <label className="block text-sm font-medium text-foreground mb-1">岗位模版</label>
                 {assistantTemplatePosition ? (
-                  <div className="flex items-center justify-between gap-2 rounded-md border border-gray-200 bg-gray-50 px-3 py-2">
-                    <span className="text-sm text-gray-700">
+                  <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted px-3 py-2">
+                    <span className="text-sm text-foreground">
                       当前岗位：
-                      <span className="font-medium text-indigo-700">
+                      <span className="font-medium text-primary">
                         {POSITION_OPTIONS.find((p) => p.value === assistantTemplatePosition)?.label || assistantTemplatePosition}
                       </span>
                     </span>
                     <button
                       type="button"
                       onClick={handleClearTemplate}
-                      className="text-xs text-red-500 hover:text-red-700"
+                      className="text-xs text-destructive hover:text-destructive"
                     >
                       取消模版
                     </button>
@@ -875,7 +875,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                     onChange={(e) => {
                       if (e.target.value) handleSetTemplate(e.target.value);
                     }}
-                    className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                    className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
                   >
                     <option value="">选择岗位...</option>
                     {POSITION_OPTIONS.map((p) => (
@@ -887,34 +887,34 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
             )}
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">描述</label>
+              <label className="block text-sm font-medium text-foreground mb-1">描述</label>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
                 rows={2}
                 placeholder="简要描述这个AgentBot的职责和能力..."
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">能力集 (逗号分隔)</label>
+              <label className="block text-sm font-medium text-foreground mb-1">能力集 (逗号分隔)</label>
               <input
                 type="text"
                 value={capabilitiesText}
                 onChange={(e) => setCapabilitiesText(e.target.value)}
-                className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
                 placeholder="例如: 文本生成, 代码编写, 数据分析"
               />
             </div>
 
             <div>
               <div className="mb-1 flex items-center justify-between">
-                <label className="block text-sm font-medium text-gray-700">Prompt</label>
+                <label className="block text-sm font-medium text-foreground">Prompt</label>
                 <button
                   type="button"
                   onClick={() => setShowPromptPicker(true)}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-input px-2.5 py-1 text-xs text-foreground hover:bg-muted"
                 >
                   从模版库导入
                 </button>
@@ -922,7 +922,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
               <textarea
                 value={systemPrompt}
                 onChange={(e) => setSystemPrompt(e.target.value)}
-                className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500 font-mono text-sm"
+                className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500 font-mono text-sm"
                 rows={6}
                 placeholder="定义Agent的行为和角色..."
               />
@@ -932,7 +932,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAdvancedConfig((v) => !v)}
-                className="flex items-center gap-1 text-sm font-medium text-gray-700"
+                className="flex items-center gap-1 text-sm font-medium text-foreground"
               >
                 <ChevronDownIcon className={`h-4 w-4 transition-transform ${showAdvancedConfig ? 'rotate-180' : ''}`} />
                 高级配置（Config JSON）
@@ -942,11 +942,11 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                   <textarea
                     value={configText}
                     onChange={(e) => setConfigText(e.target.value)}
-                    className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500 font-mono text-xs"
+                    className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500 font-mono text-xs"
                     rows={8}
                     placeholder='例如: {"execution":{"provider":"opencode"},"budget":{"period":"day","limit":10,"unit":"runCount"}}'
                   />
-                  <p className="mt-1 text-xs text-gray-500">编辑并保存后将更新 Agent 的 `config` 字段。</p>
+                  <p className="mt-1 text-xs text-muted-foreground">编辑并保存后将更新 Agent 的 `config` 字段。</p>
                 </div>
               )}
             </div>
@@ -956,12 +956,12 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
 
       {showPromptPicker && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/30 p-4">
-          <div className="w-full max-w-lg rounded-lg border border-gray-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-gray-200 px-5 py-3">
-              <h3 className="text-base font-semibold text-gray-900">从模版库导入 Prompt</h3>
+          <div className="w-full max-w-lg rounded-lg border border-border bg-card shadow-xl">
+            <div className="flex items-center justify-between border-b border-border px-5 py-3">
+              <h3 className="text-base font-semibold text-foreground">从模版库导入 Prompt</h3>
               <button
                 onClick={() => setShowPromptPicker(false)}
-                className="text-sm text-gray-500 hover:text-gray-700"
+                className="text-sm text-muted-foreground hover:text-foreground"
               >
                 关闭
               </button>

@@ -7,16 +7,50 @@ import { modelService } from '../../../services/modelService';
 import { toolService } from '../../../services/toolService';
 import type { AgentToolItem } from '../types';
 
-export const useAgentListData = (projectIdFilter?: string) => {
+export interface AgentListDataParams {
+  projectIdFilter?: string;
+  tierFilter?: string;
+  searchKeyword?: string;
+  sortBy?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export const useAgentListData = (params: AgentListDataParams = {}) => {
+  const {
+    projectIdFilter,
+    tierFilter,
+    searchKeyword,
+    sortBy,
+    page = 1,
+    pageSize = 12,
+  } = params;
   const queryClient = useQueryClient();
 
-  const agentFilters = projectIdFilter !== undefined ? { projectId: projectIdFilter } : undefined;
   const {
-    data: agents,
+    data: agentsPage,
     isLoading,
+    isFetching,
     error: agentsError,
     refetch: refetchAgents,
-  } = useQuery(['agents', projectIdFilter], () => agentService.getAgents(agentFilters));
+  } = useQuery(
+    ['agents', projectIdFilter, tierFilter, searchKeyword, sortBy, page, pageSize],
+    () =>
+      agentService.getAgentsPaginated({
+        projectId: projectIdFilter,
+        keyword: searchKeyword,
+        tier: tierFilter,
+        sort: sortBy,
+        page,
+        pageSize,
+      }),
+    { keepPreviousData: true },
+  );
+
+  const agents = agentsPage?.items || [];
+  const total = agentsPage?.total || 0;
+  const totalPages = agentsPage?.totalPages || 1;
+
   const { data: availableModels } = useQuery('models', modelService.getAvailableModels);
   const { data: availableTools } = useQuery('tools', toolService.getTools);
   const { data: toolPermissionSets } = useQuery('agentToolPermissionSets', agentService.getToolPermissionSets);
@@ -63,10 +97,15 @@ export const useAgentListData = (projectIdFilter?: string) => {
   });
 
   return {
-    agents: agents || [],
+    agents,
     isLoading,
+    isFetching,
     agentsError,
     refetchAgents,
+    total,
+    totalPages,
+    page,
+    pageSize,
     availableModels: availableModels || [],
     availableTools: (availableTools || []) as AgentToolItem[],
     toolPermissionSets: toolPermissionSets || [],

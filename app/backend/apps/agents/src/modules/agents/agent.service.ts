@@ -22,6 +22,8 @@ const RECEIPT_SKILL_SLUG = 'rock-task-receipt';
 /** 专属助理角色 code（D-035），其不绑定任务回执 skill。 */
 const ASSISTANT_ROLE_CODE = 'human-exclusive-assistant';
 
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 // Re-export shared types for backward compatibility
 export {
   AgentContext,
@@ -166,6 +168,51 @@ export class AgentService {
       query.projectId = filters.projectId || { $in: [null, '', undefined] };
     }
     return this.agentModel.find(query).exec();
+  }
+
+  async getAllAgentsPaginated(
+    filters?: { projectId?: string; agentIds?: string[]; keyword?: string; tier?: string },
+    options?: { page?: number; pageSize?: number; sort?: string },
+  ): Promise<{ items: Agent[]; total: number; page: number; pageSize: number; totalPages: number }> {
+    const page = Math.max(1, Number(options?.page) || 1);
+    const pageSize = Math.min(100, Math.max(1, Number(options?.pageSize) || 20));
+
+    const query: Record<string, any> = {};
+    if (filters?.agentIds?.length) {
+      query.id = { $in: filters.agentIds };
+    } else if (filters?.projectId !== undefined) {
+      query.projectId = filters.projectId || { $in: [null, '', undefined] };
+    }
+
+    const keyword = String(filters?.keyword || '').trim();
+    if (keyword) {
+      const regex = new RegExp(escapeRegExp(keyword), 'i');
+      query.$or = [{ name: regex }, { description: regex }, { capabilities: regex }];
+    }
+
+    if (filters?.tier && filters.tier !== 'all') {
+      query.tier = filters.tier;
+    }
+
+    let findQuery = this.agentModel.find(query);
+    if (options?.sort === 'name') {
+      findQuery = findQuery.sort({ name: 1 });
+    } else if (options?.sort === 'createdAt') {
+      findQuery = findQuery.sort({ createdAt: -1 });
+    }
+
+    const [items, total] = await Promise.all([
+      findQuery.skip((page - 1) * pageSize).limit(pageSize).exec(),
+      this.agentModel.countDocuments(query).exec(),
+    ]);
+
+    return {
+      items,
+      total,
+      page,
+      pageSize,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    };
   }
 
   async getActiveAgents(filters?: { projectId?: string; agentIds?: string[] }): Promise<Agent[]> {
