@@ -10,12 +10,6 @@ import { Badge } from '../ui';
 import { POSITION_OPTIONS } from '../agents/constants';
 import { extractDailyCostBudgetLimit, getToolKey, getToolNamespace, getToolNamespaceDisplay } from '../agents/utils';
 
-const LIFECYCLE_LABEL: Record<string, string> = {
-  active: '活跃',
-  superseded: '已交接',
-  archived: '已归档',
-};
-
 const POSITION_LABEL_MAP: Record<string, string> = POSITION_OPTIONS.reduce<Record<string, string>>((acc, option) => {
   acc[option.value] = option.label;
   return acc;
@@ -108,7 +102,6 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({ agent, roleName, tie
     [apiKeys, agent.apiKeyId],
   );
   const dailyCostLimit = extractDailyCostBudgetLimit(agent.config as Record<string, unknown> | undefined);
-  const lifecycleLabel = LIFECYCLE_LABEL[String(agent.lifecycleStatus || 'active')] || '未知';
   const positionLabel = agent.position ? POSITION_LABEL_MAP[agent.position] || agent.position : '';
   const promptText = (agent.systemPrompt || '').trim();
 
@@ -121,14 +114,6 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({ agent, roleName, tie
             {roleName} - {tierLabel}
           </Field>
           <Field label="岗位">{positionLabel}</Field>
-          <Field label="状态">
-            <span className="inline-flex items-center gap-2">
-              <Badge variant={agent.isActive ? 'success' : 'muted'}>{agent.isActive ? '启用' : '停用'}</Badge>
-              <Badge variant={agent.lifecycleStatus === 'active' || !agent.lifecycleStatus ? 'neutral' : 'warning'}>
-                {lifecycleLabel}
-              </Badge>
-            </span>
-          </Field>
           <Field label="创建时间">
             {agent.createdAt ? new Date(agent.createdAt).toLocaleString('zh-CN') : ''}
           </Field>

@@ -104,12 +104,12 @@
 
 | 分组 | 字段 | 数据来源 |
 |------|------|----------|
-| 基础设置 | 名称、描述、角色、职级、岗位、启用状态、生命周期、创建时间、能力集、Prompt（折叠查看） | `Agent`（`name/description/roleId/tier/position/isActive/lifecycleStatus/createdAt/capabilities/systemPrompt`）+ `roleMap` |
+| 基础设置 | 名称、描述、角色、职级、岗位、创建时间、能力集、Prompt（折叠查看） | `Agent`（`name/description/roleId/tier/position/isActive/lifecycleStatus/createdAt/capabilities/systemPrompt`）+ `roleMap` |
 | 模型 | 模型名称、所属渠道（provider 中文名）、API Key 名称、每日 Cost 额度 | `agent.model`、`providers`、`apiKeyService`、`config.budget`（`extractDailyCostBudgetLimit`） |
 | 技能 | 已绑定技能名称标签，默认激活技能加「默认」标记，空态提示 | `agent.skills` / `agent.defaultActiveSkillIds` + `skillService` |
 | 工具 | 已绑定工具名称 + 命名空间（`getToolNamespaceDisplay`），空态提示 | `agent.tools` + `toolService`（`availableTools`） |
 
-> 2026-11-23 调整：能力集与 Prompt 从独立「其它设置」并入「基础设置」；权限数量不展示（无信息价值且易与工具权限混淆）。
+> 2026-11-23 调整：能力集与 Prompt 从独立「其它设置」并入「基础设置」；权限数量不展示（无信息价值且易与工具权限混淆）；状态字段不展示（启用/生命周期已在页面头部徽标呈现，避免重复）。
 
 #### 交互设计
 
