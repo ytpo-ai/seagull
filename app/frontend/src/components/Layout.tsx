@@ -74,7 +74,6 @@ const groupedNavigation: NavigationGroup[] = [
       { name: 'Bot', href: '/agents', icon: CommandLineIcon },
       { name: 'Role', href: '/roles', icon: IdentificationIcon },
       { name: 'Skill', href: '/skills', icon: BoltIcon },
-      { name: 'Evaluation', href: '/hr-evaluations', icon: ChartBarIcon },
       { name: 'Tools', href: '/tools', icon: WrenchScrewdriverIcon },
       { name: 'LLM', href: '/models', icon: CpuChipIcon },
       { name: 'Channel', href: '/providers', icon: GlobeAltIcon },
@@ -102,6 +101,7 @@ const groupedNavigation: NavigationGroup[] = [
       { name: '定时服务', href: '/scheduler', icon: ClockIcon },
       { name: 'API密钥', href: '/api-keys', icon: KeyIcon },
       { name: '人力资源', href: '/hr', icon: UserGroupIcon },
+      { name: '绩效统计', href: '/hr-evaluations', icon: ChartBarIcon },
     ],
   },
   {
