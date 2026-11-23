@@ -16,8 +16,9 @@
 三个 requirement 是一条链路（绑定语义 → 卡片动作 → 详情抽屉），必须一起交付才能验收，故合并记录：
 
 1. **绑定语义去掉 `codex` 隐式默认**：未绑定的 bot 在类型、服务、identity、tasks 四层都表达为「无执行后端」。
-2. **卡片重构**：对齐 Seagull `AgentCard` 的名片结构，卡片只保留待办动作。
-3. **详情抽屉**：三段只读信息 + 全部操作，专属助理例外。
+2. **卡片重构**：对齐 Seagull `AgentCard` 的名片结构，待办动作放在 footer 内、「…」菜单左侧，卡片只保留待办动作；失败信息上移到页面头部提示条。
+3. **详情抽屉**：基础信息与 LLM 代理两个 Tab、宽 640px，全部操作在 footer；专属助理例外。
+4. **交互收敛**：绑定工具改为弹窗内选择 + 确认；部署前二次确认，明确告知会改写工具配置并重启工具。
 
 ## 3. 代码改动点
 
@@ -61,8 +62,10 @@
 
 | 文件 | 覆盖 |
 |------|------|
-| `tests/bot-card-state.spec.ts`（新增，9 例） | 卡片动作矩阵、详情动作矩阵、助理例外、绑定锁、可部署判定 |
-| `tests/bot-detail-drawer.client.spec.tsx`（新增，4 例） | 基础信息渲染、未绑定绑定入口、助理隐藏执行段与操作、已部署显示重新部署 |
+| `tests/bot-card-state.client.spec.ts`（新增，9 例） | 卡片动作矩阵、详情动作矩阵、助理例外、绑定锁、可部署判定 |
+| `tests/bot-detail-drawer.client.spec.tsx`（新增，6 例） | 基础信息渲染、未绑定绑定入口、助理隐藏执行段/操作/Tab、已部署显示重新部署、代理 Tab 按需读取与失败态 |
+| `tests/bind-tool-dialog.client.spec.tsx`（新增，4 例） | 工具列表与安装态、未安装禁用、仅可确认不同绑定、未绑定时可直接绑定 |
+| `tests/llm-proxy-fields.client.spec.tsx`（由 drawer spec 迁移） | 代理字段值与逐项复制 |
 | `tests/rock-bot-manager.spec.ts` | 新增「无绑定 bot 落盘不含 tool」 |
 | `tests/unify.spec.ts` | 新增未绑定本地/云端行不含 tool、`resolveBotToolType` 未绑定返回 `undefined` |
 | `tests/bot-form-drawer.client.spec.tsx` | 新增默认待绑定、清除绑定 |
@@ -85,6 +88,8 @@
 - **`exactOptionalPropertyTypes`**：字段改为 `?:` 后，测试里写 `{ ...bot, tool: undefined }` 会报错，必须用解构剔除（`const { tool: _tool, ...unbound } = bot`），产品代码里同样用「条件展开」而不是赋 `undefined`。
 - **`@deepseek-ai/schemastery` 的字段默认可选**：配置 schema 里不需要 `.optional()`（该方法不存在），去掉 `.default()` 即为可选；最初照 zod 习惯加了 `.optional()` 导致类型报错。
 - **`MenuItemButton` 的动作回调是 `onSelect`**，不是 `onClick`；`Menu` 的组件行需要自己维护 `open` 状态，`open={false}` 等于菜单永远打不开。
+- **`--dsw-alias-label-error` 不是已定义 token**：本包与 `rock-tool-inventory`、`SettingsForm` 都用过它，实际一直没生效；本次统一改为 `--dsw-alias-state-error-primary` / `--dsw-alias-state-warn-label`。
+- **`SegmentedTabs` 只有一个 Tab 时不该渲染**：助理与本地 bot 没有代理 Tab，Tab 栏整体隐藏，避免出现单段 tablist。
 - **`BotRow.tool` 变可选后**，凡是 `row.tool.toolType` 的直接读取都要改成按需展开，`rock-tasks.listBots` 与部署列表的 `toolType` 都属于这类。
 
 ## 6. 后续
