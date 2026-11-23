@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from 'react-query';
-import { ChevronDownIcon } from '@heroicons/react/24/outline';
+import { ChevronDownIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import type { Agent, Skill, Tool } from '../../types';
 import { apiKeyService } from '../../services/apiKeyService';
 import type { ApiKey } from '../../services/apiKeyService';
 import { skillService } from '../../services/skillService';
 import { toolService } from '../../services/toolService';
+import { modelService } from '../../services/modelService';
 import { Badge } from '../ui';
 import { POSITION_OPTIONS } from '../agents/constants';
 import { extractDailyCostBudgetLimit, getToolKey, getToolNamespace, getToolNamespaceDisplay } from '../agents/utils';
@@ -57,23 +58,33 @@ const EmptyHint: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </p>
 );
 
+const PROTOCOL_LABELS: Record<string, string> = {
+  'anthropic-messages': 'Anthropic Messages',
+  'openai-responses': 'OpenAI Responses',
+  'chat-completions': 'OpenAI Chat Completions',
+};
+
 interface BasicInfoTabProps {
   agent: Agent;
   roleName: string;
   tierLabel: string;
   channelName?: string;
+  channelProtocols?: string[];
 }
 
 /**
  * Bot 详情页「基础信息」：只读展示该 Bot 的模型、技能、工具与基础设置。
  * 全部数据来自 `GET /agents/:id`，名称解析复用列表页已缓存的 tools / skills / api-keys 查询。
  */
-export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({ agent, roleName, tierLabel, channelName }) => {
+export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({ agent, roleName, tierLabel, channelName, channelProtocols }) => {
   const [showPrompt, setShowPrompt] = useState(false);
 
   const { data: tools = [] } = useQuery<Tool[]>('tools', toolService.getTools);
   const { data: skills = [] } = useQuery<Skill[]>(['skills-all'], () => skillService.getSkills());
   const { data: apiKeys = [] } = useQuery<ApiKey[]>('api-keys', () => apiKeyService.getAllApiKeys());
+  const { data: deprecatedModels = [] } = useQuery('deprecated-models', modelService.getDeprecatedModels, {
+    staleTime: 5 * 60 * 1000,
+  });
 
   const toolMap = useMemo(() => {
     const map = new Map<string, Tool>();
@@ -104,6 +115,13 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({ agent, roleName, tie
   const dailyCostLimit = extractDailyCostBudgetLimit(agent.config as Record<string, unknown> | undefined);
   const positionLabel = agent.position ? POSITION_LABEL_MAP[agent.position] || agent.position : '';
   const promptText = (agent.systemPrompt || '').trim();
+
+  const isModelDeprecated = useMemo(() => {
+    const provider = String(agent.model?.provider || '').toLowerCase();
+    const model = String(agent.model?.model || '').toLowerCase();
+    if (!provider || !model) return false;
+    return deprecatedModels.some((m) => m.provider === provider && m.model === model);
+  }, [deprecatedModels, agent.model]);
 
   return (
     <div className="grid gap-5 xl:grid-cols-2">
@@ -149,9 +167,19 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({ agent, roleName, tie
         <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
           <Field label="模型名称">{agent.model?.name}</Field>
           <Field label="渠道">{channelName}</Field>
+          <Field label="支持的协议">{channelProtocols === undefined || channelProtocols.length === 0 ? undefined : channelProtocols.map((p) => PROTOCOL_LABELS[p] ?? p).join(' / ')}</Field>
           <Field label="API 密钥">{boundApiKey?.name}</Field>
           <Field label="每日 Cost 额度">{dailyCostLimit ? `$${dailyCostLimit}` : '未设置'}</Field>
         </dl>
+        {isModelDeprecated && (
+          <div className="mt-4 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
+            <ExclamationTriangleIcon className="mt-0.5 h-4 w-4 flex-shrink-0" />
+            <div>
+              <p className="font-medium">模型已废弃</p>
+              <p className="mt-0.5">该 Bot 正在使用已废弃模型「{agent.model?.name}」，建议更换为当前可用模型。</p>
+            </div>
+          </div>
+        )}
       </Section>
 
       <Section title="技能" description={`已绑定 ${boundSkills.length} 个技能，标记「默认」的技能常驻注入。`}>

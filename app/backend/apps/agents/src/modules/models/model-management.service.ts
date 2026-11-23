@@ -159,6 +159,20 @@ export class ModelManagementService implements OnModuleInit {
     return MODEL_CATEGORIES;
   }
 
+  /** 返回当前标记为废弃的模型（provider + model + name），供 bot 废弃提示使用。 */
+  async getDeprecatedModels(): Promise<Array<{ provider: string; model: string; name: string }>> {
+    const docs = await this.modelRegistryModel
+      .find({ deprecated: true })
+      .select({ provider: 1, model: 1, name: 1 })
+      .lean()
+      .exec();
+    return docs.map((d) => ({
+      provider: String(d.provider),
+      model: String(d.model),
+      name: String(d.name || ''),
+    }));
+  }
+
   getRecommendedModels(): AIModel[] {
     return getRecommendedModels();
   }

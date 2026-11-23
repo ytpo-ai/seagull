@@ -20,6 +20,12 @@ export const modelService = {
     return response.data;
   },
 
+  // 获取已废弃模型列表（provider + model + name），供「bot 使用废弃模型」提示
+  async getDeprecatedModels(): Promise<Array<{ provider: string; model: string; name: string }>> {
+    const response = await api.get('/model-management/deprecated');
+    return Array.isArray(response.data) ? response.data : [];
+  },
+
   // 按提供商获取模型
   async getModelsByProvider(provider: string): Promise<AIModel[]> {
     const response = await api.get(`/model-management/by-provider/${provider}`);

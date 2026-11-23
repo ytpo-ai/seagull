@@ -27,6 +27,12 @@ export class ModelManagementController {
     return this.modelManagementService.syncCatalogToRegistry();
   }
 
+  /** 返回已标记废弃的模型列表，供前端「bot 使用废弃模型」提示。 */
+  @Get('deprecated')
+  getDeprecatedModels() {
+    return this.modelManagementService.getDeprecatedModels();
+  }
+
   @Get('categories')
   getModelCategories() {
     return this.modelManagementService.getModelCategories();
