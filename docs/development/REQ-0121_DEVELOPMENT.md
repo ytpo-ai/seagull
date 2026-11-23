@@ -90,6 +90,8 @@
 - **`MenuItemButton` 的动作回调是 `onSelect`**，不是 `onClick`；`Menu` 的组件行需要自己维护 `open` 状态，`open={false}` 等于菜单永远打不开。
 - **`--dsw-alias-label-error` 不是已定义 token**：本包与 `rock-tool-inventory`、`SettingsForm` 都用过它，实际一直没生效；本次统一改为 `--dsw-alias-state-error-primary` / `--dsw-alias-state-warn-label`。
 - **`SegmentedTabs` 只有一个 Tab 时不该渲染**：助理与本地 bot 没有代理 Tab，Tab 栏整体隐藏，避免出现单段 tablist。
+- **卡片状态对齐靠结构而不是高度**：一开始用固定 `height: 20px` 对齐名称行，但名称是 `size="sm"` 的 28px 按钮，仍会错位；改成「名称行（flex + 名称 + 来源/状态）」结构后由 `align-items: center` 自然对齐。
+- **换绑按钮位置**：从抽屉 footer 移到「执行工具」字段内联，`detailActions` 里仍保留 `bind`，只是渲染位置变了；footer 判断仍按 `actions.length > 0`。
 - **`BotRow.tool` 变可选后**，凡是 `row.tool.toolType` 的直接读取都要改成按需展开，`rock-tasks.listBots` 与部署列表的 `toolType` 都属于这类。
 
 ## 6. 后续

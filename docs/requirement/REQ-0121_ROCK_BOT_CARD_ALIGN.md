@@ -30,6 +30,8 @@ Seagull 的 AgentBot 卡片已收敛为「名片」结构（`REQ-0116`）：名�
 ### 2.3 验收条件
 
 - [x] 卡片自上而下为：名片头（图标 + 可点击名称 + 角色 + 来源 Tag + 运行状态）、指标 chips（模型 / 执行工具 / 部署状态）、footer（所属项目 + 待办动作 + 「…」）。
+- [x] 来源 Tag 与运行状态与 Bot 名称同一行、右对齐（不再居中于「名称 + 角色」两行块）。
+- [x] 卡片与详情页的每个动作按钮都带与语义相符的图标（绑定=链接、部署=上传、调试=播放、编辑=铅笔、删除=垃圾桶、更多=省略号、重试=刷新、查看会话=外链、关闭=叉）。
 - [x] 名称点击打开详情抽屉；footer「…」菜单含「详情 / 编辑（本地 bot）/ 删除（可删 bot）」。
 - [x] 未绑定 bot 只显示「待绑定」按钮，点击打开绑定弹窗（弹窗内选择 + 确认）。
 - [x] 已部署 bot 的卡片不出现部署、调试、LLM 代理按钮。
@@ -44,7 +46,7 @@ Seagull 的 AgentBot 卡片已收敛为「名片」结构（`REQ-0116`）：名�
 |------|------|
 | `client/bot-card-state.ts`（新增） | `supportsTools` / `boundToolType` / `cardCtas` / `detailActions` / `bindLockedReason` / `isDeployable` 纯函数 |
 | `client/RockBotManagerSection.tsx` | 页头（标题 + 描述 + 部署/自定义 bot）、头部失败提示条、带图标搜索、卡片重构（footer 内动作）、`cardMenu` / `bindTarget` / `deployConfirm` 状态 |
-| `client/rock-bot-manager.module.css` | `.pageHeader` / `.cardIdentity` / `.cardAvatar` / `.cardNameButton` / `.cardChips` / `.cardChip` / `.cardChipMuted` / `.cardFooter` / `.cardProject` |
+| `client/rock-bot-manager.module.css` | `.pageHeader` / `.cardIdentity` / `.cardTitleRow` / `.cardHeaderMeta` / `.cardAvatar` / `.cardNameButton` / `.cardChips` / `.cardChip` / `.cardChipMuted` / `.cardFooter` / `.cardFooterActions` / `.cardProject` / `.alertStack` / `.pageAlert` |
 | `client/locales.ts` | `page.title` / `page.description` / `role.none` / `bind.pending` / `card.more` / `detail.*` / `debug.unbound` / `form.hint.tool` / `form.tool.clear` / `alert.*` / `deploy.confirm.*` / `bind.*` |
 
 ### 影响范围
@@ -74,4 +76,5 @@ Seagull 的 AgentBot 卡片已收敛为「名片」结构（`REQ-0116`）：名�
 - 部署失败的 bot 在卡片上仍显示「部署」（文案为「重新部署」）与「调试」，与「未部署才显示」一致。
 - 点击卡片空白处不触发跳转，避免嵌套按钮冲突；入口为名称与「…」菜单。
 - footer 的顺序固定为：所属项目（左）→ 待办动作 → 「…」菜单（右），动作区右对齐。
+- 名片头内部结构为「头像 + （名称行：名称 + 来源/状态）+ 角色行」，状态因此天然与名称基线对齐，不依赖固定高度。
 - 部署失败的提示条不会被右键关闭；它对应用户仍需处理的 Rock 记录失败态。
