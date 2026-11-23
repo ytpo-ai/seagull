@@ -130,6 +130,7 @@ const mistralModels: PresetModel[] = [
 // ============================================================
 const alibabaModels: PresetModel[] = [
   M('qwen-max', 'Qwen Max', 'qwen-max', { maxTokens: 8192, contextLength: 128000, maxOutputLength: 8192, capabilities: ['chat', 'code'] }),
+  M('qwen4-max', 'Qwen4 Max', 'qwen4-max', { maxTokens: 131072, contextLength: 1000000, maxOutputLength: 131072, capabilities: ['chat', 'code', 'vision', 'reasoning'] }),
   M('qwen3.8-max', 'Qwen3.8 Max', 'qwen3.8-max', { maxTokens: 131072, contextLength: 1000000, maxOutputLength: 131072, capabilities: ['chat', 'code', 'vision', 'reasoning'] }),
   M('qwen3.6-plus', 'Qwen3.6 Plus', 'qwen3.6-plus', { maxTokens: 8192, contextLength: 128000, maxOutputLength: 32768, capabilities: ['chat', 'code', 'vision'] }),
   M('qwen3.5-plus', 'Qwen3.5 Plus', 'qwen3.5-plus', { maxTokens: 8192, contextLength: 128000, maxOutputLength: 32768, capabilities: ['chat', 'code', 'vision'] }),

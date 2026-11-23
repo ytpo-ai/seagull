@@ -85,6 +85,7 @@ export const AVAILABLE_MODELS: AIModel[] = [
   // Alibaba (Qwen) Models
   // ============================================================
   { id: 'qwen-max', name: 'Qwen Max', provider: 'alibaba', model: 'qwen-max', maxTokens: 8192, temperature: 0.7, topP: 1 },
+  { id: 'qwen4-max', name: 'Qwen4 Max', provider: 'alibaba', model: 'qwen4-max', maxTokens: 131072, temperature: 0.7, topP: 1 },
   { id: 'qwen3.8-max', name: 'Qwen3.8 Max', provider: 'alibaba', model: 'qwen3.8-max', maxTokens: 131072, temperature: 0.7, topP: 1 },
   { id: 'qwen3.6-plus', name: 'Qwen3.6 Plus', provider: 'alibaba', model: 'qwen3.6-plus', maxTokens: 8192, temperature: 0.7, topP: 1 },
   { id: 'qwen3.5-plus', name: 'Qwen3.5 Plus', provider: 'alibaba', model: 'qwen3.5-plus', maxTokens: 8192, temperature: 0.7, topP: 1 },

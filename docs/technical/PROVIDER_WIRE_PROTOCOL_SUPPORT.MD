@@ -89,7 +89,7 @@ type WireProtocol = 'anthropic-messages' | 'openai-responses' | 'chat-completion
 | `gemini` | Gemini 3.1 / 3 Pro / 3 Flash / 2.5 / 2.0 / 1.5（Pro / Flash） |
 | `deepseek` | DeepSeek Flash（V4.1）+ DeepSeek V4 Pro |
 | `mistral` | Mistral Large 3 / Medium 3.5 / Small 4 + Codestral 25.08 |
-| `alibaba` | Qwen3.8 Max（旗舰）/ Qwen3.6 Plus / 3.5 Plus / Coder 系列 / Plus / Flash |
+| `alibaba` | Qwen4 Max（旗舰）/ Qwen3.8 Max / Qwen3.6 Plus / 3.5 Plus / Coder 系列 / Plus / Flash |
 | `alibaba-token-plan` | Qwen3 Max / Qwen3 Coder Plus（Token Plan 套餐） |
 | `moonshot` | Kimi K3（旗舰）+ K2.7 Code + K2.6 |
 | `xai` | Grok 4 / Grok 3 |
@@ -99,6 +99,7 @@ type WireProtocol = 'anthropic-messages' | 'openai-responses' | 'chat-completion
 
 > 备注：
 > - DeepSeek 旧名 `deepseek-chat` / `deepseek-reasoner` 为 pre-V4 别名，已替换为 `deepseek-flash` / `deepseek-v4-pro`。
+> - Qwen4-Max 于 2026-11-16 正式发布（Qwen4 系列另有 Flash / Plus / 27B 为预览版）；`qwen-max` 别名随平台自动升级到最新旗舰。
 > - Doubao 火山方舟标准 API（`api/v3`）的模型 ID 常带日期后缀（如 `doubao-seed-2-1-pro-260915`）；预设采用配置文档中的稳定名 `doubao-seed-2.1-pro` 等，接入时如遇 model_not_found 需换用版本化 ID。
 > - `alibaba-token-plan` 模型列表按套餐映射，本次仅保留既有映射，未随主站新增旗舰（套餐内模型以平台为准）。
 
