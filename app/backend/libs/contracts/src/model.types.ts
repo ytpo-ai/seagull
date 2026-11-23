@@ -41,6 +41,24 @@ export interface AIModel {
 /** 渠道协议类型（决定使用哪个 Adapter） */
 export type ProviderType = 'openai-compatible' | 'anthropic' | 'gemini';
 
+/** Wire 协议（端到端透传：外部工具 → relay → proxy → 上游） */
+export type WireProtocol = 'anthropic-messages' | 'openai-responses' | 'chat-completions';
+
+/** 单个协议的上游端点 */
+export interface ProviderEndpoint {
+  baseUrl: string;
+}
+
+/** 渠道多协议端点映射：WireProtocol → 上游 baseUrl */
+export type ProviderEndpoints = Partial<Record<WireProtocol, ProviderEndpoint>>;
+
+/** ProviderType（出站 adapter 协议）→ 默认 WireProtocol（无对应者为 undefined，如 gemini 仅出站） */
+export const PROVIDER_TYPE_TO_WIRE_PROTOCOL: Record<ProviderType, WireProtocol | undefined> = {
+  'openai-compatible': 'chat-completions',
+  anthropic: 'anthropic-messages',
+  gemini: undefined,
+};
+
 /** 认证方式（初期只支持 api-key） */
 export type AuthType = 'api-key';
 
@@ -54,6 +72,8 @@ export interface IProvider {
   type: ProviderType;
   authType: AuthType;
   baseUrl: string;
+  /** 多协议端点（REQ-0124）：优先于 type+baseUrl；缺省时由 type+baseUrl 派生 */
+  endpoints?: ProviderEndpoints;
   apiKeyCiphertext: string;
   apiKeyHint: string;
   status: ProviderStatus;
@@ -61,6 +81,30 @@ export interface IProvider {
   supportedModels: string[];
   createdAt?: Date;
   updatedAt?: Date;
+}
+
+/**
+ * 解析渠道的有效端点映射：优先 `endpoints`，缺省时按 `type` 派生单一默认端点。
+ * gemini 无对应 WireProtocol，派生结果为空（仅出站，走翻译）。
+ */
+export function resolveProviderEndpoints(
+  provider: Pick<IProvider, 'type' | 'baseUrl' | 'endpoints'>,
+): ProviderEndpoints {
+  if (provider.endpoints && Object.keys(provider.endpoints).length > 0) return provider.endpoints;
+  const wire = PROVIDER_TYPE_TO_WIRE_PROTOCOL[provider.type];
+  const endpoints: ProviderEndpoints = {};
+  if (wire !== undefined) endpoints[wire] = { baseUrl: provider.baseUrl };
+  return endpoints;
+}
+
+/** 把一组 ProviderType（官方预设 formats）映射为 WireProtocol 端点（共享同一 baseUrl）。 */
+export function endpointsFromProviderTypes(types: ProviderType[], baseUrl: string): ProviderEndpoints {
+  const endpoints: ProviderEndpoints = {};
+  for (const type of types) {
+    const wire = PROVIDER_TYPE_TO_WIRE_PROTOCOL[type];
+    if (wire !== undefined) endpoints[wire] = { baseUrl };
+  }
+  return endpoints;
 }
 
 /** 模型能力标签 */
@@ -112,6 +156,8 @@ export interface OfficialPreset {
   category: string;
   formats: ProviderType[];
   baseUrl: string;
+  /** 多协议端点（协议 → 各自 baseUrl）；缺失时按 formats + baseUrl 派生 */
+  endpoints?: ProviderEndpoints;
   description?: string;
   icon?: string;
   models: PresetModel[];

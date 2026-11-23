@@ -15,6 +15,7 @@ import { CreateProviderFromPresetDto } from './dto/create-from-preset.dto';
 import { UpdateProviderDto } from './dto/update-provider.dto';
 import { TestProviderDto } from './dto/test-provider.dto';
 import { OFFICIAL_PRESETS, getPresetByKey, getPresetModelIds } from './official-presets';
+import { endpointsFromProviderTypes } from '@libs/contracts';
 
 @Controller('providers')
 export class ProvidersController {
@@ -35,6 +36,7 @@ export class ProvidersController {
       category: preset.category,
       formats: preset.formats,
       baseUrl: preset.baseUrl,
+      endpoints: preset.endpoints,
       description: preset.description,
       icon: preset.icon,
       modelCount: preset.models.length,
@@ -83,6 +85,7 @@ export class ProvidersController {
       name: dto.name,
       type: dto.type,
       baseUrl: dto.baseUrl,
+      endpoints: dto.endpoints,
       apiKey: dto.apiKey,
       supportedModels: dto.supportedModels,
     });
@@ -98,12 +101,15 @@ export class ProvidersController {
       throw new HttpException(`预设 "${dto.presetKey}" 不存在`, HttpStatus.NOT_FOUND);
     }
 
+    const baseUrl = dto.baseUrl || preset.baseUrl;
     const provider = await this.providersService.createFromPreset({
       presetKey: dto.presetKey,
       apiKey: dto.apiKey,
       name: dto.name,
       defaultName: preset.label,
-      baseUrl: dto.baseUrl || preset.baseUrl,
+      type: preset.formats[0],
+      baseUrl,
+      endpoints: preset.endpoints ?? endpointsFromProviderTypes(preset.formats, baseUrl),
       supportedModels: getPresetModelIds(dto.presetKey),
     });
 
@@ -123,6 +129,7 @@ export class ProvidersController {
       name: dto.name,
       type: dto.type,
       baseUrl: dto.baseUrl,
+      endpoints: dto.endpoints,
       apiKey: dto.apiKey,
       supportedModels: dto.supportedModels,
     });

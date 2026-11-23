@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
+import { Dialog } from '@headlessui/react';
 import {
   CpuChipIcon,
   PlusIcon,
@@ -17,7 +18,12 @@ import {
 } from '@heroicons/react/24/outline';
 import { providerService } from '../services/providerService';
 import { modelService } from '../services/modelService';
-import { Provider, ProviderType, OfficialPreset, AIModel, TestProviderResult } from '../types';
+import { Provider, ProviderType, OfficialPreset, AIModel, TestProviderResult, WireProtocol } from '../types';
+import { Badge, BadgeVariant } from '../components/ui/Badge';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { Button } from '../components/ui/Button';
+import { Input } from '../components/ui/Input';
+import { Select } from '../components/ui/Select';
 
 // ============================================================
 // 渠道类型元信息
@@ -40,11 +46,23 @@ const PROVIDER_TYPE_META: Record<ProviderType, { name: string; color: string; ba
   },
 };
 
+// ============================================================
+// Wire 协议元信息（展示用）
+// ============================================================
+const WIRE_PROTOCOL_ORDER: WireProtocol[] = ['anthropic-messages', 'openai-responses', 'chat-completions'];
+
+const WIRE_PROTOCOL_META: Record<WireProtocol, { label: string; short: string; badge: BadgeVariant }> = {
+  'anthropic-messages': { label: 'Anthropic Messages', short: 'Anthropic', badge: 'warning' },
+  'openai-responses': { label: 'OpenAI Responses', short: 'Responses', badge: 'success' },
+  'chat-completions': { label: 'Chat Completions', short: 'Chat', badge: 'info' },
+};
+
 const Providers: React.FC = () => {
   const queryClient = useQueryClient();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingProvider, setEditingProvider] = useState<Provider | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'disabled'>('all');
+  const [toggleTarget, setToggleTarget] = useState<{ id: string; status: 'active' | 'disabled'; name: string } | null>(null);
 
   const { data: providers = [], isLoading } = useQuery('providers', providerService.list);
   const { data: presets = [] } = useQuery('provider-presets', providerService.getPresets);
@@ -155,7 +173,7 @@ const Providers: React.FC = () => {
           <thead className="bg-gray-50">
             <tr>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">名称</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">协议类型</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">支持协议</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">API Key</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">模型数</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">来源</th>
@@ -167,6 +185,7 @@ const Providers: React.FC = () => {
             {filteredProviders.map((provider) => {
               const typeMeta = PROVIDER_TYPE_META[provider.type] || PROVIDER_TYPE_META['openai-compatible'];
               const presetLabel = presets.find((p) => p.key === provider.presetKey)?.label;
+              const protocols = providerWireProtocols(provider);
 
               return (
                 <tr key={provider.id} className="hover:bg-gray-50">
@@ -185,9 +204,17 @@ const Providers: React.FC = () => {
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${typeMeta.badge}`}>
-                      {typeMeta.name}
-                    </span>
+                    <div className="flex flex-wrap gap-1">
+                      {protocols.length === 0 ? (
+                        <span className="text-xs text-gray-400">—</span>
+                      ) : (
+                        protocols.map((p) => (
+                          <Badge key={p} variant={WIRE_PROTOCOL_META[p].badge}>
+                            {WIRE_PROTOCOL_META[p].short}
+                          </Badge>
+                        ))
+                      )}
+                    </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center space-x-1">
@@ -236,9 +263,7 @@ const Providers: React.FC = () => {
                     <button
                       onClick={() => {
                         const target = provider.status === 'active' ? 'disabled' : 'active';
-                        if (window.confirm(`确定要${target === 'active' ? '启用' : '禁用'}渠道 "${provider.name}" 吗？`)) {
-                          toggleMutation.mutate({ id: provider.id, status: target });
-                        }
+                        setToggleTarget({ id: provider.id, status: target, name: provider.name });
                       }}
                       className="ml-3 inline-flex items-center text-amber-600 hover:text-amber-900"
                       title={provider.status === 'active' ? '禁用' : '启用'}
@@ -308,6 +333,23 @@ const Providers: React.FC = () => {
           }}
         />
       )}
+
+      {/* 启用/禁用二次确认 */}
+      <ConfirmDialog
+        open={!!toggleTarget}
+        onClose={() => setToggleTarget(null)}
+        onConfirm={() => {
+          if (toggleTarget) {
+            toggleMutation.mutate(toggleTarget);
+            setToggleTarget(null);
+          }
+        }}
+        title={`${toggleTarget?.status === 'active' ? '启用' : '禁用'}渠道`}
+        description={`确定要${toggleTarget?.status === 'active' ? '启用' : '禁用'}渠道「${toggleTarget?.name}」吗？`}
+        confirmText={toggleTarget?.status === 'active' ? '启用' : '禁用'}
+        variant={toggleTarget?.status === 'active' ? 'default' : 'danger'}
+        loading={toggleMutation.isLoading}
+      />
     </div>
   );
 };
@@ -439,6 +481,197 @@ const ModelMultiSelect: React.FC<{
 };
 
 // ============================================================
+// 多协议 Endpoints 编辑器
+// ============================================================
+/** 渠道已配置的 wire 协议列表（按标准顺序，过滤空 baseUrl）。 */
+function providerWireProtocols(provider: Provider): WireProtocol[] {
+  const map = endpointsValueOf(provider);
+  return WIRE_PROTOCOL_ORDER.filter((p) => {
+    const v = map[p];
+    return v !== undefined && String(v).trim() !== '';
+  });
+}
+
+/** 预设「协议 → baseUrl」端点列表（用于创建页展示）。 */
+function presetWireEndpoints(preset: OfficialPreset): Array<{ protocol: WireProtocol; baseUrl: string }> {
+  if (preset.endpoints && Object.keys(preset.endpoints).length > 0) {
+    return WIRE_PROTOCOL_ORDER
+      .filter((p) => preset.endpoints![p])
+      .map((p) => ({ protocol: p, baseUrl: preset.endpoints![p].baseUrl }));
+  }
+  const out: Array<{ protocol: WireProtocol; baseUrl: string }> = [];
+  for (const f of preset.formats) {
+    const p = f === 'anthropic' ? 'anthropic-messages' : f === 'gemini' ? null : 'chat-completions';
+    if (p) out.push({ protocol: p as WireProtocol, baseUrl: preset.baseUrl });
+  }
+  return out;
+}
+
+/** 把「协议 → baseUrl」映射转成提交 DTO（endpoints + 派生的 type/baseUrl 兼容字段）。 */
+function toEndpointsDto(endpoints: Record<string, string>): {
+  endpoints?: Record<string, { baseUrl: string }>;
+  type: ProviderType;
+  baseUrl: string;
+} {
+  const entries = Object.entries(endpoints).filter(([, baseUrl]) => String(baseUrl).trim() !== '');
+  const endpointMap: Record<string, { baseUrl: string }> = {};
+  for (const [protocol, baseUrl] of entries) endpointMap[protocol] = { baseUrl: String(baseUrl).trim() };
+  const firstProtocol = entries[0]?.[0] as WireProtocol | undefined;
+  const type: ProviderType = firstProtocol === 'anthropic-messages' ? 'anthropic' : 'openai-compatible';
+  const baseUrl = String(entries[0]?.[1] ?? '').trim();
+  return {
+    ...(entries.length > 0 ? { endpoints: endpointMap } : {}),
+    type,
+    baseUrl,
+  };
+}
+
+/** 从 Provider 派生「协议 → baseUrl」映射（存量渠道按 type/baseUrl 回退单协议）。 */
+function endpointsValueOf(provider: Provider): Record<string, string> {
+  const map: Record<string, string> = {};
+  if (provider.endpoints && typeof provider.endpoints === 'object') {
+    for (const [protocol, endpoint] of Object.entries(provider.endpoints)) {
+      if (endpoint && typeof endpoint === 'object') map[protocol] = String((endpoint as { baseUrl?: string }).baseUrl ?? '');
+      else map[protocol] = String(endpoint ?? '');
+    }
+    return map;
+  }
+  const protocol = provider.type === 'anthropic' ? 'anthropic-messages' : provider.type === 'gemini' ? '' : 'chat-completions';
+  if (protocol && provider.baseUrl) map[protocol] = provider.baseUrl;
+  return map;
+}
+
+function AddProtocolDialog({ remaining, onCancel, onConfirm }: {
+  remaining: WireProtocol[];
+  onCancel: () => void;
+  onConfirm: (protocol: WireProtocol, baseUrl: string) => void;
+}) {
+  const [protocol, setProtocol] = useState<WireProtocol>(remaining[0] ?? 'anthropic-messages');
+  const [baseUrl, setBaseUrl] = useState('');
+  const [error, setError] = useState('');
+
+  const submit = () => {
+    const url = baseUrl.trim();
+    if (!url) {
+      setError('请填写 base URL');
+      return;
+    }
+    onConfirm(protocol, url);
+  };
+
+  return (
+    <Dialog as="div" className="relative z-[60]" open={true} onClose={onCancel}>
+      <div className="fixed inset-0 bg-black/50" aria-hidden="true" />
+      <div className="fixed inset-0 flex items-center justify-center p-4">
+        <Dialog.Panel className="w-full max-w-sm rounded-xl bg-card border border-border shadow-xl p-5">
+          <Dialog.Title className="text-base font-semibold text-foreground">添加协议端点</Dialog.Title>
+          <div className="mt-4 space-y-3">
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-1">
+                协议 <span className="text-destructive">*</span>
+              </label>
+              <Select value={protocol} onChange={(e) => setProtocol(e.target.value as WireProtocol)}>
+                {remaining.map((p) => (
+                  <option key={p} value={p}>{WIRE_PROTOCOL_META[p].label}</option>
+                ))}
+              </Select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-1">
+                Base URL <span className="text-destructive">*</span>
+              </label>
+              <Input
+                value={baseUrl}
+                onChange={(e) => { setBaseUrl(e.target.value); setError(''); }}
+                placeholder="https://api.example.com"
+                autoFocus
+              />
+              {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
+            </div>
+          </div>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button type="button" variant="secondary" size="sm" onClick={onCancel}>取消</Button>
+            <Button type="button" variant="primary" size="sm" onClick={submit}>添加</Button>
+          </div>
+        </Dialog.Panel>
+      </div>
+    </Dialog>
+  );
+}
+
+function EndpointsEditor({ value, onChange }: {
+  value: Record<string, string>;
+  onChange: (next: Record<string, string>) => void;
+}) {
+  const [adding, setAdding] = useState(false);
+
+  const protocols = WIRE_PROTOCOL_ORDER.filter((p) => p in value);
+  const remaining = WIRE_PROTOCOL_ORDER.filter((p) => !(p in value));
+
+  const setBaseUrl = (protocol: WireProtocol, baseUrl: string) => {
+    onChange({ ...value, [protocol]: baseUrl });
+  };
+  const remove = (protocol: WireProtocol) => {
+    const next = { ...value };
+    delete next[protocol];
+    onChange(next);
+  };
+
+  return (
+    <div className="space-y-2">
+      {protocols.length === 0 && (
+        <p className="text-xs text-muted-foreground">尚未配置协议端点，点击下方「添加协议」开始。</p>
+      )}
+      {protocols.map((protocol) => {
+        const meta = WIRE_PROTOCOL_META[protocol];
+        return (
+          <div key={protocol} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2">
+            <Badge variant={meta.badge}>{meta.short}</Badge>
+            <Input
+              value={value[protocol] ?? ''}
+              onChange={(e) => setBaseUrl(protocol, e.target.value)}
+              placeholder="https://…"
+              className="flex-1 min-w-0"
+            />
+            <button
+              type="button"
+              onClick={() => remove(protocol)}
+              className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-destructive"
+              title={`移除 ${meta.label}`}
+              aria-label={`移除 ${meta.label}`}
+            >
+              <XMarkIcon className="h-4 w-4" />
+            </button>
+          </div>
+        );
+      })}
+
+      <div className="flex items-center justify-between pt-1">
+        {remaining.length > 0 ? (
+          <Button type="button" variant="secondary" size="sm" onClick={() => setAdding(true)}>
+            <PlusIcon className="h-4 w-4" />
+            添加协议
+          </Button>
+        ) : (
+          <span className="text-xs text-muted-foreground">已配置全部协议</span>
+        )}
+      </div>
+
+      {adding && (
+        <AddProtocolDialog
+          remaining={remaining}
+          onCancel={() => setAdding(false)}
+          onConfirm={(protocol, baseUrl) => {
+            onChange({ ...value, [protocol]: baseUrl });
+            setAdding(false);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+// ============================================================
 // 创建渠道模态框（支持预设 / 手动两种模式）
 // ============================================================
 const ProviderCreateModal: React.FC<{
@@ -451,8 +684,7 @@ const ProviderCreateModal: React.FC<{
   const [selectedPresetKey, setSelectedPresetKey] = useState('');
   const [apiKey, setApiKey] = useState('');
   const [name, setName] = useState('');
-  const [type, setType] = useState<ProviderType>('openai-compatible');
-  const [baseUrl, setBaseUrl] = useState('');
+  const [endpoints, setEndpoints] = useState<Record<string, string>>({});
   const [supportedModels, setSupportedModels] = useState<string[]>([]);
 
   const createFromPresetMutation = useMutation(providerService.createFromPreset, {
@@ -470,8 +702,9 @@ const ProviderCreateModal: React.FC<{
       if (!selectedPresetKey || !apiKey) return;
       createFromPresetMutation.mutate({ presetKey: selectedPresetKey, apiKey });
     } else {
-      if (!name || !baseUrl || !apiKey) return;
-      createManualMutation.mutate({ name, type, baseUrl, apiKey, supportedModels });
+      const dto = toEndpointsDto(endpoints);
+      if (!name || !dto.baseUrl || !apiKey) return;
+      createManualMutation.mutate({ name, ...dto, apiKey, supportedModels });
     }
   };
 
@@ -530,8 +763,13 @@ const ProviderCreateModal: React.FC<{
                         <span className="text-sm font-medium text-gray-900">{preset.label}</span>
                         <ChevronRightIcon className="h-4 w-4 text-gray-400" />
                       </div>
-                      <div className="mt-1 text-xs text-gray-500">
-                        {preset.formats.join(', ')} · {preset.modelCount} 个模型
+                      <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-gray-500">
+                        {presetWireEndpoints(preset).map((e) => (
+                          <Badge key={e.protocol} variant={WIRE_PROTOCOL_META[e.protocol].badge}>
+                            {WIRE_PROTOCOL_META[e.protocol].short}
+                          </Badge>
+                        ))}
+                        <span>· {preset.modelCount} 个模型</span>
                       </div>
                     </button>
                   ))}
@@ -539,11 +777,21 @@ const ProviderCreateModal: React.FC<{
               </div>
 
               {selectedPreset && (
-                <div className="bg-gray-50 rounded-lg p-3">
+                <div className="bg-gray-50 rounded-lg p-3 space-y-2">
+                  <div>
+                    <p className="text-xs font-medium text-gray-600 mb-1">开通的协议端点</p>
+                    <div className="space-y-1">
+                      {presetWireEndpoints(selectedPreset).map((e) => (
+                        <div key={e.protocol} className="flex items-center gap-2 text-xs">
+                          <Badge variant={WIRE_PROTOCOL_META[e.protocol].badge}>
+                            {WIRE_PROTOCOL_META[e.protocol].short}
+                          </Badge>
+                          <code className="text-gray-600 truncate">{e.baseUrl}</code>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                   <p className="text-xs text-gray-600">
-                    <span className="font-medium">默认地址：</span>{selectedPreset.baseUrl}
-                  </p>
-                  <p className="mt-1 text-xs text-gray-600">
                     <span className="font-medium">模型预览：</span>
                     {selectedPreset.models.slice(0, 5).map((m) => m.name).join(', ')}
                     {selectedPreset.models.length > 5 ? ' 等...' : ''}
@@ -568,31 +816,10 @@ const ProviderCreateModal: React.FC<{
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  协议类型 <span className="text-red-500">*</span>
+                  协议 Endpoints <span className="text-red-500">*</span>
                 </label>
-                <select
-                  required
-                  value={type}
-                  onChange={(e) => setType(e.target.value as ProviderType)}
-                  className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                >
-                  <option value="openai-compatible">OpenAI 兼容 (chat/completions)</option>
-                  <option value="anthropic">Anthropic (v1/messages)</option>
-                  <option value="gemini">Gemini (generateContent)</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Base URL <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={baseUrl}
-                  onChange={(e) => setBaseUrl(e.target.value)}
-                  className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                  placeholder="https://api.example.com/v1"
-                />
+                <EndpointsEditor value={endpoints} onChange={setEndpoints} />
+                <p className="mt-1 text-xs text-gray-500">点击「添加协议」逐个配置，可同时配置多个协议端点</p>
               </div>
             </>
           )}
@@ -655,11 +882,11 @@ const ProviderEditDrawer: React.FC<{
   onDeleted: () => void;
 }> = ({ provider, allModels, onClose, onSaved, onDeleted }) => {
   const [name, setName] = useState(provider.name);
-  const [type, setType] = useState<ProviderType>(provider.type);
-  const [baseUrl, setBaseUrl] = useState(provider.baseUrl);
+  const [endpoints, setEndpoints] = useState<Record<string, string>>(() => endpointsValueOf(provider));
   const [apiKey, setApiKey] = useState('');
   const [supportedModels, setSupportedModels] = useState<string[]>(provider.supportedModels || []);
   const [activeTab, setActiveTab] = useState<'basic' | 'models'>('basic');
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const [testModelId, setTestModelId] = useState(provider.supportedModels[0] || '');
   const [testResult, setTestResult] = useState<TestProviderResult | null>(null);
@@ -686,20 +913,18 @@ const ProviderEditDrawer: React.FC<{
   );
 
   const handleSave = () => {
-    if (!name || !baseUrl) return;
+    const dto = toEndpointsDto(endpoints);
+    if (!name || !dto.baseUrl) return;
     updateMutation.mutate({
       name,
-      type,
-      baseUrl,
+      ...dto,
       supportedModels,
       ...(apiKey ? { apiKey } : {}),
     });
   };
 
   const handleDelete = () => {
-    if (window.confirm(`确定要删除渠道 "${provider.name}" 吗？此操作不可撤销。`)) {
-      deleteMutation.mutate(provider.id);
-    }
+    setConfirmDelete(true);
   };
 
   return (
@@ -766,28 +991,9 @@ const ProviderEditDrawer: React.FC<{
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">协议类型</label>
-                <select
-                  value={type}
-                  onChange={(e) => setType(e.target.value as ProviderType)}
-                  className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                >
-                  <option value="openai-compatible">OpenAI 兼容</option>
-                  <option value="anthropic">Anthropic</option>
-                  <option value="gemini">Gemini</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Base URL <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={baseUrl}
-                  onChange={(e) => setBaseUrl(e.target.value)}
-                  className="block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                />
+                <label className="block text-sm font-medium text-gray-700 mb-1">协议 Endpoints</label>
+                <EndpointsEditor value={endpoints} onChange={setEndpoints} />
+                <p className="mt-1 text-xs text-gray-500">点击「添加协议」逐个配置，可同时配置多个协议端点</p>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">API Key</label>
@@ -925,6 +1131,20 @@ const ProviderEditDrawer: React.FC<{
           </div>
         </div>
       </aside>
+
+      <ConfirmDialog
+        open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={() => {
+          deleteMutation.mutate(provider.id);
+          setConfirmDelete(false);
+        }}
+        title="删除渠道"
+        description={`确定要删除渠道「${provider.name}」吗？此操作不可撤销。`}
+        confirmText="删除"
+        variant="danger"
+        loading={deleteMutation.isLoading}
+      />
     </div>
   );
 };

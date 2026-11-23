@@ -40,6 +40,8 @@ export interface AIModel {
 export type ProviderType = 'openai-compatible' | 'anthropic' | 'gemini';
 export type ProviderStatus = 'active' | 'disabled';
 export type AuthType = 'api-key';
+/** Wire 协议（端到端透传：外部工具 → relay → proxy → 上游）。 */
+export type WireProtocol = 'anthropic-messages' | 'openai-responses' | 'chat-completions';
 
 export interface Provider {
   id: string; // MongoDB _id
@@ -48,6 +50,8 @@ export interface Provider {
   type: ProviderType;
   authType: AuthType;
   baseUrl: string;
+  /** 多协议端点映射：WireProtocol → 上游 baseUrl（REQ-0124）。 */
+  endpoints?: Record<string, { baseUrl: string }>;
   apiKeyHint: string; // 脱敏显示，如 "sk-***xxxx"
   status: ProviderStatus;
   presetKey?: string;
@@ -62,6 +66,8 @@ export interface OfficialPreset {
   category: string;
   formats: ProviderType[];
   baseUrl: string;
+  /** 多协议端点（协议 → 各自 baseUrl） */
+  endpoints?: Record<string, { baseUrl: string }>;
   description?: string;
   icon?: string;
   modelCount: number;

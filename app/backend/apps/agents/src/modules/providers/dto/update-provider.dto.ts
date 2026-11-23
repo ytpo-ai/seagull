@@ -1,4 +1,4 @@
-import { IsString, IsArray, IsOptional, IsEnum, IsUrl } from 'class-validator';
+import { IsString, IsArray, IsOptional, IsEnum, IsUrl, IsObject } from 'class-validator';
 import { ProviderType } from '@libs/contracts';
 
 export class UpdateProviderDto {
@@ -13,6 +13,10 @@ export class UpdateProviderDto {
   @IsOptional()
   @IsUrl({ require_tld: false })
   baseUrl?: string;
+
+  @IsOptional()
+  @IsObject()
+  endpoints?: Record<string, { baseUrl: string }>;
 
   @IsOptional()
   @IsString()

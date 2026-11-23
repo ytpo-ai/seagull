@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import type { ProviderEndpoints } from '@libs/contracts';
 import { Model } from 'mongoose';
 import { Provider, ProviderDocument } from '../../schemas/provider.schema';
 import { ModelRegistry, ModelRegistryDocument } from '../../schemas/model-registry.schema';
@@ -56,6 +57,7 @@ export class ProvidersService {
     name: string;
     type: string;
     baseUrl: string;
+    endpoints?: ProviderEndpoints;
     apiKey: string;
     supportedModels?: string[];
   }): Promise<ProviderDocument> {
@@ -71,6 +73,7 @@ export class ProvidersService {
       type: input.type,
       authType: 'api-key',
       baseUrl: input.baseUrl,
+      endpoints: input.endpoints,
       apiKeyCiphertext,
       apiKeyHint,
       status: 'active',
@@ -89,7 +92,9 @@ export class ProvidersService {
     apiKey: string;
     name?: string;
     defaultName?: string;
+    type?: string;
     baseUrl?: string;
+    endpoints?: ProviderEndpoints;
     supportedModels: string[];
   }): Promise<ProviderDocument> {
     const apiKeyCiphertext = EncryptionUtil.encrypt(input.apiKey);
@@ -108,9 +113,10 @@ export class ProvidersService {
 
     const provider = new this.providerModel({
       name,
-      type: 'openai-compatible', // 可通过后续 format 参数细化
+      type: input.type || 'openai-compatible',
       authType: 'api-key',
       baseUrl: input.baseUrl,
+      endpoints: input.endpoints,
       apiKeyCiphertext,
       apiKeyHint,
       status: 'active',
@@ -131,6 +137,7 @@ export class ProvidersService {
       name?: string;
       type?: string;
       baseUrl?: string;
+      endpoints?: ProviderEndpoints;
       apiKey?: string;
       supportedModels?: string[];
     },
@@ -141,6 +148,7 @@ export class ProvidersService {
     if (input.name !== undefined) provider.name = input.name;
     if (input.type !== undefined) provider.type = input.type as Provider['type'];
     if (input.baseUrl !== undefined) provider.baseUrl = input.baseUrl;
+    if (input.endpoints !== undefined) provider.endpoints = input.endpoints as Provider['endpoints'];
     if (input.apiKey !== undefined) {
       provider.apiKeyCiphertext = EncryptionUtil.encrypt(input.apiKey);
       provider.apiKeyHint = this.buildKeyHint(input.apiKey);
@@ -187,7 +195,7 @@ export class ProvidersService {
   async listActive(): Promise<ProviderDocument[]> {
     return this.providerModel
       .find({ status: 'active' })
-      .select('name type status supportedModels presetKey')
+      .select('name type status supportedModels presetKey endpoints')
       .sort({ name: 1 })
       .exec();
   }

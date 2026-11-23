@@ -18,6 +18,9 @@ export class Provider {
   @Prop({ required: true, trim: true })
   baseUrl: string;
 
+  @Prop({ type: Object, required: false })
+  endpoints?: Record<string, { baseUrl: string }>;
+
   @Prop({ required: true })
   apiKeyCiphertext: string;
 

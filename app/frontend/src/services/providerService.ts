@@ -17,6 +17,7 @@ function normalizeProvider(raw: any): Provider {
     type: (raw.type as ProviderType) || 'openai-compatible',
     authType: raw.authType || 'api-key',
     baseUrl: String(raw.baseUrl ?? ''),
+    ...(raw.endpoints === undefined ? {} : { endpoints: raw.endpoints }),
     apiKeyHint: String(raw.apiKeyHint ?? ''),
     status: raw.status || 'active',
     presetKey: raw.presetKey || undefined,
@@ -38,6 +39,7 @@ export interface CreateProviderDto {
   name: string;
   type: ProviderType;
   baseUrl: string;
+  endpoints?: Record<string, { baseUrl: string }>;
   apiKey: string;
   supportedModels?: string[];
 }
@@ -53,6 +55,7 @@ export interface UpdateProviderDto {
   name?: string;
   type?: ProviderType;
   baseUrl?: string;
+  endpoints?: Record<string, { baseUrl: string }>;
   apiKey?: string;
   supportedModels?: string[];
 }
