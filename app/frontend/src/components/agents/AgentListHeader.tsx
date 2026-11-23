@@ -48,18 +48,18 @@ export const AgentListHeader: React.FC<AgentListHeaderProps> = ({
       </div>
       <div className="flex items-center gap-3">
         <div className="relative flex-1 max-w-md">
-          <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
             value={searchKeyword}
             onChange={(e) => onSearchKeywordChange(e.target.value)}
             placeholder="模糊搜索 AgentBot（名称 / 描述 / 能力 / 角色）"
-            className="w-full rounded-md border border-gray-300 py-2 pl-9 pr-3 text-sm text-gray-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+            className="w-full rounded-md border border-input py-2 pl-9 pr-3 text-sm text-foreground focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
           />
         </div>
         {onProjectIdFilterChange && projects && (
           <div className="flex items-center gap-2">
-            <label htmlFor="agent-project-filter" className="text-sm text-gray-600">项目</label>
+            <label htmlFor="agent-project-filter" className="text-sm text-muted-foreground">项目</label>
             <select
               id="agent-project-filter"
               value={projectIdFilter ?? '__all__'}
@@ -67,7 +67,7 @@ export const AgentListHeader: React.FC<AgentListHeaderProps> = ({
                 const v = e.target.value;
                 onProjectIdFilterChange(v === '__all__' ? undefined : v);
               }}
-              className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+              className="rounded-md border border-input px-3 py-2 text-sm text-foreground focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
             >
               <option value="__all__">全部项目</option>
               <option value="">全局（无项目）</option>
@@ -78,12 +78,12 @@ export const AgentListHeader: React.FC<AgentListHeaderProps> = ({
           </div>
         )}
         <div className="flex items-center gap-2">
-          <label htmlFor="agent-tier-filter" className="text-sm text-gray-600">筛选</label>
+          <label htmlFor="agent-tier-filter" className="text-sm text-muted-foreground">筛选</label>
           <select
             id="agent-tier-filter"
             value={tierFilter}
             onChange={(e) => onTierFilterChange(e.target.value as TierFilter)}
-            className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+            className="rounded-md border border-input px-3 py-2 text-sm text-foreground focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
           >
             {TIER_FILTER_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>{option.label}</option>
@@ -91,12 +91,12 @@ export const AgentListHeader: React.FC<AgentListHeaderProps> = ({
           </select>
         </div>
         <div className="flex items-center gap-2">
-          <label htmlFor="agent-sort" className="text-sm text-gray-600">排序</label>
+          <label htmlFor="agent-sort" className="text-sm text-muted-foreground">排序</label>
           <select
             id="agent-sort"
             value={sortBy}
             onChange={(e) => onSortByChange(e.target.value as AgentSort)}
-            className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+            className="rounded-md border border-input px-3 py-2 text-sm text-foreground focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
           >
             <option value="default">默认排序</option>
             <option value="name">名称（A → Z）</option>
