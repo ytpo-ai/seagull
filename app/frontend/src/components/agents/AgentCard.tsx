@@ -112,11 +112,6 @@ export const AgentCard: React.FC<AgentCardProps> = ({
         </span>
       </div>
 
-      <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-        <FolderIcon className="h-3.5 w-3.5" />
-        <span>所属项目：{projectName || '全局'}</span>
-      </div>
-
       <div className="mt-2 flex flex-wrap gap-2">
         <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
           <CpuChipIcon className="h-3 w-3" />
@@ -151,8 +146,12 @@ export const AgentCard: React.FC<AgentCardProps> = ({
         {claimButton}
       </div>
 
-      <div className="mt-2 flex items-center justify-end border-t border-border pt-2">
-        <Menu as="div" className="relative">
+      <div className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-2">
+        <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+          <FolderIcon className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">{projectName || '全局'}</span>
+        </span>
+        <Menu as="div" className="relative shrink-0">
           <Menu.Button
             className="inline-flex items-center justify-center gap-1.5 rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
             title="更多操作"
