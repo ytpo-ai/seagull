@@ -114,7 +114,7 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({ agent, roleName, tie
 
   return (
     <div className="grid gap-5 xl:grid-cols-2">
-      <Section title="基础设置" description="Bot 的身份、层级与启用状态。">
+      <Section title="基础设置" description="Bot 的身份、层级、能力集与 Prompt 配置。">
         <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
           <Field label="名称">{agent.name}</Field>
           <Field label="角色 / 职级">
@@ -134,6 +134,28 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({ agent, roleName, tie
           </Field>
           <Field label="描述" fullWidth>
             {agent.description}
+          </Field>
+          <Field label="能力集" fullWidth>
+            {agent.capabilities?.length ? agent.capabilities.join('、') : ''}
+          </Field>
+          <Field label="Prompt" fullWidth>
+            {promptText ? (
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setShowPrompt((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+                >
+                  <ChevronDownIcon className={`h-3.5 w-3.5 transition-transform ${showPrompt ? 'rotate-180' : ''}`} />
+                  {showPrompt ? '收起 Prompt' : `查看 Prompt（${promptText.length} 字）`}
+                </button>
+                {showPrompt && (
+                  <pre className="mt-2 max-h-64 whitespace-pre-wrap overflow-y-auto rounded-lg bg-muted/40 p-3 text-xs leading-relaxed text-foreground">
+                    {promptText}
+                  </pre>
+                )}
+              </div>
+            ) : undefined}
           </Field>
         </dl>
       </Section>
@@ -188,34 +210,6 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({ agent, roleName, tie
               );
             })}
           </ul>
-        )}
-      </Section>
-
-      <Section title="其它设置" description="能力集、权限与 Prompt 配置。">
-        <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-          <Field label="能力集" fullWidth>
-            {agent.capabilities?.length ? agent.capabilities.join('、') : ''}
-          </Field>
-          <Field label="权限数量">{agent.permissions?.length ? `${agent.permissions.length} 项` : ''}</Field>
-          <Field label="Prompt">{promptText ? `${promptText.length} 字` : ''}</Field>
-        </dl>
-
-        {promptText && (
-          <div className="mt-4">
-            <button
-              type="button"
-              onClick={() => setShowPrompt((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
-            >
-              <ChevronDownIcon className={`h-3.5 w-3.5 transition-transform ${showPrompt ? 'rotate-180' : ''}`} />
-              {showPrompt ? '收起 Prompt' : '查看 Prompt'}
-            </button>
-            {showPrompt && (
-              <pre className="mt-2 max-h-64 overflow-y-auto whitespace-pre-wrap rounded-lg bg-muted/40 p-3 text-xs leading-relaxed text-foreground">
-                {promptText}
-              </pre>
-            )}
-          </div>
         )}
       </Section>
     </div>

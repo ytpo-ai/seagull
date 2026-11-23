@@ -104,11 +104,12 @@
 
 | 分组 | 字段 | 数据来源 |
 |------|------|----------|
-| 基础设置 | 名称、描述、角色、职级、岗位、启用状态、生命周期、创建时间 | `Agent`（`name/description/roleId/tier/position/isActive/lifecycleStatus/createdAt`）+ `roleMap` |
+| 基础设置 | 名称、描述、角色、职级、岗位、启用状态、生命周期、创建时间、能力集、Prompt（折叠查看） | `Agent`（`name/description/roleId/tier/position/isActive/lifecycleStatus/createdAt/capabilities/systemPrompt`）+ `roleMap` |
 | 模型 | 模型名称、所属渠道（provider 中文名）、API Key 名称、每日 Cost 额度 | `agent.model`、`providers`、`apiKeyService`、`config.budget`（`extractDailyCostBudgetLimit`） |
 | 技能 | 已绑定技能名称标签，默认激活技能加「默认」标记，空态提示 | `agent.skills` / `agent.defaultActiveSkillIds` + `skillService` |
 | 工具 | 已绑定工具名称 + 命名空间（`getToolNamespaceDisplay`），空态提示 | `agent.tools` + `toolService`（`availableTools`） |
-| 其它 | 能力集、权限数量、Prompt 摘要（折叠预览，不直接铺全文） | `capabilities` / `permissions` / `systemPrompt` |
+
+> 2026-11-23 调整：能力集与 Prompt 从独立「其它设置」并入「基础设置」；权限数量不展示（无信息价值且易与工具权限混淆）。
 
 #### 交互设计
 
@@ -196,7 +197,7 @@
 > 覆盖：UI-36/37/38。
 > 主要文件：`pages/AgentDetail.tsx`、新增 `components/agent-detail/BasicInfoTab.tsx`、`components/agent-detail/index.ts`、`components/agent-detail/hooks/useAgentDetail.ts`。
 
-1. [x] UI-36 新增 `BasicInfoTab`：只读信息卡（基础设置 / 模型 / 技能 / 工具 / 其它），id → 名称解析，空态/加载态
+1. [x] UI-36 新增 `BasicInfoTab`：只读信息卡（基础设置〔含能力集/Prompt〕/ 模型 / 技能 / 工具），id → 名称解析，空态/加载态
 2. [x] UI-36 Tab 栏加入「基础信息」并设为默认 Tab
 3. [x] UI-37 头部「编辑」→ 复用 `EditAgentModal`（保存后刷新 `agent-detail` + `agents`）
 4. [x] UI-37 头部「删除」→ 复用 `ConfirmDialog` + `deleteAgentMutation`（成功后回列表）
@@ -256,4 +257,4 @@
    当前 UI 暴露粗糙：默认只注入 `execution.provider=opencode`，`budget.dailyCost` 已单独抽成「每日 Cost 额度」字段，其余高级字段（endpoint / modelPolicy / taskRouting 等）只能手写 JSON。**建议**把 Config JSON 收敛为「高级配置」折叠区，而非删除；是否隐藏待产品决策。
 5. **执行进度（收尾完成）**：B1~B4 已落地并收尾（REQ-0116/0117/0118 状态 `in-review`）。收尾轮补齐 UI-11 分页（后端 `GET /agents` 分页/排序/搜索/层级筛选 + 前端分页控件）与弹窗全量语义色迁移，`tsc` 与 `npm run build` 均通过。剩余：B5 交互回归测试、创建抽屉化（用户已确认暂不需要）。工具编辑相关问题（UI-05/06/22）仍暂不处理。
 6. **B6 新增说明（2026-11-23）**：用户第三轮诉求已在 §3「用户第三轮诉求」与 §4 B6 记录，需求编号拟 `REQ-0119`（开工时在 `docs/requirement/INDEX.md` 登记并创建 `REQ-0119_AGENT_DETAIL_BASIC_INFO_TAB.md`）。B6 为**新增功能**（非合规缺陷），实现上要求最大限度复用现有组件（`EditAgentModal` / `ConfirmDialog` / `Sheet` / `HandoverTab`），不新增后端接口。
-7. **B6 执行结果（2026-11-23，REQ-0119）**：已落地。详情页 Tab 收敛为 `基础信息 | Session | 日志 | 备忘录`（默认「基础信息」），头部操作收敛为 `…` 更多操作菜单（内含 编辑 / 交接 / 删除）；新增 `components/agent-detail/BasicInfoTab.tsx`（只读信息卡：基础设置 / 模型 / 技能 / 工具 / 其它，id 全部解析为名称）；交接复用 `HandoverTab` 并包进 `ui/Sheet` 右侧抽屉，`?tab=handover` 深链自动展开；`useAgentDetail` 补充 `role` / `tierLabel`。`tsc --noEmit` 与 `npm run build` 均通过，Vite dev 模块转换正常。剩余：人工点击回归（B6-7）。
+7. **B6 执行结果（2026-11-23，REQ-0119）**：已落地。详情页 Tab 收敛为 `基础信息 | Session | 日志 | 备忘录`（默认「基础信息」），头部操作收敛为 `…` 更多操作菜单（内含 编辑 / 交接 / 删除）；新增 `components/agent-detail/BasicInfoTab.tsx`（只读信息卡：基础设置〔含能力集/Prompt〕/ 模型 / 技能 / 工具，id 全部解析为名称）；交接复用 `HandoverTab` 并包进 `ui/Sheet` 右侧抽屉，`?tab=handover` 深链自动展开；`useAgentDetail` 补充 `role` / `tierLabel`。`tsc --noEmit` 与 `npm run build` 均通过，Vite dev 模块转换正常。剩余：人工点击回归（B6-7）。

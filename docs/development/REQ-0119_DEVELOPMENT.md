@@ -25,7 +25,7 @@ Bot 详情页（`/agents/:id`）从「只有运营数据」补齐为「Bot 单�
 
 | 文件 | 改动 |
 |------|------|
-| `app/frontend/src/components/agent-detail/BasicInfoTab.tsx` | 新增。只读信息卡组件：5 个分组 Section + 字段组件；tools/skills/api-keys 名称解析（`toolMap` / `skillMap` / `boundApiKey`）；Prompt 折叠查看；各区块空态引导 |
+| `app/frontend/src/components/agent-detail/BasicInfoTab.tsx` | 新增。只读信息卡组件：4 个分组 Section（基础设置 / 模型 / 技能 / 工具）+ 字段组件；tools/skills/api-keys 名称解析（`toolMap` / `skillMap` / `boundApiKey`）；Prompt 折叠查看；各区块空态引导 |
 | `app/frontend/src/pages/AgentDetail.tsx` | 重写 Tab 结构（`basic/session/log/memo`，默认 basic）；头部徽标行末尾加 headless `Menu`（`…`）承载编辑/交接/删除；接入 `useAgentListData` 复用编辑与删除 mutation；新增交接 `Sheet`、删除 `ConfirmDialog`、Toast；`?tab=handover` 深链自动展开抽屉 |
 | `app/frontend/src/components/agent-detail/hooks/useAgentDetail.ts` | 新增 `role`（roleId → role，兼容 `role-` 前缀）与 `tierLabel`（`agent.tier` 优先，回退角色 tier） |
 | `app/frontend/src/components/agent-detail/index.ts` | 导出 `BasicInfoTab` |
@@ -40,11 +40,10 @@ Bot 详情页（`/agents/:id`）从「只有运营数据」补齐为「Bot 单�
 
 | 分组 | 展示内容 |
 |------|----------|
-| 基础设置 | 名称、角色 - 职级、岗位（`POSITION_OPTIONS` 中文）、启用状态 + 生命周期徽标、创建时间、描述 |
+| 基础设置 | 名称、角色 - 职级、岗位（`POSITION_OPTIONS` 中文）、启用状态 + 生命周期徽标、创建时间、描述、能力集、Prompt（折叠查看，显示字数） |
 | 模型 | 模型名称、渠道（provider 名）、API Key 名称、每日 Cost 额度（`extractDailyCostBudgetLimit`） |
 | 技能 | 已绑定技能名标签，`defaultActiveSkillIds` 成员加「默认」徽标；空态引导去编辑 |
 | 工具 | 已绑定工具名 + 描述 + 命名空间徽标（`getToolNamespaceDisplay(getToolNamespace(tool))`） |
-| 其它设置 | 能力集、权限数量、Prompt 字数 + 折叠查看全文 |
 
 id → 名称解析全部走列表页同 key 的查询（`tools` / `skills-all` / `api-keys`），缺失映射显示「已下线技能 / 已下线工具」，不暴露原始 id（延续 UI.md §5.1.1）。
 
@@ -72,6 +71,7 @@ id → 名称解析全部走列表页同 key 的查询（`tools` / `skills-all` 
 1. **`npx tsc` 报 `agentService.ts(380,5) TS1136`**：本地工作区 `getAgentsPaginated` 尾部曾出现双逗号，复跑即恢复正常；与本次改动无关（该文件本次未修改）。
 2. **dev server 端口**：`vite.config.ts` 配置为 3000，5173 上的进程返回 404，冒烟需用 `http://localhost:3000`。
 3. **头部按钮堆叠**：初版放三个按钮导致右侧区域过高，按用户要求收敛为 `…` 菜单，与 `AgentCard` 的更多操作样式对齐。
+5. **信息分组二次收敛**：初版把能力集/权限数/Prompt 单列「其它设置」卡，信息过薄且造成 5 卡布局空档；按反馈并入「基础设置」，并去掉无信息价值的权限数量（工具权限明细在编辑抽屉里维护）。
 4. **Tab 收敛后的深链兼容**：移除 handover Tab 后若旧链接仍带 `?tab=handover`，需在进入页时解析并自动打开抽屉，同时在切 Tab / 关闭抽屉时清理 query，避免 URL 与 UI 不一致。
 
 ## 7. 后续
