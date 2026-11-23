@@ -70,6 +70,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   const [activeTab, setActiveTab] = useState<'model' | 'tools' | 'skills' | 'basic'>('model');
   const [autoGrantPermissions, setAutoGrantPermissions] = useState(true);
   const [selectedModelId, setSelectedModelId] = useState(agent.model?.id || '');
+  const [modelSearchKeyword, setModelSearchKeyword] = useState('');
   const [selectedProviderId, setSelectedProviderId] = useState((agent.model as any)?.providerId || '');
   const [selectedApiKeyId, setSelectedApiKeyId] = useState(agent.apiKeyId || '');
   const [selectedTools, setSelectedTools] = useState<string[]>(agent.tools || []);
@@ -112,6 +113,19 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
     return filterAndSortModelsByApiKeys(availableModels, apiKeys);
   }, [availableModels, apiKeys, activeProviders, selectedProviderId]);
   const selectedModel = selectableModels.find((m) => m.id === selectedModelId);
+  // 模型库量级大（全量同步 models.dev），下拉只渲染前 100 条，靠搜索定位
+  const displayModels = useMemo(() => {
+    const q = modelSearchKeyword.trim().toLowerCase();
+    const filtered = q
+      ? selectableModels.filter(
+          (m) =>
+            m.name.toLowerCase().includes(q) ||
+            m.id.toLowerCase().includes(q) ||
+            (m.model || '').toLowerCase().includes(q),
+        )
+      : selectableModels;
+    return { models: filtered.slice(0, 100), truncated: filtered.length > 100 };
+  }, [selectableModels, modelSearchKeyword]);
   const filteredApiKeys = apiKeys.filter((key) => {
     if (!selectedModel?.provider || !key?.provider) return false;
     return isProviderCompatible(selectedModel.provider, key.provider) && key.isActive !== false;
@@ -493,6 +507,13 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
 
             <div>
               <label className="block text-sm font-medium text-foreground mb-2">选择模型 <span className="text-destructive">*</span></label>
+              <input
+                type="text"
+                value={modelSearchKeyword}
+                onChange={(e) => setModelSearchKeyword(e.target.value)}
+                placeholder="搜索模型名称 / ID（模型库较大，请输入关键词）"
+                className="mb-2 block w-full border border-input rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+              />
               <select
                 value={selectedModelId}
                 onChange={(e) => {
@@ -504,12 +525,17 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                 className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
               >
                 <option value="">请选择模型...</option>
-                {selectableModels.map((model) => (
+                {displayModels.models.map((model) => (
                   <option key={model.id} value={model.id}>
                     {model.name} ({model.provider}) - {formatModelPriceSummary(model)}
                   </option>
                 ))}
               </select>
+              {displayModels.truncated && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  已显示前 100 个匹配模型，请输入关键词缩小范围。
+                </p>
+              )}
               {selectableModels.length === 0 && (
                 <p className="mt-2 text-sm text-warning">
                   当前没有已配置 API Key 的供应商可用，请先在 API Key 管理中启用供应商密钥。
