@@ -72,6 +72,8 @@ export interface AgentCardProps {
   agent: Agent;
   roleName: string;
   tierLabel: string;
+  /** 所属项目名称（无项目时展示「全局」） */
+  projectName?: string;
   isStartingChat: boolean;
   hasAvatarLoadError: boolean;
   onAvatarError: () => void;

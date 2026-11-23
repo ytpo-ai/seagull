@@ -4,6 +4,7 @@ import {
   ChatBubbleLeftRightIcon,
   CpuChipIcon,
   EllipsisHorizontalIcon,
+  FolderIcon,
   PencilIcon,
   PowerIcon,
   SparklesIcon,
@@ -18,6 +19,7 @@ export const AgentCard: React.FC<AgentCardProps> = ({
   agent,
   roleName,
   tierLabel,
+  projectName,
   isStartingChat,
   hasAvatarLoadError,
   onAvatarError,
@@ -111,6 +113,10 @@ export const AgentCard: React.FC<AgentCardProps> = ({
       </div>
 
       <div className="mt-3 flex flex-wrap gap-2">
+        <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+          <FolderIcon className="h-3 w-3" />
+          {projectName || '全局'}
+        </span>
         <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
           <CpuChipIcon className="h-3 w-3" />
           {agent.model?.name || '-'}

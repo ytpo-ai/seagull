@@ -92,6 +92,13 @@ const Agents: React.FC = () => {
   } = useAgentListData({ projectIdFilter, tierFilter, searchKeyword: debouncedSearch, sortBy, page });
 
   const { data: projects = [] } = useQuery('projects', projectService.getProjects);
+  const projectMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const project of projects) {
+      if (project?.id) map.set(project.id, project.name);
+    }
+    return map;
+  }, [projects]);
 
   const queryClient = useQueryClient();
   const { data: currentUser } = useQuery('current-user', () => authService.getCurrentUser());
@@ -382,6 +389,7 @@ const Agents: React.FC = () => {
               agent={agent}
               roleName={getRoleDisplayName(role)}
               tierLabel={getTierLabel(agentTier)}
+              projectName={agent.projectId ? projectMap.get(agent.projectId) : undefined}
               isStartingChat={startingChatAgentId === getAgentId(agent)}
               hasAvatarLoadError={!!avatarLoadErrors[agentId]}
               onAvatarError={() => setAvatarLoadErrors((prev) => ({ ...prev, [agentId]: true }))}
