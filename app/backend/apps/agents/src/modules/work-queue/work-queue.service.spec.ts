@@ -243,6 +243,36 @@ describe('WorkQueueService', () => {
     expect(result.status).toBe('in-progress');
   });
 
+  it('submit / accept / continue 不转移归属：不写 executorId，保留执行 bot', async () => {
+    const updates: any[] = [];
+    const statuses = ['bot-completed', 'awaiting-review', 'awaiting-review'];
+    let call = 0;
+    const model: any = {
+      create: async (doc: any) => doc,
+      findOne: () => ({
+        exec: async () => item({ type: 'task', status: statuses[call++], executorId: 'bot-1', assignee: 'qa-1' }),
+      }),
+      find: () => chainableFind([]),
+      countDocuments: () => ({ exec: async () => 0 }),
+      findOneAndUpdate: (_q: any, update: any) => ({
+        exec: async () => {
+          updates.push(update);
+          return item({ type: 'task', executorId: 'bot-1', assignee: 'qa-1' });
+        },
+      }),
+      updateOne: () => ({ exec: async () => undefined }),
+    };
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any);
+    await service.submit('item-1', 'qa-1');
+    await service.accept('item-1', 'qa-1');
+    await service.continue('item-1', 'qa-1');
+    expect(updates).toHaveLength(3);
+    for (const update of updates) {
+      expect(update.$set).not.toHaveProperty('executorId');
+      expect(update.$push.history.to).toBe('bot-1');
+    }
+  });
+
   it('submit：bot-completed → awaiting-review', async () => {
     const submitted = item({ type: 'task', status: 'awaiting-review', executorId: 'engineer-1' });
     const service = buildService({
@@ -323,11 +353,12 @@ describe('WorkQueueService', () => {
     expect(items.map((i) => i.id)).toEqual(['task-1']);
   });
 
-  it('listForEmployee：executorId 归属任一 bot 或未分配且负责人为该员工', async () => {
+  it('listForEmployee：executorId 归属任一 bot 或负责人为该员工（不看当前执行者）', async () => {
     let capturedQuery: any = null;
     const rows = [
       item({ id: 't1', executorId: 'bot-1', status: 'in-progress' }),
       item({ id: 't2', executorId: null, assignee: 'emp-a', status: 'pending' }),
+      item({ id: 't3', executorId: 'emp-a', assignee: 'emp-a', status: 'done' }),
     ];
     const model: any = {
       create: async (doc: any) => doc,
@@ -342,13 +373,13 @@ describe('WorkQueueService', () => {
     };
     const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any);
     const result = await service.listForEmployee(['bot-1'], 'emp-a');
-    expect(result).toHaveLength(2);
+    expect(result).toHaveLength(3);
     expect(capturedQuery.status).toEqual({
       $in: ['pending', 'in-progress', 'bot-completed', 'awaiting-review', 'done'],
     });
     expect(capturedQuery.$or).toEqual([
       { executorId: { $in: ['bot-1'] } },
-      { executorId: { $in: [null, ''] }, assignee: 'emp-a' },
+      { assignee: 'emp-a' },
     ]);
   });
 

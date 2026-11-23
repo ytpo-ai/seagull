@@ -84,7 +84,7 @@ export class ConnectorGatewayService {
     return { claims };
   }
 
-  /** 反向推送任务：归属该员工（认领 bot ∪ 专属助理，或负责人为其且未分配执行 bot）的工作队列条目（含终态历史）。 */
+  /** 反向推送任务：归属该员工（认领 bot ∪ 专属助理，或负责人为其）的工作队列条目（含 done 终态）。 */
   async pollTasks(employeeId: string): Promise<{ tasks: Array<Record<string, unknown>> }> {
     const botIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
     const tasks = await this.workQueueService.listForEmployee(botIds, employeeId);

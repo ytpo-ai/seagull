@@ -252,13 +252,18 @@ export class WorkQueueService {
     return this.transition(item, item.status, 'handoff', from, to, { allowSameOwner: true });
   }
 
-  /** 提交验收：bot-completed → awaiting-review（严格：先 bot 完成再提交，in-progress 直接提交被状态机拒绝） */
+  /**
+   * 提交验收：bot-completed → awaiting-review（严格：先 bot 完成再提交，in-progress 直接提交被状态机拒绝）。
+   * 提交不是归属转移：执行者保持执行该任务的 bot，提交人只记入 history。
+   */
   async submit(id: string, by = ''): Promise<WorkItemDocument> {
     const item = await this.get(id);
     if (item.type !== 'task') {
       throw new ConflictException(`Only task can be submitted, got ${item.type}`);
     }
-    return this.transition(item, 'awaiting-review', 'submitted', by, by);
+    return this.transition(item, 'awaiting-review', 'submitted', by, item.executorId || by, {
+      keepExecutor: true,
+    });
   }
 
   /** bot 执行完成（run.complete 事件驱动）：in-progress → bot-completed；幂等（非 in-progress 不流转，重复上报不回退） */
@@ -274,35 +279,46 @@ export class WorkQueueService {
     return this.transition(item, 'bot-completed', 'bot-completed', item.executorId || by || '', item.executorId || '');
   }
 
-  /** 验收通过：awaiting-review → done（resolution=accepted）；仅命名验收人可 accept；可携带验收备注 */
+  /**
+   * 验收通过：awaiting-review → done（resolution=accepted）；仅命名验收人可 accept；可携带验收备注。
+   * 验收不转移归属：执行者保持执行该任务的 bot，验收人记入 history。
+   */
   async accept(id: string, by: string, reason = ''): Promise<WorkItemDocument> {
     const item = await this.get(id);
     this.assertAssignee(item, by);
-    const accepted = await this.transition(item, 'done', 'accepted', by, by, {
+    const accepted = await this.transition(item, 'done', 'accepted', by, item.executorId || by, {
       extraSet: { resolution: 'accepted' as WorkItemResolution },
       reason: reason || undefined,
+      keepExecutor: true,
     });
     await this.recomputeRequirementDone(item);
     return accepted;
   }
 
-  /** 验收驳回：awaiting-review → done（resolution=rejected，完成）；仅命名验收人可 reject；可携带驳回理由 */
+  /** 验收驳回：awaiting-review → done（resolution=rejected，完成）；仅命名验收人可 reject；不转移归属 */
   async reject(id: string, by: string, reason = ''): Promise<WorkItemDocument> {
     const item = await this.get(id);
     this.assertAssignee(item, by);
-    return this.transition(item, 'done', 'rejected', by, by, {
+    return this.transition(item, 'done', 'rejected', by, item.executorId || by, {
       extraSet: { resolution: 'rejected' as WorkItemResolution },
       reason: reason || undefined,
+      keepExecutor: true,
     });
   }
 
-  /** 需继续：awaiting-review → in-progress（打回执行，history action=continued）；可携带打回备注 */
+  /**
+   * 需继续：awaiting-review → in-progress（打回执行，history action=continued）；可携带打回备注。
+   * 打回不转移归属：执行者保持原 bot，继续由该 bot 重跑。
+   */
   async continue(id: string, by = '', reason = ''): Promise<WorkItemDocument> {
     const item = await this.get(id);
     if (item.type !== 'task') {
       throw new ConflictException(`Only task can be continued, got ${item.type}`);
     }
-    return this.transition(item, 'in-progress', 'continued', by, by, { reason: reason || undefined });
+    return this.transition(item, 'in-progress', 'continued', by, item.executorId || by, {
+      reason: reason || undefined,
+      keepExecutor: true,
+    });
   }
 
   /** 阻塞（方案 A）：只翻转 isBlocked 标志，status 保留进度（卡片原地标红）；幂等：已阻塞不重复 */
@@ -441,6 +457,7 @@ export class WorkQueueService {
   /**
    * 状态迁移：校验合法迁移 + 原子条件更新（防竞态）。
    * - requireUnowned：领取要求当前无主（防双领）。
+   * - keepExecutor：非归属转移（提交/验收/继续）不写 executorId，保留执行该任务的 bot。
    */
   private async transition(
     item: WorkItemDocument,
@@ -448,7 +465,13 @@ export class WorkQueueService {
     action: WorkItemAction,
     from: string,
     toExecutor: string,
-    opts: { requireUnowned?: boolean; allowSameOwner?: boolean; extraSet?: Record<string, unknown>; reason?: string } = {},
+    opts: {
+      requireUnowned?: boolean;
+      allowSameOwner?: boolean;
+      extraSet?: Record<string, unknown>;
+      reason?: string;
+      keepExecutor?: boolean;
+    } = {},
   ): Promise<WorkItemDocument> {
     if (to !== item.status && !WORK_ITEM_TRANSITIONS[item.status].includes(to)) {
       throw new ConflictException(`Invalid transition: ${item.type} ${item.status} -> ${to}`);
@@ -464,7 +487,11 @@ export class WorkQueueService {
       .findOneAndUpdate(
         guard,
         {
-          $set: { status: to, executorId: toExecutor || null, ...(opts.extraSet || {}) },
+          $set: {
+            status: to,
+            ...(opts.keepExecutor ? {} : { executorId: toExecutor || null }),
+            ...(opts.extraSet || {}),
+          },
           $push: { history: { from: from || '', to: toExecutor || '', action, at: now, ...(opts.reason ? { reason: opts.reason } : {}) } },
         },
         { new: true },
@@ -514,8 +541,9 @@ export class WorkQueueService {
   /**
    * 供 ConnectorGateway 反向推送任务用：返回归属该员工的活跃工作队列条目。
    * - executorId ∈ executorIds（员工认领 bot / 专属助理 bot）
-   * - 或 未分配执行者（executorId 为空）且负责人为该员工（assignee）
-   * 归属任一 executorId 或该员工的条目均返回；executorId 已指派给其他 bot/员工的不返回。
+   * - 或 负责人为该员工（assignee = employeeId）：责任人是本人时无论当前执行者是谁都下发，
+   *   这样验收完成后 executorId 被历史数据改写为员工本人的 done 条目仍在队列中。
+   * 两个条件取并集；既不由该员工的 bot 执行、负责人也不是该员工的条目不返回。
    */
   async listForEmployee(
     executorIds: string[],
@@ -529,7 +557,7 @@ export class WorkQueueService {
       or.push({ executorId: { $in: executorIds } });
     }
     if (employeeId) {
-      or.push({ executorId: { $in: [null, ''] }, assignee: employeeId });
+      or.push({ assignee: employeeId });
     }
     if (or.length === 0) return [];
     return this.workItemModel
