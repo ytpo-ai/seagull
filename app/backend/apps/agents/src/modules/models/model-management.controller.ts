@@ -21,6 +21,12 @@ export class ModelManagementController {
     return this.modelManagementService.getAvailableModels();
   }
 
+  /** 手动触发 models.dev 目录 → 模型库全量同步（含废弃标记 + 价格）。 */
+  @Post('sync')
+  syncCatalog() {
+    return this.modelManagementService.syncCatalogToRegistry();
+  }
+
   @Get('categories')
   getModelCategories() {
     return this.modelManagementService.getModelCategories();

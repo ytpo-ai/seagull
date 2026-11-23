@@ -1,11 +1,19 @@
-import { Injectable, Logger, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  ConflictException,
+  BadRequestException,
+  OnModuleInit,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
+import { ModelCapability } from '@libs/contracts';
 import { AVAILABLE_MODELS, MODEL_CATEGORIES, getRecommendedModels } from '../../../../../src/config/models';
 import { AIModel } from '../../../../../src/shared/types';
 import { ModelRegistry, ModelRegistryDocument } from '../../schemas/model-registry.schema';
-import { ModelPricingService } from './model-pricing.service';
+import { ModelPricingService, ModelCatalogEntry } from './model-pricing.service';
 
 export interface ModelSettings {
   defaultTemperature: number;
@@ -37,8 +45,9 @@ type ModelCost = {
 type ModelPayload = AIModel & { cost?: ModelCost };
 
 @Injectable()
-export class ModelManagementService {
+export class ModelManagementService implements OnModuleInit {
   private readonly logger = new Logger(ModelManagementService.name);
+  private syncTimer?: NodeJS.Timeout;
 
   private settings: ModelSettings = {
     defaultTemperature: 0.7,
@@ -57,6 +66,88 @@ export class ModelManagementService {
     private readonly modelRegistryModel: Model<ModelRegistryDocument>,
     private readonly modelPricingService: ModelPricingService,
   ) {}
+
+  async onModuleInit(): Promise<void> {
+    await this.syncCatalogToRegistry().catch((e) =>
+      this.logger.warn(`Initial catalog sync failed: ${e instanceof Error ? e.message : 'unknown'}`),
+    );
+    // 一次性延迟同步：等待 pricing service 的远程刷新（异步）完成后再补一次
+    setTimeout(() => {
+      void this.syncCatalogToRegistry().catch((e) =>
+        this.logger.warn(`Delayed catalog sync failed: ${e instanceof Error ? e.message : 'unknown'}`),
+      );
+    }, 10_000).unref();
+    this.startPeriodicSync();
+  }
+
+  /** 把 models.dev 全量目录同步（upsert）到 agent_model_registry，并标记废弃模型。 */
+  async syncCatalogToRegistry(): Promise<{ synced: number; deprecated: number }> {
+    const entries = this.modelPricingService.listCatalog();
+    if (entries.length === 0) {
+      this.logger.log('Model catalog empty, skip registry sync');
+      return { synced: 0, deprecated: 0 };
+    }
+
+    const ops: any[] = [];
+    let deprecatedCount = 0;
+    for (const entry of entries) {
+      const provider = entry.provider;
+      const model = entry.model;
+      const deprecated = entry.status === 'deprecated';
+      if (deprecated) deprecatedCount += 1;
+
+      const setFields: Record<string, any> = {
+        name: entry.name || model,
+        deprecated,
+        source: 'models.dev',
+        capabilities: this.deriveCapabilities(entry),
+      };
+      if (entry.cost) setFields.cost = entry.cost;
+      if (entry.contextLength !== undefined) setFields.contextLength = entry.contextLength;
+      if (entry.maxOutputLength !== undefined) setFields.maxOutputLength = entry.maxOutputLength;
+      if (entry.releaseDate) setFields.releaseDate = entry.releaseDate;
+
+      ops.push({
+        updateOne: {
+          filter: { provider, model },
+          update: {
+            $set: setFields,
+            $setOnInsert: { id: this.buildModelId(provider, model), provider, model },
+          },
+          upsert: true,
+        },
+      });
+    }
+
+    const BATCH_SIZE = 500;
+    for (let i = 0; i < ops.length; i += BATCH_SIZE) {
+      await this.modelRegistryModel.bulkWrite(ops.slice(i, i + BATCH_SIZE), { ordered: false });
+    }
+
+    this.logger.log(`Synced model catalog to registry records=${entries.length} deprecated=${deprecatedCount}`);
+    return { synced: entries.length, deprecated: deprecatedCount };
+  }
+
+  private deriveCapabilities(entry: ModelCatalogEntry): ModelCapability[] {
+    const caps: ModelCapability[] = [];
+    const input = entry.inputModalities ?? [];
+    const output = entry.outputModalities ?? [];
+    if (output.includes('text') || input.includes('text')) caps.push('chat');
+    if (input.includes('image') || input.includes('video')) caps.push('vision');
+    if (output.includes('image')) caps.push('image_gen');
+    if (entry.reasoning) caps.push('reasoning');
+    if (/(code|coder|codex|devstral)/i.test(`${entry.model} ${entry.name ?? ''}`)) caps.push('code');
+    return caps;
+  }
+
+  private startPeriodicSync(): void {
+    this.syncTimer = setInterval(() => {
+      void this.syncCatalogToRegistry().catch((e) =>
+        this.logger.warn(`Periodic catalog sync failed: ${e instanceof Error ? e.message : 'unknown'}`),
+      );
+    }, 60 * 60 * 1000);
+    this.syncTimer.unref();
+  }
 
   async getAvailableModels(): Promise<ModelPayload[]> {
     const docs = await this.modelRegistryModel.find().sort({ provider: 1, model: 1 }).lean().exec();
@@ -463,28 +554,8 @@ export class ModelManagementService {
     if (insertedCount > 0) {
       this.logger.log(`Seeded default models: ${insertedCount}`);
     }
-
-    // Remove stale models that are no longer in AVAILABLE_MODELS
-    const validKeys = new Set(
-      AVAILABLE_MODELS.map((m) => {
-        const p = this.normalizeProvider(m.provider);
-        const mod = String(m.model || '').trim().toLowerCase();
-        return `${p}:${mod}`;
-      }),
-    );
-
-    const allDocs = await this.modelRegistryModel.find().select({ id: 1, provider: 1, model: 1 }).lean().exec();
-    const staleIds: string[] = [];
-    for (const doc of allDocs) {
-      const key = `${String(doc.provider)}:${String(doc.model)}`;
-      if (!validKeys.has(key)) {
-        staleIds.push(String(doc.id));
-      }
-    }
-
-    if (staleIds.length > 0) {
-      const result = await this.modelRegistryModel.deleteMany({ id: { $in: staleIds } }).exec();
-      this.logger.log(`Removed stale models: ${result.deletedCount} (ids: ${staleIds.join(', ')})`);
-    }
+    // 注意：不再删除「不在 AVAILABLE_MODELS 里的模型」——
+    // 全量目录同步（syncCatalogToRegistry）会把 models.dev 的模型写进来，
+    // 删除逻辑会误删目录模型，已移除。
   }
 }

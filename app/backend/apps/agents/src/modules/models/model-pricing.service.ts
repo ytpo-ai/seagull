@@ -21,22 +21,31 @@ export interface NormalizedTokens {
   reasoning?: number;
 }
 
-interface PricingRecord {
+/** models.dev 单个模型的完整目录条目（含价格 + 元数据）。 */
+export interface ModelCatalogEntry {
   provider: string;
   model: string;
-  cost: ModelCost;
+  name?: string;
+  cost?: ModelCost;
+  contextLength?: number;
+  maxOutputLength?: number;
+  reasoning?: boolean;
+  inputModalities?: string[];
+  outputModalities?: string[];
+  releaseDate?: string;
+  status?: string;
 }
 
 interface PricingCacheFile {
   source: 'models.dev';
   updatedAt: string;
-  records: PricingRecord[];
+  records: ModelCatalogEntry[];
 }
 
 @Injectable()
 export class ModelPricingService implements OnModuleInit {
   private readonly logger = new Logger(ModelPricingService.name);
-  private readonly pricingCache = new Map<string, ModelCost>();
+  private readonly catalogCache = new Map<string, ModelCatalogEntry>();
   private readonly overrideCache = new Map<string, { expiresAt: number; cost?: ModelCost }>();
   private readonly cachePath: string;
   private readonly overrideTtlMs: number;
@@ -81,7 +90,21 @@ export class ModelPricingService implements OnModuleInit {
       return override;
     }
 
-    return this.pricingCache.get(this.getCacheKey(normalizedProvider, normalizedModel));
+    return this.catalogCache.get(this.getCacheKey(normalizedProvider, normalizedModel))?.cost;
+  }
+
+  /** 返回全量（或按 provider 过滤）的模型目录条目。 */
+  listCatalog(provider?: string): ModelCatalogEntry[] {
+    const entries = Array.from(this.catalogCache.values());
+    if (!provider) {
+      return entries;
+    }
+    const normalizedProvider = this.normalizeProvider(provider);
+    return entries.filter((e) => e.provider === normalizedProvider);
+  }
+
+  getCatalogCount(): number {
+    return this.catalogCache.size;
   }
 
   calculateCost(pricing: ModelCost, tokens: NormalizedTokens): number {
@@ -110,7 +133,7 @@ export class ModelPricingService implements OnModuleInit {
     const overrideCount = await this.countOverrides();
     return {
       lastRefresh: this.lastRefreshAt?.toISOString(),
-      modelCount: this.pricingCache.size,
+      modelCount: this.catalogCache.size,
       overrideCount,
       source: 'models.dev+cache',
     };
@@ -120,7 +143,7 @@ export class ModelPricingService implements OnModuleInit {
     const refreshed = await this.refreshFromRemote();
     return {
       success: refreshed,
-      modelCount: this.pricingCache.size,
+      modelCount: this.catalogCache.size,
       refreshedAt: new Date().toISOString(),
     };
   }
@@ -156,11 +179,22 @@ export class ModelPricingService implements OnModuleInit {
       for (const record of records) {
         const provider = this.normalizeProvider(record.provider);
         const model = String(record.model || '').trim().toLowerCase();
-        const cost = this.normalizeCost(record.cost);
-        if (!provider || !model || !cost) {
+        if (!provider || !model) {
           continue;
         }
-        this.pricingCache.set(this.getCacheKey(provider, model), cost);
+        this.catalogCache.set(this.getCacheKey(provider, model), {
+          provider,
+          model,
+          name: record.name,
+          cost: this.normalizeCost(record.cost),
+          contextLength: record.contextLength,
+          maxOutputLength: record.maxOutputLength,
+          reasoning: record.reasoning,
+          inputModalities: record.inputModalities,
+          outputModalities: record.outputModalities,
+          releaseDate: record.releaseDate,
+          status: record.status,
+        });
       }
       if (parsed?.updatedAt) {
         const parsedDate = new Date(parsed.updatedAt);
@@ -168,9 +202,9 @@ export class ModelPricingService implements OnModuleInit {
           this.lastRefreshAt = parsedDate;
         }
       }
-      this.logger.log(`Loaded model pricing cache records=${this.pricingCache.size}`);
+      this.logger.log(`Loaded model catalog cache records=${this.catalogCache.size}`);
     } catch (error) {
-      this.logger.log('Model pricing cache file not found, skip preload');
+      this.logger.log('Model catalog cache file not found, skip preload');
     }
   }
 
@@ -189,50 +223,75 @@ export class ModelPricingService implements OnModuleInit {
       }
 
       const payload = (await response.json()) as Record<string, any>;
-      const records = this.flattenPricing(payload);
+      const records = this.flattenCatalog(payload);
       if (records.length === 0) {
-        throw new Error('models.dev payload has no pricing records');
+        throw new Error('models.dev payload has no catalog records');
       }
 
-      this.pricingCache.clear();
+      this.catalogCache.clear();
       for (const record of records) {
-        this.pricingCache.set(this.getCacheKey(record.provider, record.model), record.cost);
+        this.catalogCache.set(this.getCacheKey(record.provider, record.model), record);
       }
       this.lastRefreshAt = new Date();
 
       await this.persistCache(records);
-      this.logger.log(`Refreshed model pricing from models.dev records=${records.length}`);
+      this.logger.log(`Refreshed model catalog from models.dev records=${records.length}`);
       return true;
     } catch (error) {
       const message = error instanceof Error ? error.message : 'unknown error';
-      this.logger.warn(`Refresh model pricing failed: ${message}`);
+      this.logger.warn(`Refresh model catalog failed: ${message}`);
       return false;
     } finally {
       clearTimeout(timeout);
     }
   }
 
-  private flattenPricing(payload: Record<string, any>): PricingRecord[] {
-    const records: PricingRecord[] = [];
+  private flattenCatalog(payload: Record<string, any>): ModelCatalogEntry[] {
+    const records: ModelCatalogEntry[] = [];
 
     for (const [providerKey, providerValue] of Object.entries(payload || {})) {
       const provider = this.normalizeProvider(String(providerValue?.id || providerKey));
       const models = providerValue?.models && typeof providerValue.models === 'object' ? providerValue.models : {};
 
       for (const [modelKey, modelValue] of Object.entries(models)) {
-        const model = String((modelValue as any)?.id || modelKey || '').trim().toLowerCase();
-        const cost = this.normalizeCost((modelValue as any)?.cost);
-        if (!provider || !model || !cost) {
+        const mv = (modelValue || {}) as Record<string, any>;
+        const model = String(mv.id || modelKey || '').trim().toLowerCase();
+        if (!provider || !model) {
           continue;
         }
-        records.push({ provider, model, cost });
+
+        const limit = mv.limit && typeof mv.limit === 'object' ? mv.limit : {};
+        const modalities = mv.modalities && typeof mv.modalities === 'object' ? mv.modalities : {};
+        const inputModalities = Array.isArray(modalities.input)
+          ? modalities.input.map((m: unknown) => String(m))
+          : [];
+        const outputModalities = Array.isArray(modalities.output)
+          ? modalities.output.map((m: unknown) => String(m))
+          : [];
+
+        const contextLength = Number(limit.context);
+        const maxOutputLength = Number(limit.output);
+
+        records.push({
+          provider,
+          model,
+          name: String(mv.name || '').trim() || undefined,
+          cost: this.normalizeCost(mv.cost),
+          contextLength: Number.isFinite(contextLength) && contextLength > 0 ? contextLength : undefined,
+          maxOutputLength: Number.isFinite(maxOutputLength) && maxOutputLength > 0 ? maxOutputLength : undefined,
+          reasoning: Boolean(mv.reasoning),
+          inputModalities,
+          outputModalities,
+          releaseDate: String(mv.release_date || '').trim() || undefined,
+          status: String(mv.status || '').trim() || undefined,
+        });
       }
     }
 
     return records;
   }
 
-  private async persistCache(records: PricingRecord[]): Promise<void> {
+  private async persistCache(records: ModelCatalogEntry[]): Promise<void> {
     const cacheDir = path.dirname(this.cachePath);
     await mkdir(cacheDir, { recursive: true });
 
@@ -272,7 +331,7 @@ export class ModelPricingService implements OnModuleInit {
     const value = String(provider || '').trim().toLowerCase();
     if (value === 'kimi' || value === 'moonshot') return 'moonshotai';
     if (value === 'claude') return 'anthropic';
-    if (value === 'zhipu') return 'zhipuai';
+    if (value === 'zhipu' || value === 'zai') return 'zhipuai';
     return value;
   }
 

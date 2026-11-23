@@ -21,6 +21,10 @@ export class ModelRegistry {
   @Prop({ type: Boolean, default: false })
   deprecated?: boolean;
 
+  /** 数据来源：'models.dev'（目录同步）/ 未设置（自定义或预设导入） */
+  @Prop({ trim: true, index: true })
+  source?: string;
+
   @Prop({ required: true, lowercase: true, trim: true })
   provider: string;
 
@@ -44,6 +48,10 @@ export class ModelRegistry {
   /** 最大输出 tokens */
   @Prop({ type: Number })
   maxOutputLength?: number;
+
+  /** 发布时间（models.dev release_date，用于排序/筛选） */
+  @Prop({ trim: true })
+  releaseDate?: string;
 
   /** 模型启用状态 */
   @Prop({ type: String, enum: ['active', 'disabled'], default: 'active', index: true })
