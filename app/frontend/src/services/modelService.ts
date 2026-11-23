@@ -8,6 +8,25 @@ export const modelService = {
     return response.data;
   },
 
+  // 服务端分页/搜索模型
+  async searchModels(params: {
+    keyword?: string;
+    provider?: string;
+    deprecated?: boolean;
+    page?: number;
+    pageSize?: number;
+  }): Promise<{ items: AIModel[]; total: number; page: number; pageSize: number }> {
+    const response = await api.get('/model-management/search', { params });
+    return response.data;
+  },
+
+  // 按 id 批量解析模型（选择器回显）
+  async getModelsByIds(ids: string[]): Promise<AIModel[]> {
+    if (!ids.length) return [];
+    const response = await api.get('/model-management/by-ids', { params: { ids: ids.join(',') } });
+    return Array.isArray(response.data) ? response.data : [];
+  },
+
   // 获取模型分类
   async getModelCategories(): Promise<Record<string, { name: string; color: string }>> {
     const response = await api.get('/model-management/categories');

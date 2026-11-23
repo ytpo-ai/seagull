@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Delete, Body, Param } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
 import { ModelManagementService, ModelSettings, FounderModelSelection } from './model-management.service';
 import { AIModel } from '../../../../../src/shared/types';
 
@@ -31,6 +31,34 @@ export class ModelManagementController {
   @Get('deprecated')
   getDeprecatedModels() {
     return this.modelManagementService.getDeprecatedModels();
+  }
+
+  /** 按 id 批量解析模型（前端选择器回显）。 */
+  @Get('by-ids')
+  getModelsByIds(@Query('ids') ids?: string) {
+    const idList = String(ids || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return this.modelManagementService.getModelsByIds(idList);
+  }
+
+  /** 服务端分页/搜索模型（模型库量级大，需后端过滤）。 */
+  @Get('search')
+  searchModels(
+    @Query('keyword') keyword?: string,
+    @Query('provider') provider?: string,
+    @Query('deprecated') deprecated?: string,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+  ) {
+    return this.modelManagementService.searchModels({
+      keyword,
+      provider,
+      deprecated: deprecated === undefined ? undefined : deprecated === 'true',
+      page: page ? Number(page) : undefined,
+      pageSize: pageSize ? Number(pageSize) : undefined,
+    });
   }
 
   @Get('categories')

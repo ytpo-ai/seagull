@@ -44,6 +44,8 @@ type ModelCost = {
 
 type ModelPayload = AIModel & { cost?: ModelCost };
 
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 @Injectable()
 export class ModelManagementService implements OnModuleInit {
   private readonly logger = new Logger(ModelManagementService.name);
@@ -171,6 +173,54 @@ export class ModelManagementService implements OnModuleInit {
       model: String(d.model),
       name: String(d.name || ''),
     }));
+  }
+
+  /** 服务端分页/搜索模型（模型库现已全量同步 models.dev，量级大，需后端过滤）。 */
+  async searchModels(params: {
+    keyword?: string;
+    provider?: string;
+    deprecated?: boolean;
+    page?: number;
+    pageSize?: number;
+  }): Promise<{ items: ModelPayload[]; total: number; page: number; pageSize: number }> {
+    const query: Record<string, any> = {};
+
+    const keyword = String(params.keyword || '').trim();
+    if (keyword) {
+      const regex = new RegExp(escapeRegExp(keyword), 'i');
+      query.$or = [{ name: regex }, { model: regex }, { id: regex }];
+    }
+    if (params.provider) {
+      query.provider = this.normalizeProvider(params.provider);
+    }
+    if (params.deprecated !== undefined) {
+      query.deprecated = Boolean(params.deprecated);
+    }
+
+    const page = Math.max(1, Number(params.page) || 1);
+    const pageSize = Math.min(200, Math.max(1, Number(params.pageSize) || 20));
+
+    const total = await this.modelRegistryModel.countDocuments(query).exec();
+    const docs = await this.modelRegistryModel
+      .find(query)
+      .sort({ provider: 1, model: 1 })
+      .skip((page - 1) * pageSize)
+      .limit(pageSize)
+      .lean()
+      .exec();
+
+    const items = await this.enrichModelsWithPricing(docs.map((d) => this.toAIModel(d)));
+    return { items, total, page, pageSize };
+  }
+
+  /** 按 id 批量解析模型（用于前端选择器回显已选模型名，避免全量加载）。 */
+  async getModelsByIds(ids: string[]): Promise<ModelPayload[]> {
+    const normalized = Array.from(new Set((ids || []).map((x) => String(x).trim()).filter(Boolean)));
+    if (normalized.length === 0) return [];
+    const docs = await this.modelRegistryModel.find({ id: { $in: normalized } }).lean().exec();
+    const items = await this.enrichModelsWithPricing(docs.map((d) => this.toAIModel(d)));
+    const byId = new Map(items.map((m) => [m.id, m]));
+    return normalized.map((id) => byId.get(id)).filter((m): m is ModelPayload => Boolean(m));
   }
 
   getRecommendedModels(): AIModel[] {

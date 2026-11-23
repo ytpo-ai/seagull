@@ -20,7 +20,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { providerService } from '../services/providerService';
 import { modelService } from '../services/modelService';
-import { Provider, ProviderType, OfficialPreset, AIModel, TestProviderResult, WireProtocol } from '../types';
+import { Provider, ProviderType, OfficialPreset, TestProviderResult, WireProtocol } from '../types';
 import { Badge, BadgeVariant } from '../components/ui/Badge';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Button } from '../components/ui/Button';
@@ -80,7 +80,6 @@ const Providers: React.FC = () => {
   // 全量列表（仅用于统计卡片；渠道为配置类实体、数量少）
   const { data: allProviders = [] } = useQuery('providers', providerService.list);
   const { data: presets = [] } = useQuery('provider-presets', providerService.getPresets);
-  const { data: allModels = [] } = useQuery('all-models', modelService.getAvailableModels);
 
   const pagedQuery = useQuery(
     ['providers-paged', statusFilter, debouncedSearch, sort, order, page, pageSize],
@@ -413,7 +412,6 @@ const Providers: React.FC = () => {
       {isCreateOpen && (
         <ProviderCreateModal
           presets={presets}
-          allModels={allModels}
           showToast={showToast}
           onClose={() => setIsCreateOpen(false)}
           onCreated={() => {
@@ -427,7 +425,6 @@ const Providers: React.FC = () => {
       {editingProvider && (
         <ProviderEditDrawer
           provider={editingProvider}
-          allModels={allModels}
           showToast={showToast}
           onClose={() => setEditingProvider(null)}
           onSaved={() => {
@@ -476,33 +473,47 @@ const Providers: React.FC = () => {
 // 模型多选组件（从 LLM 模型库筛选添加/移除）
 // ============================================================
 const ModelMultiSelect: React.FC<{
-  availableModels: AIModel[];
   selectedIds: string[];
   onChange: (ids: string[]) => void;
-}> = ({ availableModels, selectedIds, onChange }) => {
-  const [search, setSearch] = useState('');
+}> = ({ selectedIds, onChange }) => {
+  const [searchInput, setSearchInput] = useState('');
   const [providerFilter, setProviderFilter] = useState<string>('all');
+  const [page, setPage] = useState(1);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
 
-  const providers = useMemo(() => {
-    const set = new Set<string>();
-    availableModels.forEach((m) => set.add(m.provider));
-    return Array.from(set).sort();
-  }, [availableModels]);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedSearch(searchInput);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [searchInput]);
 
-  const candidates = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return availableModels.filter((m) => {
-      const matchProvider = providerFilter === 'all' || m.provider === providerFilter;
-      const matchSearch =
-        !q ||
-        m.name.toLowerCase().includes(q) ||
-        m.id.toLowerCase().includes(q) ||
-        (m.model || '').toLowerCase().includes(q);
-      return matchProvider && matchSearch;
-    });
-  }, [availableModels, search, providerFilter]);
+  const { data: categories } = useQuery('model-categories', modelService.getModelCategories);
+  const providers = useMemo(() => Object.keys(categories || {}).sort(), [categories]);
 
-  const selectedModels = availableModels.filter((m) => selectedIds.includes(m.id));
+  const { data: selectedModels = [] } = useQuery(
+    ['models-by-ids', selectedIds],
+    () => modelService.getModelsByIds(selectedIds),
+    { enabled: selectedIds.length > 0 },
+  );
+
+  const pageSize = 20;
+  const { data: searchResult, isFetching } = useQuery(
+    ['model-search', providerFilter, debouncedSearch, page],
+    () =>
+      modelService.searchModels({
+        keyword: debouncedSearch || undefined,
+        provider: providerFilter === 'all' ? undefined : providerFilter,
+        page,
+        pageSize,
+      }),
+    { keepPreviousData: true },
+  );
+
+  const candidates = searchResult?.items || [];
+  const total = searchResult?.total || 0;
+  const hasMore = page * pageSize < total;
 
   return (
     <div className="space-y-3">
@@ -514,7 +525,7 @@ const ModelMultiSelect: React.FC<{
       {/* 已选模型 */}
       <div className="flex flex-wrap gap-2">
         {selectedModels.length === 0 && (
-          <p className="text-xs text-muted-foreground">尚未添加模型，请从下方模型库选择</p>
+          <p className="text-xs text-muted-foreground">尚未添加模型，请从下方模型库搜索选择</p>
         )}
         {selectedModels.map((m) => (
           <span
@@ -535,13 +546,13 @@ const ModelMultiSelect: React.FC<{
         ))}
       </div>
 
-      {/* 从模型库添加 */}
+      {/* 从模型库搜索添加 */}
       <div className="space-y-2">
         <div className="relative">
           <MagnifyingGlassIcon className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
           <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
             placeholder="搜索模型名称 / ID"
             className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
           />
@@ -549,7 +560,7 @@ const ModelMultiSelect: React.FC<{
         <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
-            onClick={() => setProviderFilter('all')}
+            onClick={() => { setProviderFilter('all'); setPage(1); }}
             className={`rounded-full px-2 py-0.5 text-xs font-medium ${
               providerFilter === 'all' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/70'
             }`}
@@ -560,7 +571,7 @@ const ModelMultiSelect: React.FC<{
             <button
               key={p}
               type="button"
-              onClick={() => setProviderFilter(p)}
+              onClick={() => { setProviderFilter(p); setPage(1); }}
               className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                 providerFilter === p ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/70'
               }`}
@@ -570,7 +581,8 @@ const ModelMultiSelect: React.FC<{
           ))}
         </div>
         <div className="max-h-48 divide-y divide-border overflow-y-auto rounded-lg border border-border">
-          {candidates.length === 0 && <p className="p-3 text-xs text-muted-foreground">无匹配模型</p>}
+          {isFetching && candidates.length === 0 && <p className="p-3 text-xs text-muted-foreground">搜索中…</p>}
+          {!isFetching && candidates.length === 0 && <p className="p-3 text-xs text-muted-foreground">无匹配模型</p>}
           {candidates.map((m) => {
             const added = selectedIds.includes(m.id);
             return (
@@ -594,6 +606,15 @@ const ModelMultiSelect: React.FC<{
             );
           })}
         </div>
+        {hasMore && (
+          <button
+            type="button"
+            onClick={() => setPage((p) => p + 1)}
+            className="w-full rounded-lg border border-border py-1.5 text-xs text-muted-foreground hover:bg-muted"
+          >
+            加载更多（已显示 {candidates.length} / {total}）
+          </button>
+        )}
       </div>
     </div>
   );
@@ -795,11 +816,10 @@ function EndpointsEditor({ value, onChange }: {
 // ============================================================
 const ProviderCreateModal: React.FC<{
   presets: OfficialPreset[];
-  allModels: AIModel[];
   showToast: (type: 'success' | 'error', message: string) => void;
   onClose: () => void;
   onCreated: () => void;
-}> = ({ presets, allModels, showToast, onClose, onCreated }) => {
+}> = ({ presets, showToast, onClose, onCreated }) => {
   const [mode, setMode] = useState<'preset' | 'manual'>('preset');
   const [selectedPresetKey, setSelectedPresetKey] = useState('');
   const [apiKey, setApiKey] = useState('');
@@ -994,7 +1014,6 @@ const ProviderCreateModal: React.FC<{
             {mode === 'manual' && (
               <div className="border-t border-border pt-4">
                 <ModelMultiSelect
-                  availableModels={allModels}
                   selectedIds={supportedModels}
                   onChange={setSupportedModels}
                 />
@@ -1019,12 +1038,11 @@ const ProviderCreateModal: React.FC<{
 // ============================================================
 const ProviderEditDrawer: React.FC<{
   provider: Provider;
-  allModels: AIModel[];
   showToast: (type: 'success' | 'error', message: string) => void;
   onClose: () => void;
   onSaved: () => void;
   onRequestDelete: () => void;
-}> = ({ provider, allModels, showToast, onClose, onSaved, onRequestDelete }) => {
+}> = ({ provider, showToast, onClose, onSaved, onRequestDelete }) => {
   const [name, setName] = useState(provider.name);
   const [endpoints, setEndpoints] = useState<Record<string, string>>(() => endpointsValueOf(provider));
   const [apiKey, setApiKey] = useState('');
@@ -1033,6 +1051,13 @@ const ProviderEditDrawer: React.FC<{
   const [testModelId, setTestModelId] = useState(provider.supportedModels[0] || '');
   const [testResult, setTestResult] = useState<TestProviderResult | null>(null);
   const [formError, setFormError] = useState('');
+
+  // 解析已选模型名称（用于连通性测试下拉回显）
+  const { data: testModels = [] } = useQuery(
+    ['models-by-ids', supportedModels],
+    () => modelService.getModelsByIds(supportedModels),
+    { enabled: supportedModels.length > 0 },
+  );
 
   const updateMutation = useMutation(
     (dto: { name: string; type: ProviderType; baseUrl: string; apiKey?: string; supportedModels: string[] }) =>
@@ -1160,7 +1185,6 @@ const ProviderEditDrawer: React.FC<{
         {activeTab === 'models' && (
           <div className="space-y-6">
             <ModelMultiSelect
-              availableModels={allModels}
               selectedIds={supportedModels}
               onChange={setSupportedModels}
             />
@@ -1187,7 +1211,7 @@ const ProviderEditDrawer: React.FC<{
                       className="min-w-0 flex-1"
                     >
                       {supportedModels.map((id) => {
-                        const m = allModels.find((x) => x.id === id);
+                        const m = testModels.find((x) => x.id === id);
                         return (
                           <option key={id} value={id}>
                             {m?.name || id}
