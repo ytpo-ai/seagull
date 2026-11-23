@@ -60,6 +60,7 @@
 | [ROCK_RUNNER_DEBUG_PLAN](../plan/ROCK_RUNNER_DEBUG_PLAN.md) | [REQ-0100 执行器「调试」按钮 + 专属助理单工具 LLM 调试循环](../requirement/REQ-0100_ROCK_RUNNER_DEBUG.md)（in-review） | [开发记录](../development/REQ-0100_DEVELOPMENT.md) | — |
 | [LLM_PROXY_SESSION_PERSISTENCE_PLAN](../plan/LLM_PROXY_SESSION_PERSISTENCE_PLAN.md) | [REQ-0111 LLM Proxy 会话持久化到 agent_sessions（与 Rock 同 session id）](../requirement/REQ-0111_LLM_PROXY_SESSION_PERSISTENCE.md)（draft） | — | — |
 | [ROCK_LLM_RELAY_FORWARD_LOG_PLAN](../plan/ROCK_LLM_RELAY_FORWARD_LOG_PLAN.md) | [REQ-0112 rock-llm-relay 转发日志（模型映射 + 双 session id，本地落盘 + Logs 页展示）](../requirement/REQ-0112_ROCK_LLM_RELAY_FORWARD_LOG.md)（in-progress） | — | — |
+| [ROCK_LOG_PAGE_STATS_UI_PLAN](../plan/ROCK_LOG_PAGE_STATS_UI_PLAN.md) | [REQ-0123 Rock Log 页对齐 DSH 统计风格（Tab + 无限滚动 + 统计表格）+ 转发日志数据增强（bot 名 / 工具来源 / 用时 + 完整历史）](../requirement/REQ-0123_ROCK_LOG_PAGE_STATS_UI.md)（draft） | — | — |
 | [ROCK_BOT_DEPLOY_UI_PLAN](../plan/ROCK_BOT_DEPLOY_UI_PLAN.md) | [REQ-0113 bot 部署能力（部署状态 + 后端触发 + 助理执行 + skill + dsh token）](../requirement/REQ-0113_ROCK_BOT_DEPLOY.md)（draft） | — | — |
 | | [REQ-0114 bot 部署 UI（部署按钮 + 一键部署 + 单卡部署）](../requirement/REQ-0114_ROCK_BOT_DEPLOY_UI.md)（draft） | — | — |
 | [ROCK_CONNECTION_CONFIG_PLAN](../plan/ROCK_CONNECTION_CONFIG_PLAN.md) | [REQ-0105 执行器连接配置（url + token）](../requirement/REQ-0105_ROCK_CONNECTION_CONFIG.md)（in-review） | — | — |
