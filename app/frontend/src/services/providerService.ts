@@ -65,11 +65,44 @@ export interface TestProviderDto {
   message?: string;
 }
 
+export interface ProviderPagedResponse {
+  items: Provider[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface ProviderListFilters {
+  search?: string;
+  status?: 'active' | 'disabled';
+  sort?: 'name' | 'status' | 'createdAt' | 'updatedAt';
+  order?: 'asc' | 'desc';
+  page?: number;
+  pageSize?: number;
+}
+
 export const providerService = {
   // 渠道列表
   async list(): Promise<Provider[]> {
     const response = await api.get('/providers');
     return normalizeProviderList(response.data);
+  },
+
+  // 渠道列表（分页 / 搜索 / 筛选 / 排序）
+  async listPaged(filters: ProviderListFilters = {}): Promise<ProviderPagedResponse> {
+    const response = await api.get('/providers', { params: filters });
+    const data = response.data;
+    if (data && typeof data === 'object' && Array.isArray(data.items)) {
+      return {
+        items: data.items.map(normalizeProvider),
+        total: Number(data.total ?? data.items.length),
+        page: Number(data.page ?? 1),
+        pageSize: Number(data.pageSize ?? data.items.length),
+        totalPages: Number(data.totalPages ?? 1),
+      };
+    }
+    return { items: [], total: 0, page: 1, pageSize: 10, totalPages: 0 };
   },
 
   // 活跃渠道列表（供 Agent 配置选择）

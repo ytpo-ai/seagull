@@ -32,6 +32,48 @@ export class ProvidersService {
   }
 
   /**
+   * 分页查询渠道列表（搜索 / 状态筛选 / 排序）
+   */
+  async listPaged(input: {
+    search?: string;
+    status?: 'active' | 'disabled';
+    sort?: 'name' | 'status' | 'createdAt' | 'updatedAt';
+    order?: 'asc' | 'desc';
+    page?: number;
+    pageSize?: number;
+  }): Promise<{
+    items: ProviderDocument[];
+    total: number;
+    page: number;
+    pageSize: number;
+    totalPages: number;
+  }> {
+    const query = this.buildListQuery(input);
+    const page = Math.max(1, Number(input.page || 1));
+    const pageSize = Math.max(1, Math.min(100, Number(input.pageSize || 10)));
+    const skip = (page - 1) * pageSize;
+
+    const [items, total] = await Promise.all([
+      this.providerModel
+        .find(query)
+        .select('-apiKeyCiphertext')
+        .sort(this.buildListSort(input))
+        .skip(skip)
+        .limit(pageSize)
+        .exec(),
+      this.providerModel.countDocuments(query).exec(),
+    ]);
+
+    return {
+      items,
+      total,
+      page,
+      pageSize,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    };
+  }
+
+  /**
    * 按 ID 查询渠道详情
    */
   async get(id: string): Promise<ProviderDocument> {
@@ -329,5 +371,46 @@ export class ProvidersService {
     const prefix = apiKey.substring(0, 3);
     const suffix = apiKey.substring(apiKey.length - 4);
     return `${prefix}***${suffix}`;
+  }
+
+  /**
+   * 构建列表查询条件（search 匹配 name/baseUrl，status 精确筛选）
+   */
+  private buildListQuery(input: {
+    search?: string;
+    status?: 'active' | 'disabled';
+  }): Record<string, unknown> {
+    const conditions: Record<string, unknown>[] = [];
+    if (input.search?.trim()) {
+      const escaped = this.escapeRegex(input.search.trim());
+      const regex = new RegExp(escaped, 'i');
+      conditions.push({ $or: [{ name: regex }, { baseUrl: regex }] });
+    }
+    if (input.status === 'active' || input.status === 'disabled') {
+      conditions.push({ status: input.status });
+    }
+    if (conditions.length === 0) return {};
+    if (conditions.length === 1) return conditions[0];
+    return { $and: conditions };
+  }
+
+  /**
+   * 列表排序字段白名单（默认 createdAt desc）
+   */
+  private buildListSort(input: {
+    sort?: 'name' | 'status' | 'createdAt' | 'updatedAt';
+    order?: 'asc' | 'desc';
+  }): Record<string, 1 | -1> {
+    const field = ['name', 'status', 'createdAt', 'updatedAt'].includes(input.sort ?? '')
+      ? input.sort!
+      : 'createdAt';
+    return { [field]: input.order === 'asc' ? 1 : -1 };
+  }
+
+  /**
+   * 转义正则特殊字符，避免搜索串注入
+   */
+  private escapeRegex(input: string): string {
+    return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 }

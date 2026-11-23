@@ -6,6 +6,7 @@ import {
   Delete,
   Body,
   Param,
+  Query,
   HttpException,
   HttpStatus,
 } from '@nestjs/common';
@@ -54,9 +55,40 @@ export class ProvidersController {
 
   /**
    * GET /api/providers — 渠道列表（Key 脱敏）
+   * 支持 search/status/sort/order/page/pageSize；带分页/搜索/筛选参数时返回分页结构，否则返回数组（兼容旧调用）。
    */
   @Get()
-  list() {
+  list(
+    @Query('search') search?: string,
+    @Query('status') status?: string,
+    @Query('sort') sort?: string,
+    @Query('order') order?: string,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+  ) {
+    const numericPage = page ? Number(page) : undefined;
+    const numericPageSize = pageSize ? Number(pageSize) : undefined;
+    const shouldUsePaged =
+      Boolean(search?.trim() || status?.trim()) ||
+      Number.isFinite(numericPage) ||
+      Number.isFinite(numericPageSize);
+
+    const sortFilter = ['name', 'status', 'createdAt', 'updatedAt'].includes(sort ?? '')
+      ? sort
+      : undefined;
+    const orderFilter = order === 'asc' ? 'asc' : 'desc';
+
+    if (shouldUsePaged) {
+      return this.providersService.listPaged({
+        search,
+        status: status === 'active' || status === 'disabled' ? status : undefined,
+        sort: sortFilter as 'name' | 'status' | 'createdAt' | 'updatedAt' | undefined,
+        order: orderFilter,
+        page: numericPage,
+        pageSize: numericPageSize,
+      });
+    }
+
     return this.providersService.list();
   }
 
