@@ -71,6 +71,12 @@
 | [ASSISTANT_SKILL_LAYERED_ACTIVATION_PLAN](../plan/ASSISTANT_SKILL_LAYERED_ACTIVATION_PLAN.md) | [REQ-0108 专属助理 skill 分层 + 默认激活管理](../requirement/REQ-0108_ASSISTANT_SKILL_LAYERING.md)（in-review） | [开发记录](../development/REQ-0108_DEVELOPMENT.md) | — |
 | | [REQ-0109 skill 动态检索工具与端点](../requirement/REQ-0109_SKILL_RETRIEVAL_TOOL.md)（in-review） | [开发记录](../development/REQ-0109_DEVELOPMENT.md) | — |
 | | [REQ-0110 Rock 入口自然语言化 + onboarding todo UI](../requirement/REQ-0110_ROCK_NATURAL_ENTRY_TODO.md)（in-review） | [开发记录](../development/REQ-0110_DEVELOPMENT.md) | — |
+| [LLM_WIRE_PROTOCOL_AGENT_LEVEL_PLAN](../plan/LLM_WIRE_PROTOCOL_AGENT_LEVEL_PLAN.md) | [REQ-0124 协议枚举 + 渠道多协议 endpoints](../requirement/REQ-0124_LLM_PROTOCOL_ENDPOINTS.md)（draft） | — | — |
+| | [REQ-0125 agent bot wireProtocol + relay 协议透传 + 协议显示](../requirement/REQ-0125_AGENT_WIRE_PROTOCOL_RELAY.md)（draft） | — | — |
+| | [REQ-0126 Proxy 多协议入站（anthropic/responses/chat 兜底）](../requirement/REQ-0126_LLM_PROXY_MULTI_PROTOCOL_INBOUND.md)（draft） | — | — |
+| | [REQ-0127 Proxy 出站透传优先 + 翻译矩阵](../requirement/REQ-0127_LLM_PROXY_PROTOCOL_PASSTHROUGH.md)（draft） | — | — |
+| | [REQ-0128 会话/单步骤 usage 统一](../requirement/REQ-0128_PROTOCOL_USAGE_SESSION.md)（draft） | — | — |
+| | [REQ-0129 协议下放前端展示/选择 + 部署 skill 落地](../requirement/REQ-0129_PROTOCOL_UI_DEPLOY.md)（in-review） | [开发记录](../development/REQ-0129_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 
