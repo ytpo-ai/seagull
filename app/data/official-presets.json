@@ -1,0 +1,193 @@
+[
+  {
+    "key": "openai",
+    "label": "OpenAI",
+    "category": "openai",
+    "formats": ["openai-compatible"],
+    "baseUrl": "https://api.openai.com/v1",
+    "endpoints": {
+      "openai-responses": { "baseUrl": "https://api.openai.com/v1" },
+      "chat-completions": { "baseUrl": "https://api.openai.com/v1" }
+    },
+    "description": "GPT 系列、o 系列推理模型",
+    "icon": "openai",
+    "provider": "openai",
+    "modelIds": [
+      "gpt-5.4-pro", "gpt-5.4", "gpt-5.4-mini", "gpt-5.4-nano",
+      "gpt-5.2-pro", "gpt-5.2", "gpt-5-pro", "gpt-5", "gpt-5-mini", "gpt-5-nano",
+      "gpt-5.3-codex", "gpt-5.3-codex-spark", "gpt-5.2-codex", "gpt-5.1-codex", "gpt-5.1-codex-mini", "gpt-5-codex", "codex-mini-latest",
+      "gpt-4.1", "gpt-4.1-mini", "gpt-4.1-nano", "gpt-4o", "gpt-4o-mini", "gpt-4", "gpt-3.5-turbo",
+      "o3-pro", "o3", "o3-mini", "o4-mini", "o1-preview", "o1-mini"
+    ]
+  },
+  {
+    "key": "anthropic",
+    "label": "Anthropic",
+    "category": "anthropic",
+    "formats": ["anthropic"],
+    "baseUrl": "https://api.anthropic.com",
+    "endpoints": {
+      "anthropic-messages": { "baseUrl": "https://api.anthropic.com" }
+    },
+    "description": "Claude 系列模型",
+    "icon": "anthropic",
+    "provider": "anthropic",
+    "modelIds": [
+      "claude-opus-4-6", "claude-sonnet-4-6", "claude-opus-4-5", "claude-sonnet-4-5",
+      "claude-haiku-4-5", "claude-opus-4-1", "claude-sonnet-4-0"
+    ]
+  },
+  {
+    "key": "gemini",
+    "label": "Google Gemini",
+    "category": "google",
+    "formats": ["gemini"],
+    "baseUrl": "https://generativelanguage.googleapis.com/v1beta",
+    "description": "Gemini 系列多模态模型",
+    "icon": "gemini",
+    "provider": "google",
+    "modelIds": [
+      "gemini-3.1-pro-preview", "gemini-3-pro-preview", "gemini-3-flash-preview",
+      "gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-pro", "gemini-1.5-flash"
+    ]
+  },
+  {
+    "key": "deepseek",
+    "label": "DeepSeek",
+    "category": "deepseek",
+    "formats": ["openai-compatible"],
+    "baseUrl": "https://api.deepseek.com",
+    "endpoints": {
+      "chat-completions": { "baseUrl": "https://api.deepseek.com" },
+      "openai-responses": { "baseUrl": "https://api.deepseek.com" },
+      "anthropic-messages": { "baseUrl": "https://api.deepseek.com/anthropic" }
+    },
+    "description": "DeepSeek Chat / Reasoner",
+    "icon": "deepseek",
+    "provider": "deepseek",
+    "modelIds": ["deepseek-flash", "deepseek-v4-pro"]
+  },
+  {
+    "key": "mistral",
+    "label": "Mistral AI",
+    "category": "mistral",
+    "formats": ["openai-compatible"],
+    "baseUrl": "https://api.mistral.ai/v1",
+    "endpoints": {
+      "chat-completions": { "baseUrl": "https://api.mistral.ai/v1" },
+      "openai-responses": { "baseUrl": "https://api.mistral.ai/v1" }
+    },
+    "description": "Mistral / Mixtral 系列",
+    "icon": "mistral",
+    "provider": "mistral",
+    "modelIds": ["mistral-large-latest", "mistral-medium-latest", "mistral-small-latest", "codestral-latest"]
+  },
+  {
+    "key": "alibaba",
+    "label": "阿里云百炼 (Qwen)",
+    "category": "alibaba",
+    "formats": ["openai-compatible"],
+    "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "endpoints": {
+      "chat-completions": { "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1" },
+      "anthropic-messages": { "baseUrl": "https://dashscope.aliyuncs.com/apps/anthropic" }
+    },
+    "description": "通义千问 (Qwen) 系列模型",
+    "icon": "qwen",
+    "provider": "alibaba",
+    "modelIds": [
+      "qwen-max", "qwen4-max", "qwen3.8-max", "qwen3.6-plus", "qwen3.5-plus",
+      "qwen3-coder-plus", "qwen3-coder-flash", "qwen-plus", "qwen-flash"
+    ]
+  },
+  {
+    "key": "moonshot",
+    "label": "Moonshot (Kimi)",
+    "category": "moonshotai",
+    "formats": ["openai-compatible"],
+    "baseUrl": "https://api.moonshot.cn/v1",
+    "endpoints": {
+      "chat-completions": { "baseUrl": "https://api.moonshot.cn/v1" },
+      "anthropic-messages": { "baseUrl": "https://api.moonshot.cn/anthropic" }
+    },
+    "description": "Kimi 系列模型",
+    "icon": "kimi",
+    "provider": "moonshotai",
+    "modelIds": ["kimi-k3.1-pro", "kimi-k3", "kimi-k2.7-code", "kimi-k2.6"]
+  },
+  {
+    "key": "xai",
+    "label": "xAI (Grok)",
+    "category": "xai",
+    "formats": ["openai-compatible"],
+    "baseUrl": "https://api.x.ai/v1",
+    "endpoints": {
+      "chat-completions": { "baseUrl": "https://api.x.ai/v1" }
+    },
+    "description": "Grok 系列模型",
+    "icon": "grok",
+    "provider": "xai",
+    "modelIds": ["grok-4", "grok-3"]
+  },
+  {
+    "key": "minimax",
+    "label": "MiniMax",
+    "category": "minimax",
+    "formats": ["openai-compatible"],
+    "baseUrl": "https://api.minimax.chat/v1",
+    "endpoints": {
+      "chat-completions": { "baseUrl": "https://api.minimax.chat/v1" },
+      "anthropic-messages": { "baseUrl": "https://api.minimax.cn/anthropic" }
+    },
+    "description": "MiniMax M 系列模型",
+    "icon": "minimax",
+    "provider": "minimax",
+    "modelIds": ["minimax-m3"]
+  },
+  {
+    "key": "zhipu",
+    "label": "智谱 AI (GLM)",
+    "category": "zhipuai",
+    "formats": ["openai-compatible"],
+    "baseUrl": "https://open.bigmodel.cn/api/paas/v4",
+    "endpoints": {
+      "chat-completions": { "baseUrl": "https://open.bigmodel.cn/api/paas/v4" },
+      "anthropic-messages": { "baseUrl": "https://open.bigmodel.cn/api/anthropic" }
+    },
+    "description": "GLM 系列模型",
+    "icon": "zhipu",
+    "provider": "zhipuai",
+    "modelIds": ["glm-5.3", "glm-5.3-flash", "glm-5.3-flashx"]
+  },
+  {
+    "key": "doubao",
+    "label": "豆包 (ByteDance)",
+    "category": "doubao",
+    "formats": ["openai-compatible"],
+    "baseUrl": "https://ark.cn-beijing.volces.com/api/v3",
+    "endpoints": {
+      "chat-completions": { "baseUrl": "https://ark.cn-beijing.volces.com/api/v3" },
+      "openai-responses": { "baseUrl": "https://ark.cn-beijing.volces.com/api/v3" },
+      "anthropic-messages": { "baseUrl": "https://ark.cn-beijing.volces.com/api/compatible" }
+    },
+    "description": "豆包系列模型",
+    "icon": "doubao",
+    "provider": "volcengine",
+    "modelIds": ["doubao-seed-2-1-pro-260628", "doubao-seed-2-1-turbo-260628", "doubao-seed-2-0-mini-260428"]
+  },
+  {
+    "key": "alibaba-token-plan",
+    "label": "阿里云百炼 (Token Plan)",
+    "category": "alibaba-token-plan",
+    "formats": ["openai-compatible"],
+    "baseUrl": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+    "endpoints": {
+      "chat-completions": { "baseUrl": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1" },
+      "anthropic-messages": { "baseUrl": "https://dashscope-intl.aliyuncs.com/apps/anthropic" }
+    },
+    "description": "百炼国际版 Token Plan",
+    "icon": "alibaba",
+    "provider": "alibaba-token-plan",
+    "modelIds": ["qwen3-max", "qwen3-coder-plus"]
+  }
+]

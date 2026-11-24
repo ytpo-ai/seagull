@@ -59,8 +59,6 @@ async function main() {
 
   let providersCreated = 0;
   let providersSkipped = 0;
-  let modelsInserted = 0;
-  let modelsUpdated = 0;
 
   for (const preset of OFFICIAL_PRESETS) {
     // 1. 检查 Provider 是否已存在
@@ -80,7 +78,7 @@ async function main() {
           apiKeyHint: '未配置',
           status: 'disabled',
           presetKey: preset.key,
-          supportedModels: preset.models.map((m) => m.id),
+          supportedModels: preset.modelIds || [],
           createdAt: new Date(),
           updatedAt: new Date(),
         });
@@ -89,74 +87,15 @@ async function main() {
       console.log(`[provider-seed] ${dryRun ? '将创建' : '已创建'}: ${preset.label} (${preset.key})`);
     }
 
-    // 2. 导入模型到 agent_model_registry（按 unique index { provider, model } 做 upsert）
-    for (const model of preset.models) {
-      const existingModel = await db
-        .collection('agent_model_registry')
-        .findOne({ provider: preset.category, model: model.model });
-
-      const modelDoc = {
-        id: model.id,
-        name: model.name,
-        provider: preset.category,
-        model: model.model,
-        category: preset.category,
-        capabilities: model.capabilities || ['chat'],
-        contextLength: model.contextLength,
-        maxOutputLength: model.maxOutputLength,
-        status: 'active',
-        maxTokens: model.maxTokens || 4096,
-        temperature: model.temperature ?? 0.7,
-        topP: model.topP ?? 1,
-        updatedAt: new Date(),
-      };
-
-      if (existingModel) {
-        if (!dryRun) {
-          await db.collection('agent_model_registry').updateOne(
-            { _id: existingModel._id },
-            { $set: { ...modelDoc, id: existingModel.id || model.id, createdAt: existingModel.createdAt } },
-          );
-        }
-        modelsUpdated++;
-      } else {
-        if (!dryRun) {
-          try {
-            await db.collection('agent_model_registry').insertOne({
-              ...modelDoc,
-              createdAt: new Date(),
-            });
-          } catch (err: any) {
-            // 处理并发/残留导致的重复键：按 provider+model 更新
-            if (err?.code === 11000) {
-              const dup = await db
-                .collection('agent_model_registry')
-                .findOne({ provider: preset.category, model: model.model });
-              if (dup) {
-                await db.collection('agent_model_registry').updateOne(
-                  { _id: dup._id },
-                  { $set: { ...modelDoc, id: dup.id || model.id } },
-                );
-                modelsUpdated++;
-                continue;
-              }
-            }
-            throw err;
-          }
-        }
-        modelsInserted++;
-      }
-    }
+    // 2. 模型清单不再由 seed 导入：agent_model_registry 已由 ModelManagementService.syncCatalogToRegistry
+    //    从 models.dev 全量同步（含废弃标记）；seed 只负责创建渠道 Provider 文档。
   }
 
   // 输出报告
   console.log('\n=== Provider Seed Report ===');
   console.log(`Providers created:  ${providersCreated}`);
   console.log(`Providers skipped:  ${providersSkipped}`);
-  console.log(`Models inserted:    ${modelsInserted}`);
-  console.log(`Models updated:     ${modelsUpdated}`);
   console.log(`Total presets:      ${OFFICIAL_PRESETS.length}`);
-  console.log(`Total models:       ${OFFICIAL_PRESETS.reduce((sum, p) => sum + p.models.length, 0)}`);
   console.log(`Mode:               ${dryRun ? 'DRY RUN' : 'LIVE'}`);
 
   if (dryRun) {

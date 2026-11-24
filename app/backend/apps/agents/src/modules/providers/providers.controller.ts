@@ -15,7 +15,7 @@ import { CreateProviderDto } from './dto/create-provider.dto';
 import { CreateProviderFromPresetDto } from './dto/create-from-preset.dto';
 import { UpdateProviderDto } from './dto/update-provider.dto';
 import { TestProviderDto } from './dto/test-provider.dto';
-import { OFFICIAL_PRESETS, getPresetByKey, getPresetModelIds } from './official-presets';
+import { OFFICIAL_PRESETS, getPresetByKey } from './official-presets';
 import { endpointsFromProviderTypes } from '@libs/contracts';
 
 @Controller('providers')
@@ -28,25 +28,35 @@ export class ProvidersController {
 
   /**
    * GET /api/providers/presets — 获取官方预设列表（不含 Key）
+   * 模型清单按 provider 从模型库（已同步 models.dev）解析「非废弃」模型，跟随最新。
    */
   @Get('presets')
-  getPresets() {
-    return OFFICIAL_PRESETS.map((preset) => ({
-      key: preset.key,
-      label: preset.label,
-      category: preset.category,
-      formats: preset.formats,
-      baseUrl: preset.baseUrl,
-      endpoints: preset.endpoints,
-      description: preset.description,
-      icon: preset.icon,
-      modelCount: preset.models.length,
-      models: preset.models.map((m) => ({
-        id: m.id,
-        name: m.name,
-        capabilities: m.capabilities,
-      })),
-    }));
+  async getPresets() {
+    const result = [];
+    for (const preset of OFFICIAL_PRESETS) {
+      const models = preset.provider
+        ? await this.providersService.getNonDeprecatedModelsByProvider(preset.provider)
+        : [];
+      result.push({
+        key: preset.key,
+        label: preset.label,
+        category: preset.category,
+        formats: preset.formats,
+        baseUrl: preset.baseUrl,
+        endpoints: preset.endpoints,
+        description: preset.description,
+        icon: preset.icon,
+        provider: preset.provider,
+        modelIds: preset.modelIds,
+        modelCount: models.length,
+        models: models.map((m) => ({
+          id: m.id,
+          name: m.name,
+          capabilities: m.capabilities,
+        })),
+      });
+    }
+    return result;
   }
 
   // ============================================================
@@ -134,6 +144,9 @@ export class ProvidersController {
     }
 
     const baseUrl = dto.baseUrl || preset.baseUrl;
+    const presetModels = preset.provider
+      ? await this.providersService.getNonDeprecatedModelsByProvider(preset.provider)
+      : [];
     const provider = await this.providersService.createFromPreset({
       presetKey: dto.presetKey,
       apiKey: dto.apiKey,
@@ -142,13 +155,13 @@ export class ProvidersController {
       type: preset.formats[0],
       baseUrl,
       endpoints: preset.endpoints ?? endpointsFromProviderTypes(preset.formats, baseUrl),
-      supportedModels: getPresetModelIds(dto.presetKey),
+      supportedModels: presetModels.map((m) => m.id),
     });
 
     return {
       ...provider.toObject(),
       presetLabel: preset.label,
-      importedModelCount: preset.models.length,
+      importedModelCount: presetModels.length,
     };
   }
 
@@ -212,6 +225,31 @@ export class ProvidersController {
   // ============================================================
 
   /**
+   * GET /api/providers/:id/resolve-models — 按渠道所属预设的 provider 解析「非废弃」模型（供「同步最新模型」）。
+   */
+  @Get(':id/resolve-models')
+  async resolveModels(@Param('id') id: string) {
+    const provider = await this.providersService.get(id);
+    if (!provider.presetKey) {
+      throw new HttpException('非预设渠道不支持同步模型', HttpStatus.BAD_REQUEST);
+    }
+
+    const preset = getPresetByKey(provider.presetKey);
+    if (!preset || !preset.provider) {
+      throw new HttpException(`预设 "${provider.presetKey}" 无 provider 映射`, HttpStatus.BAD_REQUEST);
+    }
+
+    const models = await this.providersService.getNonDeprecatedModelsByProvider(preset.provider);
+    return {
+      presetKey: provider.presetKey,
+      presetLabel: preset.label,
+      supportedModels: models.map((m) => m.id),
+      models: models.map((m) => ({ id: m.id, name: m.name })),
+      modelCount: models.length,
+    };
+  }
+
+  /**
    * POST /api/providers/:id/sync-models — 从预设同步模型到模型库
    */
   @Post(':id/sync-models')
@@ -226,13 +264,16 @@ export class ProvidersController {
       throw new HttpException(`预设 "${provider.presetKey}" 不存在`, HttpStatus.NOT_FOUND);
     }
 
-    // 返回预设的模型列表（实际导入由 ModelManagementService.seedDefaultModels 负责）
+    const models = preset.provider
+      ? await this.providersService.getNonDeprecatedModelsByProvider(preset.provider)
+      : [];
+
     return {
       presetKey: provider.presetKey,
       presetLabel: preset.label,
-      models: preset.models.map((m) => ({ id: m.id, name: m.name })),
-      modelCount: preset.models.length,
-      hint: '模型同步需调用 model-management API 导入',
+      models: models.map((m) => ({ id: m.id, name: m.name })),
+      modelCount: models.length,
+      hint: '模型列表来自模型库（已同步 models.dev 非废弃模型）',
     };
   }
 }

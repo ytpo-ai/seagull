@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect, Fragment } from 'react';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
 import { Dialog, Menu, Transition } from '@headlessui/react';
 import {
+  ArrowPathIcon,
   CpuChipIcon,
   PlusIcon,
   PencilIcon,
@@ -1086,6 +1087,19 @@ const ProviderEditDrawer: React.FC<{
     },
   );
 
+  const resolveModelsMutation = useMutation(
+    () => providerService.resolveModels(provider.id),
+    {
+      onSuccess: (data) => {
+        setSupportedModels(data.supportedModels || []);
+        showToast('success', `已同步 ${data.modelCount} 个当前模型`);
+      },
+      onError: (error) => {
+        showToast('error', errorMessage(error, '同步模型失败，请稍后重试'));
+      },
+    },
+  );
+
   const handleSave = () => {
     setFormError('');
     if (!name.trim()) {
@@ -1184,6 +1198,23 @@ const ProviderEditDrawer: React.FC<{
 
         {activeTab === 'models' && (
           <div className="space-y-6">
+            {provider.presetKey && (
+              <div className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-3 py-2">
+                <p className="text-xs text-muted-foreground">
+                  官方渠道模型跟随 models.dev 最新变化，可一键同步当前「非废弃」模型。
+                </p>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => resolveModelsMutation.mutate()}
+                  loading={resolveModelsMutation.isLoading}
+                >
+                  {!resolveModelsMutation.isLoading && <ArrowPathIcon className="h-4 w-4" />}
+                  同步最新模型
+                </Button>
+              </div>
+            )}
             <ModelMultiSelect
               selectedIds={supportedModels}
               onChange={setSupportedModels}

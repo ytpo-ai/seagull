@@ -160,7 +160,10 @@ export interface OfficialPreset {
   endpoints?: ProviderEndpoints;
   description?: string;
   icon?: string;
-  models: PresetModel[];
+  /** models.dev 供应商键（用于从模型库解析当前非废弃模型） */
+  provider?: string;
+  /** 官方精选模型白名单（model 名）；模型库无数据时的回退 + 策展参考 */
+  modelIds?: string[];
 }
 
 export interface PresetModel {

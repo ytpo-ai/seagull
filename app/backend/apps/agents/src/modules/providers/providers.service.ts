@@ -243,6 +243,26 @@ export class ProvidersService {
   }
 
   /**
+   * 某供应商当前「非废弃」模型（官方渠道模型跟随最新，从模型库解析）。
+   */
+  async getNonDeprecatedModelsByProvider(
+    provider: string,
+  ): Promise<Array<{ id: string; name: string; model: string; capabilities: string[] }>> {
+    const normalizedProvider = String(provider || '').trim().toLowerCase();
+    const docs = await this.modelRegistryModel
+      .find({ provider: normalizedProvider, deprecated: false })
+      .sort({ name: 1 })
+      .lean()
+      .exec();
+    return docs.map((d) => ({
+      id: String(d.id),
+      name: String(d.name || ''),
+      model: String(d.model || ''),
+      capabilities: Array.isArray(d.capabilities) ? d.capabilities : [],
+    }));
+  }
+
+  /**
    * 解密 API Key（内部使用，不对外暴露）
    */
   async getDecryptedApiKey(id: string): Promise<string> {

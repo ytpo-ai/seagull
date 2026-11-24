@@ -159,6 +159,18 @@ export const providerService = {
     return Array.isArray(data) ? data : [];
   },
 
+  // 解析渠道所属预设的「非废弃」模型（同步最新模型）
+  async resolveModels(id: string): Promise<{
+    presetKey: string;
+    presetLabel: string;
+    supportedModels: string[];
+    models: Array<{ id: string; name: string }>;
+    modelCount: number;
+  }> {
+    const response = await api.get(`/providers/${id}/resolve-models`);
+    return response.data;
+  },
+
   // 连通性测试
   async test(id: string, dto: TestProviderDto = {}): Promise<TestProviderResult> {
     const response = await api.post(`/providers/${id}/test`, dto);

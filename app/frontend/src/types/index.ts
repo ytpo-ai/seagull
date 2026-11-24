@@ -70,6 +70,10 @@ export interface OfficialPreset {
   endpoints?: Record<string, { baseUrl: string }>;
   description?: string;
   icon?: string;
+  /** models.dev 供应商键（用于解析当前非废弃模型） */
+  provider?: string;
+  /** 官方精选模型白名单（model 名） */
+  modelIds?: string[];
   modelCount: number;
   models: Array<{
     id: string;
