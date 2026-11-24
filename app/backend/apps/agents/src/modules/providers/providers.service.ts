@@ -9,6 +9,12 @@ import { ProxyService } from '../proxy/proxy.service';
 
 const TEST_CONNECTION_TIMEOUT_MS = 15000;
 
+/**
+ * 用户手动添加渠道的过滤条件：排除 seed 内置占位渠道。
+ * seed 占位渠道无 API Key（apiKeyCiphertext 为空字符串）；用户手动添加（手动/预设）必有加密 Key。
+ */
+const USER_ADDED_PROVIDER_FILTER: Record<string, unknown> = { apiKeyCiphertext: { $ne: '' } };
+
 @Injectable()
 export class ProvidersService {
   constructor(
@@ -20,12 +26,12 @@ export class ProvidersService {
   ) {}
 
   /**
-   * 查询所有渠道列表
+   * 查询所有渠道列表（仅用户手动添加，排除 seed 内置占位渠道）
    * 返回脱敏数据（不含 apiKeyCiphertext，仅含 apiKeyHint）
    */
   async list(): Promise<ProviderDocument[]> {
     return this.providerModel
-      .find()
+      .find(USER_ADDED_PROVIDER_FILTER)
       .select('-apiKeyCiphertext')
       .sort({ createdAt: -1 })
       .exec();
@@ -394,13 +400,13 @@ export class ProvidersService {
   }
 
   /**
-   * 构建列表查询条件（search 匹配 name/baseUrl，status 精确筛选）
+   * 构建列表查询条件（仅用户手动添加的渠道 + search 匹配 name/baseUrl + status 精确筛选）
    */
   private buildListQuery(input: {
     search?: string;
     status?: 'active' | 'disabled';
   }): Record<string, unknown> {
-    const conditions: Record<string, unknown>[] = [];
+    const conditions: Record<string, unknown>[] = [USER_ADDED_PROVIDER_FILTER];
     if (input.search?.trim()) {
       const escaped = this.escapeRegex(input.search.trim());
       const regex = new RegExp(escaped, 'i');
@@ -409,7 +415,6 @@ export class ProvidersService {
     if (input.status === 'active' || input.status === 'disabled') {
       conditions.push({ status: input.status });
     }
-    if (conditions.length === 0) return {};
     if (conditions.length === 1) return conditions[0];
     return { $and: conditions };
   }
