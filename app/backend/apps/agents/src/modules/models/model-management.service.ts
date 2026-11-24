@@ -182,6 +182,8 @@ export class ModelManagementService implements OnModuleInit {
     deprecated?: boolean;
     page?: number;
     pageSize?: number;
+    sort?: string;
+    order?: 'asc' | 'desc';
   }): Promise<{ items: ModelPayload[]; total: number; page: number; pageSize: number }> {
     const query: Record<string, any> = {};
 
@@ -200,10 +202,14 @@ export class ModelManagementService implements OnModuleInit {
     const page = Math.max(1, Number(params.page) || 1);
     const pageSize = Math.min(200, Math.max(1, Number(params.pageSize) || 20));
 
+    const sortField = this.mapModelSortField(params.sort);
+    const sortDir: 1 | -1 = params.order === 'asc' ? 1 : -1;
+    const sortObj: Record<string, 1 | -1> = sortField ? { [sortField]: sortDir } : { provider: 1, model: 1 };
+
     const total = await this.modelRegistryModel.countDocuments(query).exec();
     const docs = await this.modelRegistryModel
       .find(query)
-      .sort({ provider: 1, model: 1 })
+      .sort(sortObj)
       .skip((page - 1) * pageSize)
       .limit(pageSize)
       .lean()
@@ -211,6 +217,27 @@ export class ModelManagementService implements OnModuleInit {
 
     const items = await this.enrichModelsWithPricing(docs.map((d) => this.toAIModel(d)));
     return { items, total, page, pageSize };
+  }
+
+  private mapModelSortField(sort?: string): string | null {
+    switch (sort) {
+      case 'name':
+        return 'name';
+      case 'provider':
+        return 'provider';
+      case 'input':
+        return 'cost.input';
+      case 'output':
+        return 'cost.output';
+      case 'cache_read':
+        return 'cost.cache_read';
+      case 'reasoning':
+        return 'cost.reasoning';
+      case 'maxTokens':
+        return 'maxTokens';
+      default:
+        return null;
+    }
   }
 
   /** 按 id 批量解析模型（用于前端选择器回显已选模型名，避免全量加载）。 */

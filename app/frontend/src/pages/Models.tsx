@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
 import { modelService } from '../services/modelService';
 import { AIModel } from '../types';
@@ -110,6 +110,9 @@ const Models: React.FC = () => {
   const [viewMode, setViewMode] = useState<'card' | 'table'>('card');
   const [sortKey, setSortKey] = useState<SortKey>('output');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(24);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [formData, setFormData] = useState<Partial<AIModel>>({
     id: '',
     name: '',
@@ -128,65 +131,57 @@ const Models: React.FC = () => {
     },
   });
 
-  const { data: models, isLoading, refetch } = useQuery('models', modelService.getAvailableModels);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
   const { data: categories } = useQuery('model-categories', modelService.getModelCategories);
 
+  const { data: searchResult, isLoading, isFetching, refetch } = useQuery(
+    ['model-search', selectedProvider, debouncedSearch, sortKey, sortDir, page, pageSize],
+    () =>
+      modelService.searchModels({
+        keyword: debouncedSearch || undefined,
+        provider: selectedProvider === 'all' ? undefined : selectedProvider,
+        page,
+        pageSize,
+        sort: sortKey,
+        order: sortDir,
+      }),
+    { keepPreviousData: true },
+  );
+
+  const models = searchResult?.items || [];
+  const total = searchResult?.total || 0;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
   const createModelMutation = useMutation(modelService.createModel, {
-    onSuccess: () => { queryClient.invalidateQueries('models'); setIsModalOpen(false); resetForm(); },
+    onSuccess: () => { queryClient.invalidateQueries('model-search'); setIsModalOpen(false); resetForm(); },
   });
   const updateModelMutation = useMutation(
     ({ id, data }: { id: string; data: Partial<AIModel> }) => modelService.updateModel(id, data),
-    { onSuccess: () => { queryClient.invalidateQueries('models'); setIsModalOpen(false); setEditingModel(null); resetForm(); } },
+    { onSuccess: () => { queryClient.invalidateQueries('model-search'); setIsModalOpen(false); setEditingModel(null); resetForm(); } },
   );
   const deleteModelMutation = useMutation(modelService.deleteModel, {
-    onSuccess: () => { queryClient.invalidateQueries('models'); },
+    onSuccess: () => { queryClient.invalidateQueries('model-search'); },
   });
 
   const providers = ['all', ...(categories ? Object.keys(categories) : [])];
 
-  const filteredModels = useMemo(() => {
-    return (models || []).filter((model) => {
-      const matchesProvider = selectedProvider === 'all' || model.provider === selectedProvider;
-      const q = searchQuery.toLowerCase();
-      const matchesSearch = !q || model.name.toLowerCase().includes(q) || model.id.toLowerCase().includes(q);
-      return matchesProvider && matchesSearch;
-    });
-  }, [models, selectedProvider, searchQuery]);
-
-  // Compute global max prices for relative bar widths (across filtered set)
+  // 价格条相对宽度按「当前页」计算（分页后无全量数据，跨页相对比例略有差异）
   const { maxInput, maxOutput } = useMemo(() => {
     let mi = 0;
     let mo = 0;
-    for (const m of filteredModels) {
+    for (const m of models) {
       if (m.cost?.input != null && Number.isFinite(m.cost.input)) mi = Math.max(mi, m.cost.input);
       if (m.cost?.output != null && Number.isFinite(m.cost.output)) mo = Math.max(mo, m.cost.output);
     }
     return { maxInput: mi, maxOutput: mo };
-  }, [filteredModels]);
-
-  // Sort models for table view
-  const sortedModels = useMemo(() => {
-    if (viewMode !== 'table') return filteredModels;
-    const list = [...filteredModels];
-    const dir = sortDir === 'asc' ? 1 : -1;
-    list.sort((a, b) => {
-      let va: number | string = 0;
-      let vb: number | string = 0;
-      switch (sortKey) {
-        case 'name':     va = a.name.toLowerCase(); vb = b.name.toLowerCase(); break;
-        case 'provider': va = a.provider; vb = b.provider; break;
-        case 'input':    va = a.cost?.input ?? -1; vb = b.cost?.input ?? -1; break;
-        case 'output':   va = a.cost?.output ?? -1; vb = b.cost?.output ?? -1; break;
-        case 'cache_read': va = a.cost?.cache_read ?? -1; vb = b.cost?.cache_read ?? -1; break;
-        case 'reasoning': va = a.cost?.reasoning ?? -1; vb = b.cost?.reasoning ?? -1; break;
-        case 'maxTokens': va = a.maxTokens; vb = b.maxTokens; break;
-      }
-      if (va < vb) return -1 * dir;
-      if (va > vb) return 1 * dir;
-      return 0;
-    });
-    return list;
-  }, [filteredModels, viewMode, sortKey, sortDir]);
+  }, [models]);
 
   const resetForm = () => {
     setFormData({
@@ -217,6 +212,7 @@ const Models: React.FC = () => {
   const toggleSort = (key: SortKey) => {
     if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
     else { setSortKey(key); setSortDir('desc'); }
+    setPage(1);
   };
 
   const SortIcon: React.FC<{ field: SortKey }> = ({ field }) => {
@@ -253,10 +249,7 @@ const Models: React.FC = () => {
               <h1 className="text-2xl font-bold text-gray-900">模型管理</h1>
             </div>
             <p className="text-gray-500 text-sm ml-1">
-              管理AI模型配置 · 共 <span className="text-emerald-600 font-semibold">{models?.length || 0}</span> 个模型
-              {filteredModels.length !== (models?.length || 0) && (
-                <span className="text-gray-400"> · 当前筛选 {filteredModels.length} 个</span>
-              )}
+              管理AI模型配置 · 共 <span className="text-emerald-600 font-semibold">{total}</span> 个模型
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -308,7 +301,7 @@ const Models: React.FC = () => {
                 return (
                   <button
                     key={provider}
-                    onClick={() => setSelectedProvider(provider)}
+                    onClick={() => { setSelectedProvider(provider); setPage(1); }}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-300 border shadow-sm ${
                       isActive ? `${cfg.bg} ${cfg.border} ${cfg.text}` : 'bg-white border-gray-200 text-gray-500 hover:text-gray-700 hover:border-gray-300'
                     }`}
@@ -350,7 +343,7 @@ const Models: React.FC = () => {
         </div>
 
         {/* ── Content ───────────────────────────────────────────── */}
-        {filteredModels.length === 0 ? (
+        {models.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 animate-[fadeIn_0.5s_ease-out]">
             <div className="w-20 h-20 mb-6 rounded-2xl bg-gray-100 border border-gray-200 flex items-center justify-center">
               <SparklesIcon className="h-10 w-10 text-gray-400" />
@@ -363,7 +356,7 @@ const Models: React.FC = () => {
         ) : viewMode === 'card' ? (
           /* ── Card Grid ────────────────────────────────────────── */
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {filteredModels.map((model, index) => {
+            {models.map((model, index) => {
               const cfg = getProviderConfig(model.provider);
               const hasCost = model.cost && (Number.isFinite(model.cost.input) || Number.isFinite(model.cost.output));
               return (
@@ -514,7 +507,7 @@ const Models: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {sortedModels.map((model) => {
+                  {models.map((model) => {
                     const cfg = getProviderConfig(model.provider);
                     const inputRatio = maxInput > 0 ? (model.cost?.input ?? 0) / maxInput : 0;
                     const outputRatio = maxOutput > 0 ? (model.cost?.output ?? 0) / maxOutput : 0;
@@ -587,6 +580,29 @@ const Models: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* ── Pagination ─────────────────────────────────────────── */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-3 pt-6">
+          <button
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={page <= 1 || isFetching}
+            className="px-3 py-1.5 text-sm rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            上一页
+          </button>
+          <span className="text-sm text-gray-500">
+            第 {page} / {totalPages} 页 · 共 {total} 个
+          </span>
+          <button
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            disabled={page >= totalPages || isFetching}
+            className="px-3 py-1.5 text-sm rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            下一页
+          </button>
+        </div>
+      )}
 
       {/* ── Modal ────────────────────────────────────────────────── */}
       {isModalOpen && (

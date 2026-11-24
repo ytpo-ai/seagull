@@ -15,6 +15,8 @@ export const modelService = {
     deprecated?: boolean;
     page?: number;
     pageSize?: number;
+    sort?: string;
+    order?: 'asc' | 'desc';
   }): Promise<{ items: AIModel[]; total: number; page: number; pageSize: number }> {
     const response = await api.get('/model-management/search', { params });
     return response.data;

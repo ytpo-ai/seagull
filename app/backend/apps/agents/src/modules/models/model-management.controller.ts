@@ -51,6 +51,8 @@ export class ModelManagementController {
     @Query('deprecated') deprecated?: string,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
+    @Query('sort') sort?: string,
+    @Query('order') order?: string,
   ) {
     return this.modelManagementService.searchModels({
       keyword,
@@ -58,6 +60,8 @@ export class ModelManagementController {
       deprecated: deprecated === undefined ? undefined : deprecated === 'true',
       page: page ? Number(page) : undefined,
       pageSize: pageSize ? Number(pageSize) : undefined,
+      sort,
+      order: order === 'asc' ? 'asc' : 'desc',
     });
   }
 
