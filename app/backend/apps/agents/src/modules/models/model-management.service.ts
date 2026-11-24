@@ -103,6 +103,8 @@ export class ModelManagementService implements OnModuleInit {
         deprecated,
         source: 'models.dev',
         capabilities: this.deriveCapabilities(entry),
+        // models.dev 不提供 temperature，按「是否推理模型」写默认值：推理模型只接受 temperature=1，其余用 0.7
+        temperature: entry.reasoning ? 1 : this.settings.defaultTemperature,
       };
       if (entry.cost) setFields.cost = entry.cost;
       if (entry.contextLength !== undefined) setFields.contextLength = entry.contextLength;
