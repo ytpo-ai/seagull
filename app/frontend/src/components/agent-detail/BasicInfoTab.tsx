@@ -166,6 +166,7 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({ agent, roleName, tie
       <Section title="模型" description="推理模型、渠道与额度配置。">
         <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
           <Field label="模型名称">{agent.model?.name}</Field>
+          <Field label="模型 ID">{agent.model?.model}</Field>
           <Field label="渠道">{channelName}</Field>
           <Field label="支持的协议">{channelProtocols === undefined || channelProtocols.length === 0 ? undefined : channelProtocols.map((p) => PROTOCOL_LABELS[p] ?? p).join(' / ')}</Field>
           <Field label="API 密钥">{boundApiKey?.name}</Field>
