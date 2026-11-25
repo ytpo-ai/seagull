@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, Fragment } from 'react';
+import React, { useState, useEffect, Fragment } from 'react';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
 import { Dialog, Menu, Transition } from '@headlessui/react';
 import {
@@ -21,6 +21,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { providerService } from '../services/providerService';
 import { modelService } from '../services/modelService';
+import { ExternalChannelSelect } from '../components/ui/ExternalChannelSelect';
 import { Provider, ProviderType, OfficialPreset, TestProviderResult, WireProtocol } from '../types';
 import { Badge, BadgeVariant } from '../components/ui/Badge';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -490,8 +491,7 @@ const ModelMultiSelect: React.FC<{
     return () => clearTimeout(t);
   }, [searchInput]);
 
-  const { data: categories } = useQuery('model-categories', modelService.getModelCategories);
-  const providers = useMemo(() => Object.keys(categories || {}).sort(), [categories]);
+  const { data: providerOptions = [] } = useQuery('model-providers', modelService.getModelProviders);
 
   const { data: selectedModels = [] } = useQuery(
     ['models-by-ids', selectedIds],
@@ -558,28 +558,14 @@ const ModelMultiSelect: React.FC<{
             className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            onClick={() => { setProviderFilter('all'); setPage(1); }}
-            className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-              providerFilter === 'all' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/70'
-            }`}
-          >
-            全部
-          </button>
-          {providers.map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => { setProviderFilter(p); setPage(1); }}
-              className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                providerFilter === p ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/70'
-              }`}
-            >
-              {p}
-            </button>
-          ))}
+        <div className="w-full">
+          <ExternalChannelSelect
+            providers={providerOptions}
+            value={providerFilter}
+            onChange={(v) => { setProviderFilter(v); setPage(1); }}
+            allLabel="全部渠道"
+            placeholder="按外部渠道筛选…"
+          />
         </div>
         <div className="max-h-48 divide-y divide-border overflow-y-auto rounded-lg border border-border">
           {isFetching && candidates.length === 0 && <p className="p-3 text-xs text-muted-foreground">搜索中…</p>}

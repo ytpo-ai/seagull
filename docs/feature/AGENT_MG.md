@@ -66,6 +66,8 @@
 | | [REQ-009 编辑抽屉化](../requirement/REQ-0051_EDIT_DRAWER.md) | — | — |
 | [MODEL_CHANNEL_PROVIDER_UI_COMPLIANCE_PLAN](../plan/MODEL_CHANNEL_PROVIDER_UI_COMPLIANCE_PLAN.md) | [REQ-0130 渠道页 UI 合规重构](../requirement/REQ-0130_PROVIDER_UI_COMPLIANCE.md) | [开发记录](../development/REQ-0130_DEVELOPMENT.md) | — |
 | | [REQ-0131 渠道列表分页搜索排序](../requirement/REQ-0131_PROVIDER_LIST_PAGING.md) | [开发记录](../development/REQ-0131_DEVELOPMENT.md) | — |
+| [MODEL_CHANNEL_EXTERNAL_CHANNEL_FILTER_PLAN](../plan/MODEL_CHANNEL_EXTERNAL_CHANNEL_FILTER_PLAN.md) | [REQ-0132 模型外部渠道列表接口](../requirement/REQ-0132_MODEL_EXTERNAL_CHANNEL_LIST_API.md) | [开发记录](../development/REQ-0132_DEVELOPMENT.md) | — |
+| | [REQ-0133 外部渠道筛选与展示 UI](../requirement/REQ-0133_EXTERNAL_CHANNEL_FILTER_UI.md) | [开发记录](../development/REQ-0133_DEVELOPMENT.md) | — |
 | [AGENT_MG_UI_COMPLIANCE_PLAN](../plan/AGENT_MG_UI_COMPLIANCE_PLAN.md) | [REQ-0116_AGENT_BOT_LIST_CARD_REFACTOR](../requirement/REQ-0116_AGENT_BOT_LIST_CARD_REFACTOR.md) | [开发记录](../development/REQ-0116_DEVELOPMENT.md) | — |
 | | [REQ-0117_AGENT_EDIT_CREATE_DRAWER_PROMPT](../requirement/REQ-0117_AGENT_EDIT_CREATE_DRAWER_PROMPT.md) | [开发记录](../development/REQ-0117_DEVELOPMENT.md) | — |
 | | [REQ-0118_AGENT_MG_SEMANTIC_UI_COMPONENTS](../requirement/REQ-0118_AGENT_MG_SEMANTIC_UI_COMPONENTS.md) | [开发记录](../development/REQ-0118_DEVELOPMENT.md) | — |

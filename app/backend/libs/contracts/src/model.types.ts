@@ -4,18 +4,8 @@ export interface AIModel {
   description?: string;
   availability?: string;
   deprecated?: boolean;
-  provider:
-    | 'openai'
-    | 'anthropic'
-    | 'google'
-    | 'local'
-    | 'deepseek'
-    | 'mistral'
-    | 'alibaba'
-    | 'moonshotai'
-    | 'xai'
-    | 'minimax'
-    | 'zhipuai';
+  /** 外部渠道（models.dev 供应商键），如 openai / anthropic / moonshotai / inco / adzuki 等 */
+  provider: string;
   model: string;
   maxTokens: number;
   temperature?: number;

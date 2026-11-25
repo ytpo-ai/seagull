@@ -70,6 +70,12 @@ export class ModelManagementController {
     return this.modelManagementService.getModelCategories();
   }
 
+  /** 返回模型库全部「外部渠道」去重清单（provider + 数量 + 友好名），供前端可搜索筛选。 */
+  @Get('providers')
+  listProviders() {
+    return this.modelManagementService.listProviders();
+  }
+
   @Get('recommended')
   getRecommendedModels() {
     return this.modelManagementService.getRecommendedModels();

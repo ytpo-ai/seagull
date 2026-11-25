@@ -163,6 +163,29 @@ export class ModelManagementService implements OnModuleInit {
     return MODEL_CATEGORIES;
   }
 
+  /**
+   * 返回模型库中全部「外部渠道」（models.dev 供应商键 = registry.provider）的去重清单，
+   * 每个渠道附带模型数量与已知友好名（头部渠道）。供前端可搜索筛选使用。
+   */
+  async listProviders(): Promise<Array<{ provider: string; name?: string; count: number }>> {
+    const rows = await this.modelRegistryModel
+      .aggregate<{ _id: string; count: number }>([
+        { $group: { _id: '$provider', count: { $sum: 1 } } },
+        { $sort: { _id: 1 as const } },
+      ])
+      .exec();
+
+    return rows.map((row) => {
+      const provider = String(row._id || '');
+      const friendlyName = MODEL_CATEGORIES[provider]?.name;
+      return {
+        provider,
+        ...(friendlyName ? { name: friendlyName } : {}),
+        count: Number(row.count) || 0,
+      };
+    });
+  }
+
   /** 返回当前标记为废弃的模型（provider + model + name），供 bot 废弃提示使用。 */
   async getDeprecatedModels(): Promise<Array<{ provider: string; model: string; name: string }>> {
     const docs = await this.modelRegistryModel

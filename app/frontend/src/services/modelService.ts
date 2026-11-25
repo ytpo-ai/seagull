@@ -35,6 +35,12 @@ export const modelService = {
     return response.data;
   },
 
+  // 获取模型库全部外部渠道（去重 + 数量 + 友好名）
+  async getModelProviders(): Promise<Array<{ provider: string; name?: string; count: number }>> {
+    const response = await api.get('/model-management/providers');
+    return Array.isArray(response.data) ? response.data : [];
+  },
+
   // 获取推荐模型
   async getRecommendedModels(): Promise<AIModel[]> {
     const response = await api.get('/model-management/recommended');

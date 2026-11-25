@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
 import { modelService } from '../services/modelService';
 import { AIModel } from '../types';
+import { ExternalChannelSelect } from '../components/ui/ExternalChannelSelect';
 import {
   CpuChipIcon,
   PlusIcon,
@@ -38,6 +39,9 @@ const PROVIDER_CONFIG: Record<string, { name: string; logo: string; bg: string; 
 const DEFAULT_STYLE = { name: 'Unknown', logo: '💻', bg: 'bg-gray-50', border: 'border-gray-200', text: 'text-gray-700', accent: 'bg-gray-600' };
 
 const getProviderConfig = (provider: string) => PROVIDER_CONFIG[provider] || DEFAULT_STYLE;
+
+/** 外部渠道展示名：头部渠道用友好名，其余展示原始 key（如 inco / adzuki）。 */
+const providerDisplayName = (provider: string): string => PROVIDER_CONFIG[provider]?.name || provider;
 
 // ---------------------------------------------------------------------------
 // Price helpers
@@ -139,7 +143,7 @@ const Models: React.FC = () => {
     return () => clearTimeout(t);
   }, [searchQuery]);
 
-  const { data: categories } = useQuery('model-categories', modelService.getModelCategories);
+  const { data: providerOptions = [] } = useQuery('model-providers', modelService.getModelProviders);
 
   const { data: searchResult, isLoading, isFetching, refetch } = useQuery(
     ['model-search', selectedProvider, debouncedSearch, sortKey, sortDir, page, pageSize],
@@ -169,8 +173,6 @@ const Models: React.FC = () => {
   const deleteModelMutation = useMutation(modelService.deleteModel, {
     onSuccess: () => { queryClient.invalidateQueries('model-search'); },
   });
-
-  const providers = ['all', ...(categories ? Object.keys(categories) : [])];
 
   // 价格条相对宽度按「当前页」计算（分页后无全量数据，跨页相对比例略有差异）
   const { maxInput, maxOutput } = useMemo(() => {
@@ -289,27 +291,19 @@ const Models: React.FC = () => {
 
         {/* ── Filters & Search ──────────────────────────────────── */}
         <div className="flex flex-col lg:flex-row gap-4 mb-8">
-          <div className="flex items-center gap-2 flex-wrap animate-[fadeIn_0.5s_ease-out_0.3s_both]">
-            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-lg border border-gray-200 shadow-sm">
+          <div className="flex items-center gap-2 animate-[fadeIn_0.5s_ease-out_0.3s_both]">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-lg border border-gray-200 shadow-sm shrink-0">
               <AdjustmentsHorizontalIcon className="h-4 w-4 text-gray-400" />
-              <span className="text-xs text-gray-500 font-medium">提供商</span>
+              <span className="text-xs text-gray-500 font-medium">外部渠道</span>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {providers.map((provider) => {
-                const cfg = provider !== 'all' ? getProviderConfig(provider) : DEFAULT_STYLE;
-                const isActive = selectedProvider === provider;
-                return (
-                  <button
-                    key={provider}
-                    onClick={() => { setSelectedProvider(provider); setPage(1); }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-300 border shadow-sm ${
-                      isActive ? `${cfg.bg} ${cfg.border} ${cfg.text}` : 'bg-white border-gray-200 text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                    }`}
-                  >
-                    {provider === 'all' ? '全部' : cfg.name}
-                  </button>
-                );
-              })}
+            <div className="w-56">
+              <ExternalChannelSelect
+                providers={providerOptions}
+                value={selectedProvider}
+                onChange={(v) => { setSelectedProvider(v); setPage(1); }}
+                allLabel="全部渠道"
+                placeholder="搜索渠道…"
+              />
             </div>
           </div>
           <div className="flex-1 min-w-[180px] max-w-xl animate-[fadeIn_0.5s_ease-out_0.5s_both]">
@@ -376,8 +370,8 @@ const Models: React.FC = () => {
                         <p className="text-gray-400 text-xs font-mono mt-0.5">{model.id}</p>
                       </div>
                     </div>
-                    <span className={`px-2.5 py-1 rounded-full text-[10px] font-medium ${cfg.bg} ${cfg.text} border ${cfg.border}`}>
-                      {cfg.name}
+                    <span className={`px-2.5 py-1 rounded-full text-[10px] font-medium ${cfg.bg} ${cfg.text} border ${cfg.border}`} title={model.provider}>
+                      {providerDisplayName(model.provider)}
                     </span>
                   </div>
 
@@ -401,10 +395,16 @@ const Models: React.FC = () => {
                     </div>
                   )}
 
-                  {/* Model ID */}
-                  <div className="mb-4 p-3 bg-gray-50 rounded-xl border border-gray-100">
-                    <p className="text-gray-400 text-[10px] uppercase tracking-wider mb-1">Model ID</p>
-                    <p className="text-gray-600 text-xs font-mono truncate">{model.model}</p>
+                  {/* 外部渠道 & Model ID */}
+                  <div className="mb-4 grid grid-cols-2 gap-2">
+                    <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                      <p className="text-gray-400 text-[10px] uppercase tracking-wider mb-1">外部渠道</p>
+                      <p className="text-gray-600 text-xs font-medium truncate" title={model.provider}>{model.provider}</p>
+                    </div>
+                    <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                      <p className="text-gray-400 text-[10px] uppercase tracking-wider mb-1">Model ID</p>
+                      <p className="text-gray-600 text-xs font-mono truncate">{model.model}</p>
+                    </div>
                   </div>
 
                   {/* Parameters */}
@@ -475,7 +475,7 @@ const Models: React.FC = () => {
                     </th>
                     <th className="text-left px-4 py-3">
                       <button onClick={() => toggleSort('provider')} className="flex items-center gap-1 text-[11px] text-gray-500 uppercase tracking-wider font-semibold hover:text-gray-700">
-                        Provider <SortIcon field="provider" />
+                        外部渠道 <SortIcon field="provider" />
                       </button>
                     </th>
                     <th className="text-right px-4 py-3">
@@ -526,9 +526,14 @@ const Models: React.FC = () => {
                           </div>
                         </td>
                         <td className="px-4 py-3">
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${cfg.bg} ${cfg.text} border ${cfg.border}`}>
-                            {cfg.name}
-                          </span>
+                          <div className="flex flex-col gap-0.5">
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${cfg.bg} ${cfg.text} border ${cfg.border}`} title={model.provider}>
+                              {providerDisplayName(model.provider)}
+                            </span>
+                            {providerDisplayName(model.provider) !== model.provider && (
+                              <span className="text-[10px] text-gray-400 font-mono">{model.provider}</span>
+                            )}
+                          </div>
                         </td>
                         {/* Input price cell with inline bar */}
                         <td className="px-4 py-3 text-right">
