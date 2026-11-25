@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { createHash, randomBytes } from 'crypto';
 import { ConnectorClient, ConnectorClientDocument } from '../../../schemas/connector-client.schema';
+import { ConnectorClientToolStatus, ConnectorClientToolStatusDocument } from '../../../schemas/connector-client-tool-status.schema';
 import { ConnectorSession, ConnectorSessionDocument } from '../../../schemas/connector-session.schema';
 import { Employee, EmployeeDocument } from '../../../../../../src/shared/schemas/employee.schema';
 import { Agent, AgentDocument } from '../../../schemas/agent.schema';
@@ -69,6 +70,14 @@ export interface RockDetail extends RockInfo {
   executingTasks: ExecutingTask[];
 }
 
+/** Rock 上报的一条外部工具服务状态行（`POST /v1/connectors/tool-status`）。 */
+export interface ToolStatusRow {
+  id: string;
+  running: boolean;
+  version?: string;
+  lastCheckedAt?: string;
+}
+
 /** 脱敏 / lean 结果兼容的客户端类型。 */
 type ConnectorClientPlain = ConnectorClient & { _id?: unknown };
 
@@ -88,6 +97,8 @@ export class ConnectorClientService {
     private readonly internalApiClient: InternalApiClient,
     @InjectModel(ConnectorSession.name)
     private readonly connectorSessionModel: Model<ConnectorSessionDocument>,
+    @InjectModel(ConnectorClientToolStatus.name)
+    private readonly connectorClientToolStatusModel: Model<ConnectorClientToolStatusDocument>,
     @InjectModel(Employee.name)
     private readonly employeeModel: Model<EmployeeDocument>,
     @InjectModel(Agent.name)
@@ -156,6 +167,26 @@ export class ConnectorClientService {
     const update: Record<string, unknown> = { lastHeartbeatAt: new Date() };
     if (ipAddress) update.ipAddress = ipAddress;
     await this.connectorClientModel.updateOne({ clientId }, { $set: update }).exec();
+  }
+
+  /** REQ-0141：记录 Rock 客户端最近上报的外部工具服务状态（按 clientId upsert）。 */
+  async reportToolStatus(clientId: string, employeeId: string, tools: ToolStatusRow[]): Promise<void> {
+    const rows = tools
+      .filter((tool) => typeof tool?.id === 'string' && tool.id.length > 0 && typeof tool.running === 'boolean')
+      .map((tool) => ({
+        id: tool.id,
+        running: tool.running,
+        ...(typeof tool.version === 'string' && tool.version.length > 0 ? { version: tool.version } : {}),
+        ...(typeof tool.lastCheckedAt === 'string' ? { lastCheckedAt: tool.lastCheckedAt } : {}),
+      }));
+    await this.connectorClientToolStatusModel.updateOne(
+      { clientId },
+      {
+        $set: { employeeId, tools: rows, updatedAt: new Date() },
+        $setOnInsert: { createdAt: new Date() },
+      },
+      { upsert: true },
+    ).exec();
   }
 
   /** REQ-0079：Rock 管理列表（所有成员可见）。仅展示已 onboarded（至少发过一次心跳）的 Rock；派生字段 online/executingTaskCount 在内存过滤。 */

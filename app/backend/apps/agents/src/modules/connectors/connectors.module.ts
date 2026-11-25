@@ -11,6 +11,7 @@ import { ConnectorSession, ConnectorSessionSchema } from '../../schemas/connecto
 import { ConnectorEvent, ConnectorEventSchema } from '../../schemas/connector-event.schema';
 import { SeatClaim, SeatClaimSchema } from '../../schemas/seat-claim.schema';
 import { ConnectorClient, ConnectorClientSchema } from '../../schemas/connector-client.schema';
+import { ConnectorClientToolStatus, ConnectorClientToolStatusSchema } from '../../schemas/connector-client-tool-status.schema';
 import { Skill, SkillSchema } from '../../schemas/agent-skill.schema';
 import { Employee, EmployeeSchema } from '../../../../../src/shared/schemas/employee.schema';
 import { AgentApiKeyModule } from '../agent-api-keys/agent-api-key.module';
@@ -33,6 +34,7 @@ import { ConnectorClientService } from './connector-client/connector-client.serv
 import { ConnectorGatewayService } from './gateway/connector-gateway.service';
 import { ConnectorGatewayController } from './gateway/connector-gateway.controller';
 import { ConnectorsInternalController } from './connectors-internal.controller';
+import { LlmLogModule } from '../llm-logs/llm-log.module';
 
 @Module({
   imports: [
@@ -48,6 +50,7 @@ import { ConnectorsInternalController } from './connectors-internal.controller';
       { name: ConnectorEvent.name, schema: ConnectorEventSchema },
       { name: SeatClaim.name, schema: SeatClaimSchema },
       { name: ConnectorClient.name, schema: ConnectorClientSchema },
+      { name: ConnectorClientToolStatus.name, schema: ConnectorClientToolStatusSchema },
       { name: Employee.name, schema: EmployeeSchema },
       { name: Skill.name, schema: SkillSchema },
     ]),
@@ -57,6 +60,7 @@ import { ConnectorsInternalController } from './connectors-internal.controller';
     ModelModule,
     WorkQueueModule,
     ToolModule,
+    LlmLogModule,
   ],
   controllers: [
     LlmProxyController,

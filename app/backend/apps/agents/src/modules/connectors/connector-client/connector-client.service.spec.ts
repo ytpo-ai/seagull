@@ -75,14 +75,21 @@ describe('ConnectorClientService', () => {
       aggregate: () => ({ exec: async () => [] }),
       find: () => ({ sort: () => ({ lean: () => ({ exec: async () => [] }) }) }),
     };
+    const toolStatusUpdateCalls: Array<{ filter: any; update: any; options: any }> = [];
+    const toolStatusModel: any = {
+      updateOne: (filter: any, update: any, options: any) => {
+        toolStatusUpdateCalls.push({ filter, update, options });
+        return { exec: async () => undefined };
+      },
+    };
     const employeeModel: any = {
       find: () => ({ lean: () => ({ exec: async () => [] }) }),
     };
     const agentModel: any = {
       find: () => ({ lean: () => ({ exec: async () => [] }) }),
     };
-    const service = new ConnectorClientService(model, internalApiClient, sessionModel, employeeModel, agentModel);
-    return { service, store, updateCalls };
+    const service = new ConnectorClientService(model, internalApiClient, sessionModel, toolStatusModel, employeeModel, agentModel);
+    return { service, store, updateCalls, toolStatusUpdateCalls };
   }
 
   it('register 返回 clientId + 员工级明文 key（仅一次）', async () => {
@@ -130,6 +137,26 @@ describe('ConnectorClientService', () => {
     expect(updateCalls[0].filter).toEqual({ clientId: registered.clientId });
     expect(updateCalls[0].update.$set.lastHeartbeatAt).toBeInstanceOf(Date);
     expect(updateCalls[0].update.$set.ipAddress).toBe('1.2.3.4');
+  });
+
+  it('reportToolStatus：按 clientId upsert 并规范化工具状态行', async () => {
+    const { service, toolStatusUpdateCalls } = buildService();
+    await service.reportToolStatus('client-1', 'emp-a', [
+      { id: 'codex', running: true, version: '1.0.0', lastCheckedAt: '2026-11-25T00:00:00.000Z' },
+      { id: 'opencode', running: false },
+      { id: '', running: true },
+      { id: 'bad', running: 'yes' as any },
+    ]);
+
+    expect(toolStatusUpdateCalls).toHaveLength(1);
+    expect(toolStatusUpdateCalls[0].filter).toEqual({ clientId: 'client-1' });
+    expect(toolStatusUpdateCalls[0].options).toEqual({ upsert: true });
+    expect(toolStatusUpdateCalls[0].update.$set.employeeId).toBe('emp-a');
+    expect(toolStatusUpdateCalls[0].update.$set.tools).toEqual([
+      { id: 'codex', running: true, version: '1.0.0', lastCheckedAt: '2026-11-25T00:00:00.000Z' },
+      { id: 'opencode', running: false },
+    ]);
+    expect(toolStatusUpdateCalls[0].update.$setOnInsert.createdAt).toBeInstanceOf(Date);
   });
 
   it('listAll：仅展示发过心跳的 Rock；未绑定的 key 不展示', async () => {

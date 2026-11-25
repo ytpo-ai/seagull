@@ -79,6 +79,8 @@
 | | [REQ-0128 会话/单步骤 usage 统一](../requirement/REQ-0128_PROTOCOL_USAGE_SESSION.md)（draft） | — | — |
 | | [REQ-0129 协议下放前端展示/选择 + 部署 skill 落地](../requirement/REQ-0129_PROTOCOL_UI_DEPLOY.md)（in-review） | [开发记录](../development/REQ-0129_DEVELOPMENT.md) | — |
 | [SEAGULL_LLM_LOGS_PAGE_PLAN](../plan/SEAGULL_LLM_LOGS_PAGE_PLAN.md) | [REQ-0136 LLM 日志页（llm_log 全局 bot 转发日志 + 查询页）](../requirement/REQ-0136_LLM_LOG_PAGE.md)（in-review） | [开发记录](../development/REQ-0136_DEVELOPMENT.md) | — |
+| [ROCK_TOOL_SERVICE_STATUS_PLAN](../plan/ROCK_TOOL_SERVICE_STATUS_PLAN.md) | [REQ-0140 Rock 外部工具服务状态周期探测 + 本地面板展示](../requirement/REQ-0140_ROCK_TOOL_SERVICE_PROBE.md)（draft） | — | — |
+| | [REQ-0141 外部工具服务状态上报 Seagull + 云端存储](../requirement/REQ-0141_TOOL_SERVICE_STATUS_REPORT.md)（draft） | — | — |
 
 ## 1. 功能设计
 

@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, Get, Param, Post, Query, Req, Res } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { ConnectorGatewayService, RockReportEvent, RockIdentity } from './connector-gateway.service';
-import { ConnectorClientService } from '../connector-client/connector-client.service';
+import { ConnectorClientService, ToolStatusRow } from '../connector-client/connector-client.service';
 
 interface ReportBody {
   events?: RockReportEvent[];
@@ -48,6 +48,18 @@ export class ConnectorGatewayController {
     const client = await this.connectorClientService.resolveClientByKey(bearer);
     if (!client) return { ok: false };
     await this.connectorClientService.heartbeat(client.clientId, this.clientIp(req));
+    return { ok: true };
+  }
+
+  /** REQ-0141：接收 Rock 上报的外部工具服务状态，bearer key 鉴权后按 clientId upsert。 */
+  @Post('tool-status')
+  async toolStatus(@Req() req: Request, @Body() body: { tools?: ToolStatusRow[] }): Promise<{ ok: boolean }> {
+    const bearer = this.extractBearerToken(req);
+    if (!bearer) return { ok: false };
+    const client = await this.connectorClientService.resolveClientByKey(bearer);
+    if (!client) return { ok: false };
+    const tools = Array.isArray(body?.tools) ? body.tools : [];
+    await this.connectorClientService.reportToolStatus(client.clientId, client.employeeId, tools);
     return { ok: true };
   }
 
