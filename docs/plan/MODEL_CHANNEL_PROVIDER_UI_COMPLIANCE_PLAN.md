@@ -26,7 +26,7 @@
 3. [ ] 前端 `Providers.tsx`：语义色 token + 统一组件替换（`Button/Input/Select/Sheet`）+ 表格样式对齐 §7
 4. [ ] 前端 `Providers.tsx`：全部 `useMutation` 补 `onError`/`onSuccess` toast；列表补 `isError` 错误态 + 重试
 5. [ ] 前端 `Providers.tsx`：搜索框 + 状态筛选 + 排序 + 分页（服务端参数），名称可点击进抽屉，「⋯更多」菜单承载编辑/删除，补创建时间列
-6. [ ] 验证（tsc/build/lint）+ 更新 `docs/feature/AGENT_MG.md` 追溯表 + 提交
+6. [ ] 验证（tsc/build/lint）+ 更新 `docs/feature/AGENT_MODEL_CHANNEL.md` 追溯表 + 提交
 
 ## 关键影响点
 

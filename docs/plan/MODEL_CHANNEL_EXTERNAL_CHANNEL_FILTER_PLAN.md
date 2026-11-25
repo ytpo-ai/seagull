@@ -4,7 +4,7 @@
 
 | 字段 | 值 |
 |------|-----|
-| 所属 Feature | [AGENT_MG](../feature/AGENT_MG.md) |
+| 所属 Feature | [AGENT_MODEL_CHANNEL](../feature/AGENT_MODEL_CHANNEL.md) |
 | 需求管理 ID | — |
 | 所属项目 | — |
 | OpenCode Session | — |

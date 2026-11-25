@@ -4,7 +4,7 @@
 
 | 字段 | 值 |
 |------|-----|
-| 所属 Feature | [AGENT_MG](../feature/AGENT_MG.md) |
+| 所属 Feature | [AGENT_MODEL_CHANNEL](../feature/AGENT_MODEL_CHANNEL.md) |
 | 需求管理 ID | — |
 | 所属项目 | — |
 | OpenCode Session | — |
@@ -64,7 +64,7 @@ Seagull 当前的模型接入方式是将模型列表静态定义在 `AVAILABLE_
 - **数据库**：新增 `providers` collection；`agent_model_registry` 演进为统一模型表；`agents.model.provider` 改为 `agents.model.providerId`
 - **API**：新增 `/providers/*` 端点；调整 `/model-management/*` 端点
 - **类型/契约**：`libs/contracts/src/model.types.ts` 中 AIModel.provider → providerId
-- **文档**：更新 function docs（AGENT_MG.md），新增 technical docs
+- **文档**：更新 function docs（AGENT_MODEL_CHANNEL.md），新增 technical docs
 
 ## 7. 风险与依赖
 

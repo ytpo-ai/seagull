@@ -21,7 +21,7 @@
 3. [ ] 前端：接入 LLM 模型库数据源（复用 `modelService.getAvailableModels()`，按 provider/关键词筛选）
 4. [ ] 前端：渠道编辑改为右侧抽屉 `ProviderEditDrawer`，测试/删除按钮移入抽屉，列表仅保留「编辑」入口
 5. [ ] 前端：抽屉内实现模型自定义增删 + 连通性测试；手动创建也支持模型选择（预设创建仍自动导入预设模型）
-6. [ ] 验证（tsc/build）+ 更新 `docs/feature/AGENT_MG.md` 追溯表 + 提交
+6. [ ] 验证（tsc/build）+ 更新 `docs/feature/AGENT_MODEL_CHANNEL.md` 追溯表 + 提交
 
 ## 关键影响点
 
