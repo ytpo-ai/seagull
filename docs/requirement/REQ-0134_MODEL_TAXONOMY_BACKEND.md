@@ -9,7 +9,7 @@
 | 所属 Plan | [MODEL_CHANNEL_MODEL_TAXONOMY_PLAN](../plan/MODEL_CHANNEL_MODEL_TAXONOMY_PLAN.md) |
 | 需求管理 ID | — |
 | OpenCode Session | — |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-11-25 |
 | 最后更新 | 2026-11-25 |
 
@@ -57,7 +57,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0134_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0134_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

@@ -8,7 +8,7 @@
 | 需求管理 ID | — |
 | 所属项目 | — |
 | OpenCode Session | — |
-| 状态 | approved |
+| 状态 | done |
 | 优先级 | high |
 | 创建日期 | 2026-11-25 |
 
@@ -43,8 +43,8 @@
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0134 | 模型分层后端（family + 官方/第三方 + 接入/内部渠道筛选接口） | [链接](../requirement/REQ-0134_MODEL_TAXONOMY_BACKEND.md) | draft |
-| REQ-0135 | 模型分层前端（模型管理页四筛选 + 渠道编辑两步筛选） | [链接](../requirement/REQ-0135_MODEL_TAXONOMY_FRONTEND.md) | draft |
+| REQ-0134 | 模型分层后端（family + 官方/第三方 + 接入/内部渠道筛选接口） | [链接](../requirement/REQ-0134_MODEL_TAXONOMY_BACKEND.md) | done |
+| REQ-0135 | 模型分层前端（模型管理页四筛选 + 渠道编辑两步筛选） | [链接](../requirement/REQ-0135_MODEL_TAXONOMY_FRONTEND.md) | done |
 
 ## 6. 关键影响点
 
