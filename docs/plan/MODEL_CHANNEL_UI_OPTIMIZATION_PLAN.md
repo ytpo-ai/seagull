@@ -49,3 +49,4 @@
 | [REQ-0137 模型管理页 UI 优化](../requirement/REQ-0137_MODEL_PAGE_UI_OPTIMIZATION.md) | 筛选层级/搜索框位置/渠道加宽/卡片去标签 | draft |
 | [REQ-0138 渠道创建三步向导与协议编辑重构](../requirement/REQ-0138_PROVIDER_CREATE_WIZARD_PROTOCOL.md) | 三步向导 + 3 协议展开编辑器 + 官方可编辑 | draft |
 | [REQ-0139 模型系列渠道联动与已接入计数对齐](../requirement/REQ-0139_FAMILY_PROVIDER_LINK_AND_COUNT.md) | 系列→渠道联动 + 已接入模型去重计数 | draft |
+| [REQ-0142 渠道解绑官方预设与模型数展示](../requirement/REQ-0142_PROVIDER_UNBIND_PRESET_AND_MODEL_COUNT.md) | 列表模型数列 + 解绑官方预设 + 布局修复 | draft |
