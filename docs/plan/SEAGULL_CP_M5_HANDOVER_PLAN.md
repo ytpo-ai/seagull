@@ -11,7 +11,7 @@
 
 | 字段 | 值 |
 |------|-----|
-| 所属 Feature | 跨模块：[AGENT_MG](../feature/AGENT_MG.md)（岗位交接 + 归档态）· [AGENT_MEMO](../feature/AGENT_MEMO.md)（记忆随行打包）· [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md)（召回继承合并） |
+| 所属 Feature | 跨模块：[AGENT_BOT](../feature/AGENT_BOT.md)（岗位交接 + 归档态）· [AGENT_MEMO](../feature/AGENT_MEMO.md)（记忆随行打包）· [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md)（召回继承合并） |
 | 上游 roadmap | [SEAGULL_CONTROL_PLANE_PLAN](./SEAGULL_CONTROL_PLANE_PLAN.md) §4 M5 |
 | 需求管理 ID | — |
 | 所属项目 | — |
@@ -51,7 +51,7 @@ M4 已交付「工作队列（义务传递）+ 评价/Skill 闭环 + 外部 agen
 
 6. **前端交接 UI**：agent 详情页「岗位交接」入口（选目标 agent + 原因 + 确认），交接历史展示，superseded/archived 状态标记。复用 `app/frontend/src/components/agent-detail`。
 
-7. **测试 + 文档**：交接竞态、继承召回合并、失效引用救援、B6 部分失败容错、敌意 QA；更新 `AGENT_MG` / `AGENT_MEMO` / `AGENT_RUNTIME` 追溯表 + 回链 roadmap §5。
+7. **测试 + 文档**：交接竞态、继承召回合并、失效引用救援、B6 部分失败容错、敌意 QA；更新 `AGENT_BOT` / `AGENT_MEMO` / `AGENT_RUNTIME` 追溯表 + 回链 roadmap §5。
 
 ## 5. Requirement 拆解
 
@@ -69,7 +69,7 @@ M4 已交付「工作队列（义务传递）+ 评价/Skill 闭环 + 外部 agen
 - **API**：`POST /agents/:fromId/handover`、`GET /agents/:id/handovers`、记忆导出端点。
 - **前端**（`app/frontend/src/`）：agent 详情页交接入口/历史/归档态（`components/agent-detail` + `services/agentService.ts`）。
 - **测试**：交接竞态、继承召回合并、失效引用救援（S2）、B6 部分失败容错、敌意 QA。
-- **文档**：`AGENT_MG` / `AGENT_MEMO` / `AGENT_RUNTIME` 追溯表 + roadmap §5。
+- **文档**：`AGENT_BOT` / `AGENT_MEMO` / `AGENT_RUNTIME` 追溯表 + roadmap §5。
 
 ## 7. 风险与依赖
 

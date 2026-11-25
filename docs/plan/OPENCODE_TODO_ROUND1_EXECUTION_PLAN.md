@@ -14,7 +14,7 @@
 ## 3. 执行步骤（本次确认版）
 
 1. 重排 `docs/issue/TODO.md`：新增文档设计前置项（TODO 0），并将文档收口拆为前置设计与后置回填。
-2. 更新 `docs/feature/AGENT_MG.md`：补充 Agent `config` 的 JSON 编辑入口与数据约束。
+2. 更新 `docs/feature/AGENT_BOT.md`：补充 Agent `config` 的 JSON 编辑入口与数据约束。
 3. 更新 `docs/feature/AGENT_RUNTIME.md`：补充 OpenCode 执行前门禁、`agent_runs` 扩展字段与同步状态口径。
 4. 新增 `docs/feature/ENGINEERING_INTELLIGENCE.md`：补充 EI 在 OpenCode 事件同步与分析层职责设计。
 5. 更新 `docs/feature/INDEX.md`：修复工程智能功能文档索引缺失。

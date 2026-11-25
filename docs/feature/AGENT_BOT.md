@@ -1,4 +1,4 @@
-# Agent Management（Agent 管理）
+# Agent BOT Management（Agent BOT 管理）
 
 ## 1. 功能设计
 
@@ -49,8 +49,6 @@
 |------|------------|-------------|-----|
 | [AGENT_MG_MODEL_SELECTION_FILTER_SORT_PLAN](../plan/AGENT_MG_MODEL_SELECTION_FILTER_SORT_PLAN.md) | [REQ-0005_MODEL_SELECTION_FILTER_SORT](../requirement/REQ-0005_MODEL_SELECTION_FILTER_SORT.md) | [开发记录](../development/REQ-0005_DEVELOPMENT.md) | — |
 | [AGENT_MG_AGENT_LIST_FILTER_PERSIST_PLAN](../plan/AGENT_MG_AGENT_LIST_FILTER_PERSIST_PLAN.md) | [REQ-0006_AGENT_LIST_FILTER_PERSIST](../requirement/REQ-0006_AGENT_LIST_FILTER_PERSIST.md) | [开发记录](../development/REQ-0006_DEVELOPMENT.md) | — |
-| [SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN](../plan/SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN.md) | [REQ-0007_AGENT_API_KEY](../requirement/REQ-0007_AGENT_API_KEY.md) | [开发记录](../development/REQ-0007_DEVELOPMENT.md) | — |
-| [SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN](../plan/SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN.md) | [REQ-0008_HR_AUTO_EVALUATION](../requirement/REQ-0008_HR_AUTO_EVALUATION.md) | [开发记录](../development/REQ-0008_DEVELOPMENT.md) | — |
 | [SEAGULL_CP_M5_HANDOVER_PLAN](../plan/SEAGULL_CP_M5_HANDOVER_PLAN.md) | [REQ-0009_AGENT_HANDOVER](../requirement/REQ-0009_AGENT_HANDOVER.md) | [开发记录](../development/REQ-0009_DEVELOPMENT.md) | — |
 | [EXCLUSIVE_ASSISTANT_BOT_MANAGEMENT_PLAN](../plan/EXCLUSIVE_ASSISTANT_BOT_MANAGEMENT_PLAN.md) | [REQ-0010_EXCLUSIVE_ASSISTANT_POSITION_TEMPLATE](../requirement/REQ-0010_EXCLUSIVE_ASSISTANT_POSITION_TEMPLATE.md) | [开发记录](../development/REQ-0010_DEVELOPMENT.md) | — |
 | | [REQ-0011_AGENT_TIER_4_LEVEL](../requirement/REQ-0011_AGENT_TIER_4_LEVEL.md) | [开发记录](../development/REQ-0011_DEVELOPMENT.md) | — |
@@ -72,6 +70,7 @@
 | `AGENTS_PAGE_SPLIT_REFACTOR_PLAN.md` | Agent 管理页页面拆分重构计划 |
 | `AGENT_MG_MODEL_SELECTION_FILTER_SORT_PLAN.md` | Agent 编辑模型选择：按 API Key 供应商过滤并按价格排序 |
 | `AGENT_MG_AGENT_LIST_FILTER_PERSIST_PLAN.md` | Agent 列表筛选状态持久化计划 |
+| `AGENT_CONFIG_JSON_EXTENSION_PLAN.md` | Agent `config` 字段扩展计划 |
 
 ### 需求文档 (docs/requirement/)
 
@@ -90,9 +89,7 @@
 
 | 文件 | 说明 |
 |------|------|
-| `plan/AGENT_CONFIG_JSON_EXTENSION_PLAN.md` | Agent `config` 字段扩展计划 |
 | `api/agents-api.md` | Agent 创建/更新/查询接口口径 |
-| `technical/OPENCODE_EI_DATA_LAYER_TECHNICAL_DESIGN.md` | OpenCode 门禁与配额前置校验约束 |
 
 ---
 

@@ -13,7 +13,7 @@
 
 | 字段 | 值 |
 |------|-----|
-| 所属 Feature | 跨模块：[AGENT_RUNTIME](../feature/AGENT_RUNTIME.md)（工作队列）· [AGENT_MG](../feature/AGENT_MG.md)（HR 考核）· [AGENT_SKILL](../feature/AGENT_SKILL.md)（生命周期）· [AGENT_MEMO](../feature/AGENT_MEMO.md)（记忆权重回流） |
+| 所属 Feature | 跨模块：[AGENT_RUNTIME](../feature/AGENT_RUNTIME.md)（工作队列）· HR（hr/hr_kpi，功能文档待完善）· [AGENT_SKILL](../feature/AGENT_SKILL.md)（生命周期）· [AGENT_MEMO](../feature/AGENT_MEMO.md)（记忆权重回流） |
 | 上游 roadmap | [SEAGULL_CONTROL_PLANE_PLAN](./SEAGULL_CONTROL_PLANE_PLAN.md) §4 M4（A 轨） |
 | 需求管理 ID | — |
 | 所属项目 | — |
@@ -45,7 +45,7 @@ M3 已交付「全量细节回流」（`connector_sessions` + 四类事件 + usa
 
 3. **REQ-0022 · Skill 生命周期**：`agent_skills` 状态字段迁移（`active→active`、`experimental→candidate`、`deprecated→deprecated`、`disabled→deprecated`）+ HR 周期提炼成功轨迹 → candidate + 审核 → active + 生命周期 UI。
 
-4. **测试 + 文档**：双领/重复验收竞态断言 + 停滞重派 + 敌意 QA（伪造 usage 刷爆、重复 complete、越权指派）；更新 `AGENT_RUNTIME` / `AGENT_MG` / `AGENT_SKILL` / `AGENT_MEMO` 追溯表 + 回链 roadmap §5。
+4. **测试 + 文档**：双领/重复验收竞态断言 + 停滞重派 + 敌意 QA（伪造 usage 刷爆、重复 complete、越权指派）；更新 `AGENT_RUNTIME` / `AGENT_BOT` / `AGENT_SKILL` / `AGENT_MEMO` 追溯表 + 回链 roadmap §5。
 
 ## 5. Requirement 拆解
 
@@ -64,7 +64,7 @@ M3 已交付「全量细节回流」（`connector_sessions` + 四类事件 + usa
 - **API**：工作队列管理端点（`GET/POST/PATCH /work-queue/*`）；HR 考核端点；Skill 审核端点（复用现有 `/skills`）。
 - **前端**（`app/frontend/src/pages/`）：新增工作队列页；扩展 `HRManagement.tsx`（考核）；扩展 `Skills.tsx`（生命周期管理）。
 - **测试**：双领/重复验收竞态、停滞重派、敌意 QA（伪造 usage 刷爆、重复 complete、越权指派）。
-- **文档**：`AGENT_RUNTIME` / `AGENT_MG` / `AGENT_SKILL` / `AGENT_MEMO` 追溯表 + roadmap §5。
+- **文档**：`AGENT_RUNTIME` / `AGENT_BOT` / `AGENT_SKILL` / `AGENT_MEMO` 追溯表 + roadmap §5。
 
 ## 7. 风险与依赖
 

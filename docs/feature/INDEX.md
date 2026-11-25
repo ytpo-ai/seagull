@@ -36,7 +36,7 @@
 
 | 2级功能 | 说明 | 功能文档 |
 |---------|------|----------|
-| `agent/agent_mg` | Agent 管理 | `docs/feature/AGENT_MG.md` |
+| `agent/agent_bot` | Agent BOT 管理 | `docs/feature/AGENT_BOT.md` |
 | `agent/model_channel` | 模型接入渠道与模型库 | `docs/feature/AGENT_MODEL_CHANNEL.md` |
 | `agent/agent_memo` | Agent 备忘录 | `docs/feature/AGENT_MEMO.md` |
 | `agent/agent_skill` | Agent 技能绑定 | `docs/feature/AGENT_SKILL.md` |
@@ -119,7 +119,7 @@
 | 文件 | 覆盖的 2级功能 |
 |------|---------------|
 | `docs/feature/AGENT_MEMO.md` | memo/memo_mcp, memo/memo_identity, memo/memo_evaluation, memo/memo_todo, memo/memo_topic |
-| `docs/feature/AGENT_MG.md` | agent/agent_mg |
+| `docs/feature/AGENT_BOT.md` | agent/agent_bot |
 | `docs/feature/AGENT_MODEL_CHANNEL.md` | agent/model_channel |
 | `docs/feature/AGENT_MCP.md` | agent/agent_mcp |
 | `docs/feature/AGENT_TOOL.md` | agent/tool |

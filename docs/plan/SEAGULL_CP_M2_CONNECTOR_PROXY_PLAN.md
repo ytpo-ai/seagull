@@ -9,7 +9,7 @@
 
 | 字段 | 值 |
 |------|-----|
-| 所属 Feature | 跨模块：[AGENT_MG](../feature/AGENT_MG.md)（API Key）· [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md)（Connector/Proxy）· [USAGE_BILLING](../feature/USAGE_BILLING.md)（额度）· [AGENT_MEMO](../feature/AGENT_MEMO.md)（记忆注入） |
+| 所属 Feature | 跨模块：[CONNECTOR](../feature/CONNECTOR.md)（API Key）· [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md)（Connector/Proxy）· [USAGE_BILLING](../feature/USAGE_BILLING.md)（额度）· [AGENT_MEMO](../feature/AGENT_MEMO.md)（记忆注入） |
 | 上游 roadmap | [SEAGULL_CONTROL_PLANE_PLAN](./SEAGULL_CONTROL_PLANE_PLAN.md) §4 M2 |
 | 需求管理 ID | — |
 | 所属项目 | — |
@@ -40,7 +40,7 @@ M0/M1 已兑现「身份固定 + 外部 Mem0 记忆语义闭环」，记忆编�
 
 3. [x] **REQ-0014 · LLM Proxy 8 步流水线**：新增 `llm-proxy.controller`（`POST /v1/chat/completions`，OpenAI-compatible + SSE 透传）+ 8 步流水线服务（鉴权→渠道解析→额度→记忆注入→模型路由→转发→usage 回收）+ gateway 新增 `/v1/*` 转发 + 可观测埋点 + 测试。
 
-4. [x] **测试 + 文档**：8 步断言 + 流式透传 + 敌意 QA（伪造 usage / 无效 key / 超限告警不误报）；更新 `AGENT_MG` / `AGENT_RUNTIME` / `USAGE_BILLING` / `AGENT_MEMO` 追溯表 + 回链 roadmap §5。
+4. [x] **测试 + 文档**：8 步断言 + 流式透传 + 敌意 QA（伪造 usage / 无效 key / 超限告警不误报）；更新 `AGENT_BOT` / `AGENT_RUNTIME` / `USAGE_BILLING` / `AGENT_MEMO` 追溯表 + 回链 roadmap §5。
 
 ## 5. Requirement 拆解
 
@@ -59,7 +59,7 @@ M0/M1 已兑现「身份固定 + 外部 Mem0 记忆语义闭环」，记忆编�
 - **API**：`POST /v1/chat/completions`（对外，OpenAI-compatible，SSE）；Agent API Key 管理端点（`/api/agents/:id/api-keys`）。
 - **数据库**：新增 `agent_api_keys` 集合。
 - **测试**：8 步断言 + 流式透传 + 敌意 QA（伪造 usage / 无效 key / 超限告警不误报 / scope 不泄漏）。
-- **文档**：`AGENT_MG` / `AGENT_RUNTIME` / `USAGE_BILLING` / `AGENT_MEMO` 追溯表 + roadmap §5。
+- **文档**：`AGENT_BOT` / `AGENT_RUNTIME` / `USAGE_BILLING` / `AGENT_MEMO` 追溯表 + roadmap §5。
 
 ## 7. 风险与依赖
 

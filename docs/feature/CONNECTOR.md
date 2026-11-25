@@ -9,6 +9,7 @@
 |------|-------------|-------------|-----|
 | [SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN](../plan/SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN.md) | [REQ-001 AgentConnector SPI + registry + internal](../requirement/REQ-0013_AGENT_CONNECTOR_SPI.md) | [开发记录](../development/REQ-0013_DEVELOPMENT.md) | — |
 | | [REQ-002 LLM Proxy 8 步流水线](../requirement/REQ-0014_LLM_PROXY.md) | [开发记录](../development/REQ-0014_DEVELOPMENT.md) | — |
+| | [REQ-0007 Agent API Key（agent 级长期凭证）](../requirement/REQ-0007_AGENT_API_KEY.md) | [开发记录](../development/REQ-0007_DEVELOPMENT.md) | — |
 | [SEAGULL_CP_M3_EVENT_INGESTION_PLAN](../plan/SEAGULL_CP_M3_EVENT_INGESTION_PLAN.md) | [REQ-003 Connector Session + Context 端点](../requirement/REQ-0015_CONNECTOR_SESSION_CONTEXT.md) | [开发记录](../development/REQ-0015_DEVELOPMENT.md) | — |
 | | [REQ-004 SDK 事件上报](../requirement/REQ-0016_SDK_EVENT_INGESTION.md) | [开发记录](../development/REQ-0016_DEVELOPMENT.md) | — |
 | [SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN](../plan/SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN.md)（revoked） | [REQ-006 领取端点 + claim 租约](../requirement/REQ-0018_TASK_CLAIM_ENDPOINT.md)（revoked） | — | — |
@@ -77,6 +78,7 @@
 | | [REQ-0127 Proxy 出站透传优先 + 翻译矩阵](../requirement/REQ-0127_LLM_PROXY_PROTOCOL_PASSTHROUGH.md)（draft） | — | — |
 | | [REQ-0128 会话/单步骤 usage 统一](../requirement/REQ-0128_PROTOCOL_USAGE_SESSION.md)（draft） | — | — |
 | | [REQ-0129 协议下放前端展示/选择 + 部署 skill 落地](../requirement/REQ-0129_PROTOCOL_UI_DEPLOY.md)（in-review） | [开发记录](../development/REQ-0129_DEVELOPMENT.md) | — |
+| [SEAGULL_LLM_LOGS_PAGE_PLAN](../plan/SEAGULL_LLM_LOGS_PAGE_PLAN.md) | [REQ-0136 LLM 日志页（llm_log 全局 bot 转发日志 + 查询页）](../requirement/REQ-0136_LLM_LOG_PAGE.md)（in-review） | [开发记录](../development/REQ-0136_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

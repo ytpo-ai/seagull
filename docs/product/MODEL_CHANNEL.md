@@ -3,7 +3,7 @@
 > 所属 1 级模块：`agent`
 > 2 级功能：`agent/model_channel`（模型接入渠道 + 模型库）
 > 状态：✅ 已确认（2026-11-25）
-> 关联：`DECISIONS.md` · `ENUMS_AND_STATES.md` §13 · `docs/feature/AGENT_MG.md` · 技术文档 `docs/technical/MODEL_DATA_SYNC_AND_FILTERING.MD`
+> 关联：`DECISIONS.md` · `ENUMS_AND_STATES.md` §13 · `docs/feature/AGENT_BOT.md` · 技术文档 `docs/technical/MODEL_DATA_SYNC_AND_FILTERING.MD`
 
 ## 1. 定位
 
@@ -59,8 +59,8 @@
 
 ## 5. 关联
 
-- feature 文档：`docs/feature/AGENT_MG.md`
-- UI 描述：模型管理页 `docs/feature/AGENT_MG.md`（暂未拆分 ui 文档）
+- feature 文档：`docs/feature/AGENT_BOT.md`
+- UI 描述：模型管理页 `docs/feature/AGENT_BOT.md`（暂未拆分 ui 文档）
 - 技术文档：`docs/technical/MODEL_DATA_SYNC_AND_FILTERING.MD`
 - 决策：`docs/plan/MODEL_CHANNEL_EXTERNAL_CHANNEL_FILTER_PLAN.md`（外部渠道展示与筛选，已实现 REQ-0132/0133）
 - 上游数据源：models.dev（`data/cache/models-pricing.json` 运行时缓存）

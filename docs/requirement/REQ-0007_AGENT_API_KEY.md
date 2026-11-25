@@ -5,7 +5,7 @@
 | 字段 | 值 |
 |------|-----|
 | 需求编号 | REQ-0007 |
-| 所属 Feature | [AGENT_MG](../feature/AGENT_MG.md)（Agent 管理） |
+| 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（Connector / LLM Proxy 鉴权） |
 | 所属 Plan | [SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN](../plan/SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN.md) |
 | 需求管理 ID | — |
 | OpenCode Session | — |
@@ -33,7 +33,7 @@
 - [ ] 校验：有效 key → 返回 agentId；`isActive=false` / 过期 / 不存在 → 拒绝。
 - [ ] 轮换：生成新 key 后旧 key 立即失效，`rotatedFromKeyId` 正确记录。
 - [ ] 列表接口返回脱敏信息（`keyPrefix` + hint，不含 hash/明文）。
-- [ ] 相关单测通过；`AGENT_MG.md` 追溯表已登记；roadmap §5 M2 状态更新。
+- [ ] 相关单测通过；`CONNECTOR.md` 追溯表已登记；roadmap §5 M2 状态更新。
 
 ## 3. 技术方案摘要
 

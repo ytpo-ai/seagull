@@ -5,7 +5,7 @@
 | 字段 | 值 |
 |------|-----|
 | 关联 Requirement | [REQ-0130](../requirement/REQ-0130_PROVIDER_UI_COMPLIANCE.md) |
-| 所属 Feature | [Agent Management](../feature/AGENT_MG.md) |
+| 所属 Feature | [Agent BOT Management](../feature/AGENT_BOT.md) |
 | 所属 Plan | [MODEL_CHANNEL_PROVIDER_UI_COMPLIANCE_PLAN](../plan/MODEL_CHANNEL_PROVIDER_UI_COMPLIANCE_PLAN.md) |
 | OpenCode Session | — |
 | 开发日期 | 2026-11-24 |

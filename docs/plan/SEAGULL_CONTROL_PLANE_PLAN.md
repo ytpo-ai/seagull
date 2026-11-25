@@ -7,7 +7,7 @@
 
 | 字段 | 值 |
 |------|-----|
-| 所属 Feature | 跨模块：`AGENT_MEMO` / `AGENT_MG` / `AGENT_RUNTIME` / `USAGE_BILLING` / `AGENT_SKILL` / `CHANNEL`（详见 §5 拆分） |
+| 所属 Feature | 跨模块：`AGENT_MEMO` / `AGENT_BOT` / `AGENT_RUNTIME` / `USAGE_BILLING` / `AGENT_SKILL` / `CHANNEL`（详见 §5 拆分） |
 | 上游产品文档 | [POSITIONING](../product/POSITIONING.md) · [DECISIONS](../product/DECISIONS.md) · [CEO_REVIEW](../product/CEO_REVIEW.md) |
 | 需求管理 ID | — |
 | 所属项目 | — |

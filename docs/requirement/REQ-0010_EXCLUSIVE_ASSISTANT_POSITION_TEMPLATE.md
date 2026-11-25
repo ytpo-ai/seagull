@@ -5,7 +5,7 @@
 | 字段 | 值 |
 |------|-----|
 | 需求编号 | REQ-006 |
-| 所属 Feature | [AGENT_MG](../feature/AGENT_MG.md) |
+| 所属 Feature | [AGENT_BOT](../feature/AGENT_BOT.md) |
 | 所属 Plan | [EXCLUSIVE_ASSISTANT_BOT_MANAGEMENT_PLAN](../plan/EXCLUSIVE_ASSISTANT_BOT_MANAGEMENT_PLAN.md) |
 | 需求管理 ID | — |
 | OpenCode Session | — |

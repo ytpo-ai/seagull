@@ -5,7 +5,7 @@
 | 字段 | 值 |
 |------|-----|
 | 关联 Requirement | [REQ-0117](../requirement/REQ-0117_AGENT_EDIT_CREATE_DRAWER_PROMPT.md) |
-| 所属 Feature | [Agent Management](../feature/AGENT_MG.md) |
+| 所属 Feature | [Agent BOT Management](../feature/AGENT_BOT.md) |
 | 所属 Plan | [AGENT_MG_UI_COMPLIANCE_PLAN](../plan/AGENT_MG_UI_COMPLIANCE_PLAN.md) |
 | OpenCode Session | — |
 | 开发日期 | 2026-11-22 |

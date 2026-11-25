@@ -4,7 +4,7 @@
 
 | 字段 | 值 |
 |------|-----|
-| 所属 Feature | [智能体管理（Agent 管理）](../feature/AGENT_MG.md) |
+| 所属 Feature | [Agent BOT 管理](../feature/AGENT_BOT.md) |
 | 需求管理 ID | REQ-0116 / REQ-0117 / REQ-0118（已落地）、REQ-0119（待登记，见 §5） |
 | 所属项目 | Seagull |
 | OpenCode Session | — |
@@ -227,7 +227,7 @@
 - **后端**：`GET /agents` 分页/排序参数（若后端未支持需扩展）；Config JSON 高级字段无需后端改动。
 - **数据库**：不变。
 - **API**：`GET /agents` 增加 `page/pageSize/sort`。
-- **文档**：更新 `docs/feature/AGENT_MG.md` 需求追溯表。
+- **文档**：更新 `docs/feature/AGENT_BOT.md` 需求追溯表。
 
 ## 7. 风险与依赖
 

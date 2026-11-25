@@ -36,7 +36,7 @@
 - [ ] 分布式调度：scheduler 选节点 + daemon 重启后从所有权表恢复。
 - [ ] 形态 C：`opencode` 以 `HarnessPreset(transport='http-own')` 注册，旧「推任务」路径不新增调用。
 - [ ] 单测：exit 映射、卡死探测、崩溃兜底断言。
-- [ ] 相关测试通过；`AGENT_RUNTIME` / `AGENT_MG` 追溯表登记。
+- [ ] 相关测试通过；`AGENT_RUNTIME` / `AGENT_BOT` 追溯表登记。
 
 ## 3. 技术方案摘要
 

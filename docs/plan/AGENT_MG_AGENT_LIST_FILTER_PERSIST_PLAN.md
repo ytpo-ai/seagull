@@ -4,7 +4,7 @@
 
 | 字段 | 值 |
 |------|-----|
-| 所属 Feature | [Agent Management（Agent 管理）](../feature/AGENT_MG.md) |
+| 所属 Feature | [Agent BOT Management（Agent BOT 管理）](../feature/AGENT_BOT.md) |
 | 需求管理 ID | |
 | 所属项目 | |
 | OpenCode Session | |

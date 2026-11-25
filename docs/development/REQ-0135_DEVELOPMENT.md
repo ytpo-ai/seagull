@@ -5,7 +5,7 @@
 | 字段 | 值 |
 |------|-----|
 | 关联 Requirement | [REQ-0135](../requirement/REQ-0135_MODEL_TAXONOMY_FRONTEND.md) |
-| 所属 Feature | [Agent Management](../feature/AGENT_MG.md) |
+| 所属 Feature | [Agent BOT Management](../feature/AGENT_BOT.md) |
 | 所属 Plan | [MODEL_CHANNEL_MODEL_TAXONOMY_PLAN](../plan/MODEL_CHANNEL_MODEL_TAXONOMY_PLAN.md) |
 | OpenCode Session | — |
 | 开发日期 | 2026-11-25 |

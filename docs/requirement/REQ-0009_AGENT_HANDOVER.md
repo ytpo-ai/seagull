@@ -5,7 +5,7 @@
 | 字段 | 值 |
 |------|-----|
 | 需求编号 | REQ-0009 |
-| 所属 Feature | [AGENT_MG](../feature/AGENT_MG.md)（岗位交接 + 归档态）· 关联 [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md)（召回继承合并） |
+| 所属 Feature | [AGENT_BOT](../feature/AGENT_BOT.md)（岗位交接 + 归档态）· 关联 [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md)（召回继承合并） |
 | 所属 Plan | [SEAGULL_CP_M5_HANDOVER_PLAN](../plan/SEAGULL_CP_M5_HANDOVER_PLAN.md) |
 | 需求管理 ID | — |
 | OpenCode Session | — |
@@ -36,7 +36,7 @@
 - [ ] 继承召回合并：继承 agent 的 recall 包含「自己引用 + 继承引用」；失效引用被跳过并告警，不整体失败（S2）。
 - [ ] 在跑任务不自动强转：交接后原 agent 的在跑任务继续；显式转移走 work-queue `handoff`（A3）。
 - [ ] 前端：agent 详情页「岗位交接」入口（选目标 agent + 原因 + 确认）+ 交接历史展示 + superseded/archived 状态标记。
-- [ ] 相关测试通过；`AGENT_MG` 追溯表登记；roadmap §5 M5 状态更新。
+- [ ] 相关测试通过；`AGENT_BOT` 追溯表登记；roadmap §5 M5 状态更新。
 
 ## 3. 技术方案摘要
 

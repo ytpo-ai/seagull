@@ -5,7 +5,7 @@
 | 字段 | 值 |
 |------|-----|
 | 需求编号 | REQ-0008 |
-| 所属 Feature | [AGENT_MG](../feature/AGENT_MG.md)（Agent 管理 / HR 考核）· [AGENT_MEMO](../feature/AGENT_MEMO.md)（记忆权重回流） |
+| 所属 Feature | HR（hr/hr_kpi，功能文档待完善）· [AGENT_MEMO](../feature/AGENT_MEMO.md)（记忆权重回流） |
 | 所属 Plan | [SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN](../plan/SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN.md) |
 | 需求管理 ID | — |
 | OpenCode Session | — |
@@ -37,7 +37,7 @@ M3 已把 `run.complete` / `llm.usage` / `tool.call` 等全量细节回流，但
 - [ ] 缺数据降级：某维度数据缺失时标记不可用而非报错/误评分。
 - [ ] 前端：考核 UI（扩展 `HRManagement.tsx`）展示 3 维分与建议。
 - [ ] 敌意 QA：伪造 usage 刷爆不误告警、重复 complete 不重复触发考核。
-- [ ] 相关测试通过；`AGENT_MG` / `AGENT_MEMO` 追溯表登记。
+- [ ] 相关测试通过；`AGENT_MEMO` 追溯表登记；HR（hr/hr_kpi）功能文档待建后补充登记。
 
 ## 3. 技术方案摘要
 

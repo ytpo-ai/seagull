@@ -13,7 +13,7 @@
 
 | 字段 | 值 |
 |------|-----|
-| 所属 Feature | [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md)（connectors / daemon）· [AGENT_MG](../feature/AGENT_MG.md)（实习生/角色） |
+| 所属 Feature | [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md)（connectors / daemon）· [AGENT_BOT](../feature/AGENT_BOT.md)（实习生/角色） |
 | 上游 roadmap | [SEAGULL_CONTROL_PLANE_PLAN](./SEAGULL_CONTROL_PLANE_PLAN.md) §4 M4（B 轨） |
 | 需求管理 ID | — |
 | 所属项目 | — |
@@ -52,7 +52,7 @@ A 轨落地了 Work Queue（义务本体），但外部 agent「如何获取任�
 
 3. **REQ-0020 · spawn + 生命周期 + 分布式 + 形态 C**：新增 cli-headless spawn（注入 `SEAGULL_BASE_URL`/`SEAGULL_SESSION_ID`/`SEAGULL_AGENT_API_KEY` 环境变量三件套）+ 进程生命周期兜底（exit 映射/卡死探测 SIGTERM→SIGKILL/崩溃 `finalize`/取消 `terminate`）+ 分布式调度（复用 Redis 队列 + Worker + 会话所有权恢复）+ 旧 opencode 收敛为 `HarnessPreset(http-own)` + 单测。
 
-4. **可观测 + 测试 + 文档**：claim 冲突/租约回收/进程崩溃兜底埋点 + runbook；敌意 QA（越权 claim、并发 claim、伪造 complete）；更新 `AGENT_RUNTIME` / `AGENT_MG` 追溯表 + 回链 roadmap §5。
+4. **可观测 + 测试 + 文档**：claim 冲突/租约回收/进程崩溃兜底埋点 + runbook；敌意 QA（越权 claim、并发 claim、伪造 complete）；更新 `AGENT_RUNTIME` / `AGENT_BOT` 追溯表 + 回链 roadmap §5。
 
 ## 5. Requirement 拆解
 
@@ -72,7 +72,7 @@ A 轨落地了 Work Queue（义务本体），但外部 agent「如何获取任�
 - **部署**：新增常驻 `ConnectorDaemon` 进程 + 分布式 Worker（复用 Redis 队列）；cli-headless 子进程 spawn。
 - **前端**（`app/frontend/src/pages/`）：扩展 `AgentTaskRunner.tsx`（领取/拉起体验）+ 队列页联动。
 - **测试**：claim 幂等/冲突/租约、并发 claim、进程崩溃兜底、敌意 QA（越权 claim、伪造 complete、卡死探测）。
-- **文档**：`AGENT_RUNTIME` / `AGENT_MG` 追溯表 + roadmap §5。
+- **文档**：`AGENT_RUNTIME` / `AGENT_BOT` 追溯表 + roadmap §5。
 
 ## 7. 风险与依赖
 

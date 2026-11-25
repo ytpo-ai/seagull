@@ -5,7 +5,7 @@
 | 字段 | 值 |
 |------|-----|
 | 需求编号 | REQ-001 |
-| 所属 Feature | [Agent Management（Agent 管理）](../feature/AGENT_MG.md) |
+| 所属 Feature | [Agent BOT Management（Agent BOT 管理）](../feature/AGENT_BOT.md) |
 | 所属 Plan | [AGENT_MG_MODEL_SELECTION_FILTER_SORT_PLAN](../plan/AGENT_MG_MODEL_SELECTION_FILTER_SORT_PLAN.md) |
 | 需求管理 ID | |
 | OpenCode Session | |

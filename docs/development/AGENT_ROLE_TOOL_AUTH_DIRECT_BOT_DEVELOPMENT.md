@@ -5,7 +5,7 @@
 | 字段 | 值 |
 |------|-----|
 | 关联 Requirement | 无（直接需求，未拆 REQ） |
-| 所属 Feature | [AGENT_TOOL](../feature/AGENT_TOOL.md)、[AGENT_MG](../feature/AGENT_MG.md) |
+| 所属 Feature | [AGENT_TOOL](../feature/AGENT_TOOL.md)、[AGENT_BOT](../feature/AGENT_BOT.md) |
 | 所属 Plan | 无（用户直接指定缩小范围实施） |
 | 开发日期 | 2026-11-20 |
 | 状态 | 已完成 |

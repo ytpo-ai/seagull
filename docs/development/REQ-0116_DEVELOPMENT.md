@@ -5,7 +5,7 @@
 | 字段 | 值 |
 |------|-----|
 | 关联 Requirement | [REQ-0116](../requirement/REQ-0116_AGENT_BOT_LIST_CARD_REFACTOR.md) |
-| 所属 Feature | [Agent Management](../feature/AGENT_MG.md) |
+| 所属 Feature | [Agent BOT Management](../feature/AGENT_BOT.md) |
 | 所属 Plan | [AGENT_MG_UI_COMPLIANCE_PLAN](../plan/AGENT_MG_UI_COMPLIANCE_PLAN.md) |
 | OpenCode Session | — |
 | 开发日期 | 2026-11-22（收尾轮 2026-11-23） |

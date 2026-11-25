@@ -35,7 +35,7 @@ features/
 │   ├─ invitation.md        # 员工邀请
 │   └─ project.md           # 项目
 ├─ agent/
-│   ├─ agent_mg.md          # Agent 管理
+│   ├─ agent_bot.md          # Agent BOT 管理
 │   ├─ agent_runtime.md     # Agent 运行时
 │   ├─ agent_memo.md        # 备忘与记忆
 │   ├─ agent_tool.md        # 工具
@@ -75,7 +75,7 @@ features/
 | foundation | employee | `features/foundation/employee.md` | ⚠️ 待建 |
 | foundation | invitation | `features/foundation/invitation.md` | ⚠️ 待建 |
 | foundation | project | `features/foundation/project.md` | ⚠️ 待建 |
-| agent | agent_mg | `features/agent/agent_mg.md` | ⚠️ 待建 |
+| agent | agent_bot | `features/agent/agent_bot.md` | ⚠️ 待建 |
 | agent | agent_runtime | `features/agent/agent_runtime.md` | ⚠️ 待建 |
 | agent | agent_memo | `features/agent/agent_memo.md` | ⚠️ 待建 |
 | agent | agent_tool | `features/agent/agent_tool.md` | ⚠️ 待建 |
