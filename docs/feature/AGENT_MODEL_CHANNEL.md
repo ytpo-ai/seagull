@@ -52,9 +52,9 @@
 | | [REQ-0133 外部渠道筛选与展示 UI](../requirement/REQ-0133_EXTERNAL_CHANNEL_FILTER_UI.md) | [开发记录](../development/REQ-0133_DEVELOPMENT.md) | — |
 | [MODEL_CHANNEL_MODEL_TAXONOMY_PLAN](../plan/MODEL_CHANNEL_MODEL_TAXONOMY_PLAN.md) | [REQ-0134 模型分层后端](../requirement/REQ-0134_MODEL_TAXONOMY_BACKEND.md) | [开发记录](../development/REQ-0134_DEVELOPMENT.md) | — |
 | | [REQ-0135 模型分层前端](../requirement/REQ-0135_MODEL_TAXONOMY_FRONTEND.md) | [开发记录](../development/REQ-0135_DEVELOPMENT.md) | — |
-| [MODEL_CHANNEL_UI_OPTIMIZATION_PLAN](../plan/MODEL_CHANNEL_UI_OPTIMIZATION_PLAN.md) | [REQ-0137 模型管理页 UI 优化](../requirement/REQ-0137_MODEL_PAGE_UI_OPTIMIZATION.md) | — | — |
-| | [REQ-0138 渠道创建三步向导与协议编辑重构](../requirement/REQ-0138_PROVIDER_CREATE_WIZARD_PROTOCOL.md) | — | — |
-| | [REQ-0139 模型系列渠道联动与已接入计数对齐](../requirement/REQ-0139_FAMILY_PROVIDER_LINK_AND_COUNT.md) | — | — |
+| [MODEL_CHANNEL_UI_OPTIMIZATION_PLAN](../plan/MODEL_CHANNEL_UI_OPTIMIZATION_PLAN.md) | [REQ-0137 模型管理页 UI 优化](../requirement/REQ-0137_MODEL_PAGE_UI_OPTIMIZATION.md) | [开发记录](../development/REQ-0137_DEVELOPMENT.md) | — |
+| | [REQ-0138 渠道创建三步向导与协议编辑重构](../requirement/REQ-0138_PROVIDER_CREATE_WIZARD_PROTOCOL.md) | [开发记录](../development/REQ-0138_DEVELOPMENT.md) | — |
+| | [REQ-0139 模型系列渠道联动与已接入计数对齐](../requirement/REQ-0139_FAMILY_PROVIDER_LINK_AND_COUNT.md) | [开发记录](../development/REQ-0139_DEVELOPMENT.md) | — |
 
 ## 3. 相关文档
 
