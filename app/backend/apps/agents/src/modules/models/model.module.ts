@@ -5,13 +5,17 @@ import { ModelController } from './model.controller';
 import { ModelManagementController } from './model-management.controller';
 import { ModelManagementService } from './model-management.service';
 import { ModelRegistry, ModelRegistrySchema } from '../../schemas/model-registry.schema';
+import { Provider, ProviderSchema } from '../../schemas/provider.schema';
 import { ModelPricingService } from './model-pricing.service';
 import { ProviderModule } from '../providers/provider.module';
 import { ProxyModule } from '../proxy/proxy.module';
 
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: ModelRegistry.name, schema: ModelRegistrySchema }]),
+    MongooseModule.forFeature([
+      { name: ModelRegistry.name, schema: ModelRegistrySchema },
+      { name: Provider.name, schema: ProviderSchema },
+    ]),
     ProviderModule,
     ProxyModule,
   ],
