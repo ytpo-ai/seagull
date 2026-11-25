@@ -199,6 +199,14 @@ export class ProvidersController {
   }
 
   /**
+   * POST /api/providers/:id/unbind-preset — 解绑官方预设（渠道转为自定义，模型列表保留）
+   */
+  @Post(':id/unbind-preset')
+  async unbindPreset(@Param('id') id: string) {
+    return this.providersService.unbindPreset(id);
+  }
+
+  /**
    * DELETE /api/providers/:id — 删除渠道
    */
   @Delete(':id')

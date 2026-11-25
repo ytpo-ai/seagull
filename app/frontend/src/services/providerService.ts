@@ -151,6 +151,12 @@ export const providerService = {
     return normalizeProvider(response.data);
   },
 
+  // 解绑官方预设（渠道转为自定义，模型列表保留）
+  async unbindPreset(id: string): Promise<Provider> {
+    const response = await api.post(`/providers/${id}/unbind-preset`);
+    return normalizeProvider(response.data);
+  },
+
   // 删除渠道
   async remove(id: string): Promise<void> {
     await api.delete(`/providers/${id}`);

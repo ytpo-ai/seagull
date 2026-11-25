@@ -208,6 +208,16 @@ export class ProvidersService {
   }
 
   /**
+   * 解绑官方预设：清除 presetKey，渠道转为「自定义」（模型列表保留，用户可手动管理）。
+   */
+  async unbindPreset(id: string): Promise<ProviderDocument> {
+    const provider = await this.providerModel.findById(id).exec();
+    if (!provider) throw new NotFoundException(`渠道 ${id} 不存在`);
+    await this.providerModel.updateOne({ _id: id }, { $unset: { presetKey: 1 } }).exec();
+    return this.get(id);
+  }
+
+  /**
    * 禁用渠道
    */
   async disable(id: string): Promise<ProviderDocument> {

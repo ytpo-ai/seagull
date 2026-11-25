@@ -264,6 +264,7 @@ const Providers: React.FC = () => {
                 <tr className="border-b text-left text-muted-foreground">
                   <th className="py-2 pr-3 font-medium">名称</th>
                   <th className="py-2 pr-3 font-medium">支持协议</th>
+                  <th className="py-2 pr-3 font-medium">模型数</th>
                   <th className="py-2 pr-3 font-medium">来源</th>
                   <th className="py-2 pr-3 font-medium">状态</th>
                   <th className="py-2 pr-3 font-medium">创建时间</th>
@@ -310,6 +311,10 @@ const Providers: React.FC = () => {
                             ))
                           )}
                         </div>
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <span className="font-medium text-foreground">{provider.supportedModels?.length || 0}</span>
+                        <span className="ml-1 text-xs text-muted-foreground">个</span>
                       </td>
                       <td className="py-2.5 pr-3">
                         {provider.presetKey ? (
@@ -1032,6 +1037,7 @@ const ProviderEditDrawer: React.FC<{
   const [testModelId, setTestModelId] = useState(provider.supportedModels[0] || '');
   const [testResult, setTestResult] = useState<TestProviderResult | null>(null);
   const [formError, setFormError] = useState('');
+  const [unbindOpen, setUnbindOpen] = useState(false);
 
   // 解析已选模型名称（用于连通性测试下拉回显）
   const { data: testModels = [] } = useQuery(
@@ -1080,6 +1086,20 @@ const ProviderEditDrawer: React.FC<{
     },
   );
 
+  const unbindMutation = useMutation(
+    () => providerService.unbindPreset(provider.id),
+    {
+      onSuccess: () => {
+        setUnbindOpen(false);
+        showToast('success', '已解绑官方预设');
+        onSaved();
+      },
+      onError: (error) => {
+        showToast('error', errorMessage(error, '解绑失败，请稍后重试'));
+      },
+    },
+  );
+
   const handleSave = () => {
     setFormError('');
     if (!name.trim()) {
@@ -1100,6 +1120,7 @@ const ProviderEditDrawer: React.FC<{
   };
 
   return (
+    <>
     <Sheet
       open
       onClose={onClose}
@@ -1179,20 +1200,30 @@ const ProviderEditDrawer: React.FC<{
         {activeTab === 'models' && (
           <div className="space-y-6">
             {provider.presetKey && (
-              <div className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-3 py-2">
-                <p className="text-xs text-muted-foreground">
+              <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2">
+                <p className="min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground">
                   官方渠道模型跟随 models.dev 最新变化，可一键同步当前「非废弃」模型。
                 </p>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => resolveModelsMutation.mutate()}
-                  loading={resolveModelsMutation.isLoading}
-                >
-                  {!resolveModelsMutation.isLoading && <ArrowPathIcon className="h-4 w-4" />}
-                  同步最新模型
-                </Button>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="danger"
+                    size="sm"
+                    onClick={() => setUnbindOpen(true)}
+                  >
+                    解绑官方
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => resolveModelsMutation.mutate()}
+                    loading={resolveModelsMutation.isLoading}
+                  >
+                    {!resolveModelsMutation.isLoading && <ArrowPathIcon className="h-4 w-4" />}
+                    同步最新模型
+                  </Button>
+                </div>
               </div>
             )}
             <ModelMultiSelect
@@ -1278,6 +1309,17 @@ const ProviderEditDrawer: React.FC<{
         {formError && <p className="text-sm text-destructive">{formError}</p>}
       </div>
     </Sheet>
+    <ConfirmDialog
+      open={unbindOpen}
+      onClose={() => setUnbindOpen(false)}
+      onConfirm={() => unbindMutation.mutate()}
+      title="解绑官方预设"
+      description={`解绑后「${provider.name}」将转为自定义渠道，保留当前已绑定模型，但不再随官方渠道同步。`}
+      confirmText="解绑"
+      variant="danger"
+      loading={unbindMutation.isLoading}
+    />
+    </>
   );
 };
 
