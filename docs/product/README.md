@@ -21,6 +21,7 @@
 | `DECISIONS.md` / `PENDING_DECISIONS.md` | 全局：已决策 / 待决策 |
 | `ENUMS_AND_STATES.md` | 全局：确定性事实真相源（枚举/状态机索引，跨功能速查） |
 | `CONNECTOR_CLIENT_AND_GATEWAY.md` | Connector 产品设计（覆盖 connector/* 三个 2级功能） |
+| `MODEL_CHANNEL.md` | 模型接入渠道与模型库 产品设计（官方/第三方/内部渠道 + 模型系列） |
 | `features/` | **按 2级功能组织**的产品设计文档 |
 | `ui/` | **UI 描述文档**（界面 IA/页面/交互/状态呈现），被产品文档引用 |
 | `_TEMPLATE.md` | 2级功能产品文档模板 |
@@ -87,6 +88,7 @@ features/
 | hr | hr_kpi | `features/hr/hr_kpi.md` | ⚠️ 待建 |
 | gateway | api_management | `features/gateway/api_management.md` | ⚠️ 待建 |
 | gateway | auth | `features/gateway/auth.md` | ⚠️ 待建 |
+| model_channel | 模型接入渠道与模型库 | `MODEL_CHANNEL.md` | ✅ 已有 |
 | connector | connector_client / connector_gateway / seat_claim | `CONNECTOR_CLIENT_AND_GATEWAY.md` | ✅ 已有（后续可迁移 `features/connector/`） |
 | work-queue | task_list / distribution | [`features/work-queue/task_list.md`](features/work-queue/task_list.md)（task_list 已建，distribution 待建） | ⚠️ 部分已建 |
 | message-center | system_notifications | `features/message-center/system_notifications.md` | ⚠️ 待建 |

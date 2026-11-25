@@ -128,13 +128,19 @@
 
 ## 13. 模型与渠道（models / providers）
 
+> 详细定义见产品文档 [`MODEL_CHANNEL.md`](./MODEL_CHANNEL.md)。
+
 | 事实 | 代码现状取值 | 状态 | 产品权威取值 / 来源 |
 |---|---|---|---|
-| provider type | `openai-compatible / anthropic / gemini` | ⚠️ | 待确认 |
-| provider auth | `api-key` | ⚠️ | 待确认 |
-| provider status | `active / disabled` | ⚠️ | 待确认 |
+| provider type | `openai-compatible / anthropic / gemini` | ✅ | 3 态（2026-11-25 确认） |
+| provider auth | `api-key` | ✅ | 仅 `api-key`（2026-11-25 确认） |
+| provider status | `active / disabled` | ✅ | 2 态（2026-11-25 确认） |
+| 提供商分类（upstream type） | 无 | ✅ | `official / third-party`（官方/第三方，`app/data/model-providers.json`，2026-11-25 确认） |
+| model family（模型系列） | 无 | ✅ | 品牌线（kimi/qwen/gpt/…），`app/data/model-families.json`，未命中归 `other`（2026-11-25 确认） |
 | model tier（模型档位） | `high / medium / low` | ✅ | D-022 |
-| model status | `active / disabled` | ⚠️ | 待确认 |
+| model status | `active / disabled` | ✅ | 2 态（2026-11-25 确认） |
+| model deprecated | `boolean`（models.dev 目录废弃标记） | ✅ | 由 models.dev 同步标记（2026-11-25 确认） |
+| 模型「已接入」 | 模型 id ∈ 任一用户添加渠道 `supportedModels` 并集 | ✅ | 接入开关默认「已接入」（2026-11-25 确认） |
 
 ## 14. Prompt（prompt-registry）
 

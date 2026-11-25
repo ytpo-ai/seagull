@@ -7,6 +7,8 @@ export interface AIModel {
   /** 外部渠道（models.dev 供应商键），如 openai / anthropic / moonshotai / inco / adzuki 等 */
   provider: string;
   model: string;
+  /** 模型系列（family），如 kimi/qwen/gpt/...，未命中归 other */
+  family?: string;
   maxTokens: number;
   temperature?: number;
   topP?: number;
@@ -32,6 +34,24 @@ export type ProviderStatus = 'active' | 'disabled';
 export type AuthType = 'api-key';
 /** Wire 协议（端到端透传：外部工具 → relay → proxy → 上游）。 */
 export type WireProtocol = 'anthropic-messages' | 'openai-responses' | 'chat-completions';
+
+/** 上游提供商分类（官方厂商 vs 第三方转售/聚合）。 */
+export type ProviderKind = 'official' | 'third-party';
+
+/** 模型系列（family）。 */
+export interface ModelFamily {
+  id: string;
+  name: string;
+  officialProvider?: string;
+}
+
+/** 外部渠道（models.dev provider）筛选项。 */
+export interface ModelProviderOption {
+  provider: string;
+  name?: string;
+  type: ProviderKind;
+  count: number;
+}
 
 export interface Provider {
   id: string; // MongoDB _id

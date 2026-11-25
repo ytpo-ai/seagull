@@ -48,6 +48,10 @@ export class ModelManagementController {
   searchModels(
     @Query('keyword') keyword?: string,
     @Query('provider') provider?: string,
+    @Query('family') family?: string,
+    @Query('providerType') providerType?: string,
+    @Query('accessed') accessed?: string,
+    @Query('internalChannelId') internalChannelId?: string,
     @Query('deprecated') deprecated?: string,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
@@ -57,6 +61,11 @@ export class ModelManagementController {
     return this.modelManagementService.searchModels({
       keyword,
       provider,
+      family,
+      providerType:
+        providerType === 'official' || providerType === 'third-party' ? providerType : undefined,
+      accessed: accessed === undefined ? undefined : accessed === 'true',
+      internalChannelId,
       deprecated: deprecated === undefined ? undefined : deprecated === 'true',
       page: page ? Number(page) : undefined,
       pageSize: pageSize ? Number(pageSize) : undefined,
@@ -70,7 +79,13 @@ export class ModelManagementController {
     return this.modelManagementService.getModelCategories();
   }
 
-  /** 返回模型库全部「外部渠道」去重清单（provider + 数量 + 友好名），供前端可搜索筛选。 */
+  /** 返回模型系列清单（id + name + officialProvider），供前端系列筛选。 */
+  @Get('families')
+  listFamilies() {
+    return this.modelManagementService.listFamilies();
+  }
+
+  /** 返回模型库全部「外部渠道」去重清单（provider + 数量 + 官方/第三方分类 + 友好名）。 */
   @Get('providers')
   listProviders() {
     return this.modelManagementService.listProviders();

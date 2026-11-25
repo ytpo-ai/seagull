@@ -1,5 +1,5 @@
 import api from './api';
-import { AIModel } from '../types';
+import { AIModel, ModelFamily, ModelProviderOption, ProviderKind } from '../types';
 
 export const modelService = {
   // 获取所有可用模型
@@ -12,6 +12,10 @@ export const modelService = {
   async searchModels(params: {
     keyword?: string;
     provider?: string;
+    family?: string;
+    providerType?: ProviderKind;
+    accessed?: boolean;
+    internalChannelId?: string;
     deprecated?: boolean;
     page?: number;
     pageSize?: number;
@@ -35,9 +39,15 @@ export const modelService = {
     return response.data;
   },
 
-  // 获取模型库全部外部渠道（去重 + 数量 + 友好名）
-  async getModelProviders(): Promise<Array<{ provider: string; name?: string; count: number }>> {
+  // 获取模型库全部外部渠道（去重 + 数量 + 官方/第三方分类 + 友好名）
+  async getModelProviders(): Promise<ModelProviderOption[]> {
     const response = await api.get('/model-management/providers');
+    return Array.isArray(response.data) ? response.data : [];
+  },
+
+  // 获取模型系列清单
+  async getModelFamilies(): Promise<ModelFamily[]> {
+    const response = await api.get('/model-management/families');
     return Array.isArray(response.data) ? response.data : [];
   },
 

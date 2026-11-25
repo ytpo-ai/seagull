@@ -1,8 +1,9 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
 import { modelService } from '../services/modelService';
+import { providerService } from '../services/providerService';
 import { AIModel } from '../types';
-import { ExternalChannelSelect } from '../components/ui/ExternalChannelSelect';
+import { SearchableSelect } from '../components/ui/SearchableSelect';
 import {
   CpuChipIcon,
   PlusIcon,
@@ -12,7 +13,6 @@ import {
   SparklesIcon,
   XMarkIcon,
   CheckCircleIcon,
-  AdjustmentsHorizontalIcon,
   ArrowPathIcon,
   Squares2X2Icon,
   TableCellsIcon,
@@ -110,6 +110,9 @@ const Models: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingModel, setEditingModel] = useState<AIModel | null>(null);
   const [selectedProvider, setSelectedProvider] = useState<string>('all');
+  const [familyFilter, setFamilyFilter] = useState<string>('all');
+  const [internalChannelFilter, setInternalChannelFilter] = useState<string>('all');
+  const [accessedOnly, setAccessedOnly] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'card' | 'table'>('card');
   const [sortKey, setSortKey] = useState<SortKey>('output');
@@ -144,19 +147,50 @@ const Models: React.FC = () => {
   }, [searchQuery]);
 
   const { data: providerOptions = [] } = useQuery('model-providers', modelService.getModelProviders);
+  const { data: familyOptions = [] } = useQuery('model-families', modelService.getModelFamilies);
+  const { data: internalChannels = [] } = useQuery('internal-channels', providerService.list);
 
   const { data: searchResult, isLoading, isFetching, refetch } = useQuery(
-    ['model-search', selectedProvider, debouncedSearch, sortKey, sortDir, page, pageSize],
+    ['model-search', selectedProvider, familyFilter, internalChannelFilter, accessedOnly, debouncedSearch, sortKey, sortDir, page, pageSize],
     () =>
       modelService.searchModels({
         keyword: debouncedSearch || undefined,
         provider: selectedProvider === 'all' ? undefined : selectedProvider,
+        family: familyFilter === 'all' ? undefined : familyFilter,
+        accessed: accessedOnly,
+        internalChannelId: internalChannelFilter === 'all' ? undefined : internalChannelFilter,
         page,
         pageSize,
         sort: sortKey,
         order: sortDir,
       }),
     { keepPreviousData: true },
+  );
+
+  const channelOptions = useMemo(
+    () => {
+      const toOpt = (p: { provider: string; name?: string; type: string; count: number }) => ({
+        value: p.provider,
+        label: p.name || p.provider,
+        secondary: p.name && p.name !== p.provider ? p.provider : undefined,
+        count: p.count,
+        group: p.type === 'official' ? '官方' : '第三方',
+      });
+      const official = providerOptions.filter((p) => p.type === 'official').map(toOpt);
+      const thirdParty = providerOptions.filter((p) => p.type === 'third-party').map(toOpt);
+      return [...official, ...thirdParty];
+    },
+    [providerOptions],
+  );
+
+  const familySelectOptions = useMemo(
+    () => familyOptions.map((f) => ({ value: f.id, label: f.name })),
+    [familyOptions],
+  );
+
+  const internalChannelOptions = useMemo(
+    () => internalChannels.map((c) => ({ value: c.id, label: c.name })),
+    [internalChannels],
   );
 
   const models = searchResult?.items || [];
@@ -290,23 +324,60 @@ const Models: React.FC = () => {
         </div>
 
         {/* ── Filters & Search ──────────────────────────────────── */}
-        <div className="flex flex-col lg:flex-row gap-4 mb-8">
-          <div className="flex items-center gap-2 animate-[fadeIn_0.5s_ease-out_0.3s_both]">
-            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-lg border border-gray-200 shadow-sm shrink-0">
-              <AdjustmentsHorizontalIcon className="h-4 w-4 text-gray-400" />
-              <span className="text-xs text-gray-500 font-medium">外部渠道</span>
-            </div>
-            <div className="w-56">
-              <ExternalChannelSelect
-                providers={providerOptions}
-                value={selectedProvider}
-                onChange={(v) => { setSelectedProvider(v); setPage(1); }}
-                allLabel="全部渠道"
-                placeholder="搜索渠道…"
+        <div className="flex flex-col gap-3 mb-8">
+          <div className="flex flex-wrap items-end gap-3 animate-[fadeIn_0.5s_ease-out_0.3s_both]">
+            {/* 接入开关（默认只看已接入） */}
+            <label className="inline-flex items-center gap-2 h-9 px-3 bg-white border border-gray-200 rounded-lg shadow-sm cursor-pointer">
+              <input
+                type="checkbox"
+                checked={accessedOnly}
+                onChange={(e) => { setAccessedOnly(e.target.checked); setPage(1); }}
+                className="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
               />
+              <span className="text-xs text-gray-600 font-medium">仅看已接入</span>
+            </label>
+
+            <div className="flex flex-col gap-1">
+              <span className="text-[10px] text-gray-400 uppercase tracking-wider">模型系列</span>
+              <div className="w-44">
+                <SearchableSelect
+                  options={familySelectOptions}
+                  value={familyFilter}
+                  onChange={(v) => { setFamilyFilter(v); setPage(1); }}
+                  allLabel="全部系列"
+                  placeholder="系列…"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <span className="text-[10px] text-gray-400 uppercase tracking-wider">内部渠道</span>
+              <div className="w-48">
+                <SearchableSelect
+                  options={internalChannelOptions}
+                  value={internalChannelFilter}
+                  onChange={(v) => { setInternalChannelFilter(v); setPage(1); }}
+                  allLabel="全部内部渠道"
+                  placeholder="内部渠道…"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <span className="text-[10px] text-gray-400 uppercase tracking-wider">渠道</span>
+              <div className="w-52">
+                <SearchableSelect
+                  options={channelOptions}
+                  value={selectedProvider}
+                  onChange={(v) => { setSelectedProvider(v); setPage(1); }}
+                  allLabel="全部渠道"
+                  placeholder="官方/第三方…"
+                />
+              </div>
             </div>
           </div>
-          <div className="flex-1 min-w-[180px] max-w-xl animate-[fadeIn_0.5s_ease-out_0.5s_both]">
+
+          <div className="w-full max-w-xl animate-[fadeIn_0.5s_ease-out_0.5s_both]">
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                 <MagnifyingGlassIcon className="h-5 w-5 text-gray-400 group-focus-within:text-emerald-500 transition-colors" />

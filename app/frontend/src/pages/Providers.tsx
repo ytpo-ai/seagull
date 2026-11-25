@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Fragment } from 'react';
+import React, { useState, useMemo, useEffect, Fragment } from 'react';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
 import { Dialog, Menu, Transition } from '@headlessui/react';
 import {
@@ -21,7 +21,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { providerService } from '../services/providerService';
 import { modelService } from '../services/modelService';
-import { ExternalChannelSelect } from '../components/ui/ExternalChannelSelect';
+import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { Provider, ProviderType, OfficialPreset, TestProviderResult, WireProtocol } from '../types';
 import { Badge, BadgeVariant } from '../components/ui/Badge';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -479,6 +479,7 @@ const ModelMultiSelect: React.FC<{
   onChange: (ids: string[]) => void;
 }> = ({ selectedIds, onChange }) => {
   const [searchInput, setSearchInput] = useState('');
+  const [familyFilter, setFamilyFilter] = useState<string>('all');
   const [providerFilter, setProviderFilter] = useState<string>('all');
   const [page, setPage] = useState(1);
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -492,6 +493,7 @@ const ModelMultiSelect: React.FC<{
   }, [searchInput]);
 
   const { data: providerOptions = [] } = useQuery('model-providers', modelService.getModelProviders);
+  const { data: familyOptions = [] } = useQuery('model-families', modelService.getModelFamilies);
 
   const { data: selectedModels = [] } = useQuery(
     ['models-by-ids', selectedIds],
@@ -499,12 +501,31 @@ const ModelMultiSelect: React.FC<{
     { enabled: selectedIds.length > 0 },
   );
 
+  const channelOptions = useMemo(() => {
+    const toOpt = (p: { provider: string; name?: string; type: string; count: number }) => ({
+      value: p.provider,
+      label: p.name || p.provider,
+      secondary: p.name && p.name !== p.provider ? p.provider : undefined,
+      count: p.count,
+      group: p.type === 'official' ? '官方' : '第三方',
+    });
+    const official = providerOptions.filter((p) => p.type === 'official').map(toOpt);
+    const thirdParty = providerOptions.filter((p) => p.type === 'third-party').map(toOpt);
+    return [...official, ...thirdParty];
+  }, [providerOptions]);
+
+  const familySelectOptions = useMemo(
+    () => familyOptions.map((f) => ({ value: f.id, label: f.name })),
+    [familyOptions],
+  );
+
   const pageSize = 20;
   const { data: searchResult, isFetching } = useQuery(
-    ['model-search', providerFilter, debouncedSearch, page],
+    ['model-search', familyFilter, providerFilter, debouncedSearch, page],
     () =>
       modelService.searchModels({
         keyword: debouncedSearch || undefined,
+        family: familyFilter === 'all' ? undefined : familyFilter,
         provider: providerFilter === 'all' ? undefined : providerFilter,
         page,
         pageSize,
@@ -558,13 +579,20 @@ const ModelMultiSelect: React.FC<{
             className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
-        <div className="w-full">
-          <ExternalChannelSelect
-            providers={providerOptions}
+        <div className="grid grid-cols-2 gap-2">
+          <SearchableSelect
+            options={familySelectOptions}
+            value={familyFilter}
+            onChange={(v) => { setFamilyFilter(v); setPage(1); }}
+            allLabel="全部系列"
+            placeholder="模型系列…"
+          />
+          <SearchableSelect
+            options={channelOptions}
             value={providerFilter}
             onChange={(v) => { setProviderFilter(v); setPage(1); }}
             allLabel="全部渠道"
-            placeholder="按外部渠道筛选…"
+            placeholder="官方/第三方渠道…"
           />
         </div>
         <div className="max-h-48 divide-y divide-border overflow-y-auto rounded-lg border border-border">
@@ -582,6 +610,9 @@ const ModelMultiSelect: React.FC<{
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="truncate">{m.name}</span>
+                  {m.family && (
+                    <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">{m.family}</span>
+                  )}
                   <span className="truncate text-xs text-muted-foreground">{m.provider}</span>
                 </span>
                 {added ? (

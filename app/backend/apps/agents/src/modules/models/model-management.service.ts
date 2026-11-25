@@ -9,11 +9,13 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
-import { ModelCapability } from '@libs/contracts';
+import { ModelCapability, ProviderKind } from '@libs/contracts';
 import { AVAILABLE_MODELS, MODEL_CATEGORIES, getRecommendedModels } from '../../../../../src/config/models';
 import { AIModel } from '../../../../../src/shared/types';
 import { ModelRegistry, ModelRegistryDocument } from '../../schemas/model-registry.schema';
+import { Provider, ProviderDocument } from '../../schemas/provider.schema';
 import { ModelPricingService, ModelCatalogEntry } from './model-pricing.service';
+import { MODEL_FAMILIES, MODEL_PROVIDERS, resolveFamily, resolveProviderKind, resolveProviderName } from './model-taxonomy';
 
 export interface ModelSettings {
   defaultTemperature: number;
@@ -66,6 +68,8 @@ export class ModelManagementService implements OnModuleInit {
   constructor(
     @InjectModel(ModelRegistry.name)
     private readonly modelRegistryModel: Model<ModelRegistryDocument>,
+    @InjectModel(Provider.name)
+    private readonly providerModel: Model<ProviderDocument>,
     private readonly modelPricingService: ModelPricingService,
   ) {}
 
@@ -102,6 +106,7 @@ export class ModelManagementService implements OnModuleInit {
         name: entry.name || model,
         deprecated,
         source: 'models.dev',
+        family: resolveFamily(model),
         capabilities: this.deriveCapabilities(entry),
         // models.dev 不提供 temperature，按「是否推理模型」写默认值：推理模型只接受 temperature=1，其余用 0.7
         temperature: entry.reasoning ? 1 : this.settings.defaultTemperature,
@@ -165,9 +170,9 @@ export class ModelManagementService implements OnModuleInit {
 
   /**
    * 返回模型库中全部「外部渠道」（models.dev 供应商键 = registry.provider）的去重清单，
-   * 每个渠道附带模型数量与已知友好名（头部渠道）。供前端可搜索筛选使用。
+   * 每个渠道附带模型数量、官方/第三方分类与友好名。供前端可搜索筛选使用。
    */
-  async listProviders(): Promise<Array<{ provider: string; name?: string; count: number }>> {
+  async listProviders(): Promise<Array<{ provider: string; name?: string; type: ProviderKind; count: number }>> {
     const rows = await this.modelRegistryModel
       .aggregate<{ _id: string; count: number }>([
         { $group: { _id: '$provider', count: { $sum: 1 } } },
@@ -177,13 +182,19 @@ export class ModelManagementService implements OnModuleInit {
 
     return rows.map((row) => {
       const provider = String(row._id || '');
-      const friendlyName = MODEL_CATEGORIES[provider]?.name;
+      const friendlyName = resolveProviderName(provider) || MODEL_CATEGORIES[provider]?.name;
       return {
         provider,
         ...(friendlyName ? { name: friendlyName } : {}),
+        type: resolveProviderKind(provider),
         count: Number(row.count) || 0,
       };
     });
+  }
+
+  /** 返回模型系列清单（id + name + officialProvider），供前端系列筛选。 */
+  listFamilies(): Array<{ id: string; name: string; officialProvider?: string }> {
+    return MODEL_FAMILIES.map((f) => ({ id: f.id, name: f.name, officialProvider: f.officialProvider }));
   }
 
   /** 返回当前标记为废弃的模型（provider + model + name），供 bot 废弃提示使用。 */
@@ -204,6 +215,10 @@ export class ModelManagementService implements OnModuleInit {
   async searchModels(params: {
     keyword?: string;
     provider?: string;
+    family?: string;
+    providerType?: ProviderKind;
+    accessed?: boolean;
+    internalChannelId?: string;
     deprecated?: boolean;
     page?: number;
     pageSize?: number;
@@ -219,9 +234,22 @@ export class ModelManagementService implements OnModuleInit {
     }
     if (params.provider) {
       query.provider = this.normalizeProvider(params.provider);
+    } else if (params.providerType) {
+      const kind: ProviderKind = params.providerType === 'official' ? 'official' : 'third-party';
+      const keys = MODEL_PROVIDERS.filter((p) => p.type === kind).map((p) => p.key);
+      query.provider = { $in: keys };
+    }
+    if (params.family) {
+      query.family = String(params.family).trim().toLowerCase();
     }
     if (params.deprecated !== undefined) {
       query.deprecated = Boolean(params.deprecated);
+    }
+
+    // 接入 / 内部渠道过滤（模型 id ∈ supportedModels 并集）
+    const accessIds = await this.resolveAccessIds(params.accessed, params.internalChannelId);
+    if (accessIds !== undefined) {
+      query.id = { $in: accessIds };
     }
 
     const page = Math.max(1, Number(params.page) || 1);
@@ -242,6 +270,34 @@ export class ModelManagementService implements OnModuleInit {
 
     const items = await this.enrichModelsWithPricing(docs.map((d) => this.toAIModel(d)));
     return { items, total, page, pageSize };
+  }
+
+  /**
+   * 解析「接入 / 内部渠道」过滤的模型 id 集合。
+   * - internalChannelId：指定内部渠道的 supportedModels
+   * - accessed=true：所有用户添加渠道（含 API Key）的 supportedModels 并集
+   * 返回 undefined 表示不施加过滤。
+   */
+  private async resolveAccessIds(
+    accessed?: boolean,
+    internalChannelId?: string,
+  ): Promise<string[] | undefined> {
+    if (internalChannelId) {
+      const provider = await this.providerModel
+        .findById(internalChannelId)
+        .select({ supportedModels: 1 })
+        .lean()
+        .exec();
+      if (!provider) return [];
+      return Array.isArray(provider.supportedModels) ? provider.supportedModels.map(String) : [];
+    }
+    if (accessed) {
+      const ids = await this.providerModel
+        .distinct('supportedModels', { apiKeyCiphertext: { $ne: '' } })
+        .exec();
+      return Array.from(new Set((ids || []).map(String)));
+    }
+    return undefined;
   }
 
   private mapModelSortField(sort?: string): string | null {
@@ -547,6 +603,7 @@ export class ModelManagementService implements OnModuleInit {
       deprecated: Boolean(doc.deprecated),
       provider: this.normalizeProvider(String(doc.provider || 'custom')) as AIModel['provider'],
       model: String(doc.model || ''),
+      family: doc.family ? String(doc.family) : undefined,
       maxTokens: Number(doc.maxTokens || this.settings.defaultMaxTokens),
       temperature: Number(doc.temperature ?? this.settings.defaultTemperature),
       topP: Number(doc.topP ?? 1),

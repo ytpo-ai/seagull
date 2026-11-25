@@ -7,6 +7,8 @@ export interface AIModel {
   /** 外部渠道（models.dev 供应商键），如 openai / anthropic / moonshotai / inco / adzuki 等 */
   provider: string;
   model: string;
+  /** 模型系列（family），如 kimi/qwen/gpt/...，未命中归 other */
+  family?: string;
   maxTokens: number;
   temperature?: number;
   topP?: number;
@@ -54,6 +56,9 @@ export type AuthType = 'api-key';
 
 /** 渠道状态 */
 export type ProviderStatus = 'active' | 'disabled';
+
+/** 上游提供商分类（官方厂商 vs 第三方转售/聚合） */
+export type ProviderKind = 'official' | 'third-party';
 
 /** 渠道（Provider）实体 */
 export interface IProvider {
@@ -112,6 +117,7 @@ export interface IModelRegistry {
   deprecated?: boolean;
   provider: string;
   model: string;
+  family?: string;
 
   // 新增字段（REQ-001）
   category?: string;

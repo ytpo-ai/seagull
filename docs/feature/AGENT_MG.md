@@ -68,6 +68,8 @@
 | | [REQ-0131 渠道列表分页搜索排序](../requirement/REQ-0131_PROVIDER_LIST_PAGING.md) | [开发记录](../development/REQ-0131_DEVELOPMENT.md) | — |
 | [MODEL_CHANNEL_EXTERNAL_CHANNEL_FILTER_PLAN](../plan/MODEL_CHANNEL_EXTERNAL_CHANNEL_FILTER_PLAN.md) | [REQ-0132 模型外部渠道列表接口](../requirement/REQ-0132_MODEL_EXTERNAL_CHANNEL_LIST_API.md) | [开发记录](../development/REQ-0132_DEVELOPMENT.md) | — |
 | | [REQ-0133 外部渠道筛选与展示 UI](../requirement/REQ-0133_EXTERNAL_CHANNEL_FILTER_UI.md) | [开发记录](../development/REQ-0133_DEVELOPMENT.md) | — |
+| [MODEL_CHANNEL_MODEL_TAXONOMY_PLAN](../plan/MODEL_CHANNEL_MODEL_TAXONOMY_PLAN.md) | [REQ-0134 模型分层后端](../requirement/REQ-0134_MODEL_TAXONOMY_BACKEND.md) | [开发记录](../development/REQ-0134_DEVELOPMENT.md) | — |
+| | [REQ-0135 模型分层前端](../requirement/REQ-0135_MODEL_TAXONOMY_FRONTEND.md) | [开发记录](../development/REQ-0135_DEVELOPMENT.md) | — |
 | [AGENT_MG_UI_COMPLIANCE_PLAN](../plan/AGENT_MG_UI_COMPLIANCE_PLAN.md) | [REQ-0116_AGENT_BOT_LIST_CARD_REFACTOR](../requirement/REQ-0116_AGENT_BOT_LIST_CARD_REFACTOR.md) | [开发记录](../development/REQ-0116_DEVELOPMENT.md) | — |
 | | [REQ-0117_AGENT_EDIT_CREATE_DRAWER_PROMPT](../requirement/REQ-0117_AGENT_EDIT_CREATE_DRAWER_PROMPT.md) | [开发记录](../development/REQ-0117_DEVELOPMENT.md) | — |
 | | [REQ-0118_AGENT_MG_SEMANTIC_UI_COMPONENTS](../requirement/REQ-0118_AGENT_MG_SEMANTIC_UI_COMPONENTS.md) | [开发记录](../development/REQ-0118_DEVELOPMENT.md) | — |

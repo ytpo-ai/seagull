@@ -16,10 +16,12 @@ deploy/mem0/upstream/
 
 data/
 data/*
-# 官方渠道预设 JSON 是源配置（非缓存），需纳入版本控制
+# 官方渠道预设 / 模型分类（系列、提供商）JSON 是源配置（非缓存），需纳入版本控制
 !app/data/
 app/data/*
 !app/data/official-presets.json
+!app/data/model-families.json
+!app/data/model-providers.json
 workspace/
 workspace/*
 

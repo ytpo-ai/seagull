@@ -1,0 +1,13 @@
+[
+  { "id": "kimi", "name": "Kimi", "officialProvider": "moonshotai", "matchers": ["kimi", "moonshot"] },
+  { "id": "qwen", "name": "Qwen", "officialProvider": "alibaba", "matchers": ["qwen"] },
+  { "id": "gpt", "name": "GPT / OpenAI", "officialProvider": "openai", "matchers": ["gpt-", "chatgpt", "o1", "o3", "o4", "codex"] },
+  { "id": "claude", "name": "Claude", "officialProvider": "anthropic", "matchers": ["claude"] },
+  { "id": "gemini", "name": "Gemini", "officialProvider": "google", "matchers": ["gemini"] },
+  { "id": "deepseek", "name": "DeepSeek", "officialProvider": "deepseek", "matchers": ["deepseek"] },
+  { "id": "grok", "name": "Grok", "officialProvider": "xai", "matchers": ["grok"] },
+  { "id": "glm", "name": "GLM", "officialProvider": "zhipuai", "matchers": ["glm"] },
+  { "id": "doubao", "name": "豆包", "officialProvider": "volcengine", "matchers": ["doubao", "seed"] },
+  { "id": "mistral", "name": "Mistral", "officialProvider": "mistral", "matchers": ["mistral", "codestral", "devstral"] },
+  { "id": "minimax", "name": "MiniMax", "officialProvider": "minimax", "matchers": ["minimax", "abab"] }
+]

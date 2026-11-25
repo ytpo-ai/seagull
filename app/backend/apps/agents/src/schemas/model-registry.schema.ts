@@ -25,6 +25,10 @@ export class ModelRegistry {
   @Prop({ trim: true, index: true })
   source?: string;
 
+  /** 模型系列（family），如 kimi/qwen/gpt/.../other，models.dev 同步时按 model-families.json 计算 */
+  @Prop({ trim: true, index: true })
+  family?: string;
+
   @Prop({ required: true, lowercase: true, trim: true })
   provider: string;
 
