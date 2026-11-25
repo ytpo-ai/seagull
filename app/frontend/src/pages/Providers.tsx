@@ -143,7 +143,11 @@ const Providers: React.FC = () => {
   });
 
   const activeCount = allProviders.filter((p) => p.status === 'active').length;
-  const totalModels = allProviders.reduce((sum, p) => sum + (p.supportedModels?.length || 0), 0);
+  // 与模型管理页「共 N 个模型」同口径：已接入（有 Key 渠道 supportedModels 去重）模型数
+  const { data: accessedModelCount = 0 } = useQuery(
+    'accessed-model-count',
+    () => modelService.searchModels({ accessed: true, page: 1, pageSize: 1 }).then((r) => r.total),
+  );
 
   return (
     <div className="space-y-6">
@@ -188,7 +192,7 @@ const Providers: React.FC = () => {
             <CpuChipIcon className="h-8 w-8 text-info" />
             <div>
               <p className="text-sm text-muted-foreground">已接入模型</p>
-              <p className="text-2xl font-bold text-foreground">{totalModels}</p>
+              <p className="text-2xl font-bold text-foreground">{accessedModelCount}</p>
             </div>
           </div>
         </div>
@@ -492,7 +496,10 @@ const ModelMultiSelect: React.FC<{
     return () => clearTimeout(t);
   }, [searchInput]);
 
-  const { data: providerOptions = [] } = useQuery('model-providers', modelService.getModelProviders);
+  const { data: providerOptions = [] } = useQuery(
+    ['model-providers', familyFilter],
+    () => modelService.getModelProviders(familyFilter === 'all' ? undefined : familyFilter),
+  );
   const { data: familyOptions = [] } = useQuery('model-families', modelService.getModelFamilies);
 
   const { data: selectedModels = [] } = useQuery(
@@ -583,7 +590,7 @@ const ModelMultiSelect: React.FC<{
           <SearchableSelect
             options={familySelectOptions}
             value={familyFilter}
-            onChange={(v) => { setFamilyFilter(v); setPage(1); }}
+            onChange={(v) => { setFamilyFilter(v); setProviderFilter('all'); setPage(1); }}
             allLabel="全部系列"
             placeholder="模型系列…"
           />
@@ -699,150 +706,84 @@ function endpointsValueOf(provider: Provider): Record<string, string> {
   return map;
 }
 
-function AddProtocolDialog({ remaining, onCancel, onConfirm }: {
-  remaining: WireProtocol[];
-  onCancel: () => void;
-  onConfirm: (protocol: WireProtocol, baseUrl: string) => void;
-}) {
-  const [protocol, setProtocol] = useState<WireProtocol>(remaining[0] ?? 'anthropic-messages');
-  const [baseUrl, setBaseUrl] = useState('');
-  const [error, setError] = useState('');
-
-  const submit = () => {
-    const url = baseUrl.trim();
-    if (!url) {
-      setError('请填写 base URL');
-      return;
-    }
-    onConfirm(protocol, url);
-  };
-
-  return (
-    <Dialog as="div" className="relative z-[60]" open={true} onClose={onCancel}>
-      <div className="fixed inset-0 bg-black/50" aria-hidden="true" />
-      <div className="fixed inset-0 flex items-center justify-center p-4">
-        <Dialog.Panel className="w-full max-w-sm rounded-xl border border-border bg-card p-5 shadow-xl">
-          <Dialog.Title className="text-base font-semibold text-foreground">添加协议端点</Dialog.Title>
-          <div className="mt-4 space-y-3">
-            <div>
-              <label className="mb-1 block text-sm font-medium text-foreground">
-                协议 <span className="text-destructive">*</span>
-              </label>
-              <Select value={protocol} onChange={(e) => setProtocol(e.target.value as WireProtocol)}>
-                {remaining.map((p) => (
-                  <option key={p} value={p}>{WIRE_PROTOCOL_META[p].label}</option>
-                ))}
-              </Select>
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium text-foreground">
-                Base URL <span className="text-destructive">*</span>
-              </label>
-              <Input
-                value={baseUrl}
-                onChange={(e) => { setBaseUrl(e.target.value); setError(''); }}
-                placeholder="https://api.example.com"
-                autoFocus
-              />
-              {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
-            </div>
-          </div>
-          <div className="mt-5 flex justify-end gap-2">
-            <Button type="button" variant="secondary" size="sm" onClick={onCancel}>取消</Button>
-            <Button type="button" variant="primary" size="sm" onClick={submit}>添加</Button>
-          </div>
-        </Dialog.Panel>
-      </div>
-    </Dialog>
-  );
-}
-
-function EndpointsEditor({ value, onChange }: {
+function ProtocolEndpointsEditor({ value, onChange }: {
   value: Record<string, string>;
   onChange: (next: Record<string, string>) => void;
 }) {
-  const [adding, setAdding] = useState(false);
-
-  const protocols = WIRE_PROTOCOL_ORDER.filter((p) => p in value);
-  const remaining = WIRE_PROTOCOL_ORDER.filter((p) => !(p in value));
-
   const setBaseUrl = (protocol: WireProtocol, baseUrl: string) => {
     onChange({ ...value, [protocol]: baseUrl });
   };
-  const remove = (protocol: WireProtocol) => {
+  const setUnsupported = (protocol: WireProtocol, unsupported: boolean) => {
     const next = { ...value };
-    delete next[protocol];
+    if (unsupported) delete next[protocol];
+    else next[protocol] = '';
     onChange(next);
   };
 
   return (
     <div className="space-y-2">
-      {protocols.length === 0 && (
-        <p className="text-xs text-muted-foreground">尚未配置协议端点，点击下方「添加协议」开始。</p>
-      )}
-      {protocols.map((protocol) => {
+      {WIRE_PROTOCOL_ORDER.map((protocol) => {
         const meta = WIRE_PROTOCOL_META[protocol];
+        const unsupported = !(protocol in value);
         return (
           <div key={protocol} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2">
             <Badge variant={meta.badge}>{meta.short}</Badge>
             <Input
               value={value[protocol] ?? ''}
+              disabled={unsupported}
               onChange={(e) => setBaseUrl(protocol, e.target.value)}
               placeholder="https://…"
-              className="min-w-0 flex-1"
+              className="min-w-0 flex-1 disabled:opacity-50"
             />
-            <button
-              type="button"
-              onClick={() => remove(protocol)}
-              className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-destructive"
-              title={`移除 ${meta.label}`}
-              aria-label={`移除 ${meta.label}`}
-            >
-              <XMarkIcon className="h-4 w-4" />
-            </button>
+            <label className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={unsupported}
+                onChange={(e) => setUnsupported(protocol, e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-border text-primary"
+              />
+              不支持
+            </label>
           </div>
         );
       })}
-
-      <div className="flex items-center justify-between pt-1">
-        {remaining.length > 0 ? (
-          <Button type="button" variant="secondary" size="sm" onClick={() => setAdding(true)}>
-            <PlusIcon className="h-4 w-4" />
-            添加协议
-          </Button>
-        ) : (
-          <span className="text-xs text-muted-foreground">已配置全部协议</span>
-        )}
-      </div>
-
-      {adding && (
-        <AddProtocolDialog
-          remaining={remaining}
-          onCancel={() => setAdding(false)}
-          onConfirm={(protocol, baseUrl) => {
-            onChange({ ...value, [protocol]: baseUrl });
-            setAdding(false);
-          }}
-        />
-      )}
     </div>
   );
 }
 
 // ============================================================
-// 创建渠道弹窗（支持预设 / 手动两种模式）
+// 创建渠道弹窗（三步向导：选择来源 → 渠道编辑 → 模型定义）
 // ============================================================
+
+/** 创建向导初始端点：3 个 wire 协议默认展开为空 URL（可填写，未勾选不支持）。 */
+function emptyEndpoints(): Record<string, string> {
+  return {
+    'anthropic-messages': '',
+    'openai-responses': '',
+    'chat-completions': '',
+  };
+}
+
+/** 预设「协议 → baseUrl」映射（供创建向导预填协议编辑器）。 */
+function presetEndpointsMap(preset: OfficialPreset): Record<string, string> {
+  const map: Record<string, string> = {};
+  for (const e of presetWireEndpoints(preset)) {
+    map[e.protocol] = e.baseUrl;
+  }
+  return map;
+}
+
 const ProviderCreateModal: React.FC<{
   presets: OfficialPreset[];
   showToast: (type: 'success' | 'error', message: string) => void;
   onClose: () => void;
   onCreated: () => void;
 }> = ({ presets, showToast, onClose, onCreated }) => {
-  const [mode, setMode] = useState<'preset' | 'manual'>('preset');
-  const [selectedPresetKey, setSelectedPresetKey] = useState('');
-  const [apiKey, setApiKey] = useState('');
+  const [step, setStep] = useState<'source' | 'edit' | 'models'>('source');
+  const [presetKey, setPresetKey] = useState<string | null>(null);
   const [name, setName] = useState('');
-  const [endpoints, setEndpoints] = useState<Record<string, string>>({});
+  const [endpoints, setEndpoints] = useState<Record<string, string>>(() => emptyEndpoints());
+  const [apiKey, setApiKey] = useState('');
   const [supportedModels, setSupportedModels] = useState<string[]>([]);
   const [formError, setFormError] = useState('');
 
@@ -865,40 +806,74 @@ const ProviderCreateModal: React.FC<{
     },
   });
 
-  const selectedPreset = presets.find((p) => p.key === selectedPresetKey);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const chooseCustom = () => {
+    setPresetKey(null);
+    setName('');
+    setEndpoints(emptyEndpoints());
+    setSupportedModels([]);
     setFormError('');
-    if (mode === 'preset') {
-      if (!selectedPresetKey) {
-        setFormError('请选择一个官方预设');
-        return;
-      }
-      if (!apiKey.trim()) {
-        setFormError('请填写 API Key');
-        return;
-      }
-      createFromPresetMutation.mutate({ presetKey: selectedPresetKey, apiKey: apiKey.trim() });
+    setStep('edit');
+  };
+
+  const choosePreset = (preset: OfficialPreset) => {
+    setPresetKey(preset.key);
+    setName(preset.label);
+    setEndpoints(presetEndpointsMap(preset));
+    setSupportedModels(preset.models.map((m) => m.id));
+    setFormError('');
+    setStep('edit');
+  };
+
+  const goModels = () => {
+    setFormError('');
+    if (!name.trim()) {
+      setFormError('请填写渠道名称');
+      return;
+    }
+    if (!apiKey.trim()) {
+      setFormError('请填写 API Key');
+      return;
+    }
+    setStep('models');
+  };
+
+  const handleSubmit = () => {
+    setFormError('');
+    if (!name.trim()) {
+      setFormError('请填写渠道名称');
+      return;
+    }
+    if (!apiKey.trim()) {
+      setFormError('请填写 API Key');
+      return;
+    }
+
+    const entries = Object.entries(endpoints).filter(([, baseUrl]) => String(baseUrl).trim() !== '');
+    const endpointMap: Record<string, { baseUrl: string }> = {};
+    for (const [protocol, baseUrl] of entries) endpointMap[protocol] = { baseUrl: String(baseUrl).trim() };
+
+    if (presetKey) {
+      createFromPresetMutation.mutate({
+        presetKey,
+        apiKey: apiKey.trim(),
+        name: name.trim(),
+        endpoints: endpointMap,
+        supportedModels,
+      });
     } else {
-      if (!name.trim()) {
-        setFormError('请填写渠道名称');
-        return;
-      }
-      if (!apiKey.trim()) {
-        setFormError('请填写 API Key');
-        return;
-      }
-      const dto = toEndpointsDto(endpoints);
-      if (!dto.baseUrl) {
+      if (entries.length === 0) {
         setFormError('请至少配置一个协议端点');
         return;
       }
+      const dto = toEndpointsDto(endpoints);
       createManualMutation.mutate({ name: name.trim(), ...dto, apiKey: apiKey.trim(), supportedModels });
     }
   };
 
   const isLoading = createFromPresetMutation.isLoading || createManualMutation.isLoading;
+
+  const STEP_LABELS = ['选择来源', '渠道编辑', '模型定义'];
+  const stepIndex = step === 'source' ? 0 : step === 'edit' ? 1 : 2;
 
   return (
     <Dialog as="div" className="relative z-50" open={true} onClose={onClose}>
@@ -907,144 +882,132 @@ const ProviderCreateModal: React.FC<{
         <Dialog.Panel className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 shadow-xl">
           <Dialog.Title className="text-lg font-semibold text-foreground">添加渠道</Dialog.Title>
 
-          {/* 模式切换 */}
-          <div className="mb-5 mt-4 flex gap-2 border-b border-border">
-            <button
-              type="button"
-              onClick={() => { setMode('preset'); setFormError(''); }}
-              className={`inline-flex items-center gap-1.5 border-b-2 px-4 py-2 text-sm font-medium ${
-                mode === 'preset'
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <SparklesIcon className="h-4 w-4" />
-              从官方预设创建
-            </button>
-            <button
-              type="button"
-              onClick={() => { setMode('manual'); setFormError(''); }}
-              className={`border-b-2 px-4 py-2 text-sm font-medium ${
-                mode === 'manual'
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              手动创建
-            </button>
+          {/* 步骤指示 */}
+          <div className="mt-4 mb-5 flex items-center gap-2 text-xs text-muted-foreground">
+            {STEP_LABELS.map((label, i) => (
+              <Fragment key={label}>
+                <span className={`flex items-center gap-1.5 ${i === stepIndex ? 'font-medium text-foreground' : ''}`}>
+                  <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] ${i === stepIndex ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+                    {i + 1}
+                  </span>
+                  {label}
+                </span>
+                {i < STEP_LABELS.length - 1 && <ChevronRightIcon className="h-3.5 w-3.5" />}
+              </Fragment>
+            ))}
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {mode === 'preset' ? (
-              <>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-foreground">
-                    选择官方预设 <span className="text-destructive">*</span>
-                  </label>
-                  <div className="grid max-h-64 grid-cols-2 gap-2 overflow-y-auto">
-                    {presets.map((preset) => (
-                      <button
-                        type="button"
-                        key={preset.key}
-                        onClick={() => setSelectedPresetKey(preset.key)}
-                        className={`rounded-lg border p-3 text-left transition-colors ${
-                          selectedPresetKey === preset.key
-                            ? 'border-primary bg-primary/10'
-                            : 'border-border hover:border-primary/40'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm font-medium text-foreground">{preset.label}</span>
-                          <ChevronRightIcon className="h-4 w-4 text-muted-foreground" />
-                        </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-                          {presetWireEndpoints(preset).map((e) => (
-                            <Badge key={e.protocol} variant={WIRE_PROTOCOL_META[e.protocol].badge}>
-                              {WIRE_PROTOCOL_META[e.protocol].short}
-                            </Badge>
-                          ))}
-                          <span>· {preset.modelCount} 个模型</span>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
+          {step === 'source' && (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">选择渠道来源，官方预设会自动预填名称与端点（均可编辑）。</p>
 
-                {selectedPreset && (
-                  <div className="space-y-2 rounded-lg bg-muted p-3">
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground">开通的协议端点</p>
-                      <div className="mt-1 space-y-1">
-                        {presetWireEndpoints(selectedPreset).map((e) => (
-                          <div key={e.protocol} className="flex items-center gap-2 text-xs">
-                            <Badge variant={WIRE_PROTOCOL_META[e.protocol].badge}>
-                              {WIRE_PROTOCOL_META[e.protocol].short}
-                            </Badge>
-                            <code className="truncate text-muted-foreground">{e.baseUrl}</code>
-                          </div>
-                        ))}
+              {/* 自定义渠道（置顶） */}
+              <button
+                type="button"
+                onClick={chooseCustom}
+                className="flex w-full items-center justify-between rounded-lg border border-border p-3 text-left transition-colors hover:border-primary/40"
+              >
+                <div>
+                  <span className="text-sm font-medium text-foreground">自定义渠道</span>
+                  <p className="mt-0.5 text-xs text-muted-foreground">手动填写名称、协议端点与模型</p>
+                </div>
+                <ChevronRightIcon className="h-4 w-4 text-muted-foreground" />
+              </button>
+
+              {/* 官方预设列表 */}
+              <div>
+                <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                  <SparklesIcon className="h-3.5 w-3.5" />
+                  官方预设
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {presets.map((preset) => (
+                    <button
+                      type="button"
+                      key={preset.key}
+                      onClick={() => choosePreset(preset)}
+                      className="rounded-lg border border-border p-3 text-left transition-colors hover:border-primary/40"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-medium text-foreground">{preset.label}</span>
+                        <ChevronRightIcon className="h-4 w-4 text-muted-foreground" />
                       </div>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      <span className="font-medium text-foreground">模型预览：</span>
-                      {selectedPreset.models.slice(0, 5).map((m) => m.name).join(', ')}
-                      {selectedPreset.models.length > 5 ? ' 等...' : ''}
-                    </p>
-                  </div>
-                )}
-              </>
-            ) : (
-              <>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-foreground">
-                    渠道名称 <span className="text-destructive">*</span>
-                  </label>
-                  <Input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="例如: 我的 OpenAI 代理"
-                  />
+                      <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                        {presetWireEndpoints(preset).map((e) => (
+                          <Badge key={e.protocol} variant={WIRE_PROTOCOL_META[e.protocol].badge}>
+                            {WIRE_PROTOCOL_META[e.protocol].short}
+                          </Badge>
+                        ))}
+                        <span>· {preset.modelCount} 个模型</span>
+                      </div>
+                    </button>
+                  ))}
                 </div>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-foreground">
-                    协议 Endpoints <span className="text-destructive">*</span>
-                  </label>
-                  <EndpointsEditor value={endpoints} onChange={setEndpoints} />
-                  <p className="mt-1 text-xs text-muted-foreground">点击「添加协议」逐个配置，可同时配置多个协议端点</p>
-                </div>
-              </>
-            )}
-
-            <div>
-              <label className="mb-1 block text-sm font-medium text-foreground">
-                API Key <span className="text-destructive">*</span>
-              </label>
-              <Input
-                type="password"
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-                placeholder="sk-..."
-              />
-              <p className="mt-1 text-xs text-muted-foreground">API Key 将加密存储，仅保留脱敏提示</p>
+              </div>
             </div>
+          )}
 
-            {mode === 'manual' && (
-              <div className="border-t border-border pt-4">
-                <ModelMultiSelect
-                  selectedIds={supportedModels}
-                  onChange={setSupportedModels}
+          {step === 'edit' && (
+            <div className="space-y-4">
+              <div>
+                <label className="mb-1 block text-sm font-medium text-foreground">
+                  渠道名称 <span className="text-destructive">*</span>
+                </label>
+                <Input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="例如: 我的 OpenAI 代理"
                 />
               </div>
-            )}
-
-            {formError && <p className="text-sm text-destructive">{formError}</p>}
-
-            <div className="flex justify-end gap-2 pt-4">
-              <Button type="button" variant="secondary" onClick={onClose}>取消</Button>
-              <Button type="submit" variant="primary" loading={isLoading}>创建渠道</Button>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-foreground">协议 Endpoints</label>
+                <ProtocolEndpointsEditor value={endpoints} onChange={setEndpoints} />
+                <p className="mt-1 text-xs text-muted-foreground">默认展开 3 个协议，填写支持的 URL，勾选「不支持」表示该协议不可用</p>
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-foreground">
+                  API Key <span className="text-destructive">*</span>
+                </label>
+                <Input
+                  type="password"
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  placeholder="sk-..."
+                />
+                <p className="mt-1 text-xs text-muted-foreground">API Key 将加密存储，仅保留脱敏提示</p>
+              </div>
             </div>
-          </form>
+          )}
+
+          {step === 'models' && (
+            <ModelMultiSelect selectedIds={supportedModels} onChange={setSupportedModels} />
+          )}
+
+          {formError && <p className="mt-3 text-sm text-destructive">{formError}</p>}
+
+          <div className="mt-5 flex items-center justify-between gap-2 border-t border-border pt-4">
+            <div>
+              {step !== 'source' && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => { setFormError(''); setStep(step === 'edit' ? 'source' : 'edit'); }}
+                >
+                  上一步
+                </Button>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <Button type="button" variant="secondary" onClick={onClose}>取消</Button>
+              {step === 'edit' && (
+                <Button type="button" variant="primary" onClick={goModels}>下一步</Button>
+              )}
+              {step === 'models' && (
+                <Button type="button" variant="primary" onClick={handleSubmit} loading={isLoading}>创建渠道</Button>
+              )}
+            </div>
+          </div>
         </Dialog.Panel>
       </div>
     </Dialog>
@@ -1195,8 +1158,8 @@ const ProviderEditDrawer: React.FC<{
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-foreground">协议 Endpoints</label>
-              <EndpointsEditor value={endpoints} onChange={setEndpoints} />
-              <p className="mt-1 text-xs text-muted-foreground">点击「添加协议」逐个配置，可同时配置多个协议端点</p>
+              <ProtocolEndpointsEditor value={endpoints} onChange={setEndpoints} />
+              <p className="mt-1 text-xs text-muted-foreground">默认展开 3 个协议，填写支持的 URL，勾选「不支持」表示该协议不可用</p>
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-foreground">API Key</label>

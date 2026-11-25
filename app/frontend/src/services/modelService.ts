@@ -39,9 +39,9 @@ export const modelService = {
     return response.data;
   },
 
-  // 获取模型库全部外部渠道（去重 + 数量 + 官方/第三方分类 + 友好名）
-  async getModelProviders(): Promise<ModelProviderOption[]> {
-    const response = await api.get('/model-management/providers');
+  // 获取模型库全部外部渠道（去重 + 数量 + 官方/第三方分类 + 友好名）；可选按 family 过滤
+  async getModelProviders(family?: string): Promise<ModelProviderOption[]> {
+    const response = await api.get('/model-management/providers', { params: family ? { family } : undefined });
     return Array.isArray(response.data) ? response.data : [];
   },
 

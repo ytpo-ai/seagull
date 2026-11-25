@@ -49,6 +49,10 @@ export interface CreateFromPresetDto {
   apiKey: string;
   name?: string;
   baseUrl?: string;
+  /** 编辑后的多协议端点（可选，缺省回退预设默认端点） */
+  endpoints?: Record<string, { baseUrl: string }>;
+  /** 编辑后的模型 id 列表（可选，缺省回退预设 provider 当前非废弃模型） */
+  supportedModels?: string[];
 }
 
 export interface UpdateProviderDto {

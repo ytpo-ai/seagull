@@ -171,13 +171,19 @@ export class ModelManagementService implements OnModuleInit {
   /**
    * 返回模型库中全部「外部渠道」（models.dev 供应商键 = registry.provider）的去重清单，
    * 每个渠道附带模型数量、官方/第三方分类与友好名。供前端可搜索筛选使用。
+   * 可选 `family`：仅返回该模型系列下存在模型的渠道（模型定义联动筛选）。
    */
-  async listProviders(): Promise<Array<{ provider: string; name?: string; type: ProviderKind; count: number }>> {
+  async listProviders(family?: string): Promise<Array<{ provider: string; name?: string; type: ProviderKind; count: number }>> {
+    const pipeline: any[] = [];
+    const normalizedFamily = String(family || '').trim().toLowerCase();
+    if (normalizedFamily) {
+      pipeline.push({ $match: { family: normalizedFamily } });
+    }
+    pipeline.push({ $group: { _id: '$provider', count: { $sum: 1 } } });
+    pipeline.push({ $sort: { _id: 1 as const } });
+
     const rows = await this.modelRegistryModel
-      .aggregate<{ _id: string; count: number }>([
-        { $group: { _id: '$provider', count: { $sum: 1 } } },
-        { $sort: { _id: 1 as const } },
-      ])
+      .aggregate<{ _id: string; count: number }>(pipeline)
       .exec();
 
     return rows.map((row) => {

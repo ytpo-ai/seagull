@@ -147,6 +147,8 @@ export class ProvidersController {
     const presetModels = preset.provider
       ? await this.providersService.getNonDeprecatedModelsByProvider(preset.provider)
       : [];
+    const endpoints = dto.endpoints ?? preset.endpoints ?? endpointsFromProviderTypes(preset.formats, baseUrl);
+    const supportedModels = dto.supportedModels ?? presetModels.map((m) => m.id);
     const provider = await this.providersService.createFromPreset({
       presetKey: dto.presetKey,
       apiKey: dto.apiKey,
@@ -154,14 +156,14 @@ export class ProvidersController {
       defaultName: preset.label,
       type: preset.formats[0],
       baseUrl,
-      endpoints: preset.endpoints ?? endpointsFromProviderTypes(preset.formats, baseUrl),
-      supportedModels: presetModels.map((m) => m.id),
+      endpoints,
+      supportedModels,
     });
 
     return {
       ...provider.toObject(),
       presetLabel: preset.label,
-      importedModelCount: presetModels.length,
+      importedModelCount: supportedModels.length,
     };
   }
 

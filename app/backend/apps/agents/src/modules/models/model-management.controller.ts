@@ -85,10 +85,10 @@ export class ModelManagementController {
     return this.modelManagementService.listFamilies();
   }
 
-  /** 返回模型库全部「外部渠道」去重清单（provider + 数量 + 官方/第三方分类 + 友好名）。 */
+  /** 返回模型库全部「外部渠道」去重清单（provider + 数量 + 官方/第三方分类 + 友好名）。支持 family 过滤。 */
   @Get('providers')
-  listProviders() {
-    return this.modelManagementService.listProviders();
+  listProviders(@Query('family') family?: string) {
+    return this.modelManagementService.listProviders(family);
   }
 
   @Get('recommended')

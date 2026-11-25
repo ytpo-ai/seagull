@@ -85,7 +85,7 @@ export function SearchableSelect({
           </Combobox.Button>
         </div>
 
-        <Combobox.Options className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-border bg-card py-1 shadow-lg">
+        <Combobox.Options className="absolute z-50 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-border bg-card py-1 shadow-lg">
           {allLabel !== undefined && (
             <Combobox.Option
               value="all"

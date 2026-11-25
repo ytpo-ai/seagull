@@ -146,7 +146,7 @@ const Models: React.FC = () => {
     return () => clearTimeout(t);
   }, [searchQuery]);
 
-  const { data: providerOptions = [] } = useQuery('model-providers', modelService.getModelProviders);
+  const { data: providerOptions = [] } = useQuery('model-providers', () => modelService.getModelProviders());
   const { data: familyOptions = [] } = useQuery('model-families', modelService.getModelFamilies);
   const { data: internalChannels = [] } = useQuery('internal-channels', providerService.list);
 
@@ -323,71 +323,70 @@ const Models: React.FC = () => {
           </div>
         </div>
 
-        {/* ── Filters & Search ──────────────────────────────────── */}
-        <div className="flex flex-col gap-3 mb-8">
-          <div className="flex flex-wrap items-end gap-3 animate-[fadeIn_0.5s_ease-out_0.3s_both]">
-            {/* 接入开关（默认只看已接入） */}
-            <label className="inline-flex items-center gap-2 h-9 px-3 bg-white border border-gray-200 rounded-lg shadow-sm cursor-pointer">
-              <input
-                type="checkbox"
-                checked={accessedOnly}
-                onChange={(e) => { setAccessedOnly(e.target.checked); setPage(1); }}
-                className="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
-              />
-              <span className="text-xs text-gray-600 font-medium">仅看已接入</span>
-            </label>
-
-            <div className="flex flex-col gap-1">
-              <span className="text-[10px] text-gray-400 uppercase tracking-wider">模型系列</span>
-              <div className="w-44">
-                <SearchableSelect
-                  options={familySelectOptions}
-                  value={familyFilter}
-                  onChange={(v) => { setFamilyFilter(v); setPage(1); }}
-                  allLabel="全部系列"
-                  placeholder="系列…"
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <span className="text-[10px] text-gray-400 uppercase tracking-wider">内部渠道</span>
-              <div className="w-48">
-                <SearchableSelect
-                  options={internalChannelOptions}
-                  value={internalChannelFilter}
-                  onChange={(v) => { setInternalChannelFilter(v); setPage(1); }}
-                  allLabel="全部内部渠道"
-                  placeholder="内部渠道…"
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <span className="text-[10px] text-gray-400 uppercase tracking-wider">渠道</span>
-              <div className="w-52">
-                <SearchableSelect
-                  options={channelOptions}
-                  value={selectedProvider}
-                  onChange={(v) => { setSelectedProvider(v); setPage(1); }}
-                  allLabel="全部渠道"
-                  placeholder="官方/第三方…"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="w-full max-w-xl animate-[fadeIn_0.5s_ease-out_0.5s_both]">
-            <div className="relative group">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                <MagnifyingGlassIcon className="h-5 w-5 text-gray-400 group-focus-within:text-emerald-500 transition-colors" />
+        {/* ── Search & Filters ──────────────────────────────────── */}
+        <div className="flex flex-wrap items-end gap-3 mb-8">
+          <div className="flex flex-col gap-1">
+            <span className="text-[10px] text-gray-400 uppercase tracking-wider">搜索</span>
+            <div className="relative group w-56">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <MagnifyingGlassIcon className="h-4 w-4 text-gray-400 group-focus-within:text-emerald-500 transition-colors" />
               </div>
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-12 pr-4 py-3 bg-white border border-gray-200 rounded-xl text-sm text-gray-700 placeholder-gray-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 transition-all duration-300 shadow-sm"
+                className="w-full pl-9 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-700 placeholder-gray-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 transition-all duration-300 shadow-sm"
                 placeholder="搜索模型名称或ID..."
+              />
+            </div>
+          </div>
+
+          {/* 接入开关（默认只看已接入） */}
+          <label className="inline-flex items-center gap-2 h-9 px-3 bg-white border border-gray-200 rounded-lg shadow-sm cursor-pointer">
+            <input
+              type="checkbox"
+              checked={accessedOnly}
+              onChange={(e) => { setAccessedOnly(e.target.checked); setPage(1); }}
+              className="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
+            />
+            <span className="text-xs text-gray-600 font-medium">仅看已接入</span>
+          </label>
+
+          <div className="flex flex-col gap-1">
+            <span className="text-[10px] text-gray-400 uppercase tracking-wider">模型系列</span>
+            <div className="w-44">
+              <SearchableSelect
+                options={familySelectOptions}
+                value={familyFilter}
+                onChange={(v) => { setFamilyFilter(v); setPage(1); }}
+                allLabel="全部系列"
+                placeholder="系列…"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <span className="text-[10px] text-gray-400 uppercase tracking-wider">内部渠道</span>
+            <div className="w-48">
+              <SearchableSelect
+                options={internalChannelOptions}
+                value={internalChannelFilter}
+                onChange={(v) => { setInternalChannelFilter(v); setPage(1); }}
+                allLabel="全部内部渠道"
+                placeholder="内部渠道…"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <span className="text-[10px] text-gray-400 uppercase tracking-wider">渠道</span>
+            <div className="w-64">
+              <SearchableSelect
+                options={channelOptions}
+                value={selectedProvider}
+                onChange={(v) => { setSelectedProvider(v); setPage(1); }}
+                allLabel="全部渠道"
+                placeholder="官方/第三方…"
               />
             </div>
           </div>
@@ -441,9 +440,6 @@ const Models: React.FC = () => {
                         <p className="text-gray-400 text-xs font-mono mt-0.5">{model.id}</p>
                       </div>
                     </div>
-                    <span className={`px-2.5 py-1 rounded-full text-[10px] font-medium ${cfg.bg} ${cfg.text} border ${cfg.border}`} title={model.provider}>
-                      {providerDisplayName(model.provider)}
-                    </span>
                   </div>
 
                   {model.description && <p className="mb-3 text-xs text-gray-600 leading-relaxed">{model.description}</p>}
