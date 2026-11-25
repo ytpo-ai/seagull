@@ -5,7 +5,7 @@
 | 字段 | 值 |
 |------|-----|
 | 需求编号 | REQ-0133 |
-| 所属 Feature | [AGENT_MG](../feature/AGENT_MG.md) |
+| 所属 Feature | [AGENT_MODEL_CHANNEL](../feature/AGENT_MODEL_CHANNEL.md) |
 | 所属 Plan | [MODEL_CHANNEL_EXTERNAL_CHANNEL_FILTER_PLAN](../plan/MODEL_CHANNEL_EXTERNAL_CHANNEL_FILTER_PLAN.md) |
 | 需求管理 ID | — |
 | OpenCode Session | — |

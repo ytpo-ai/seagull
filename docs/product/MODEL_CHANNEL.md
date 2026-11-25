@@ -1,6 +1,7 @@
 # 模型接入渠道与模型库 产品设计（model_channel）
 
-> 所属 1 级模块：`model_channel`（模型接入渠道 + 模型库）
+> 所属 1 级模块：`agent`
+> 2 级功能：`agent/model_channel`（模型接入渠道 + 模型库）
 > 状态：✅ 已确认（2026-11-25）
 > 关联：`DECISIONS.md` · `ENUMS_AND_STATES.md` §13 · `docs/feature/AGENT_MG.md` · 技术文档 `docs/technical/MODEL_DATA_SYNC_AND_FILTERING.MD`
 

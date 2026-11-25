@@ -88,7 +88,7 @@ features/
 | hr | hr_kpi | `features/hr/hr_kpi.md` | ⚠️ 待建 |
 | gateway | api_management | `features/gateway/api_management.md` | ⚠️ 待建 |
 | gateway | auth | `features/gateway/auth.md` | ⚠️ 待建 |
-| model_channel | 模型接入渠道与模型库 | `MODEL_CHANNEL.md` | ✅ 已有 |
+| agent | model_channel | `MODEL_CHANNEL.md` | ✅ 已有 |
 | connector | connector_client / connector_gateway / seat_claim | `CONNECTOR_CLIENT_AND_GATEWAY.md` | ✅ 已有（后续可迁移 `features/connector/`） |
 | work-queue | task_list / distribution | [`features/work-queue/task_list.md`](features/work-queue/task_list.md)（task_list 已建，distribution 待建） | ⚠️ 部分已建 |
 | message-center | system_notifications | `features/message-center/system_notifications.md` | ⚠️ 待建 |
