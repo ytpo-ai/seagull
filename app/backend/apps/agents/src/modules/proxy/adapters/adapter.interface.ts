@@ -1,4 +1,4 @@
-import { ProviderType } from '@libs/contracts';
+import { ProviderType, WireProtocol } from '@libs/contracts';
 
 /** 标准化 function call（始终使用 OpenAI 格式作为内部标准）。 */
 export interface StandardToolCall {
@@ -101,8 +101,8 @@ export interface ChatResponse {
  * 所有协议适配器需实现此接口
  */
 export interface UpstreamAdapter {
-  /** 协议类型 */
-  readonly type: ProviderType;
+  /** 协议类型（渠道协议 ProviderType，或出站 wire 协议 WireProtocol） */
+  readonly type: ProviderType | WireProtocol;
 
   /**
    * 构建上游 HTTP 请求
