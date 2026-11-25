@@ -81,6 +81,7 @@
 | [SEAGULL_LLM_LOGS_PAGE_PLAN](../plan/SEAGULL_LLM_LOGS_PAGE_PLAN.md) | [REQ-0136 LLM 日志页（llm_log 全局 bot 转发日志 + 查询页）](../requirement/REQ-0136_LLM_LOG_PAGE.md)（in-review） | [开发记录](../development/REQ-0136_DEVELOPMENT.md) | — |
 | [ROCK_TOOL_SERVICE_STATUS_PLAN](../plan/ROCK_TOOL_SERVICE_STATUS_PLAN.md) | [REQ-0140 Rock 外部工具服务状态周期探测 + 本地面板展示](../requirement/REQ-0140_ROCK_TOOL_SERVICE_PROBE.md)（draft） | — | — |
 | | [REQ-0141 外部工具服务状态上报 Seagull + 云端存储](../requirement/REQ-0141_TOOL_SERVICE_STATUS_REPORT.md)（draft） | — | — |
+| [BOT_CHANNEL_PROTOCOL_DISPLAY_PLAN](../plan/BOT_CHANNEL_PROTOCOL_DISPLAY_PLAN.md) | [REQ-0143 Bot 绑定渠道支持协议展示（Seagull 详情 + Rock 详情 + Rock LLM 代理）](../requirement/REQ-0143_BOT_CHANNEL_PROTOCOL_DISPLAY.md)（in-progress） | [开发记录](../development/REQ-0143_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

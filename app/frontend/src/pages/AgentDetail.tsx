@@ -62,6 +62,7 @@ const AgentDetail: React.FC = () => {
     roleDisplayName,
     tierLabel,
     channelName,
+    channelProtocols,
     goBackToList,
   } = useAgentDetail(agentId);
 
@@ -288,7 +289,7 @@ const AgentDetail: React.FC = () => {
       </div>
 
       {activeTab === 'basic' && agent && (
-        <BasicInfoTab agent={agent} roleName={roleDisplayName} tierLabel={tierLabel} channelName={channelName} />
+        <BasicInfoTab agent={agent} roleName={roleDisplayName} tierLabel={tierLabel} channelName={channelName} channelProtocols={channelProtocols} />
       )}
       {activeTab === 'session' && (
         <SessionTab

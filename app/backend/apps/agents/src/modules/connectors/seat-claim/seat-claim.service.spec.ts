@@ -2,8 +2,9 @@ import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { SeatClaimService } from './seat-claim.service';
 
 type Rec = { agentBotId: string; employeeId: string; claimedAt: string };
-type AgentRec = { id: string; name: string; roleId: string; model?: { provider: string; model: string; name: string }; projectId?: string };
+type AgentRec = { id: string; name: string; roleId: string; model?: { provider: string; model: string; name: string; providerId?: string }; projectId?: string };
 type RoleRec = { id: string; name: string };
+type ProviderRec = { _id: string; name: string; presetKey?: string; type: string; baseUrl: string; endpoints?: Record<string, { baseUrl: string }> };
 
 describe('SeatClaimService', () => {
   function buildModel() {
@@ -90,7 +91,17 @@ describe('SeatClaimService', () => {
       },
     };
 
-    return { model, agentModel, agentRoleModel, employeeModel, store, agents, roles, employees };
+    const providers = new Map<string, ProviderRec>();
+    const providerModel: any = {
+      find: () => ({
+        lean: () => ({ exec: async () => [...providers.values()].map((provider) => ({ ...provider })) }),
+      }),
+      findById: (id: string) => ({
+        lean: () => ({ exec: async () => (providers.has(String(id)) ? { ...providers.get(String(id))! } : null) }),
+      }),
+    };
+
+    return { model, agentModel, agentRoleModel, employeeModel, providerModel, store, agents, roles, employees, providers };
   }
 
   function buildService() {
@@ -103,6 +114,7 @@ describe('SeatClaimService', () => {
       fixtures.agentModel,
       fixtures.agentRoleModel,
       fixtures.employeeModel,
+      fixtures.providerModel,
       internalApiClient,
     );
     return { service, ...fixtures, internalApiClient };
@@ -192,6 +204,57 @@ describe('SeatClaimService', () => {
     });
   });
 
+  it('listByEmployee：模型绑定渠道时附带支持的 wire 协议（endpoints keys）', async () => {
+    const { service, agents, providers } = buildService();
+    providers.set('507f1f77bcf86cd799439011', {
+      _id: '507f1f77bcf86cd799439011',
+      name: 'DeepSeek',
+      presetKey: 'deepseek',
+      type: 'openai-compatible',
+      baseUrl: 'https://api.deepseek.com',
+      endpoints: {
+        'chat-completions': { baseUrl: 'https://api.deepseek.com' },
+        'openai-responses': { baseUrl: 'https://api.deepseek.com' },
+        'anthropic-messages': { baseUrl: 'https://api.deepseek.com/anthropic' },
+      },
+    });
+    agents.set('bot-1', {
+      id: 'bot-1',
+      name: 'coder-van',
+      roleId: 'role-a',
+      model: { provider: 'deepseek', model: 'deepseek-chat', name: 'DeepSeek-V3', providerId: '507f1f77bcf86cd799439011' },
+    });
+
+    await service.claim('bot-1', 'emp-a');
+    const claims = await service.listByEmployee('emp-a');
+    expect(claims[0].model?.supportedProtocols).toEqual([
+      'chat-completions',
+      'openai-responses',
+      'anthropic-messages',
+    ]);
+  });
+
+  it('listByEmployee：渠道无 endpoints 时按 type 派生默认协议', async () => {
+    const { service, agents, providers } = buildService();
+    providers.set('p-anthropic', {
+      _id: 'p-anthropic',
+      name: 'Anthropic',
+      presetKey: 'anthropic',
+      type: 'anthropic',
+      baseUrl: 'https://api.anthropic.com',
+    });
+    agents.set('bot-1', {
+      id: 'bot-1',
+      name: '助手',
+      roleId: 'role-a',
+      model: { provider: 'anthropic', model: 'claude', name: 'Claude' },
+    });
+
+    await service.claim('bot-1', 'emp-a');
+    const claims = await service.listByEmployee('emp-a');
+    expect(claims[0].model?.supportedProtocols).toEqual(['anthropic-messages']);
+  });
+
   it('listAll：返回全部认领关系（UI 占用状态）', async () => {
     const { service } = buildService();
     await service.claim('bot-1', 'emp-a');
@@ -227,6 +290,28 @@ describe('SeatClaimService', () => {
       model: { provider: 'deepseek', model: 'deepseek-chat', name: 'DeepSeek-V3' },
       projectId: 'proj-b',
     });
+  });
+
+  it('listAssistants：模型绑定渠道时附带支持协议', async () => {
+    const { service, agents, employees, providers } = buildService();
+    providers.set('507f1f77bcf86cd799439012', {
+      _id: '507f1f77bcf86cd799439012',
+      name: 'DeepSeek',
+      presetKey: 'deepseek',
+      type: 'openai-compatible',
+      baseUrl: 'https://api.deepseek.com',
+      endpoints: { 'chat-completions': { baseUrl: 'https://api.deepseek.com' } },
+    });
+    employees.set('emp-a', { id: 'emp-a', exclusiveAssistantAgentId: 'assistant-1' });
+    agents.set('assistant-1', {
+      id: 'assistant-1',
+      name: 'Van的专属助理',
+      roleId: 'role-assistant',
+      model: { provider: 'deepseek', model: 'deepseek-chat', name: 'DeepSeek-V3', providerId: '507f1f77bcf86cd799439012' },
+    });
+
+    const assistants = await service.listAssistants('emp-a');
+    expect(assistants[0].model?.supportedProtocols).toEqual(['chat-completions']);
   });
 
   it('listAssistants：无专属助理绑定时返回空列表', async () => {

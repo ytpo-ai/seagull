@@ -7,9 +7,11 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, isValidObjectId } from 'mongoose';
+import { resolveProviderEndpoints, WireProtocol } from '@libs/contracts';
 import { SeatClaim, SeatClaimDocument } from '../../../schemas/seat-claim.schema';
 import { Agent, AgentDocument } from '../../../schemas/agent.schema';
 import { AgentRole, AgentRoleDocument } from '../../../schemas/agent-role.schema';
+import { Provider, ProviderDocument } from '../../../schemas/provider.schema';
 import { Employee, EmployeeDocument, EmployeeType } from '../../../../../../src/shared/schemas/employee.schema';
 import { InternalApiClient } from '../../tools/internal-api-client.service';
 
@@ -32,6 +34,8 @@ export interface BotModelInfo {
   provider?: string;
   model?: string;
   name?: string;
+  /** Wire 协议列表（绑定渠道 endpoints 的 keys）；缺省/空表示无可用协议（如 gemini 仅出站）。 */
+  supportedProtocols?: WireProtocol[];
 }
 
 /** One employee's dedicated (exclusive) assistant bot, resolved for the Rock workbench. */
@@ -69,6 +73,7 @@ export class SeatClaimService {
     @InjectModel(Agent.name) private readonly agentModel: Model<AgentDocument>,
     @InjectModel(AgentRole.name) private readonly agentRoleModel: Model<AgentRoleDocument>,
     @InjectModel(Employee.name) private readonly employeeModel: Model<EmployeeDocument>,
+    @InjectModel(Provider.name) private readonly providerModel: Model<ProviderDocument>,
     private readonly internalApiClient: InternalApiClient,
   ) {}
 
@@ -170,11 +175,12 @@ export class SeatClaimService {
     const role = agent.roleId
       ? await this.agentRoleModel.findOne({ id: agent.roleId }).lean().exec()
       : null;
+    const provider = agent.model === undefined ? null : await this.resolveProvider(agent.model);
     return [{
       agentBotId,
       ...agent.name === undefined ? {} : { name: agent.name },
       ...role?.name === undefined ? {} : { role: role.name },
-      ...agent.model === undefined ? {} : { model: this.toModelInfo(agent.model) },
+      ...agent.model === undefined ? {} : { model: this.toModelInfo(agent.model, provider) },
       ...nonEmpty(agent.projectId) ? { projectId: agent.projectId } : {},
     }];
   }
@@ -282,12 +288,12 @@ export class SeatClaimService {
       .lean()
       .exec();
 
-    const agentByBotId = new Map<string, { name?: string; roleId?: string; model?: BotModelInfo; projectId?: string }>();
+    const agentByBotId = new Map<string, { name?: string; roleId?: string; model?: Agent['model']; projectId?: string }>();
     for (const agent of agents) {
       const entry = {
         name: agent.name,
         roleId: agent.roleId,
-        ...agent.model === undefined ? {} : { model: this.toModelInfo(agent.model) },
+        ...agent.model === undefined ? {} : { model: agent.model },
         ...nonEmpty(agent.projectId) ? { projectId: agent.projectId } : {},
       };
       const publicId = this.publicAgentId(agent);
@@ -301,18 +307,22 @@ export class SeatClaimService {
         .map((entry) => entry.roleId)
         .filter((roleId): roleId is string => Boolean(roleId)),
     )];
-    const roles = await this.agentRoleModel.find({ id: { $in: roleIds } }).lean().exec();
+    const [roles, providerMap] = await Promise.all([
+      this.agentRoleModel.find({ id: { $in: roleIds } }).lean().exec(),
+      this.loadProviders([...agentByBotId.values()]),
+    ]);
     const roleNameByRoleId = new Map(roles.map((role) => [role.id, role.name]));
 
     return infos.map((info) => {
       const agent = agentByBotId.get(info.agentBotId);
       if (agent === undefined) return info;
       const role = agent.roleId === undefined ? undefined : roleNameByRoleId.get(agent.roleId);
+      const provider = agent.model === undefined ? undefined : this.resolveProviderFromMap(agent.model, providerMap);
       return {
         ...info,
         ...agent.name === undefined ? {} : { name: agent.name },
         ...role === undefined ? {} : { role },
-        ...agent.model === undefined ? {} : { model: agent.model },
+        ...agent.model === undefined ? {} : { model: this.toModelInfo(agent.model, provider) },
         ...agent.projectId === undefined ? {} : { projectId: agent.projectId },
       };
     });
@@ -345,9 +355,81 @@ export class SeatClaimService {
     };
   }
 
-  /** Project an agent's LLM route into the display summary sent to Rock. */
-  private toModelInfo(model: Agent['model']): BotModelInfo {
-    return { provider: model.provider, model: model.model, name: model.name };
+  /** Project an agent's LLM route + supported wire protocols into the display summary sent to Rock. */
+  private toModelInfo(model: Agent['model'], provider?: Provider | null): BotModelInfo {
+    const supportedProtocols = this.supportedProtocolsOfProvider(provider);
+    return {
+      provider: model.provider,
+      model: model.model,
+      name: model.name,
+      ...supportedProtocols === undefined ? {} : { supportedProtocols },
+    };
+  }
+
+  /** Derive the supported wire protocols from a provider's `endpoints` (fallback `type`+`baseUrl`). */
+  private supportedProtocolsOfProvider(
+    provider: Pick<Provider, 'type' | 'baseUrl' | 'endpoints'> | null | undefined,
+  ): WireProtocol[] | undefined {
+    if (provider === null || provider === undefined) return undefined;
+    const endpoints = resolveProviderEndpoints(provider);
+    const protocols = Object.keys(endpoints).filter(isWireProtocol);
+    return protocols.length > 0 ? protocols : undefined;
+  }
+
+  /** Resolve one agent model's bound channel (by `providerId` first, then vendor key/preset/name). */
+  private async resolveProvider(model: Agent['model']): Promise<Provider | null> {
+    const providerMap = await this.loadProviders([{ model }]);
+    return this.resolveProviderFromMap(model, providerMap);
+  }
+
+  /** Look up a provider for one model from a pre-loaded provider map. */
+  private resolveProviderFromMap(
+    model: Agent['model'],
+    providerMap: ReadonlyMap<string, Provider>,
+  ): Provider | undefined {
+    for (const key of providerLookupKeys(model)) {
+      const provider = providerMap.get(key);
+      if (provider !== undefined) return provider;
+    }
+    return undefined;
+  }
+
+  /** Batch-load the providers referenced by a set of agent models (deduplicated). */
+  private async loadProviders(
+    entries: Array<{ model?: Agent['model'] }>,
+  ): Promise<Map<string, Provider>> {
+    const idValues = new Set<string>();
+    const keyValues = new Set<string>();
+    for (const entry of entries) {
+      if (entry.model === undefined) continue;
+      const providerId = entry.model.providerId;
+      if (providerId !== undefined && isValidObjectId(providerId)) idValues.add(providerId);
+      const key = String(entry.model.provider || '').trim().toLowerCase();
+      if (key !== '') keyValues.add(key);
+    }
+
+    const map = new Map<string, Provider>();
+    if (idValues.size > 0) {
+      const docs = await this.providerModel.find({ _id: { $in: [...idValues] } }).lean().exec();
+      for (const doc of docs) map.set(`id:${String(doc._id)}`, doc as unknown as Provider);
+    }
+    if (keyValues.size > 0) {
+      const keys = [...keyValues];
+      const nameRegexes = keys.map((key) => new RegExp(`^${escapeRegex(key)}$`, 'i'));
+      const docs = await this.providerModel.find({
+        $or: [
+          { presetKey: { $in: keys } },
+          { name: { $in: nameRegexes } },
+        ],
+      }).lean().exec();
+      for (const doc of docs) {
+        const preset = String(doc.presetKey || '').toLowerCase();
+        if (preset !== '') map.set(`key:${preset}`, doc as unknown as Provider);
+        const name = String(doc.name || '').toLowerCase();
+        if (name !== '') map.set(`key:${name}`, doc as unknown as Provider);
+      }
+    }
+    return map;
   }
 
   private isDuplicateKey(error: unknown): boolean {
@@ -363,4 +445,24 @@ export class SeatClaimService {
 /** Whether a project id is present (empty/null/undefined mean a global bot). */
 function nonEmpty(value: string | undefined): value is string {
   return typeof value === 'string' && value.length > 0;
+}
+
+/** Map keys used to resolve one model's bound channel (id first, then vendor key/preset/name). */
+function providerLookupKeys(model: Agent['model']): string[] {
+  const keys: string[] = [];
+  const providerId = model.providerId;
+  if (providerId !== undefined && isValidObjectId(providerId)) keys.push(`id:${providerId}`);
+  const key = String(model.provider || '').trim().toLowerCase();
+  if (key !== '') keys.push(`key:${key}`);
+  return keys;
+}
+
+/** Whether a string is a recognized wire protocol key. */
+function isWireProtocol(value: string): value is WireProtocol {
+  return value === 'anthropic-messages' || value === 'openai-responses' || value === 'chat-completions';
+}
+
+/** Escape regex metacharacters so a vendor key can be matched literally. */
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }

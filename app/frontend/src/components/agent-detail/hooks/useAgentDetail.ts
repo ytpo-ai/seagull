@@ -4,9 +4,17 @@ import { useNavigate } from 'react-router-dom';
 import { agentService } from '../../../services/agentService';
 import type { AgentBusinessRole } from '../../../services/agentService';
 import { providerService } from '../../../services/providerService';
+import type { ProviderType, WireProtocol } from '../../../types';
 import { getTierLabel } from '../../agents/utils';
 import { AGENT_DETAIL_QUERY_KEYS } from '../constants';
 import { resolveAgentRoleDisplayName } from '../utils';
+
+/** ProviderType（出站 adapter 协议）→ 默认 WireProtocol（无对应者为 undefined，如 gemini 仅出站）。 */
+const PROVIDER_TYPE_TO_WIRE_PROTOCOL: Record<ProviderType, WireProtocol | undefined> = {
+  'openai-compatible': 'chat-completions',
+  anthropic: 'anthropic-messages',
+  gemini: undefined,
+};
 
 export const useAgentDetail = (agentId: string) => {
   const navigate = useNavigate();
@@ -67,12 +75,25 @@ export const useAgentDetail = (agentId: string) => {
     return provider?.name;
   }, [agentQuery.data?.model, providersQuery.data]);
 
+  const channelProtocols = useMemo(() => {
+    const providerId = (agentQuery.data?.model as any)?.providerId;
+    if (!providerId) return undefined;
+    const provider = (providersQuery.data || []).find((p) => p.id === providerId || p._id === providerId);
+    if (!provider) return undefined;
+    if (provider.endpoints && Object.keys(provider.endpoints).length > 0) {
+      return Object.keys(provider.endpoints) as WireProtocol[];
+    }
+    const wire = PROVIDER_TYPE_TO_WIRE_PROTOCOL[provider.type];
+    return wire ? [wire] : [];
+  }, [agentQuery.data?.model, providersQuery.data]);
+
   return {
     ...agentQuery,
     role,
     roleDisplayName,
     tierLabel,
     channelName,
+    channelProtocols,
     goBackToList: () => navigate('/agents'),
   };
 };
