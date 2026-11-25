@@ -9,7 +9,7 @@
 | 所属 Plan | [BOT_CHANNEL_PROTOCOL_DISPLAY_PLAN](../plan/BOT_CHANNEL_PROTOCOL_DISPLAY_PLAN.md) |
 | 需求管理 ID | — |
 | Agent Session | session-fedd2126-2e24-427d-82ff-109c1cc6a6fe |
-| 状态 | in-progress |
+| 状态 | in-review |
 | 创建日期 | 2026-11-26 |
 | 最后更新 | 2026-11-26 |
 
@@ -60,7 +60,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0143_DEVELOPMENT.md) | 进行中 |
+| [开发记录](../development/REQ-0143_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
