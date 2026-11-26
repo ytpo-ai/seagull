@@ -15,6 +15,7 @@ import { MemoryScope, MemoryTier } from '../../memory/contracts/memory-provider.
 import { ProxyService, type ProxyChatResult } from '../../proxy';
 import { ModelPricingService } from '../../models/model-pricing.service';
 import { SeatClaimService } from '../seat-claim/seat-claim.service';
+import { LlmLogService } from '../../llm-logs/llm-log.service';
 import { SKILL_CONTENT_MAX_INJECT_LENGTH } from '../../agents/agent.constants';
 import {
   buildMessageCenterEvent,
@@ -37,6 +38,18 @@ import type {
   ResponsesTool,
   ResponsesUsage,
 } from './llm-proxy-responses.types';
+import type {
+  AnthropicContentBlock,
+  AnthropicMessage,
+  AnthropicRequest,
+  AnthropicResponse,
+  AnthropicStreamEvent,
+  AnthropicTextBlock,
+  AnthropicTool,
+  AnthropicToolResultBlock,
+  AnthropicToolUseBlock,
+  AnthropicUsage,
+} from './llm-proxy-anthropic.types';
 
 /** tier → 档位（D-022 静态映射，M2 v1 无 scenario 调整） */
 const TIER_LEVEL: Record<RoleTier, 'high' | 'medium' | 'low'> = {
@@ -64,6 +77,15 @@ interface ResolvedPipeline {
   provenance?: ConnectorProvenance;
 }
 
+/** 成功路径 llm_log 埋点所需的端点级元数据。 */
+interface LlmLogMeta {
+  startedAt: string;
+  durationMs: number;
+  pathSuffix: string;
+  wireProtocol: 'chat-completions' | 'openai-responses' | 'anthropic-messages';
+  requestModel?: string;
+}
+
 /**
  * LLM Proxy 8 步流水线（AGENT_CONNECTOR_PROTOCOL.MD §5.3）：
  * 鉴权 → 渠道解析 → 额度校验 → 记忆注入 → 模型路由 → 转发上游 → usage 回收。
@@ -86,6 +108,7 @@ export class LlmProxyService {
     @InjectModel(AgentSession.name) private readonly agentSessionModel: Model<AgentSessionDocument>,
     @InjectModel(Skill.name) private readonly skillModel: Model<SkillDocument>,
     @Inject(MESSAGE_BUS) private readonly messageBus: MessageBus,
+    private readonly llmLogService: LlmLogService,
   ) {}
 
   /** 非流式完成（内部完成 usage 回收，返回 OpenAI-compatible 响应） */
@@ -130,8 +153,40 @@ export class LlmProxyService {
     this.emitRoutedMetric(ctx, result.model || ctx.modelKey);
     this.logInjectLatency(start);
 
-    await this.recordUsage(ctx, result.content, internalUsageOf(result.usage), sessionId);
+    await this.recordUsage(ctx, result.content, internalUsageOf(result.usage), sessionId, {
+      startedAt: new Date(start).toISOString(),
+      durationMs: Date.now() - start,
+      pathSuffix: '/responses',
+      wireProtocol: 'openai-responses',
+      requestModel: chatRequest.model,
+    });
     return chatResultToResponses(result, ctx.modelKey, responsesUsageOf(result.usage));
+  }
+
+  /** Anthropic 非流式完成尾段：复用 ProxyService + usage 回收，输出 Anthropic 格式。 */
+  private async completeAnthropicWith(ctx: ResolvedPipeline, chatRequest: ChatCompletionRequest): Promise<AnthropicResponse> {
+    const start = Date.now();
+    const sessionId = await this.beginProxyTurn(ctx, chatRequest);
+    const result = await this.proxyService.chat(ctx.model, ctx.provider, ctx.messages, {
+      maxTokens: chatRequest.max_tokens,
+      temperature: chatRequest.temperature,
+      topP: chatRequest.top_p,
+      stop: chatRequest.stop,
+      tools: chatRequest.tools,
+      toolChoice: chatRequest.tool_choice,
+    });
+
+    this.emitRoutedMetric(ctx, result.model || ctx.modelKey);
+    this.logInjectLatency(start);
+
+    await this.recordUsage(ctx, result.content, internalUsageOf(result.usage), sessionId, {
+      startedAt: new Date(start).toISOString(),
+      durationMs: Date.now() - start,
+      pathSuffix: '/messages',
+      wireProtocol: 'anthropic-messages',
+      requestModel: chatRequest.model,
+    });
+    return chatResultToAnthropic(result, ctx.modelKey, anthropicUsageOf(result.usage));
   }
 
   /** 非流式完成尾段：模型转发 + 路由度量 + usage 回收。 */
@@ -157,7 +212,13 @@ export class LlmProxyService {
         }
       : undefined;
 
-    await this.recordUsage(ctx, result.content, usage, sessionId);
+    await this.recordUsage(ctx, result.content, usage, sessionId, {
+      startedAt: new Date(start).toISOString(),
+      durationMs: Date.now() - start,
+      pathSuffix: '/chat/completions',
+      wireProtocol: 'chat-completions',
+      requestModel: body.model,
+    });
 
     return {
       id: `chatcmpl-${randomUUID()}`,
@@ -210,6 +271,20 @@ export class LlmProxyService {
     const chatRequest = responsesToChatRequest(body);
     const ctx = await this.resolvePipelineByBotId(employeeId, agentBotId, chatRequest, provenance);
     await this.streamResponsesWith(ctx, chatRequest, onChunk);
+  }
+
+  /** Anthropic Messages 非流式完成（Rock 中转：connector key 已解析出 employeeId）。 */
+  async completeForBotAnthropic(employeeId: string, agentBotId: string, body: AnthropicRequest, provenance?: ConnectorProvenance): Promise<AnthropicResponse> {
+    const chatRequest = anthropicToChatRequest(body);
+    const ctx = await this.resolvePipelineByBotId(employeeId, agentBotId, chatRequest, provenance);
+    return this.completeAnthropicWith(ctx, chatRequest);
+  }
+
+  /** Anthropic Messages 流式完成（Rock 中转：connector key 已解析出 employeeId）。 */
+  async streamForBotAnthropic(employeeId: string, agentBotId: string, body: AnthropicRequest, onChunk: (chunk: AnthropicStreamEvent) => void, provenance?: ConnectorProvenance): Promise<void> {
+    const chatRequest = anthropicToChatRequest(body);
+    const ctx = await this.resolvePipelineByBotId(employeeId, agentBotId, chatRequest, provenance);
+    await this.streamAnthropicWith(ctx, chatRequest, onChunk);
   }
 
   /** Responses 流式完成尾段：文本按 token 流式，工具调用原子输出，usage 回收。 */
@@ -271,7 +346,13 @@ export class LlmProxyService {
     this.emitRoutedMetric(ctx, result.model || modelKey);
     this.logInjectLatency(start);
 
-    await this.recordUsage(ctx, fullContent, internalUsageOf(result.usage), sessionId);
+    await this.recordUsage(ctx, fullContent, internalUsageOf(result.usage), sessionId, {
+      startedAt: new Date(start).toISOString(),
+      durationMs: Date.now() - start,
+      pathSuffix: '/responses',
+      wireProtocol: 'openai-responses',
+      requestModel: chatRequest.model,
+    });
 
     onChunk({
       type: 'response.completed',
@@ -285,6 +366,80 @@ export class LlmProxyService {
         ...(responsesUsageOf(result.usage) === undefined ? {} : { usage: responsesUsageOf(result.usage) }),
       },
     });
+  }
+
+  /** Anthropic 流式完成尾段：文本按 token 流式，工具调用原子输出，usage 回收。 */
+  private async streamAnthropicWith(ctx: ResolvedPipeline, chatRequest: ChatCompletionRequest, onChunk: (chunk: AnthropicStreamEvent) => void): Promise<void> {
+    const start = Date.now();
+    const sessionId = await this.beginProxyTurn(ctx, chatRequest);
+    const messageId = `msg_${randomUUID()}`;
+    const modelKey = ctx.modelKey;
+    let fullContent = '';
+    let textStarted = false;
+
+    onChunk({
+      type: 'message_start',
+      message: {
+        id: messageId,
+        type: 'message',
+        role: 'assistant',
+        model: modelKey,
+        content: [],
+        stop_reason: null,
+        stop_sequence: null,
+        usage: { input_tokens: 0, output_tokens: 0 },
+      },
+    });
+
+    const result = await this.proxyService.streamChat(ctx.model, ctx.provider, ctx.messages, {
+      onToken: (token) => {
+        if (!textStarted) {
+          textStarted = true;
+          onChunk({ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } });
+        }
+        fullContent += token;
+        onChunk({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: token } });
+      },
+      maxTokens: chatRequest.max_tokens,
+      temperature: chatRequest.temperature,
+      topP: chatRequest.top_p,
+      stop: chatRequest.stop,
+      tools: chatRequest.tools,
+      toolChoice: chatRequest.tool_choice,
+    });
+
+    if (textStarted) {
+      onChunk({ type: 'content_block_stop', index: 0 });
+    }
+
+    let blockIndex = textStarted ? 1 : 0;
+    for (const call of result.toolCalls ?? []) {
+      onChunk({ type: 'content_block_start', index: blockIndex, content_block: { type: 'tool_use', id: call.id, name: call.name, input: {} } });
+      onChunk({ type: 'content_block_delta', index: blockIndex, delta: { type: 'input_json_delta', partial_json: call.arguments } });
+      onChunk({ type: 'content_block_stop', index: blockIndex });
+      blockIndex += 1;
+    }
+
+    this.emitRoutedMetric(ctx, result.model || modelKey);
+    this.logInjectLatency(start);
+
+    await this.recordUsage(ctx, fullContent, internalUsageOf(result.usage), sessionId, {
+      startedAt: new Date(start).toISOString(),
+      durationMs: Date.now() - start,
+      pathSuffix: '/messages',
+      wireProtocol: 'anthropic-messages',
+      requestModel: chatRequest.model,
+    });
+
+    onChunk({
+      type: 'message_delta',
+      delta: { stop_reason: anthropicStopReason(result.finishReason), stop_sequence: null },
+      usage: {
+        input_tokens: result.usage?.promptTokens ?? 0,
+        output_tokens: result.usage?.completionTokens ?? 0,
+      },
+    });
+    onChunk({ type: 'message_stop' });
   }
 
   /** 流式完成尾段：SSE 流式转发 + 路由度量 + usage 回收。 */
@@ -341,7 +496,13 @@ export class LlmProxyService {
     this.emitRoutedMetric(ctx, result.model || modelKey);
     this.logInjectLatency(start);
 
-    await this.recordUsage(ctx, fullContent, internalUsageOf(result.usage), sessionId);
+    await this.recordUsage(ctx, fullContent, internalUsageOf(result.usage), sessionId, {
+      startedAt: new Date(start).toISOString(),
+      durationMs: Date.now() - start,
+      pathSuffix: '/chat/completions',
+      wireProtocol: 'chat-completions',
+      requestModel: body.model,
+    });
   }
 
   // ---- 流水线 1-5 ----
@@ -663,6 +824,7 @@ export class LlmProxyService {
     content: string,
     usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number } | undefined,
     sessionId: string,
+    llmMeta?: LlmLogMeta,
   ): Promise<void> {
     const cost = await this.computeCost(ctx, usage);
     const messageId = randomUUID();
@@ -690,6 +852,33 @@ export class LlmProxyService {
       timestamp: new Date(),
     } as unknown as AgentMessage);
     await this.appendMessageId(sessionId, messageId);
+    if (llmMeta) {
+      await this.llmLogService.record({
+        startedAt: llmMeta.startedAt,
+        durationMs: llmMeta.durationMs,
+        agentId: ctx.agentId,
+        agentBotId: ctx.provenance?.agentBotId ?? ctx.agentId,
+        botName: ctx.agent.name,
+        employeeId: ctx.provenance?.employeeId,
+        connectorClientId: ctx.provenance?.connectorClientId,
+        relayed: ctx.provenance?.relayed ?? false,
+        wireProtocol: llmMeta.wireProtocol,
+        pathSuffix: llmMeta.pathSuffix,
+        rockSessionId: ctx.provenance?.rockSessionId ?? sessionId,
+        toolSessionId: ctx.provenance?.toolSessionId,
+        requestModel: llmMeta.requestModel,
+        mappedModel: ctx.provenance?.relayed ? RELAY_PLACEHOLDER_MODEL : ctx.modelKey,
+        boundModel: ctx.modelKey,
+        status: 200,
+        success: true,
+        tokens: usage
+          ? { input: usage.prompt_tokens, output: usage.completion_tokens, total: usage.total_tokens }
+          : undefined,
+        cost,
+        routingReason: ctx.routingReason,
+        memoryDegraded: ctx.memoryDegraded,
+      });
+    }
   }
 
   /** 转发前：解析/生成 sessionId、确保 session 存在、落 user 消息。返回本次会话 id。 */
@@ -986,6 +1175,150 @@ function chatResultToResponses(result: ProxyChatResult, modelKey: string, usage?
     created_at: Math.floor(Date.now() / 1000),
     model: result.model || modelKey,
     output,
+    ...(usage === undefined ? {} : { usage }),
+  };
+}
+
+/** 把 ProxyChatResult 的 usage 映射为 Anthropic 口径。 */
+function anthropicUsageOf(usage?: { promptTokens: number; completionTokens: number; totalTokens: number }): AnthropicUsage | undefined {
+  return usage === undefined
+    ? undefined
+    : { input_tokens: usage.promptTokens, output_tokens: usage.completionTokens };
+}
+
+/** 把内部 finish_reason 映射为 Anthropic stop_reason。 */
+function anthropicStopReason(finishReason: string | null): string | null {
+  switch (finishReason) {
+    case 'stop': return 'end_turn';
+    case 'tool_calls': return 'tool_use';
+    case 'length': return 'max_tokens';
+    default: return 'end_turn';
+  }
+}
+
+/** 拍平 Anthropic tool_result content 为纯文本。 */
+function anthropicToolResultText(content: AnthropicToolResultBlock['content']): string {
+  if (typeof content === 'string') return content;
+  return content
+    .map((block) => (block !== null && typeof block === 'object' && 'text' in block ? String((block as { text?: unknown }).text ?? '') : ''))
+    .filter(Boolean)
+    .join('\n');
+}
+
+/** Anthropic content（字符串或块数组）归一化为块数组。 */
+function anthropicBlocksOf(content: AnthropicMessage['content']): AnthropicContentBlock[] {
+  if (typeof content === 'string') return [{ type: 'text', text: content }];
+  return content;
+}
+
+/** 单条 Anthropic 消息 → 内部 chat 消息（tool_result 拆成 tool role）。 */
+function anthropicMessageToChatMessages(msg: AnthropicMessage): ChatCompletionMessage[] {
+  const blocks = anthropicBlocksOf(msg.content);
+  if (msg.role === 'assistant') {
+    const text = blocks
+      .filter((block): block is AnthropicTextBlock => block.type === 'text')
+      .map((block) => block.text)
+      .join('');
+    const toolCalls = blocks
+      .filter((block): block is AnthropicToolUseBlock => block.type === 'tool_use')
+      .map((block) => ({
+        id: block.id,
+        type: 'function' as const,
+        function: { name: block.name, arguments: JSON.stringify(block.input ?? {}) },
+      }));
+    return [{
+      role: 'assistant',
+      content: text.length > 0 ? text : null,
+      ...(toolCalls.length > 0 ? { tool_calls: toolCalls } : {}),
+    }];
+  }
+
+  const out: ChatCompletionMessage[] = [];
+  let textParts: string[] = [];
+  const flushText = (): void => {
+    if (textParts.length > 0) {
+      out.push({ role: 'user', content: textParts.join('') });
+      textParts = [];
+    }
+  };
+  for (const block of blocks) {
+    if (block.type === 'tool_result') {
+      flushText();
+      const toolResult = block as AnthropicToolResultBlock;
+      out.push({ role: 'tool', tool_call_id: toolResult.tool_use_id, content: anthropicToolResultText(toolResult.content) });
+    } else if (block.type === 'text') {
+      textParts.push((block as AnthropicTextBlock).text);
+    }
+  }
+  flushText();
+  return out;
+}
+
+/** 把 Anthropic tools 透传为上游 function tools：`input_schema` → `parameters`。 */
+function anthropicToolsToChatTools(tools: AnthropicTool[]): ChatCompletionTool[] {
+  return tools
+    .filter((tool) => typeof tool.name === 'string' && tool.name.length > 0)
+    .map((tool) => ({
+      type: 'function' as const,
+      function: {
+        name: tool.name,
+        ...(tool.description === undefined ? {} : { description: tool.description }),
+        ...(tool.input_schema === undefined ? {} : { parameters: tool.input_schema }),
+      },
+    }));
+}
+
+/**
+ * Anthropic Messages 请求 → 内部 chat 请求（含工具往返翻译）。
+ * 顶层 `system` → system role；`text`/`tool_use`/`tool_result` 块 → user / assistant(tool_calls) / tool。
+ */
+export function anthropicToChatRequest(body: AnthropicRequest): ChatCompletionRequest {
+  const messages: ChatCompletionMessage[] = [];
+  if (body.system !== undefined) {
+    const systemText = typeof body.system === 'string'
+      ? body.system
+      : (body.system as Array<{ type: 'text'; text: string }>).map((block) => block.text ?? '').join('\n');
+    if (systemText.trim().length > 0) {
+      messages.push({ role: 'system', content: systemText });
+    }
+  }
+  for (const msg of body.messages) {
+    messages.push(...anthropicMessageToChatMessages(msg));
+  }
+  return {
+    ...(body.model === undefined ? {} : { model: body.model }),
+    messages,
+    ...(body.sessionId === undefined ? {} : { sessionId: body.sessionId }),
+    ...(body.max_tokens === undefined ? {} : { max_tokens: body.max_tokens }),
+    ...(body.temperature === undefined ? {} : { temperature: body.temperature }),
+    ...(body.top_p === undefined ? {} : { top_p: body.top_p }),
+    ...(body.stop_sequences === undefined || body.stop_sequences.length === 0 ? {} : { stop: body.stop_sequences }),
+    ...(body.tools === undefined || body.tools.length === 0 ? {} : { tools: anthropicToolsToChatTools(body.tools) }),
+  };
+}
+
+/** 把 ProxyChatResult 映射为 Anthropic Messages 非流式响应。 */
+export function chatResultToAnthropic(result: ProxyChatResult, modelKey: string, usage?: AnthropicUsage): AnthropicResponse {
+  const content: AnthropicContentBlock[] = [];
+  if (result.content !== undefined && result.content.trim().length > 0) {
+    content.push({ type: 'text', text: result.content });
+  }
+  for (const call of result.toolCalls ?? []) {
+    let input: unknown = {};
+    try {
+      input = JSON.parse(call.arguments || '{}');
+    } catch {
+      input = { _raw: call.arguments };
+    }
+    content.push({ type: 'tool_use', id: call.id, name: call.name, input });
+  }
+  return {
+    id: `msg_${randomUUID()}`,
+    type: 'message',
+    role: 'assistant',
+    model: result.model || modelKey,
+    content,
+    stop_reason: anthropicStopReason(result.finishReason),
     ...(usage === undefined ? {} : { usage }),
   };
 }

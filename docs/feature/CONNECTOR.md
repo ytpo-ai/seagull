@@ -74,7 +74,7 @@
 | | [REQ-0110 Rock 入口自然语言化 + onboarding todo UI](../requirement/REQ-0110_ROCK_NATURAL_ENTRY_TODO.md)（in-review） | [开发记录](../development/REQ-0110_DEVELOPMENT.md) | — |
 | [LLM_WIRE_PROTOCOL_AGENT_LEVEL_PLAN](../plan/LLM_WIRE_PROTOCOL_AGENT_LEVEL_PLAN.md) | [REQ-0124 协议枚举 + 渠道多协议 endpoints](../requirement/REQ-0124_LLM_PROTOCOL_ENDPOINTS.md)（draft） | — | — |
 | | [REQ-0125 agent bot wireProtocol + relay 协议透传 + 协议显示](../requirement/REQ-0125_AGENT_WIRE_PROTOCOL_RELAY.md)（draft） | — | — |
-| | [REQ-0126 Proxy 多协议入站（anthropic/responses/chat 兜底）](../requirement/REQ-0126_LLM_PROXY_MULTI_PROTOCOL_INBOUND.md)（draft） | — | — |
+| | [REQ-0126 Proxy 多协议入站（anthropic/responses/chat 兜底）](../requirement/REQ-0126_LLM_PROXY_MULTI_PROTOCOL_INBOUND.md)（in-review） | — | — |
 | | [REQ-0127 Proxy 出站透传优先 + 翻译矩阵](../requirement/REQ-0127_LLM_PROXY_PROTOCOL_PASSTHROUGH.md)（draft） | — | — |
 | | [REQ-0128 会话/单步骤 usage 统一](../requirement/REQ-0128_PROTOCOL_USAGE_SESSION.md)（draft） | — | — |
 | | [REQ-0129 协议下放前端展示/选择 + 部署 skill 落地](../requirement/REQ-0129_PROTOCOL_UI_DEPLOY.md)（in-review） | [开发记录](../development/REQ-0129_DEVELOPMENT.md) | — |
@@ -83,6 +83,7 @@
 | | [REQ-0141 外部工具服务状态上报 Seagull + 云端存储](../requirement/REQ-0141_TOOL_SERVICE_STATUS_REPORT.md)（draft） | — | — |
 | [BOT_CHANNEL_PROTOCOL_DISPLAY_PLAN](../plan/BOT_CHANNEL_PROTOCOL_DISPLAY_PLAN.md) | [REQ-0143 Bot 绑定渠道支持协议展示（Seagull 详情 + Rock 详情 + Rock LLM 代理）](../requirement/REQ-0143_BOT_CHANNEL_PROTOCOL_DISPLAY.md)（in-progress） | [开发记录](../development/REQ-0143_DEVELOPMENT.md) | — |
 | [ROCK_BOT_REFRESH_AND_MODEL_CHANGE_PLAN](../plan/ROCK_BOT_REFRESH_AND_MODEL_CHANGE_PLAN.md) | [REQ-0144 Rock bot 管理页刷新 + 模型变化提示 + 重新部署写新模型](../requirement/REQ-0144_ROCK_BOT_REFRESH_MODEL_CHANGE.md)（in-progress） | [开发记录](../development/REQ-0144_DEVELOPMENT.md) | — |
+| [ASSISTANT_LLM_PROTOCOL_PRIORITY_PLAN](../plan/ASSISTANT_LLM_PROTOCOL_PRIORITY_PLAN.md) | [REQ-0145 Rock cloud-llm-adapter 协议感知路由（检测 + 优先级 + 三协议翻译）](../requirement/REQ-0145_ASSISTANT_LLM_PROTOCOL_PRIORITY.md)（in-review） | — | — |
 
 ## 1. 功能设计
 

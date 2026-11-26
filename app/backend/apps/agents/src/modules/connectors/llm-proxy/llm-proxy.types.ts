@@ -93,4 +93,8 @@ export interface ConnectorProvenance {
   connectorClientId?: string;
   /** 是否经 Rock 转发（`relayed=true`）。 */
   relayed?: boolean;
+  /** DSH 会话 id（`x-dsh-session-id` header）。 */
+  rockSessionId?: string;
+  /** 外部工具会话 id（`x-session-id` / `x-conversation-id` header）。 */
+  toolSessionId?: string;
 }

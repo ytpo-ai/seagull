@@ -154,6 +154,7 @@ sequenceDiagram
 |---|---|
 | `provider.schema.ts` `type`（单值）+ `baseUrl` | `endpoints: Record<WireProtocol, { baseUrl }>` |
 | `rock-llm-relay` 固定转发 `/chat/completions` | 按 pathSuffix 识别协议 + 透传 |
-| `llm-proxy` 入站 chat + responses（REQ-0039/0040） | 增加 anthropic-messages 入站 |
+| `llm-proxy` 入站 chat + responses（REQ-0039/0040） | 增加 anthropic-messages 入站（REQ-0126，已落地 `/v1/bots/{agentBotId}/messages`） |
+| `cloud-llm-adapter` 硬编码 `/v1/bots/{agentId}/chat/completions` | 按 bot 绑定渠道 `supportedProtocols` 优先级选择 + 三协议出站（REQ-0145，已落地） |
 | `proxy/adapters/*`（内部标准 OpenAI chat → 上游 native） | 透传优先 + anthropic↔responses 翻译 |
 | chat completions usage 收集 | 会话/单步骤 usage 统一（REQ-0128） |
