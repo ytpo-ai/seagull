@@ -52,6 +52,7 @@ export class GatewayProxyService {
       originalUrl.startsWith('/api/usage') ||
       originalUrl.startsWith('/api/prompt-registry') ||
       originalUrl.startsWith('/api/agent-action-logs') ||
+      originalUrl.startsWith('/api/llm-logs') ||
       originalUrl.startsWith('/api/inner-messages') ||
       originalUrl.startsWith('/api/inner-message-subscriptions') ||
       originalUrl.startsWith('/api/message-center/inner-messages') ||

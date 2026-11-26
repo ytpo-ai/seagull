@@ -87,6 +87,8 @@
 | [ROCK_LOG_PAGE_REFRESH_FILTER_ADAPTER_PLAN](../plan/ROCK_LOG_PAGE_REFRESH_FILTER_ADAPTER_PLAN.md) | [REQ-0146 Rock 日志页刷新 + Bot 筛选 + 每页条数设置，新增 llm-adapter 请求日志 Tab](../requirement/REQ-0146_ROCK_LOG_REFRESH_FILTER_ADAPTER.md)（in-review） | — | — |
 | [ROCK_LLM_SESSION_ID_PASSTHROUGH_PLAN](../plan/ROCK_LLM_SESSION_ID_PASSTHROUGH_PLAN.md) | [REQ-0147 LLM 会话 id 透传主干（改名 + relay 转发 + Seagull 归并 + adapter 带头）](../requirement/REQ-0147_LLM_SESSION_ID_PASSTHROUGH.md)（in-progress） | [开发记录](../development/REQ-0147_DEVELOPMENT.md) | — |
 | | [REQ-0148 父会话 id 下发给外部执行器（subagent 注入 + 子执行器覆盖）](../requirement/REQ-0148_PARENT_SESSION_INJECT.md)（in-progress） | [开发记录](../development/REQ-0148_DEVELOPMENT.md) | — |
+| [LLM_LOGS_PAGE_UI_COMPLIANCE_PLAN](../plan/LLM_LOGS_PAGE_UI_COMPLIANCE_PLAN.md) | [REQ-0149 LLM 日志查询增强（employeeName/connectorName 回填 + sort）](../requirement/REQ-0149_LLM_LOG_QUERY_ENRICHMENT.md)（in-progress） | [开发记录](../development/REQ-0149_DEVELOPMENT.md) | — |
+| | [REQ-0150 LLM 日志页 UI 合规重构（select/合并列/排序/四态）+ UI.md 规则](../requirement/REQ-0150_LLM_LOGS_PAGE_UI_COMPLIANCE.md)（in-progress） | [开发记录](../development/REQ-0150_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

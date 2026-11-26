@@ -18,6 +18,7 @@ import WorkQueue from './pages/WorkQueue';
 import RockManagement from './pages/RockManagement';
 import HrEvaluations from './pages/HrEvaluations';
 import OperationLogs from './pages/OperationLogs';
+import LlmLogs from './pages/LlmLogs';
 import Memos from './pages/Memos';
 import MessageCenter from './pages/MessageCenter';
 import PersonalCenter from './pages/PersonalCenter';
@@ -97,6 +98,7 @@ function App() {
             <Route path="/rock-management" element={<ProtectedRoute><RockManagement /></ProtectedRoute>} />
             <Route path="/hr-evaluations" element={<ProtectedRoute><HrEvaluations /></ProtectedRoute>} />
             <Route path="/operation-logs" element={<ProtectedRoute><OperationLogs /></ProtectedRoute>} />
+            <Route path="/llm-logs" element={<ProtectedRoute><LlmLogs /></ProtectedRoute>} />
             <Route path="/memos" element={<ProtectedRoute><Memos /></ProtectedRoute>} />
             <Route path="/projects" element={<ProtectedRoute><ProjectList /></ProtectedRoute>} />
             <Route path="/projects/new" element={<ProtectedRoute><ProjectForm /></ProtectedRoute>} />

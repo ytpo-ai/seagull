@@ -111,6 +111,7 @@ const groupedNavigation: NavigationGroup[] = [
       { name: '仪表板', href: '/', icon: HomeIcon },
       { name: '用量与计费', href: '/usage', icon: ChartBarIcon },
       { name: '日志查询', href: '/operation-logs', icon: DocumentTextIcon },
+      { name: 'LLM 日志', href: '/llm-logs', icon: CpuChipIcon },
     ],
   },
 ];

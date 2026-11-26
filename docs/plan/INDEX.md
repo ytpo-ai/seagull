@@ -287,5 +287,6 @@
 | PLAN-0265 | [ASSISTANT_LLM_PROTOCOL_PRIORITY_PLAN.md](./ASSISTANT_LLM_PROTOCOL_PRIORITY_PLAN.md) | Plan: ASSISTANT_LLM_PROTOCOL_PRIORITY_PLAN | approved |
 | PLAN-0266 | [ROCK_LOG_PAGE_REFRESH_FILTER_ADAPTER_PLAN.md](./ROCK_LOG_PAGE_REFRESH_FILTER_ADAPTER_PLAN.md) | Rock 日志页刷新 + Bot 筛选 + 每页条数设置，新增 llm-adapter 请求日志 Tab | done |
 | PLAN-0267 | [ROCK_LLM_SESSION_ID_PASSTHROUGH_PLAN.md](./ROCK_LLM_SESSION_ID_PASSTHROUGH_PLAN.md) | LLM 会话 id 透传与归并（x-rock-session-id 主干 + 父会话注入） | approved |
+| PLAN-0268 | [LLM_LOGS_PAGE_UI_COMPLIANCE_PLAN.md](./LLM_LOGS_PAGE_UI_COMPLIANCE_PLAN.md) | LLM 日志页 UI 合规重构（select/合并列/排序/四态）+ UI.md 规则 | approved |
 
-**合计**：267 个计划文档。
+**合计**：268 个计划文档。

@@ -28,6 +28,7 @@ import { AgentApiKeyModule } from './modules/agent-api-keys/agent-api-key.module
 import { ConnectorsModule } from './modules/connectors/connectors.module';
 import { WorkQueueModule } from './modules/work-queue/work-queue.module';
 import { HrEvaluationModule } from './modules/hr-evaluation/hr-evaluation.module';
+import { LlmLogModule } from './modules/llm-logs/llm-log.module';
 
 @Module({
   imports: [
@@ -55,6 +56,7 @@ import { HrEvaluationModule } from './modules/hr-evaluation/hr-evaluation.module
     ConnectorsModule,
     WorkQueueModule,
     HrEvaluationModule,
+    LlmLogModule,
     ApiKeysModule,
     AgentTaskModule,
     PromptRegistryAdminModule,
