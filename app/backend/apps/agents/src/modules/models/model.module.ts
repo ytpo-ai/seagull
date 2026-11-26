@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ModelService } from './model.service';
-import { ModelController } from './model.controller';
 import { ModelManagementController } from './model-management.controller';
 import { ModelManagementService } from './model-management.service';
 import { ModelRegistry, ModelRegistrySchema } from '../../schemas/model-registry.schema';
@@ -19,7 +18,7 @@ import { ProxyModule } from '../proxy/proxy.module';
     ProviderModule,
     ProxyModule,
   ],
-  controllers: [ModelController, ModelManagementController],
+  controllers: [ModelManagementController],
   providers: [ModelService, ModelManagementService, ModelPricingService],
   exports: [ModelService, ModelManagementService, ModelPricingService],
 })

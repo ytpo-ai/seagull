@@ -26,9 +26,6 @@ export class NativeStreamingAgentExecutorEngine implements AgentExecutorEngine {
       throw new Error('Missing onToken callback for native streaming execution');
     }
 
-    const customApiKey = await input.resolveCustomApiKey('stream_task');
-    this.modelService.ensureProviderWithKey(input.modelConfig, customApiKey);
-
     // First streaming round
     const firstRound = await this.streamOnce(input, onToken);
 
@@ -74,7 +71,7 @@ export class NativeStreamingAgentExecutorEngine implements AgentExecutorEngine {
     let runtimeInterrupted = false;
 
     await this.modelService.streamingChat(
-      input.agent.model.id,
+      input.modelConfig.id,
       input.messages,
       (token) => {
         if (runtimeInterrupted) {
@@ -105,9 +102,10 @@ export class NativeStreamingAgentExecutorEngine implements AgentExecutorEngine {
           });
       },
       {
-        temperature: input.agent.model.temperature,
-        maxTokens: input.agent.model.maxTokens,
+        temperature: input.modelConfig.temperature,
+        maxTokens: input.modelConfig.maxTokens,
         ...(responseFormat ? { responseFormat } : {}),
+        ...((input.modelConfig as any).providerId ? { providerId: (input.modelConfig as any).providerId } : {}),
       },
     );
 

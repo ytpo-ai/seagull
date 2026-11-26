@@ -63,13 +63,13 @@ export const ModelTestPanel: React.FC<ModelTestPanelProps> = ({
             {testResult.success ? (
               <>
                 <p>耗时: {testResult.duration || '-'}</p>
-                <p>密钥来源: {testResult.keySource === 'custom' ? 'Agent绑定密钥' : '系统默认密钥'}</p>
+                <p>密钥来源: 渠道 Key</p>
                 {testResult.note && <p className="mt-1 break-words">说明: {testResult.note}</p>}
                 <p className="mt-1 break-words">响应: {testResult.response || '-'}</p>
               </>
             ) : (
               <>
-                <p>密钥来源: {testResult.keySource === 'custom' ? 'Agent绑定密钥' : '系统默认密钥'}</p>
+                <p>密钥来源: 渠道 Key</p>
                 <p className="break-words">错误: {testResult.error || '未知错误'}</p>
               </>
             )}

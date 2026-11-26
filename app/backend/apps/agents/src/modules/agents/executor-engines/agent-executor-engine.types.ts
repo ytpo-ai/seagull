@@ -42,7 +42,6 @@ export interface AgentExecutorEngineInput {
   context?: Partial<AgentContext>;
   openCodeExecutionConfig?: OpenCodeExecutionConfig;
   onToken?: (token: string) => void;
-  resolveCustomApiKey: (logPrefix: 'task' | 'stream_task') => Promise<string | undefined>;
   executeWithToolCalling: (
     agent: Agent,
     task: Task,

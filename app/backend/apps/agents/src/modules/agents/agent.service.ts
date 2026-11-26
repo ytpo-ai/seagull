@@ -3,7 +3,6 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, isValidObjectId } from 'mongoose';
 import { Agent, AgentDocument } from '@agent/schemas/agent.schema';
 import { Skill, SkillDocument } from '../../schemas/agent-skill.schema';
-import { ModelService } from '../models/model.service';
 import { Task, AIModel } from '../../../../../src/shared/types';
 import { MemoEventBusService } from '../memos/memo-event-bus.service';
 import { AgentRoleService } from './agent-role.service';
@@ -42,7 +41,6 @@ export class AgentService {
   constructor(
     @InjectModel(Agent.name) private agentModel: Model<AgentDocument>,
     @InjectModel(Skill.name) private skillModel: Model<SkillDocument>,
-    private readonly modelService: ModelService,
     private readonly memoEventBus: MemoEventBusService,
     private readonly agentRoleService: AgentRoleService,
     private readonly agentExecutorService: AgentExecutorService,
@@ -140,7 +138,6 @@ export class AgentService {
         topP: normalizedData.model.topP,
         reasoning: normalizedData.model.reasoning,
       };
-      this.modelService.ensureProvider(modelConfig);
       this.logger.log(`Agent ${normalizedData.name} using model: ${modelConfig.name} (${modelConfig.id})`);
 
       const newAgent = new this.agentModel(normalizedData);

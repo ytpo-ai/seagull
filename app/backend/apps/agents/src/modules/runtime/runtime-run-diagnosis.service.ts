@@ -3,7 +3,6 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { AIModel, ChatMessage } from '../../../../../src/shared/types';
 import { Agent, AgentDocument } from '../../schemas/agent.schema';
-import { ApiKeyService } from '@legacy/modules/api-keys/api-key.service';
 import { RuntimePersistenceService } from './runtime-persistence.service';
 import { AgentRunScoreService } from './agent-run-score.service';
 import { ModelService } from '../models/model.service';
@@ -16,7 +15,6 @@ export class RuntimeRunDiagnosisService {
     private readonly persistence: RuntimePersistenceService,
     private readonly runScoreService: AgentRunScoreService,
     private readonly modelService: ModelService,
-    private readonly apiKeyService: ApiKeyService,
     @InjectModel(Agent.name) private readonly agentModel: Model<AgentDocument>,
   ) {}
 
@@ -76,20 +74,6 @@ export class RuntimeRunDiagnosisService {
       reasoning: agent.model.reasoning,
       ...(agent.model.providerId ? { providerId: agent.model.providerId } : {}),
     } as AIModel & { providerId?: string };
-
-    // 从 Agent 绑定的 apiKeyId 解密获取自定义 API Key，与正常任务执行链路一致
-    let resolvedApiKey: string | undefined;
-    const apiKeyId = (agent as any).apiKeyId;
-    if (apiKeyId) {
-      const decrypted = await this.apiKeyService.getDecryptedKey(String(apiKeyId));
-      if (decrypted) {
-        resolvedApiKey = decrypted;
-        this.logger.log(`[diagnose_api_key] runId=${runId} agent=${agent.name} source=custom`);
-      } else {
-        this.logger.warn(`[diagnose_api_key] runId=${runId} agent=${agent.name} customApiKeyNotAvailable fallback=system`);
-      }
-    }
-    this.modelService.ensureProviderWithKey(modelConfig, resolvedApiKey);
 
     // 初始 system messages（Identity/Toolset/Deduction 等）存于 session 级缓存，
     // 不在 agent_messages 的 task run 消息中，需单独补入。

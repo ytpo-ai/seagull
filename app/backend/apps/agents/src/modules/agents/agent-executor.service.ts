@@ -6,7 +6,6 @@ import { v4 as uuidv4 } from 'uuid';
 import { RedisService } from '@libs/infra';
 import { DebugTimingProvider } from '@libs/common';
 import { CollaborationContext, CollaborationContextFactory } from '@libs/contracts';
-import { ApiKeyService } from '@legacy/modules/api-keys/api-key.service';
 import { Agent } from '@agent/schemas/agent.schema';
 import { Task, ChatMessage, AIModel } from '@legacy/shared/types';
 
@@ -114,7 +113,6 @@ export class AgentExecutorService {
   constructor(
     @InjectModel(Skill.name) private skillModel: Model<SkillDocument>,
     private readonly modelService: ModelService,
-    private readonly apiKeyService: ApiKeyService,
     private readonly toolService: ToolService,
     private readonly memoService: MemoService,
     private readonly memoWriteQueue: MemoWriteQueueService,
@@ -313,7 +311,6 @@ export class AgentExecutorService {
         modelConfig,
         context,
         openCodeExecutionConfig: openCodeExecutionConfig || undefined,
-        resolveCustomApiKey: this.createResolveCustomApiKeyHandler(agent, taskId, 'prepare.resolve_custom_api_key'),
         executeWithToolCalling: this.executeWithToolCalling.bind(this),
         logResolvedOpenCodeRuntime: this.logResolvedOpenCodeRuntime.bind(this),
       });
@@ -446,7 +443,6 @@ export class AgentExecutorService {
         context,
         openCodeExecutionConfig: openCodeExecutionConfig || undefined,
         onToken,
-        resolveCustomApiKey: this.createResolveCustomApiKeyHandler(agent, taskId, 'stream_prepare.resolve_custom_api_key'),
         executeWithToolCalling: this.executeWithToolCalling.bind(this),
         logResolvedOpenCodeRuntime: this.logResolvedOpenCodeRuntime.bind(this),
       });
@@ -493,7 +489,7 @@ export class AgentExecutorService {
     };
   }
 
-  // 快速探活：验证模型配置与 API Key 是否可用。
+  // 快速探活：验证模型连接是否可用（统一走渠道 Key）。
   async testAgentConnection(
     agent: Agent,
     options?: { model?: AIModel; apiKeyId?: string; providerId?: string },
@@ -510,7 +506,7 @@ export class AgentExecutorService {
     timestamp: string;
   }> {
     // 渠道 ID 解析优先级：显式入参 providerId > 入参 model.providerId > 已保存的 agent.model.providerId。
-    // 命中渠道时，测试链路走渠道驱动的 chatViaChannel，用渠道内保存的 Key 进行鉴权。
+    // 自定义 Key 测试已下线（apiKeyId 入参保留兼容但被忽略），测试一律走渠道 Key。
     const resolvedProviderId =
       options?.providerId ||
       (options?.model as any)?.providerId ||
@@ -554,32 +550,6 @@ export class AgentExecutorService {
       return 20000;
     };
 
-    // 统一模型测试执行器，含超时保护。
-    const runModelTest = async (customApiKey?: string) => {
-      // 自定义 Key 优先级最高：使用 legacy Provider 注册表；否则命中渠道时走渠道驱动链路，
-      // 避免回退到需要环境变量的 legacy 路径（如 DeepSeek 会因缺 Key 直接抛错）。
-      const providerId = customApiKey ? undefined : modelConfig.providerId;
-      if (!providerId) {
-        this.modelService.registerProvider(modelConfig, customApiKey);
-      }
-      const startTime = Date.now();
-      const timeoutMs = resolveTestTimeoutMs();
-      const response = await Promise.race([
-        this.modelService.chat(modelConfig.id, messages, {
-          temperature: modelConfig.temperature ?? 0.7,
-          maxTokens: 128,
-          ...(providerId ? { providerId } : {}),
-        }).then((result) => result.response),
-        new Promise<string>((_, reject) =>
-          setTimeout(() => reject(new Error(`模型测试超时（${Math.floor(timeoutMs / 1000)}s）`)), timeoutMs),
-        ),
-      ]);
-      return {
-        response,
-        duration: `${Date.now() - startTime}ms`,
-      };
-    };
-
     // 判定模型不存在类错误，便于返回更可操作提示。
     const isModelNotFoundError = (message: string): boolean => {
       const lower = (message || '').toLowerCase();
@@ -603,96 +573,56 @@ export class AgentExecutorService {
       return lower.includes('模型测试超时') || lower.includes('timeout');
     };
 
-    // 统一提供商别名，避免 key/provider 比较误判。
-    const normalizeProvider = (provider?: string): string => {
-      const value = (provider || '').trim().toLowerCase();
-      if (value === 'kimi' || value === 'moonshot' || value === 'moonshotai') return 'moonshotai';
-      if (value === 'claude') return 'anthropic';
-      return value;
-    };
-
-    const keyId = options?.apiKeyId?.trim() || undefined;
-    const buildBaseResult = (keySource: 'custom' | 'system') => ({
+    const buildFailureResult = (error: string) => ({
+      success: false,
       agent: agent.name,
       model: modelConfig.name,
-      keySource,
-      timestamp: new Date().toISOString(),
-    });
-    const buildFailureResult = (keySource: 'custom' | 'system', error: string) => ({
-      success: false,
-      ...buildBaseResult(keySource),
+      keySource: 'system' as const,
       error,
-    });
-    const buildSuccessResult = (keySource: 'custom' | 'system', result: { response: string; duration: string }, note?: string) => ({
-      success: true,
-      ...buildBaseResult(keySource),
-      response: result.response,
-      responseLength: result.response.length,
-      duration: result.duration,
-      ...(note ? { note } : {}),
+      timestamp: new Date().toISOString(),
     });
 
     try {
-      // 优先按用户指定 key 测试；失败时按规则尝试系统 key 回退。
-      if (keyId) {
-        const selectedApiKey = await this.apiKeyService.getApiKey(keyId);
-        if (!selectedApiKey) {
-          return buildFailureResult('custom', '所选API Key不存在，请重新选择');
-        }
+      const startTime = Date.now();
+      const timeoutMs = resolveTestTimeoutMs();
+      const response = await Promise.race([
+        this.modelService.chat(modelConfig.id, messages, {
+          temperature: modelConfig.temperature ?? 0.7,
+          maxTokens: 128,
+          ...(resolvedProviderId ? { providerId: resolvedProviderId } : {}),
+        }).then((result) => result.response),
+        new Promise<string>((_, reject) =>
+          setTimeout(() => reject(new Error(`模型测试超时（${Math.floor(timeoutMs / 1000)}s）`)), timeoutMs),
+        ),
+      ]);
 
-        if (normalizeProvider(selectedApiKey.provider) !== normalizeProvider(modelConfig.provider)) {
-          return buildFailureResult(
-            'custom',
-            `所选API Key提供商(${selectedApiKey.provider})与模型提供商(${modelConfig.provider})不匹配`,
-          );
-        }
-
-        const customApiKey = await this.apiKeyService.getDecryptedKey(keyId);
-        if (!customApiKey) {
-          return buildFailureResult('custom', 'Agent绑定的API Key无效或已失效，请重新选择API Key');
-        }
-
-        try {
-          const result = await runModelTest(customApiKey);
-          await this.apiKeyService.recordUsage(keyId);
-          return buildSuccessResult('custom', result);
-        } catch (customError) {
-          const customMessage = customError instanceof Error ? customError.message : 'Unknown error';
-          this.logger.error(`Agent ${agent.name} model test failed with custom key: ${customMessage}`);
-
-          if (isModelNotFoundError(customMessage)) {
-            return buildFailureResult('custom', `当前模型在提供商侧不可用，请切换模型后重试。详细信息：${customMessage}`);
-          }
-
-          if (isAuthError(customMessage)) {
-            return buildFailureResult('custom', `自定义API Key鉴权失败，请检查该Key是否有效/可用。详细信息：${customMessage}`);
-          }
-
-          if (isTimeoutError(customMessage)) {
-            return buildFailureResult('custom', `自定义API Key请求超时，请检查网络可达性、代理设置或模型服务状态。详细信息：${customMessage}`);
-          }
-
-          try {
-            const fallbackResult = await runModelTest(undefined);
-            return buildSuccessResult(
-              'system',
-              fallbackResult,
-              `自定义API Key测试失败，已使用系统默认Key回退成功：${customMessage}`,
-            );
-          } catch (fallbackError) {
-            const fallbackMessage = fallbackError instanceof Error ? fallbackError.message : 'Unknown error';
-            this.logger.error(`Agent ${agent.name} model fallback test failed: ${fallbackMessage}`);
-            return buildFailureResult('custom', `自定义API Key失败: ${customMessage}; 系统默认Key失败: ${fallbackMessage}`);
-          }
-        }
-      }
-
-      const result = await runModelTest(undefined);
-      return buildSuccessResult('system', result);
+      return {
+        success: true,
+        agent: agent.name,
+        model: modelConfig.name,
+        keySource: 'system',
+        response,
+        responseLength: response.length,
+        duration: `${Date.now() - startTime}ms`,
+        timestamp: new Date().toISOString(),
+      };
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error';
       this.logger.error(`Agent ${agent.name} model test failed: ${message}`);
-      return buildFailureResult(keyId ? 'custom' : 'system', message);
+
+      if (isModelNotFoundError(message)) {
+        return buildFailureResult(`当前模型在提供商侧不可用，请切换模型后重试。详细信息：${message}`);
+      }
+
+      if (isAuthError(message)) {
+        return buildFailureResult(`渠道 API Key 鉴权失败，请检查渠道 Key 是否有效/可用。详细信息：${message}`);
+      }
+
+      if (isTimeoutError(message)) {
+        return buildFailureResult(`模型请求超时，请检查网络可达性、代理设置或模型服务状态。详细信息：${message}`);
+      }
+
+      return buildFailureResult(message);
     }
   }
 
@@ -2682,21 +2612,6 @@ export class AgentExecutorService {
     };
   }
 
-  private createResolveCustomApiKeyHandler(
-    agent: Agent,
-    taskId: string,
-    timingStage: string,
-  ): (logPrefix: 'task' | 'stream_task') => Promise<string | undefined> {
-    return async (logPrefix) => {
-      const resolveApiKeyStartAt = Date.now();
-      const customApiKey = await this.resolveCustomApiKey(agent, taskId, logPrefix);
-      this.debugTiming(taskId, timingStage, resolveApiKeyStartAt, {
-        keySource: customApiKey ? 'custom' : 'system',
-      });
-      return customApiKey;
-    };
-  }
-
   private appendAssistantMessage(
     task: Task,
     content: string,
@@ -2743,27 +2658,6 @@ export class AgentExecutorService {
           `[memo_op_failed] taskId=${taskId} label=${label} durationMs=${Date.now() - startedAt} error=${logError.message}`,
         );
       });
-  }
-
-  // 解析 Agent 自定义 API Key；不可用时回退系统 Key。
-  private async resolveCustomApiKey(
-    agent: { apiKeyId?: string; name: string },
-    taskId: string,
-    logPrefix: 'task' | 'stream_task',
-  ): Promise<string | undefined> {
-    if (!agent.apiKeyId) {
-      return undefined;
-    }
-
-    const customApiKey = await this.apiKeyService.getDecryptedKey(agent.apiKeyId);
-    if (customApiKey) {
-      this.logger.log(`[${logPrefix}_api_key] taskId=${taskId} agent=${agent.name} source=custom`);
-      await this.apiKeyService.recordUsage(agent.apiKeyId);
-      return customApiKey;
-    }
-
-    this.logger.warn(`[${logPrefix}_api_key] taskId=${taskId} agent=${agent.name} customApiKeyNotAvailable fallback=system`);
-    return undefined;
   }
 
   // 获取工具调用最大轮次，优先环境变量配置。

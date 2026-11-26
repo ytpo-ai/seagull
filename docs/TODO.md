@@ -12,7 +12,7 @@
 
 ### TODO-1 删除废弃的旧 LLM 连接代码（V1/V2 Provider）
 
-- [ ] **删除废弃的旧 LLM 连接代码（V1/V2 Provider 及 AIV2Provider）**
+- [~] **删除废弃的旧 LLM 连接代码（V1/V2 Provider 及 AIV2Provider）** — 由 [PLAN-0269](../docs/plan/LEGACY_LLM_PROVIDER_CLEANUP_PLAN.md) 落地执行中
 
 #### 背景
 

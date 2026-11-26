@@ -56,6 +56,9 @@
 | | [REQ-0138 渠道创建三步向导与协议编辑重构](../requirement/REQ-0138_PROVIDER_CREATE_WIZARD_PROTOCOL.md) | [开发记录](../development/REQ-0138_DEVELOPMENT.md) | — |
 | | [REQ-0139 模型系列渠道联动与已接入计数对齐](../requirement/REQ-0139_FAMILY_PROVIDER_LINK_AND_COUNT.md) | [开发记录](../development/REQ-0139_DEVELOPMENT.md) | — |
 | | [REQ-0142 渠道解绑官方预设与模型数展示](../requirement/REQ-0142_PROVIDER_UNBIND_PRESET_AND_MODEL_COUNT.md) | [开发记录](../development/REQ-0142_DEVELOPMENT.md) | — |
+| [LEGACY_LLM_PROVIDER_CLEANUP_PLAN](../plan/LEGACY_LLM_PROVIDER_CLEANUP_PLAN.md) | [REQ-0151 旧路径迁移到渠道](../requirement/REQ-0151_LEGACY_PROVIDER_PATH_MIGRATION.md) | [开发记录](../development/REQ-0151_DEVELOPMENT.md) | — |
+| | [REQ-0152 删除旧 Provider 代码与遗留端点](../requirement/REQ-0152_DELETE_LEGACY_PROVIDER_CODE.md) | [开发记录](../development/REQ-0152_DEVELOPMENT.md) | — |
+| | [REQ-0153 清理 @ai-sdk 依赖与 LLM_PROVIDER_V2 环境变量](../requirement/REQ-0153_CLEANUP_AISDK_DEPS_ENV.md) | [开发记录](../development/REQ-0153_DEVELOPMENT.md) | — |
 
 ## 3. 相关文档
 
