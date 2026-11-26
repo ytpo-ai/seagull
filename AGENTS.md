@@ -29,8 +29,37 @@ export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
 - 文件命名：requirement 为 `REQ-<NNNN>_<BRIEF>.md`，development 为 `REQ-<NNNN>_DEVELOPMENT.md`。
 - 严禁复用已占用编号或产生重复编号；编号一经分配即视为全局占用。
 
+## Plan 全局编号规则
+
+- 所有 plan 使用**全局唯一编号** `PLAN-<NNNN>`（四位、按创建时间单调递增），**不再**用「文件名即标识」。
+- 新建 plan 前，必须先从 `docs/plan/INDEX.md` 读取**当前最大全局编号**，取下一个可用编号（如 `PLAN-0266`）并在该文件中登记。
+- 编号作为 plan 的「内部编号」，登记在 `docs/plan/INDEX.md` 与文档「基本信息」的「内部编号」字段；**文件命名保持不变**（`<PLAN_NAME>_PLAN.md`）。
+- 严禁复用已占用编号或产生重复编号；编号一经分配即视为全局占用。
+
 ## 日常进度记录规范及协议
 具体规范及约束请阅读 `docs/rules/DAILYLOG.md` 中的说明。
+
+## 文档 Session ID 记录协议
+
+- DSH 的**当前 session id 不会注入模型上下文**，只能在 shell 工具（bash/pwsh）的执行环境里以环境变量 `$DSH_SESSION_ID` 读取。
+- 当创建/更新文档且其「基本信息」要求填写 Session 时（requirement / development / plan / product / technical / guide / feature / fix 等），**必须先执行**：
+
+  ```bash
+  printf '%s\n' "$DSH_SESSION_ID"
+  ```
+
+  将输出值填入该文档「基本信息」的 **Agent Session** 字段（原 `OpenCode Session` 语义迁移，现指 DSH/Agent 会话标识；取不到可留空）。
+- 当前 agent 运行在哪个 **harness**（DSH / OpenCode）同样无法在模型上下文里直接判断，只能在 shell 里用环境变量区分：DSH 注入 `$DSH_SHELL`（=1）及 `$DSH_SESSION_ID` 等 `DSH_*` 变量，OpenCode 注入 `$OPENCODE`（=1）。判断命令：
+
+  ```bash
+  if [ -n "$DSH_SHELL" ] || [ -n "$DSH_SESSION_ID" ]; then echo dsh
+  elif [ -n "$OPENCODE" ]; then echo opencode
+  else echo unknown; fi
+  ```
+
+  当需要记录 session id（`Agent Session`）时，应在「基本信息」中于其**前一项**加 **Agent Name**（`dsh` / `opencode`）。
+- 各文档类型的基本信息规则不同，但都应维护：一个**内部编号/文档标识**（requirement 用 `REQ-<NNNN>`，其余用各自目录命名规范、日期或模块名）+ 一个 **Agent Name**（`dsh` / `opencode`）+ 一个 **Agent Session**（session id）。
+- 文档模板统一命名为 `_TEMPLATE.md`（与 `docs/product/_TEMPLATE.md` 一致）；新建文档时以对应目录下的 `_TEMPLATE.md` 为骨架。
 
 ## Git 工作流规范
 具体规范及约束请阅读 `docs/rules/GIT_WORKFLOW.MD` 中的说明。
