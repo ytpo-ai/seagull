@@ -40,7 +40,8 @@ Rock 工作台日志页只能看一份全量倒序列表：没有刷新入口、
 - [x] `rockObservability` Remote：`relayLogs(offset, limit, botId?)` / `relayLogCount(botId?)` / `adapterLogs(offset, limit, botId?)` / `adapterLogCount(botId?)` / `bots()`；任一插件缺失时读作空 / 0 / 空列表。
 - [x] `bots()` 顺序为 claims → assistants → 本地 bot，且按 id 去重；无名称时回退 id。
 - [x] 日志页顶部工具条：刷新按钮（加载中禁用）、Bot `Menu`、每页条数按钮；`LogDisplayDialog` 提供 4 个推荐值 + 手动输入，非法值给出错误并禁用「应用」。
-- [x] Tab 为 转发日志 / Adapter 请求 / 会话；改 bot 或每页条数后两张日志表都从第一页重取。
+- [x] Tab 为 转发日志 / Adapter 请求（会话聚合 Tab 暂不展示，Host 侧 fold 与 `rows()` 保留）；改 bot 或每页条数后两张日志表都从第一页重取。
+- [x] Tab 激活态下划线使用面板背景色（`--dsw-alias-bg-base`），即分隔细线在选中项下断开；选中文案提升到 `label-primary`。
 - [x] 文案全部走 `locales.ts`（中英）；控件复用 `ui-primitives`，颜色用 `--dsw-*` token。
 - [x] 主链路零回归：`vitest run packages/rock` 262 passed；`tsc -b`（host 四包 + client）通过；`run-oxlint.ts` 0 error。
 
@@ -67,7 +68,9 @@ Rock 工作台日志页只能看一份全量倒序列表：没有刷新入口、
 
 ### 4.2 Fix
 
-- 暂无。
+| 编号 | 现象 | 修复 | 日期 |
+|---|---|---|---|
+| — | 会话 Tab 无用且占位；Tab 激活态蓝色下划线抢夺工具条按钮的强调色 | 移除会话 Tab（含表格与文案，Host 数据面保留）；激活态下划线改为面板背景色，选中文案用 `label-primary` | 2026-11-26 |
 
 ### 4.3 代码位置
 

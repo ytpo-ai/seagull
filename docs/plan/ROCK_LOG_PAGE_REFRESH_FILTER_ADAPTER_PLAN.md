@@ -38,7 +38,7 @@ Rock 工作台「日志」页（`@rock/rock-observability`，nav 文案「日志
 2. [x] **`rock-llm-relay` 迁移到共享 store**：删除本地 `log-store.ts`，`logCount(botId?)` / `logPage(offset, limit, botId?)` / 新增 `logBotIds()`；`keyOf` 取 `agentBotId`。
 3. [x] **`cloud-llm-adapter` 请求日志**（不含 `purpose`：当前构建里该选项的类型是 `never`）：新增 `src/types.ts`（`LlmRequestLog` / `LlmRequestTokens`）；`adapter.ts` 把 `stream()` 拆成 `run()` + `record()`，`finally` 里始终上报（成功/失败/提前断流）；`parseSse` 累积 `usage` 并标记 `completed`；`apply` 建 store、`ctx.provide('rockLlmAdapter')`、`onRequest` 用 `seagull-identity` 补 `botName`/`boundModel`/`toolType`；新增 `logPath` 配置（默认 `../.rock/llm-adapter-logs.jsonl`）。
 4. [x] **`rock-observability` Host/Remote**：`relayLogs` / `relayLogCount` 加可选 `botId`；新增 `adapterLogs(offset, limit, botId?)` / `adapterLogCount(botId?)` / `bots()`（claims → assistants → 本地 bot，去重）；`types.ts` 镜像 `AdapterRequestLog` / `AdapterRequestTokens` / `BotOption`；重新生成 typert 声明。
-5. [x] **`rock-observability` Client**：工具条（刷新 `Button` + `IconRefreshOutlineRegular`、Bot `Menu`、每页条数 `Button` 打开 `LogDisplayDialog`）；Tab 扩为 转发日志 / Adapter 请求 / 会话；抽出 `usePagedLogs` 共享分页状态；`locales.ts` 中英 key；CSS 加工具条、对话框与 `colProvider` / `colTokens`。
+5. [x] **`rock-observability` Client**：工具条（刷新 `Button` + `IconRefreshOutlineRegular`、Bot `Menu`、每页条数 `Button` 打开 `LogDisplayDialog`）；Tab 为 转发日志 / Adapter 请求（会话 Tab 后续按评审隐藏）；抽出 `usePagedLogs` 共享分页状态；`locales.ts` 中英 key；CSS 加工具条、对话框与 `colProvider` / `colTokens`；激活态下划线用面板背景色。
 6. [x] **测试**：新包 store 分页/滚动/重启/按 key 过滤/写盘失败 7 例；adapter 记录成功/上游失败/传输失败/提前断流/空字段 5 例 + 服务分页 + `enrichRequestLog` 2 例；控制器 log source 5 例；client 工具条/筛选/条数/两表 20 例。
 7. [x] **验证**：`tsc -b`（host 四包 + observability client）、`run-oxlint.ts`（改动文件 0 error）、`vitest run packages/rock`（262 passed）、typert 重生成、host + client bundle 构建。
 
