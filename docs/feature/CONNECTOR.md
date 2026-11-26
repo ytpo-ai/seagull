@@ -85,6 +85,8 @@
 | [ROCK_BOT_REFRESH_AND_MODEL_CHANGE_PLAN](../plan/ROCK_BOT_REFRESH_AND_MODEL_CHANGE_PLAN.md) | [REQ-0144 Rock bot 管理页刷新 + 模型变化提示 + 重新部署写新模型](../requirement/REQ-0144_ROCK_BOT_REFRESH_MODEL_CHANGE.md)（in-progress） | [开发记录](../development/REQ-0144_DEVELOPMENT.md) | — |
 | [ASSISTANT_LLM_PROTOCOL_PRIORITY_PLAN](../plan/ASSISTANT_LLM_PROTOCOL_PRIORITY_PLAN.md) | [REQ-0145 Rock cloud-llm-adapter 协议感知路由（检测 + 优先级 + 三协议翻译）](../requirement/REQ-0145_ASSISTANT_LLM_PROTOCOL_PRIORITY.md)（in-review） | — | — |
 | [ROCK_LOG_PAGE_REFRESH_FILTER_ADAPTER_PLAN](../plan/ROCK_LOG_PAGE_REFRESH_FILTER_ADAPTER_PLAN.md) | [REQ-0146 Rock 日志页刷新 + Bot 筛选 + 每页条数设置，新增 llm-adapter 请求日志 Tab](../requirement/REQ-0146_ROCK_LOG_REFRESH_FILTER_ADAPTER.md)（in-review） | — | — |
+| [ROCK_LLM_SESSION_ID_PASSTHROUGH_PLAN](../plan/ROCK_LLM_SESSION_ID_PASSTHROUGH_PLAN.md) | [REQ-0147 LLM 会话 id 透传主干（改名 + relay 转发 + Seagull 归并 + adapter 带头）](../requirement/REQ-0147_LLM_SESSION_ID_PASSTHROUGH.md)（in-progress） | [开发记录](../development/REQ-0147_DEVELOPMENT.md) | — |
+| | [REQ-0148 父会话 id 下发给外部执行器（subagent 注入 + 子执行器覆盖）](../requirement/REQ-0148_PARENT_SESSION_INJECT.md)（in-progress） | [开发记录](../development/REQ-0148_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

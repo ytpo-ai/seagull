@@ -326,7 +326,7 @@ export class LlmProxyController {
     if (agentBotId) provenance.agentBotId = agentBotId;
     if (employeeId) provenance.employeeId = employeeId;
     if (connectorClientId) provenance.connectorClientId = connectorClientId;
-    const rockSessionId = String(headers['x-dsh-session-id'] ?? '').trim();
+    const rockSessionId = String(headers['x-rock-session-id'] ?? '').trim();
     const toolSessionId = String(headers['x-session-id'] ?? headers['x-conversation-id'] ?? '').trim();
     if (rockSessionId) provenance.rockSessionId = rockSessionId;
     if (toolSessionId) provenance.toolSessionId = toolSessionId;

@@ -424,6 +424,24 @@ describe('LlmProxyService', () => {
     expect(assistantMsg.sessionId).toBe('bot-test-123');
   });
 
+  it('中转：provenance.rockSessionId 优先于 body.sessionId 作为归并主键', async () => {
+    const created: any[] = [];
+    const service = buildService({
+      agentMessageModel: {
+        create: async (doc: any) => { created.push(doc); return doc; },
+        aggregate: async () => [],
+      },
+    });
+    await service.completeForBot('employee-a', 'agent-1', {
+      sessionId: 'body-session-id',
+      messages: [{ role: 'user', content: 'hi' }],
+    }, { relayed: true, rockSessionId: 'rock-session-123', employeeId: 'employee-a' });
+    const userMsg = created.find((m: any) => m.role === 'user');
+    const assistantMsg = created.find((m: any) => m.role === 'assistant');
+    expect(userMsg.sessionId).toBe('rock-session-123');
+    expect(assistantMsg.sessionId).toBe('rock-session-123');
+  });
+
   it('Responses 路径：sessionId 透传到落库', async () => {
     const created: any[] = [];
     const service = buildService({

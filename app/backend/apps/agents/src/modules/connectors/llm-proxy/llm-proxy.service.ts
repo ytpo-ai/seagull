@@ -872,7 +872,7 @@ export class LlmProxyService {
 
   /** 转发前：解析/生成 sessionId、确保 session 存在、落 user 消息。返回本次会话 id。 */
   private async beginProxyTurn(ctx: ResolvedPipeline, body: ChatCompletionRequest): Promise<string> {
-    const sessionId = this.resolveSessionId(body);
+    const sessionId = this.resolveSessionId(body, ctx.provenance);
     const userContent = this.extractLastUserContent(body.messages);
     await this.ensureProxySession(sessionId, ctx.agentId, this.deriveSessionTitle(userContent));
     if (userContent) {
@@ -894,7 +894,10 @@ export class LlmProxyService {
     return sessionId;
   }
 
-  private resolveSessionId(body: ChatCompletionRequest): string {
+  private resolveSessionId(body: ChatCompletionRequest, provenance?: ConnectorProvenance): string {
+    // 优先用 Rock 中转透传的 DSH 会话 id（`x-rock-session-id`），保证任务级调用归并到同一会话。
+    const rockSessionId = String(provenance?.rockSessionId ?? '').trim();
+    if (rockSessionId) return rockSessionId;
     const requested = String(body.sessionId ?? '').trim();
     return requested || `bot-${randomUUID()}`;
   }
