@@ -355,13 +355,13 @@ const LlmLogs: React.FC = () => {
               <thead>
                 <tr className="border-b text-left text-xs text-muted-foreground">
                   <th className="px-4 py-3 font-medium">时间</th>
-                  <th className="px-4 py-3 font-medium">Bot + 用户 + Rock</th>
+                  <th className="px-4 py-3 font-medium">Bot/用户</th>
                   <th className="px-4 py-3 font-medium">模型 + 协议</th>
                   <th className="w-20 whitespace-nowrap px-4 py-3 font-medium">来源</th>
                   <th className="px-4 py-3 font-medium">会话 ID</th>
                   <th className="px-4 py-3 font-medium">状态</th>
                   <th className="px-4 py-3 font-medium">耗时</th>
-                  <th className="px-4 py-3 font-medium">Tokens + 成本 + 缓存</th>
+                  <th className="px-4 py-3 font-medium">Tokens/成本</th>
                 </tr>
               </thead>
               <tbody>
