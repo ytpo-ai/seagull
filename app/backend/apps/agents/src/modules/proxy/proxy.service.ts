@@ -14,6 +14,7 @@ import {
   StreamTransformer,
 } from './adapters';
 import type { StandardTool, StandardToolCall } from './adapters/adapter.interface';
+import { pickCacheWriteTokens, pickCachedTokens } from './adapters/usage.util';
 
 /** 内部对话消息（含工具调用），与 StandardChatMessage 对齐。 */
 type ChatMessage = {
@@ -29,13 +30,25 @@ type ChatMessage = {
 export interface ProxyChatResult {
   content: string;
   toolCalls?: Array<{ id: string; name: string; arguments: string }>;
-  usage?: {
-    promptTokens: number;
-    completionTokens: number;
-    totalTokens: number;
-  };
+  usage?: ProxyChatUsage;
   finishReason: string | null;
   model: string;
+}
+
+/**
+ * 一次上游调用的 token 口径（OpenAI 语义）。
+ *
+ * `promptTokens` 是聚合值，`cachedTokens` / `cacheWriteTokens` 是它的子集；
+ * 下游按协议转换成各自口径（OpenAI details、Anthropic cache_* 字段）。
+ */
+export interface ProxyChatUsage {
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  /** 命中 prefix cache 的 prompt token 数。 */
+  cachedTokens?: number;
+  /** 写入缓存的 prompt token 数（仅 Anthropic 协议上报）。 */
+  cacheWriteTokens?: number;
 }
 
 /** 一个流式 tool_calls delta（OpenAI 格式，按 index 归并前的原始片段）。 */
@@ -172,6 +185,10 @@ export class ProxyService {
             promptTokens: parsed.usage.prompt_tokens,
             completionTokens: parsed.usage.completion_tokens,
             totalTokens: parsed.usage.total_tokens,
+            ...(parsed.usage.cached_tokens === undefined ? {} : { cachedTokens: parsed.usage.cached_tokens }),
+            ...(parsed.usage.cache_creation_tokens === undefined
+              ? {}
+              : { cacheWriteTokens: parsed.usage.cache_creation_tokens }),
           }
         : undefined,
       finishReason: choice?.finish_reason || null,
@@ -267,7 +284,7 @@ export class ProxyService {
     // 6. 流式读取并转换
     const transformer = adapter.createStreamTransformer();
     let fullContent = '';
-    let usage: { promptTokens: number; completionTokens: number; totalTokens: number } | undefined;
+    let usage: ProxyChatUsage | undefined;
     let finishReason: string | null = null;
     const toolCalls = new Map<number, { id: string; name: string; arguments: string }>();
 
@@ -323,11 +340,7 @@ export class ProxyService {
                   for (const delta of toolCallDeltas) options.onToolCall(delta);
                 }
                 if (parsed.usage) {
-                  usage = {
-                    promptTokens: parsed.usage.prompt_tokens || 0,
-                    completionTokens: parsed.usage.completion_tokens || 0,
-                    totalTokens: parsed.usage.total_tokens || 0,
-                  };
+                  usage = this.normalizeStreamUsage(parsed.usage);
                 }
               } catch {
                 // JSON parse error on chunk, ignore
@@ -358,11 +371,7 @@ export class ProxyService {
                 for (const delta of toolCallDeltas) options.onToolCall(delta);
               }
               if (parsed.usage) {
-                usage = {
-                  promptTokens: parsed.usage.prompt_tokens || 0,
-                  completionTokens: parsed.usage.completion_tokens || 0,
-                  totalTokens: parsed.usage.total_tokens || 0,
-                };
+                usage = this.normalizeStreamUsage(parsed.usage);
               }
             } catch { /* ignore */ }
           }
@@ -385,6 +394,28 @@ export class ProxyService {
       usage,
       finishReason: finishReason || 'stop',
       model: model.model,
+    };
+  }
+
+  /**
+   * 把上游流式 usage 归一化成本服务的 token 口径（含缓存明细）。
+   * @param rawUsage - 已由适配器转换到 OpenAI 形状的 usage 对象。
+   * @returns 聚合 prompt 口径的 usage。
+   */
+  private normalizeStreamUsage(rawUsage: unknown): ProxyChatUsage {
+    const usage = rawUsage as {
+      prompt_tokens?: number;
+      completion_tokens?: number;
+      total_tokens?: number;
+    };
+    const cachedTokens = pickCachedTokens(usage);
+    const cacheWriteTokens = pickCacheWriteTokens(usage);
+    return {
+      promptTokens: usage.prompt_tokens || 0,
+      completionTokens: usage.completion_tokens || 0,
+      totalTokens: usage.total_tokens || 0,
+      ...(cachedTokens === undefined ? {} : { cachedTokens }),
+      ...(cacheWriteTokens === undefined ? {} : { cacheWriteTokens }),
     };
   }
 

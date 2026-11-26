@@ -8,6 +8,7 @@ import {
   StandardRequestBody,
   StandardToolCall,
 } from './adapter.interface';
+import { pickCachedTokens } from './usage.util';
 
 /**
  * ResponsesAdapter — 处理 OpenAI Responses API（`/responses`）的渠道。
@@ -151,6 +152,9 @@ export class ResponsesAdapter implements UpstreamAdapter {
             prompt_tokens: parsed.usage.input_tokens || 0,
             completion_tokens: parsed.usage.output_tokens || 0,
             total_tokens: parsed.usage.total_tokens || 0,
+            ...(pickCachedTokens(parsed.usage) === undefined
+              ? {}
+              : { cached_tokens: pickCachedTokens(parsed.usage) }),
           }
         : undefined,
     };
@@ -158,7 +162,7 @@ export class ResponsesAdapter implements UpstreamAdapter {
 
   createStreamTransformer(): StreamTransformer {
     let buffer = '';
-    let usage: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } = {};
+    let usage: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number; cached_tokens?: number } = {};
 
     return {
       transform(line: string): string | null {
@@ -194,6 +198,9 @@ export class ResponsesAdapter implements UpstreamAdapter {
                     prompt_tokens: parsed.response.usage.input_tokens || 0,
                     completion_tokens: parsed.response.usage.output_tokens || 0,
                     total_tokens: parsed.response.usage.total_tokens || 0,
+                    ...(pickCachedTokens(parsed.response.usage) === undefined
+                      ? {}
+                      : { cached_tokens: pickCachedTokens(parsed.response.usage) }),
                   };
                 }
                 const chunk = {

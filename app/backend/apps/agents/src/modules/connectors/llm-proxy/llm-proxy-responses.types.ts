@@ -92,9 +92,12 @@ export type ResponsesOutputItem = ResponsesOutputMessage | ResponsesOutputFuncti
 
 /** Responses usage（OpenAI Responses 口径）。 */
 export interface ResponsesUsage {
+  /** 聚合 input token（含缓存命中）。 */
   input_tokens: number;
   output_tokens: number;
   total_tokens: number;
+  /** input 明细：缓存命中数为 input_tokens 的子集。 */
+  input_tokens_details?: { cached_tokens?: number };
 }
 
 /** Responses 非流式响应。 */

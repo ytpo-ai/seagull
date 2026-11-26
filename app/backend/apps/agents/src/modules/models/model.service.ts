@@ -393,9 +393,15 @@ export class ModelService {
       response: result.content,
       usage: result.usage
         ? {
-            inputTokens: result.usage.promptTokens,
+            // 缓存命中/写入是聚合 prompt 的子集，这里拆成互斥桶交给 runtime 持久化。
+            inputTokens: Math.max(
+              0,
+              result.usage.promptTokens - (result.usage.cachedTokens ?? 0) - (result.usage.cacheWriteTokens ?? 0),
+            ),
             outputTokens: result.usage.completionTokens,
             totalTokens: result.usage.totalTokens,
+            ...(result.usage.cachedTokens === undefined ? {} : { cacheRead: result.usage.cachedTokens }),
+            ...(result.usage.cacheWriteTokens === undefined ? {} : { cacheWrite: result.usage.cacheWriteTokens }),
           }
         : undefined,
       finishReason: this.normalizeFinishReason(result.finishReason),

@@ -12,7 +12,7 @@ import { Skill, SkillDocument } from '../../../schemas/agent-skill.schema';
 import { AgentApiKeyService } from '../../agent-api-keys/agent-api-key.service';
 import { MemoryRouterService } from '../../memory/memory-router.service';
 import { MemoryScope, MemoryTier } from '../../memory/contracts/memory-provider.interface';
-import { ProxyService, type ProxyChatResult } from '../../proxy';
+import { ProxyService, type ProxyChatResult, type ProxyChatUsage } from '../../proxy';
 import { ModelPricingService } from '../../models/model-pricing.service';
 import { SeatClaimService } from '../seat-claim/seat-claim.service';
 import { LlmLogService } from '../../llm-logs/llm-log.service';
@@ -25,7 +25,7 @@ import {
 } from '@libs/infra';
 import { resolveRoleTier } from '../contracts/role-tier.resolver';
 import type { RoleTier } from '../../memory/memory-guardrail.service';
-import type { ChatCompletionMessage, ChatCompletionRequest, ChatCompletionResponse, ChatCompletionChunk, ChatCompletionTool, ChatCompletionToolCall, ConnectorProvenance } from './llm-proxy.types';
+import type { ChatCompletionMessage, ChatCompletionRequest, ChatCompletionResponse, ChatCompletionChunk, ChatCompletionTool, ChatCompletionToolCall, ChatCompletionUsage, ConnectorProvenance } from './llm-proxy.types';
 import type {
   ResponsesFunctionCall,
   ResponsesFunctionCallOutput,
@@ -153,7 +153,7 @@ export class LlmProxyService {
     this.emitRoutedMetric(ctx, result.model || ctx.modelKey);
     this.logInjectLatency(start);
 
-    await this.recordUsage(ctx, result.content, internalUsageOf(result.usage), sessionId, {
+    await this.recordUsage(ctx, result.content, result.usage, sessionId, {
       startedAt: new Date(start).toISOString(),
       durationMs: Date.now() - start,
       pathSuffix: '/responses',
@@ -179,7 +179,7 @@ export class LlmProxyService {
     this.emitRoutedMetric(ctx, result.model || ctx.modelKey);
     this.logInjectLatency(start);
 
-    await this.recordUsage(ctx, result.content, internalUsageOf(result.usage), sessionId, {
+    await this.recordUsage(ctx, result.content, result.usage, sessionId, {
       startedAt: new Date(start).toISOString(),
       durationMs: Date.now() - start,
       pathSuffix: '/messages',
@@ -204,15 +204,9 @@ export class LlmProxyService {
     this.emitRoutedMetric(ctx, result.model || ctx.modelKey);
     this.logInjectLatency(start);
 
-    const usage = result.usage
-      ? {
-          prompt_tokens: result.usage.promptTokens,
-          completion_tokens: result.usage.completionTokens,
-          total_tokens: result.usage.totalTokens,
-        }
-      : undefined;
+    const usage = result.usage === undefined ? undefined : chatCompletionsUsageOf(result.usage);
 
-    await this.recordUsage(ctx, result.content, usage, sessionId, {
+    await this.recordUsage(ctx, result.content, result.usage, sessionId, {
       startedAt: new Date(start).toISOString(),
       durationMs: Date.now() - start,
       pathSuffix: '/chat/completions',
@@ -346,7 +340,7 @@ export class LlmProxyService {
     this.emitRoutedMetric(ctx, result.model || modelKey);
     this.logInjectLatency(start);
 
-    await this.recordUsage(ctx, fullContent, internalUsageOf(result.usage), sessionId, {
+    await this.recordUsage(ctx, fullContent, result.usage, sessionId, {
       startedAt: new Date(start).toISOString(),
       durationMs: Date.now() - start,
       pathSuffix: '/responses',
@@ -423,7 +417,7 @@ export class LlmProxyService {
     this.emitRoutedMetric(ctx, result.model || modelKey);
     this.logInjectLatency(start);
 
-    await this.recordUsage(ctx, fullContent, internalUsageOf(result.usage), sessionId, {
+    await this.recordUsage(ctx, fullContent, result.usage, sessionId, {
       startedAt: new Date(start).toISOString(),
       durationMs: Date.now() - start,
       pathSuffix: '/messages',
@@ -434,10 +428,7 @@ export class LlmProxyService {
     onChunk({
       type: 'message_delta',
       delta: { stop_reason: anthropicStopReason(result.finishReason), stop_sequence: null },
-      usage: {
-        input_tokens: result.usage?.promptTokens ?? 0,
-        output_tokens: result.usage?.completionTokens ?? 0,
-      },
+      usage: anthropicUsageOf(result.usage) ?? { input_tokens: 0, output_tokens: 0 },
     });
     onChunk({ type: 'message_stop' });
   }
@@ -484,19 +475,21 @@ export class LlmProxyService {
       toolChoice: body.tool_choice,
     });
 
-    // 结束 chunk（finish_reason 跟随上游，工具调用时为 tool_calls）
+    // 结束 chunk（finish_reason 跟随上游，工具调用时为 tool_calls；usage 同帧下发）
+    const streamUsage = result.usage === undefined ? undefined : chatCompletionsUsageOf(result.usage);
     onChunk({
       id,
       object: 'chat.completion.chunk',
       created,
       model: modelKey,
       choices: [{ index: 0, delta: {}, finish_reason: result.finishReason || 'stop' }],
+      ...(streamUsage === undefined ? {} : { usage: streamUsage }),
     });
 
     this.emitRoutedMetric(ctx, result.model || modelKey);
     this.logInjectLatency(start);
 
-    await this.recordUsage(ctx, fullContent, internalUsageOf(result.usage), sessionId, {
+    await this.recordUsage(ctx, fullContent, result.usage, sessionId, {
       startedAt: new Date(start).toISOString(),
       durationMs: Date.now() - start,
       pathSuffix: '/chat/completions',
@@ -822,7 +815,7 @@ export class LlmProxyService {
   private async recordUsage(
     ctx: ResolvedPipeline,
     content: string,
-    usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number } | undefined,
+    usage: ProxyChatUsage | undefined,
     sessionId: string,
     llmMeta?: LlmLogMeta,
   ): Promise<void> {
@@ -839,9 +832,7 @@ export class LlmProxyService {
       status: 'completed',
       modelID: ctx.model.id,
       providerID: String(ctx.provider._id),
-      tokens: usage
-        ? { input: usage.prompt_tokens, output: usage.completion_tokens, total: usage.total_tokens }
-        : undefined,
+      tokens: usage ? recordedTokensOf(usage) : undefined,
       cost,
       metadata: {
         source: 'llm-proxy',
@@ -871,9 +862,7 @@ export class LlmProxyService {
         boundModel: ctx.modelKey,
         status: 200,
         success: true,
-        tokens: usage
-          ? { input: usage.prompt_tokens, output: usage.completion_tokens, total: usage.total_tokens }
-          : undefined,
+        tokens: usage ? recordedTokensOf(usage) : undefined,
         cost,
         routingReason: ctx.routingReason,
         memoryDegraded: ctx.memoryDegraded,
@@ -953,17 +942,15 @@ export class LlmProxyService {
       .exec();
   }
 
-  private async computeCost(
-    ctx: ResolvedPipeline,
-    usage?: { prompt_tokens: number; completion_tokens: number; total_tokens: number },
-  ): Promise<number | undefined> {
+  private async computeCost(ctx: ResolvedPipeline, usage?: ProxyChatUsage): Promise<number | undefined> {
     if (!usage) return undefined;
     const providerName = ctx.model.provider || ctx.model.category || '';
     const pricing = await this.modelPricingService.getPricing(providerName, ctx.model.model);
     if (!pricing) return undefined;
+    // 计价按聚合 prompt 口径（缓存命中部分也是计费输入），缓存明细只用于展示/统计。
     return this.modelPricingService.calculateCost(pricing, {
-      input: usage.prompt_tokens,
-      output: usage.completion_tokens,
+      input: usage.promptTokens,
+      output: usage.completionTokens,
     });
   }
 
@@ -1042,18 +1029,57 @@ export class LlmProxyService {
   }
 }
 
-/** 把 ProxyChatResult 的 usage（camelCase）映射为 recordUsage 需要的 snake_case。 */
-function internalUsageOf(usage?: { promptTokens: number; completionTokens: number; totalTokens: number }): { prompt_tokens: number; completion_tokens: number; total_tokens: number } | undefined {
-  return usage === undefined
-    ? undefined
-    : { prompt_tokens: usage.promptTokens, completion_tokens: usage.completionTokens, total_tokens: usage.totalTokens };
+/** 落库 tokens 口径：input 为不含缓存的输入，cacheRead/cacheWrite 单列（与 runtime 持久化一致）。 */
+function recordedTokensOf(usage: ProxyChatUsage): {
+  input: number;
+  output: number;
+  total: number;
+  cacheRead?: number;
+  cacheWrite?: number;
+} {
+  const cacheRead = usage.cachedTokens ?? 0;
+  const cacheWrite = usage.cacheWriteTokens ?? 0;
+  return {
+    input: Math.max(0, usage.promptTokens - cacheRead - cacheWrite),
+    output: usage.completionTokens,
+    total: usage.totalTokens,
+    ...(cacheRead > 0 ? { cacheRead } : {}),
+    ...(cacheWrite > 0 ? { cacheWrite } : {}),
+  };
 }
 
-/** 把 ProxyChatResult 的 usage 映射为 Responses 口径。 */
-function responsesUsageOf(usage?: { promptTokens: number; completionTokens: number; totalTokens: number }): ResponsesUsage | undefined {
+/**
+ * 把 ProxyChatUsage 映射为 OpenAI Chat Completions 口径。
+ * @param usage - 聚合 prompt 口径的内部 usage。
+ * @returns chat/completions 的 usage 对象（缓存命中走 `prompt_tokens_details.cached_tokens`）。
+ */
+function chatCompletionsUsageOf(usage: ProxyChatUsage): ChatCompletionUsage {
+  return {
+    prompt_tokens: usage.promptTokens,
+    completion_tokens: usage.completionTokens,
+    total_tokens: usage.totalTokens,
+    ...(usage.cachedTokens === undefined
+      ? {}
+      : { prompt_tokens_details: { cached_tokens: usage.cachedTokens } }),
+  };
+}
+
+/**
+ * 把 ProxyChatUsage 映射为 OpenAI Responses 口径。
+ * @param usage - 聚合 prompt 口径的内部 usage。
+ * @returns Responses 的 usage 对象（缓存命中走 `input_tokens_details.cached_tokens`）。
+ */
+function responsesUsageOf(usage?: ProxyChatUsage): ResponsesUsage | undefined {
   return usage === undefined
     ? undefined
-    : { input_tokens: usage.promptTokens, output_tokens: usage.completionTokens, total_tokens: usage.totalTokens };
+    : {
+        input_tokens: usage.promptTokens,
+        output_tokens: usage.completionTokens,
+        total_tokens: usage.totalTokens,
+        ...(usage.cachedTokens === undefined
+          ? {}
+          : { input_tokens_details: { cached_tokens: usage.cachedTokens } }),
+      };
 }
 
 /** 拍平 Responses content parts 为纯文本。 */
@@ -1179,11 +1205,24 @@ function chatResultToResponses(result: ProxyChatResult, modelKey: string, usage?
   };
 }
 
-/** 把 ProxyChatResult 的 usage 映射为 Anthropic 口径。 */
-function anthropicUsageOf(usage?: { promptTokens: number; completionTokens: number; totalTokens: number }): AnthropicUsage | undefined {
-  return usage === undefined
-    ? undefined
-    : { input_tokens: usage.promptTokens, output_tokens: usage.completionTokens };
+/**
+ * 把 ProxyChatUsage 映射为 Anthropic Messages 口径。
+ *
+ * Anthropic 的 `input_tokens` 不含缓存读写，缓存命中/写入各自独立成字段；
+ * 内部 usage 的 promptTokens 是聚合值，这里减掉缓存部分才是 Anthropic 的 input_tokens。
+ * @param usage - 聚合 prompt 口径的内部 usage。
+ * @returns Anthropic usage（缓存字段仅在非 0 时出现）。
+ */
+function anthropicUsageOf(usage?: ProxyChatUsage): AnthropicUsage | undefined {
+  if (usage === undefined) return undefined;
+  const cacheRead = usage.cachedTokens ?? 0;
+  const cacheWrite = usage.cacheWriteTokens ?? 0;
+  return {
+    input_tokens: Math.max(0, usage.promptTokens - cacheRead - cacheWrite),
+    output_tokens: usage.completionTokens,
+    ...(cacheRead > 0 ? { cache_read_input_tokens: cacheRead } : {}),
+    ...(cacheWrite > 0 ? { cache_creation_input_tokens: cacheWrite } : {}),
+  };
 }
 
 /** 把内部 finish_reason 映射为 Anthropic stop_reason。 */

@@ -7,6 +7,7 @@ import {
   StreamTransformer,
   StandardRequestBody,
 } from './adapter.interface';
+import { aggregatePromptTokens, pickCacheWriteTokens, pickCachedTokens } from './usage.util';
 
 /**
  * AnthropicAdapter — 处理 Anthropic Messages API 协议
@@ -109,9 +110,16 @@ export class AnthropicAdapter implements UpstreamAdapter {
       ],
       usage: parsed.usage
         ? {
-            prompt_tokens: parsed.usage.input_tokens || 0,
+            // Anthropic 的 input_tokens 不含缓存读写，这里统一成 OpenAI 聚合口径。
+            prompt_tokens: aggregatePromptTokens(parsed.usage),
             completion_tokens: parsed.usage.output_tokens || 0,
-            total_tokens: (parsed.usage.input_tokens || 0) + (parsed.usage.output_tokens || 0),
+            total_tokens: aggregatePromptTokens(parsed.usage) + (parsed.usage.output_tokens || 0),
+            ...(pickCachedTokens(parsed.usage) === undefined
+              ? {}
+              : { cached_tokens: pickCachedTokens(parsed.usage) }),
+            ...(pickCacheWriteTokens(parsed.usage) === undefined
+              ? {}
+              : { cache_creation_tokens: pickCacheWriteTokens(parsed.usage) }),
           }
         : undefined,
     };
@@ -120,7 +128,12 @@ export class AnthropicAdapter implements UpstreamAdapter {
   createStreamTransformer(): StreamTransformer {
     // Anthropic SSE → OpenAI SSE 转换
     let buffer = '';
-    let usage: { input_tokens?: number; output_tokens?: number } = {};
+    let usage: {
+      input_tokens?: number;
+      output_tokens?: number;
+      cache_read_input_tokens?: number;
+      cache_creation_input_tokens?: number;
+    } = {};
 
     return {
       transform(line: string): string | null {
@@ -204,9 +217,15 @@ export class AnthropicAdapter implements UpstreamAdapter {
                   choices: [{ index: 0, delta: {}, finish_reason: null }],
                   usage: usage
                     ? {
-                        prompt_tokens: usage.input_tokens || 0,
+                        prompt_tokens: aggregatePromptTokens(usage),
                         completion_tokens: usage.output_tokens || 0,
-                        total_tokens: (usage.input_tokens || 0) + (usage.output_tokens || 0),
+                        total_tokens: aggregatePromptTokens(usage) + (usage.output_tokens || 0),
+                        ...(pickCachedTokens(usage) === undefined
+                          ? {}
+                          : { prompt_tokens_details: { cached_tokens: pickCachedTokens(usage) } }),
+                        ...(pickCacheWriteTokens(usage) === undefined
+                          ? {}
+                          : { cache_creation_tokens: pickCacheWriteTokens(usage) }),
                       }
                     : undefined,
                 };

@@ -6,6 +6,7 @@ import {
   ChatResponse,
   StreamTransformer,
 } from './adapter.interface';
+import { pickCachedTokens } from './usage.util';
 
 /**
  * GeminiAdapter — 处理 Google Gemini generateContent API
@@ -164,6 +165,7 @@ export class GeminiAdapter implements UpstreamAdapter {
         prompt_tokens: usage.promptTokenCount || 0,
         completion_tokens: usage.candidatesTokenCount || 0,
         total_tokens: usage.totalTokenCount || 0,
+        ...(pickCachedTokens(usage) === undefined ? {} : { cached_tokens: pickCachedTokens(usage) }),
       },
     };
   }
@@ -228,6 +230,7 @@ export class GeminiAdapter implements UpstreamAdapter {
                   prompt_tokens: usage.promptTokenCount || 0,
                   completion_tokens: usage.candidatesTokenCount || 0,
                   total_tokens: usage.totalTokenCount || 0,
+                  ...(pickCachedTokens(usage) === undefined ? {} : { cached_tokens: pickCachedTokens(usage) }),
                 },
               };
               return `data: ${JSON.stringify(chunk)}`;

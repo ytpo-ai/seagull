@@ -47,9 +47,12 @@ export interface ChatCompletionChoice {
 }
 
 export interface ChatCompletionUsage {
+  /** 聚合 prompt token（含缓存命中）。 */
   prompt_tokens: number;
   completion_tokens: number;
   total_tokens: number;
+  /** prompt 明细：缓存命中数为 prompt_tokens 的子集。 */
+  prompt_tokens_details?: { cached_tokens?: number };
 }
 
 export interface ChatCompletionResponse {
@@ -78,6 +81,8 @@ export interface ChatCompletionChunk {
     delta: { role?: 'assistant'; content?: string; tool_calls?: ChatCompletionToolCallDelta[] };
     finish_reason: string | null;
   }>;
+  /** 收尾帧携带的一次调用总量（OpenAI stream_options.include_usage 语义）。 */
+  usage?: ChatCompletionUsage;
 }
 
 /**

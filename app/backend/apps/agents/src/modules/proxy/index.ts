@@ -1,5 +1,5 @@
 export { ProxyModule } from './proxy.module';
-export { ProxyService, ProxyChatResult, StreamOptions } from './proxy.service';
+export { ProxyService, ProxyChatResult, ProxyChatUsage, StreamOptions } from './proxy.service';
 export {
   OpenAICompatibleAdapter,
   AnthropicAdapter,

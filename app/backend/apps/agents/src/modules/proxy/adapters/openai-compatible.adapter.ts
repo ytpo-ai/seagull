@@ -8,6 +8,7 @@ import {
   StandardRequestBody,
   StandardToolCall,
 } from './adapter.interface';
+import { pickCachedTokens } from './usage.util';
 
 /**
  * OpenAICompatibleAdapter — 处理兼容 OpenAI Chat Completions API 的渠道
@@ -69,6 +70,9 @@ export class OpenAICompatibleAdapter implements UpstreamAdapter {
             prompt_tokens: parsed.usage.prompt_tokens || 0,
             completion_tokens: parsed.usage.completion_tokens || 0,
             total_tokens: parsed.usage.total_tokens || 0,
+            ...(pickCachedTokens(parsed.usage) === undefined
+              ? {}
+              : { cached_tokens: pickCachedTokens(parsed.usage) }),
           }
         : undefined,
     };

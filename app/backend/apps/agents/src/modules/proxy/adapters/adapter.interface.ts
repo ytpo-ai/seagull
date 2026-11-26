@@ -90,9 +90,14 @@ export interface ChatResponse {
     finish_reason: 'stop' | 'length' | 'tool_calls' | 'content_filter' | null;
   }>;
   usage?: {
+    /** 聚合 prompt token（含缓存命中与缓存写入）。 */
     prompt_tokens: number;
     completion_tokens: number;
     total_tokens: number;
+    /** 其中命中 prefix cache 的 token 数（prompt_tokens 的子集）。 */
+    cached_tokens?: number;
+    /** 其中写入缓存的 token 数（prompt_tokens 的子集，仅 Anthropic 协议上报）。 */
+    cache_creation_tokens?: number;
   };
 }
 

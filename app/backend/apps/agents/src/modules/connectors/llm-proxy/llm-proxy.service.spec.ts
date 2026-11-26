@@ -41,6 +41,7 @@ describe('LlmProxyService', () => {
       },
       skillModel: { find: () => ({ select: () => ({ lean: () => ({ exec: async () => [] }) }) }) },
       messageBus: { publish: async () => undefined },
+      llmLogService: { record: async () => undefined },
       ...overrides,
     };
     return new LlmProxyService(
@@ -57,6 +58,7 @@ describe('LlmProxyService', () => {
       deps.agentSessionModel as any,
       deps.skillModel as any,
       deps.messageBus as any,
+      deps.llmLogService as any,
     );
   }
 
@@ -147,6 +149,80 @@ describe('LlmProxyService', () => {
     expect(toolChunk).toBeTruthy();
     expect(toolChunk.choices[0].delta.tool_calls[0].function.name).toBe('subagent_codex');
     expect(chunks[chunks.length - 1].choices[0].finish_reason).toBe('tool_calls');
+  });
+
+  it('chat 流式的收尾帧下发 usage，缓存命中走 prompt_tokens_details', async () => {
+    const chunks: any[] = [];
+    const service = buildService({
+      proxyService: {
+        streamChat: async (_m: any, _p: any, _messages: any, options: any) => {
+          options.onToken('ok');
+          return {
+            content: 'ok',
+            usage: { promptTokens: 1012, completionTokens: 5, totalTokens: 1017, cachedTokens: 896 },
+            finishReason: 'stop',
+            model: 'deepseek-v4',
+          };
+        },
+      },
+    });
+    await service.streamForBot('employee-a', 'agent-1', { messages: [{ role: 'user', content: 'hi' }] }, (chunk) => chunks.push(chunk));
+
+    const terminal = chunks[chunks.length - 1];
+    expect(terminal.choices[0].finish_reason).toBe('stop');
+    expect(terminal.usage).toEqual({
+      prompt_tokens: 1012,
+      completion_tokens: 5,
+      total_tokens: 1017,
+      prompt_tokens_details: { cached_tokens: 896 },
+    });
+  });
+
+  it('落库 tokens 把缓存命中拆成互斥桶，input 不含缓存', async () => {
+    let created: any;
+    const service = buildService({
+      agentMessageModel: {
+        create: async (doc: any) => { created = doc; return doc; },
+        aggregate: async () => [],
+      },
+      proxyService: {
+        chat: async () => ({
+          content: 'hello',
+          usage: { promptTokens: 1012, completionTokens: 5, totalTokens: 1017, cachedTokens: 896, cacheWriteTokens: 12 },
+          finishReason: 'stop',
+          model: 'deepseek-v4',
+        }),
+      },
+    });
+    await service.complete('sk-agent-good', { messages: [{ role: 'user', content: 'hi' }] });
+
+    expect(created.tokens).toEqual({ input: 104, output: 5, total: 1017, cacheRead: 896, cacheWrite: 12 });
+  });
+
+  it('Anthropic 流式 usage 把缓存命中单列，input_tokens 扣掉缓存', async () => {
+    const chunks: any[] = [];
+    const service = buildService({
+      proxyService: {
+        streamChat: async (_m: any, _p: any, _messages: any, options: any) => {
+          options.onToken('ok');
+          return {
+            content: 'ok',
+            usage: { promptTokens: 1012, completionTokens: 5, totalTokens: 1017, cachedTokens: 896, cacheWriteTokens: 12 },
+            finishReason: 'stop',
+            model: 'deepseek-v4',
+          };
+        },
+      },
+    });
+    await service.streamForBotAnthropic('employee-a', 'agent-1', { max_tokens: 64, messages: [{ role: 'user', content: 'hi' }] }, (chunk) => chunks.push(chunk));
+
+    const delta = chunks.find((c) => c.type === 'message_delta');
+    expect(delta.usage).toEqual({
+      input_tokens: 104,
+      output_tokens: 5,
+      cache_read_input_tokens: 896,
+      cache_creation_input_tokens: 12,
+    });
   });
 
   it('经 Rock 中转（relayed）时把溯源写入 usage 元数据', async () => {
