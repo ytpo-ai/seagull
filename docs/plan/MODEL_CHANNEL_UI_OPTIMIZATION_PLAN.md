@@ -1,5 +1,19 @@
 # Plan: 模型管理页与渠道管理页 UI 优化
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0260 |
+| 所属 Feature | [AGENT_MODEL_CHANNEL](../feature/AGENT_MODEL_CHANNEL.md) |
+| 需求管理 ID | — |
+| 所属项目 | — |
+| Agent Name | dsh |
+| Agent Session | — |
+| 状态 | — |
+| 优先级 | — |
+| 创建日期 | 2026-11-25 |
+
 ## 背景
 
 用户反馈模型管理页（`/models`）与渠道管理页（`/providers`）存在若干交互/一致性问题：

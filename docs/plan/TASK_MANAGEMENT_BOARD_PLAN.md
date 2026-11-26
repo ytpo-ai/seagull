@@ -1,9 +1,23 @@
 # Plan: 任务看板（Kanban）升级 + blocked 标志位改造
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0242 |
+| 所属 Feature | [WORK_QUEUE](../feature/WORK_QUEUE.md) |
+| 需求管理 ID | — |
+| 所属项目 | — |
+| Agent Name | dsh |
+| Agent Session | — |
+| 状态 | approved |
+| 优先级 | — |
+| 创建日期 | 2026-11-20 |
+
 > 类型：plan
 > 状态：✅ 已确认（2026-11-20）
 > 日期：2026-11-20
-> 上游：产品文档 [`features/work-queue/task_list.md`](../product/features/work-queue/task_list.md) · UI [`ui/WORK_QUEUE.md`](../product/ui/WORK_QUEUE.md) · [`ui/ROCK_TASK_PANEL.md`](../product/ui/ROCK_TASK_PANEL.md)
+> 上游：产品文档 [`TASK_LIST.md`](../product/TASK_LIST.md) · UI [`ui/WORK_QUEUE.md`](../product/ui/WORK_QUEUE.md) · [`ui/ROCK_TASK_PANEL.md`](../product/ui/ROCK_TASK_PANEL.md)
 
 ## 1. 背景
 

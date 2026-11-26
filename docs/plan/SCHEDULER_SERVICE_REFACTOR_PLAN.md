@@ -1,5 +1,19 @@
 # SchedulerService 重构计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0159 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-26 |
+
 > **状态**: 开发中  
 > **创建时间**: 2026-03-26  
 > **关联技术文档**: `docs/technical/SCHEDULER_SERVICE_REFACTOR_TECHNICAL_DESIGN.md`

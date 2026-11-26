@@ -1,5 +1,19 @@
 # Scheduler 编排统一化优化计划（会议监控场景）
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0064 |
+| 所属 Feature | [MEETING_CHAT](../feature/MEETING_CHAT.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-09 |
+
 ## 概述
 
 将 `OrchestrationScheduler` 从“调度 + 业务执行”重构为“调度触发器”，执行能力统一收敛到 `OrchestrationPlan/Task` 链路。以 `system-meeting-monitor` 为首个落地场景，修复“会议助理工作但缺少统一日志与 session”的设计问题。

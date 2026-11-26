@@ -1,5 +1,19 @@
 # Memo 调度数据化与异步触发统一改造计划
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0098 |
+| 所属 Feature | [AGENT_MEMO](../feature/AGENT_MEMO.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-15 |
+
 ## 1. 需求理解
 
 - 系统默认调度（meeting monitor、engineering statistics、memo 聚合）应视为数据库内的系统数据资产，而非服务启动副作用。

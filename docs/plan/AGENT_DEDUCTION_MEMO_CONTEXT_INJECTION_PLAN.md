@@ -1,5 +1,19 @@
 # Agent 扣分记录 Memo + 上下文注入 Plan
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0174 |
+| 所属 Feature | [AGENT_MEMO](../feature/AGENT_MEMO.md) / [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-04-01 |
+
 ## 背景
 
 Agent 在执行任务时反复出现相同类型的扣分（如 generating 阶段总是 77 分、pre-execution 总是 85 分），说明 LLM 缺少对历史错误的认知反馈。需要将扣分历史沉淀为 memo 文档，并在执行上下文中注入扣分提醒，帮助 agent 避免重蹈覆辙。

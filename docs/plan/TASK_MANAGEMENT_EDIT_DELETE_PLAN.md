@@ -1,5 +1,19 @@
 # 任务队列「编辑 + 软删除」实施计划
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0222 |
+| 所属 Feature | [WORK_QUEUE](../feature/WORK_QUEUE.md) |
+| 需求管理 ID | — |
+| 所属项目 | — |
+| Agent Name | dsh |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-11-17 |
+
 > 上游：[TASK_MANAGEMENT_AUDIT.md](./TASK_MANAGEMENT_AUDIT.md)（功能完善度 #2）
 > 类型：plan
 > 状态：✅ 已确认（2026-11-17 定稿：软删除 + 全部状态可编辑）

@@ -1,5 +1,19 @@
 # Agent Runtime 消息持久化对齐 OpenCode 模型
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0162 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-26 |
+
 ## 背景
 
 当前 agent 推理循环（`executeWithToolCalling`）在内存中完成多轮"模型→工具→再推理"，仅在最后 `completeRun` 时写入一条 assistant message。导致：

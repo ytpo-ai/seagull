@@ -1,5 +1,19 @@
 # Agent Prompt Slug 与系统消息标签改造计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0160 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-26 |
+
 ## 需求理解
 
 - 用户希望将 `AGENT_PROMPTS` 中当前的 `context` 字段改为 `slug`。

@@ -1,5 +1,19 @@
 # Memo MCP Append 提示词字段修复计划
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0086 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-11 |
+
 ## 1. 需求理解
 
 - 当前工具列表中，`memo_mcp_append` 实际存在提示词配置，但条目显示为“无提示词”。

@@ -1,5 +1,19 @@
 # Agent Runtime 功能文档沉淀计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0029 |
+| 所属 Feature | [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-07 |
+
 ## 背景
 
 `docs/feature/INDEX.md` 已将 `agent/agent_runtime` 映射到 `docs/feature/AGENT_RUNTIME.md`，但该功能文档当前缺失。需要基于现有 runtime 代码与已沉淀文档，补齐 2 级功能文档，作为后续开发与排障的统一入口。

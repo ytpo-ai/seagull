@@ -1,5 +1,19 @@
 # Agent 工作准则 System Prompt 注入计划
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0143 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-21 |
+
 ## 1. 背景与目标
 
 - 背景：当前 `AgentExecutorService.buildMessages` 的首条 system 消息直接使用 `agent.systemPrompt`，缺少统一、稳定的“Agent 工作准则”约束入口。

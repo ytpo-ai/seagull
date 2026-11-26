@@ -1,5 +1,19 @@
 # Agent Memo MCP Plan
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0019 |
+| 所属 Feature | [AGENT_MEMO](../feature/AGENT_MEMO.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-03 |
+
 ## 需求理解（更新）
 
 - 运行时的细粒度行为事件不直接落库，而是先进入 Redis（短期记忆流）。

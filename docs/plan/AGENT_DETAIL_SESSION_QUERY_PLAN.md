@@ -1,5 +1,19 @@
 # Agent 页面 Session 查询开发计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0032 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-07 |
+
 ## 背景
 
 在 Agent 详情页新增 Session 查询能力，用于查看该 Agent 的 session 内容，并提供更友好的可读展示，便于定位执行上下文与消息轨迹。

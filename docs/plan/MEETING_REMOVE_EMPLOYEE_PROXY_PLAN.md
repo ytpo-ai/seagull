@@ -1,5 +1,19 @@
 # 会议系统移除 Employee 代理发言机制 Plan
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0180 |
+| 所属 Feature | [MEETING_CHAT](../feature/MEETING_CHAT.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-04-05 |
+
 ## 1. 背景
 
 当前会议系统中，人类员工（employee）不直接在会议中发言，而是由其**专属助理 Agent 代理发言**。具体流程：

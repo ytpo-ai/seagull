@@ -1,5 +1,19 @@
 # Agent 工具按需 Schema Grounding 计划（v3）
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0120 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-19 |
+
 ## 背景
 
 - 当前 Agent 运行时仅注入工具 `id/name/description` 摘要，LLM 在生成 `<tool_call>` 时看不到 inputSchema（required 字段、类型、enum 约束）

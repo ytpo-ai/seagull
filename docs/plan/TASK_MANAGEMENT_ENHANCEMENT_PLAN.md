@@ -1,5 +1,19 @@
 # Plan: 任务管理功能补齐（需求拆解 + 字段 + 通知 + 可观测性）
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0225 |
+| 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) / [WORK_QUEUE](../feature/WORK_QUEUE.md) |
+| 需求管理 ID | — |
+| 所属项目 | — |
+| Agent Name | dsh |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-11-17 |
+
 > 上游：[TASK_MANAGEMENT_AUDIT.md](./TASK_MANAGEMENT_AUDIT.md)（§4 / §5 功能完善度）
 > 类型：plan
 > 状态：✅ 已确认（2026-11-17）

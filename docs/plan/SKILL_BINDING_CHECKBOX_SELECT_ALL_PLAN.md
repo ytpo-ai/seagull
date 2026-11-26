@@ -1,5 +1,19 @@
 # Skill 详情页 Agent 绑定勾选化与全选优化计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0146 |
+| 所属 Feature | [AGENT_SKILL](../feature/AGENT_SKILL.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-21 |
+
 ## 背景
 
 - 当前 Skill 详情页「Agent 绑定」Tab 采用“下拉选择单个 Agent + 绑定按钮”的方式，批量绑定效率低。

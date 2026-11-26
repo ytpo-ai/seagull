@@ -1,5 +1,19 @@
 # PROJECT MANAGEMENT LOCAL PROJECT PATH UPDATE PLAN
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0192 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-04-20 |
+
 ## 1. 背景
 
 - 当前“项目管理-本地项目”支持创建与绑定，但不支持修改已创建本地项目的路径。

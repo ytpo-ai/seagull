@@ -1,5 +1,19 @@
 # Agent Chat Tool Query Routing Plan
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0043 |
+| 所属 Feature | [MEETING_CHAT](../feature/MEETING_CHAT.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-07 |
+
 ## Goal
 
 修复聊天场景中工具调用默认走任务执行链的问题，明确区分 `chat` 查询与 `task` 执行语义，降低日志噪音与不必要的任务生命周期开销。

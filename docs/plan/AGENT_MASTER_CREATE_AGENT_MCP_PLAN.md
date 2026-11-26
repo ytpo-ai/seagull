@@ -1,5 +1,19 @@
 # Agent Master Create Agent MCP Plan
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0074 |
+| 所属 Feature | [AGENT_MCP](../feature/AGENT_MCP.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-10 |
+
 ## Goal
 在现有 MCP 工具体系中新增 Agent 创建能力，并完成 agent toolkit 命名统一：
 - 新增 `create-agent` MCP 工具用于创建 Agent

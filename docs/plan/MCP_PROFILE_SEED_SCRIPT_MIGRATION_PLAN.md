@@ -1,5 +1,19 @@
 # MCP Profile Seed Script Migration Plan
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0149 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-22 |
+
 ## 背景
 
 - 当前 MCP Profile 的 seed 数据与写库逻辑位于 `agent-mcp-profile.service.ts`，属于运行时 service 职责。

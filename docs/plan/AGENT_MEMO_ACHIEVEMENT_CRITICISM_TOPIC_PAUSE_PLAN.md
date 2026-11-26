@@ -1,5 +1,19 @@
 # Agent Memo 成绩/批评与 Topic 聚合暂停计划
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0075 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-10 |
+
 ## 1. 需求理解与范围
 
 - 在现有备忘录体系新增两个标准备忘录类型：`achievement`（成绩）与 `criticism`（批评）。

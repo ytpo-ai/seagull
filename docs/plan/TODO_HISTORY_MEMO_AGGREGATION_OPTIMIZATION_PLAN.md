@@ -1,5 +1,19 @@
 # TODO/History Memo 内容与聚合优化计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0041 |
+| 所属 Feature | [AGENT_MEMO](../feature/AGENT_MEMO.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-07 |
+
 ## 需求背景
 
 当前 memo 设计中，`todo` 与 `history` 的职责边界不够清晰，容易混入会议聊天内容，且“未执行任务”和“已执行任务状态”在聚合口径上存在重叠。

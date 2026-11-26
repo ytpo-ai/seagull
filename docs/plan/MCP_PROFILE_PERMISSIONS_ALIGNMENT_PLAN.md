@@ -1,5 +1,19 @@
 # MCP Profile 权限模型统一与继承改造计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0104 |
+| 所属 Feature | [AGENT_MCP](../feature/AGENT_MCP.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-15 |
+
 ## 背景
 
 当前 Agent 工具授权链路中存在一组长期易错点：

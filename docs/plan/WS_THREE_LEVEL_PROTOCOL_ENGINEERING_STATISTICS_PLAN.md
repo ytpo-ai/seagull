@@ -1,5 +1,19 @@
 # WS Three-Level Protocol & Engineering Statistics Push Plan
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0109 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-15 |
+
 ## 1. 目标
 
 - 建立统一的 WebSocket 三层消息模型：系统级、用户级、功能级。

@@ -1,5 +1,19 @@
 # OpenCode 状态同步排障（coder-van）计划
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0117 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-16 |
+
 ## 1. 需求理解
 
 - 问题现象：研发 Agent 执行 OpenCode 时，状态未按预期同步到平台侧。

@@ -1,5 +1,19 @@
 # Tool Call Log Fields Enhancement Plan
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0092 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-11 |
+
 ## Goal
 在任务执行过程中补齐工具调用日志字段，确保系统进程日志与任务 agent 日志都可查看 `toolName`、`toolId`、`params`。
 

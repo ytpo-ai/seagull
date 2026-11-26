@@ -1,5 +1,19 @@
 # Agent Task Tool Redis 状态 + Agents MCP 查询计划
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0163 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-26 |
+
 ## 1. 需求理解
 
 - 在 Agent 执行任务期间，按 **task tool 粒度**将当前状态写入 Redis。

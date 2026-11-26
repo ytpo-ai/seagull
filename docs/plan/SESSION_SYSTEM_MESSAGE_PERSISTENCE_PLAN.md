@@ -1,5 +1,19 @@
 # Session System Message 持久化方案
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0173 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-04-01 |
+
 > 状态：待确认
 > 创建时间：2026-03-30
 > 关联问题文档：`docs/issue/PLAN_OPTIMAZE.md`

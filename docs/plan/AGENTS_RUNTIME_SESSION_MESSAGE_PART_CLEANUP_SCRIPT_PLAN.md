@@ -1,5 +1,19 @@
 # Agents Runtime Session/Message/Part 清理脚本计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0125 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-19 |
+
 ## 背景
 
 - 需要提供一个可重复执行的清理脚本，用于清理 agents runtime 相关数据：`agent_sessions`、`agent_messages`、`agent_parts`。

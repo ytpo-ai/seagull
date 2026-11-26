@@ -1,5 +1,19 @@
 # Prompt Resolve Redis 门禁优化计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0133 |
+| 所属 Feature | [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-19 |
+
 ## 需求理解
 
 - 当前 `AgentExecutorService` 的 systemPrompt resolve 逻辑存在对 DB/其他来源的依赖，不符合“仅在发布后 Redis 已写入时才生效”的期望。

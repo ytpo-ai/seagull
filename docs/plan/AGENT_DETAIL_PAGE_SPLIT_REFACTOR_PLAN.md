@@ -1,5 +1,19 @@
 # AgentDetail.tsx 页面拆分重构计划
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0167 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-26 |
+
 ## 背景
 
 `frontend/src/pages/AgentDetail.tsx` 当前为 **1,953 行**的单体组件，包含：

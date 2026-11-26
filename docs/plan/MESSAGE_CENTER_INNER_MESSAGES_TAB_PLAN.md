@@ -1,5 +1,19 @@
 # Message Center Inner Messages Tab Plan
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0111 |
+| 所属 Feature | [MESSAGE_CENTER](../feature/MESSAGE_CENTER.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-15 |
+
 ## 1. 需求目标
 
 - 在前端消息中心页面新增“内部消息”Tab。

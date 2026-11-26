@@ -1,5 +1,19 @@
 # Skill planningRules 字段清理计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0176 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-04-03 |
+
 ## 背景
 
 - `planningRules` 已不参与当前 skill 激活、匹配和编排执行链路。

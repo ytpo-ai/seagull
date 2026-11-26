@@ -1,5 +1,19 @@
 # Meetings.tsx 页面拆分重构计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0168 |
+| 所属 Feature | [MEETING_CHAT](../feature/MEETING_CHAT.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-26 |
+
 ## 背景
 
 `frontend/src/pages/Meetings.tsx` 共 **2,289 行**，是项目中最大的单体页面文件。内部包含 1 个主组件（~1,993 行）+ 1 个 `CreateMeetingModal`（~216 行），堆积了 **23 个 useState**、**15 个 useMutation**、**14 个 useEffect**、**7 个 useMemo**，所有状态管理、数据请求、WebSocket 实时通信、UI 渲染高度耦合。参照已完成的 Agents / Orchestration 页面拆分架构，对 Meetings 页面进行同等拆分。

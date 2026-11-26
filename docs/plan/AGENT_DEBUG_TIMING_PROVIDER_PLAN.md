@@ -1,5 +1,19 @@
 # Agent Debug Timing Provider 改造计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0147 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-22 |
+
 ## 背景
 
 - `agents` app 中存在多处 `debugTiming` 私有实现，开关读取、日志拼接与字段命名分散在不同服务中。

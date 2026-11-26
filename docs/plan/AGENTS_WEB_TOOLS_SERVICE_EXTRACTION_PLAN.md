@@ -1,5 +1,19 @@
 # Agents Web Tools Service Extraction Plan
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0080 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-11 |
+
 ## 背景与目标
 
 - 将 `websearch`、`webfetch`、`content_extract` 的实现从 `tool.service.ts` 独立到单独文件。

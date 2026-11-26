@@ -1,5 +1,19 @@
 # API Key 管理优化 - 增加默认/弃用字段与可编辑能力
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0073 |
+| 所属 Feature | [GATEWAY_API_MANAGEMENT](../feature/GATEWAY_API_MANAGEMENT.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-10 |
+
 ## 1. 需求背景
 
 为API Key管理系统增加 `isDefault` 字段（表示该API-key是某个provider的默认API-key）与 `isDeprecated` 字段（表示该API-key已弃用）。同时支持前端编辑名称、provider、默认、弃用。

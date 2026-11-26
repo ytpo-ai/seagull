@@ -1,5 +1,19 @@
 # Plan: Rock 本地任务归档与工作空间
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0224 |
+| 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) / [ROCK_ONBOARDING](../feature/ROCK_ONBOARDING.md) |
+| 需求管理 ID | — |
+| 所属项目 | — |
+| Agent Name | dsh |
+| Agent Session | — |
+| 状态 | — |
+| 优先级 | — |
+| 创建日期 | 2026-11-17 |
+
 > 版本：v1
 > 日期：2026-11-17
 > 关联 Feature：[CONNECTOR](../feature/CONNECTOR.md)

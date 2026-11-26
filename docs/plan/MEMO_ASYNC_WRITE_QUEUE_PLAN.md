@@ -1,5 +1,19 @@
 # Memo 写入异步化（Redis Queue）方案
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0131 |
+| 所属 Feature | [AGENT_MEMO](../feature/AGENT_MEMO.md) / [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-19 |
+
 ## 背景
 
 当前系统内多处 memo 更新逻辑仍为同步执行（运行时、工具调用、任务执行、API 写入路径），会把 memo 持久化时延直接叠加到主业务链路。

@@ -1,5 +1,19 @@
 # Plan: Rock 任务会话按项目落到工作区（Project slug）
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0231 |
+| 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
+| 需求管理 ID | — |
+| 所属项目 | — |
+| Agent Name | dsh |
+| Agent Session | — |
+| 状态 | — |
+| 优先级 | — |
+| 创建日期 | 2026-11-18 |
+
 > 版本：v1
 > 日期：2026-11-18
 > 关联 Feature：[CONNECTOR](../feature/CONNECTOR.md)

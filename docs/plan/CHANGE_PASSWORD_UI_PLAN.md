@@ -1,5 +1,19 @@
 # 修改密码前端 UI 计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0181 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-04-06 |
+
 ## 需求背景
 
 后端 `POST /auth/change-password` API 和前端 `authService.changePassword()` 已完整实现，但缺少前端 UI 入口，用户无法在界面上操作修改密码。

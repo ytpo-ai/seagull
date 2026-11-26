@@ -1,5 +1,19 @@
 # 任务管理 P0 优化实施计划（字段重命名 + 状态机/权限修正）
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0221 |
+| 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) / [WORK_QUEUE](../feature/WORK_QUEUE.md) |
+| 需求管理 ID | — |
+| 所属项目 | — |
+| Agent Name | dsh |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-11-17 |
+
 > 上游：[TASK_MANAGEMENT_AUDIT.md](./TASK_MANAGEMENT_AUDIT.md)（审查结论）
 > 类型：plan（P0）
 > 状态：✅ 已确认（2026-11-16 定稿：无独立「验收人」角色，负责人 + 执行 Bot 两角色）

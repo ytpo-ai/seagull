@@ -1,5 +1,19 @@
 # Agent/Role/Employee Tier 治理落地计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0122 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-19 |
+
 ## 需求理解
 
 - 基于 `docs/architecture/AGENT_ROLE_TIER_ARCHITECTURE.md`，将现有 `Agent`、`Role`、`Employee` 的角色治理从“角色名硬编码”升级为“tier 驱动”。

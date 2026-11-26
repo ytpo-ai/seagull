@@ -1,5 +1,19 @@
 # Scheduler Page Optimization Plan
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0061 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-08 |
+
 ## Goal
 
 优化定时任务页面交互结构：进入页面默认展示定时计划列表，将“新建计划”收敛为弹窗流程，并通过右侧抽屉承载计划详情，提升信息密度与操作流畅度。

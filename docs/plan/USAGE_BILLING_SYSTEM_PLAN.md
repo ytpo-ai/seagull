@@ -1,5 +1,19 @@
 # Usage 计费系统 Plan
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0165 |
+| 所属 Feature | [USAGE_BILLING](../feature/USAGE_BILLING.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-26 |
+
 ## 背景与目标
 
 - 背景：Message 改造已完成，`agent_messages` 已持久化 `tokens` (input/output/reasoning/cacheRead/cacheWrite/total) 和 `cost` 字段，但 `cost` 从未被实际填充（所有 provider 均未返回 cost）。Usage 数据管道已铺通，缺少定价源和计费逻辑。

@@ -1,5 +1,19 @@
 # OpenCode SDK Removal API Direct Call Plan
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0105 |
+| 所属 Feature | [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-15 |
+
 ## 1. 背景与目标
 
 - 后端当前依赖 `@opencode-ai/sdk`，在动态导入、导出形态兼容、运行时稳定性方面存在较多问题。

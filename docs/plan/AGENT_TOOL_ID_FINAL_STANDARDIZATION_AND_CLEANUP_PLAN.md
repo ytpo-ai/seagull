@@ -1,5 +1,19 @@
 # AGENT_TOOL_ID_FINAL_STANDARDIZATION_AND_CLEANUP_PLAN
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0182 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-04-06 |
+
 ## 背景
 
 上线前需要对 Agents 工具体系进行最后一轮严格标准化，目标是：

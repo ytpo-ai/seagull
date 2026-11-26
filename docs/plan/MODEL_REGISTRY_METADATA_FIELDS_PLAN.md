@@ -1,5 +1,19 @@
 # 模型注册表元数据字段扩展计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0087 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-11 |
+
 ## 需求理解
 
 - 现有模型数据结构仅支持基础参数（id/name/provider/model/maxTokens 等），不支持 `description` 与 `availability`。

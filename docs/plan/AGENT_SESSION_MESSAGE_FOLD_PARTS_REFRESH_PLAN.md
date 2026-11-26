@@ -1,5 +1,19 @@
 # Agent Session 消息展示优化方案
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0142 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-21 |
+
 ## 1. 背景与目标
 
 - 当前 Agent Session 详情中的 message 正文直接完整展示，长内容可读性较差。

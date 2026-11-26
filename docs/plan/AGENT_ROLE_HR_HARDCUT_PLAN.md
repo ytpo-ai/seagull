@@ -1,5 +1,19 @@
 # Agent Role HR Hardcut Plan
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0052 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-08 |
+
 ## 1. 背景与目标
 
 - 将“角色（Role）”从 Agent 内核属性中剥离，归属到 legacy backend 的 HR 业务域管理。

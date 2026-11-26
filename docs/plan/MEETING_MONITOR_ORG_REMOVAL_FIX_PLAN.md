@@ -1,5 +1,19 @@
 # 会议监控去组织上下文修复计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0084 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-11 |
+
 ## 概述
 
 现网 `meeting_monitor` 在执行 `builtin.mcp.meeting.list` 时触发 `Missing organization context for meeting_list`，导致无法获取 active 会议并中断后续“超时提醒/自动结束”流程。

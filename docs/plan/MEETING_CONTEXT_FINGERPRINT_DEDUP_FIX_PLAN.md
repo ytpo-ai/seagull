@@ -1,5 +1,19 @@
 # Meeting 场景 Fingerprint 去重导致系统提示丢失修复计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0186 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-04-08 |
+
 > 状态：进行中
 > 创建时间：2026-04-08
 > 类型：fix

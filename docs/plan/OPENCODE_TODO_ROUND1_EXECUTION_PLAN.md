@@ -1,5 +1,19 @@
 # OpenCode TODO Round1 执行计划
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0096 |
+| 所属 Feature | [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-12 |
+
 ## 1. 背景
 
 - 本计划用于落实 `docs/issue/TODO.md` 当前轮次的研发工作。

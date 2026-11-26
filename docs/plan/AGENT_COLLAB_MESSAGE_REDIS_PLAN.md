@@ -1,5 +1,19 @@
 # Agent 协作消息（Redis 分发）实施计划
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0099 |
+| 所属 Feature | [INNER_MESSAGE](../feature/INNER_MESSAGE.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-15 |
+
 ## 1. 需求理解
 
 - 目标：为系统新增 Agent 内部协作消息机制，支持两类通信路径：

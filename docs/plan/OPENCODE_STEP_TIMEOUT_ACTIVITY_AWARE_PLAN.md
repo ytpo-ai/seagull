@@ -1,5 +1,19 @@
 # OpenCode 执行层 Step Timeout 活动感知改造 Plan
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0157 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-25 |
+
 ## 1. 背景
 
 ### 1.1 问题现象

@@ -1,5 +1,19 @@
 # 工具系统统一化架构改造计划
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0049 |
+| 所属 Feature | [AGENT_TOOL](../feature/AGENT_TOOL.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-08 |
+
 > 状态：已完成（纠偏后已补齐剩余能力并完成构建验证）
 > 更新时间：2026-03-08
 
@@ -66,7 +80,7 @@
 - [x] 盘点现存工具来源：Composio + 内建工具 + MCP 工具。
 - [x] 生成旧 id 到新 `namespace.resource.action` 的映射草案。
 - [x] 冻结命名规范、标签规范、能力域规范（`capability/tags`）。
-- [x] 落盘存量迁移清单：`docs/plan/TOOLING_UNIFICATION_TOOL_MIGRATION_CHECKLIST.md`。
+- [x] 落盘存量迁移清单：`docs/plan/archived/TOOLING_UNIFICATION_TOOL_MIGRATION_CHECKLIST.md`。
 
 交付物：
 
@@ -192,6 +206,6 @@
 ## 10. 相关文档
 
 - 技术设计：`docs/technical/TOOLING_UNIFICATION_ARCHITECTURE_DESIGN.md`
-- 迁移清单：`docs/plan/TOOLING_UNIFICATION_TOOL_MIGRATION_CHECKLIST.md`
+- 迁移清单：`docs/plan/archived/TOOLING_UNIFICATION_TOOL_MIGRATION_CHECKLIST.md`
 - 功能文档：`docs/feature/AGENT_TOOL.md`
 - API 文档：`docs/api/agents-api.md`

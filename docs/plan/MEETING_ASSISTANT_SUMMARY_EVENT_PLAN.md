@@ -1,5 +1,19 @@
 # 会议总结改为会议助手事件驱动生成计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0129 |
+| 所属 Feature | [MEETING_CHAT](../feature/MEETING_CHAT.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-19 |
+
 ## 背景与目标
 
 - 当前会议在 `endMeeting` 主流程中同步生成总结，会让结束链路耦合总结执行时延与异常。

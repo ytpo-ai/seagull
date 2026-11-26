@@ -1,5 +1,19 @@
 # Plan: 复刻 Seagull 工作队列 UI 到 Rock 工作队列面板
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0246 |
+| 所属 Feature | [WORK_QUEUE](../feature/WORK_QUEUE.md) |
+| 需求管理 ID | — |
+| 所属项目 | — |
+| Agent Name | dsh |
+| Agent Session | — |
+| 状态 | approved |
+| 优先级 | — |
+| 创建日期 | 2026-11-21 |
+
 > 类型：plan
 > 状态：✅ 已确认（2026-11-21）
 > 日期：2026-11-21

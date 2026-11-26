@@ -1,5 +1,19 @@
 # Agent Task SSE 化与 Multi-Serve OpenCode 接入计划
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0114 |
+| 所属 Feature | [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-16 |
+
 ## 1. 需求理解
 
 - 当前 Agent Task 在长推理场景存在超时与状态断层风险，需要将执行链路升级为“异步执行 + SSE 实时观测”。

@@ -1,5 +1,19 @@
 # Agent Runtime Hook 413 Mitigation Plan
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0056 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-08 |
+
 ## 背景
 
 - 运行时出现告警：`Hook dispatch failed ... tool.completed: Request failed with status code 413`。

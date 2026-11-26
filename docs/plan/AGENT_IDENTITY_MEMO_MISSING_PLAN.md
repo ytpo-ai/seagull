@@ -1,5 +1,19 @@
 # Agent Identity Memo Missing Plan
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0045 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-07 |
+
 ## Scope
 - Complete missing fields in Agent identity memo: `agent name`, `工具描述`.
 - Tool permission display is deferred for now.

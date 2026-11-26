@@ -1,5 +1,19 @@
 # Agent 日志页面 Task/Action 两级视图重构
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0141 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-21 |
+
 ## 背景
 
 当前 Agent 日志页面（`AgentDetail.tsx` Log tab）以扁平列表展示所有 action log，存在以下问题：

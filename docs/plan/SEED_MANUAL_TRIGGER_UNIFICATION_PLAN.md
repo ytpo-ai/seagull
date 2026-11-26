@@ -1,5 +1,19 @@
 # Seed 手动触发统一改造计划
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0069 |
+| 所属 Feature | [MEETING_CHAT](../feature/MEETING_CHAT.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-10 |
+
 ## 1. 需求理解
 
 - 当前系统存在多处启动期 seed/初始化副作用（constructor/onModuleInit/main.ts）。

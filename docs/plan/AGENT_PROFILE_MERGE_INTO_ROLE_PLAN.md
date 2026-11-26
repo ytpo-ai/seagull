@@ -1,5 +1,19 @@
 # Plan: 合并 agent_profiles 到 agent_roles
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0183 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-04-07 |
+
 ## 背景
 
 当前系统中 `agent_roles`（角色元数据）和 `agent_profiles`（角色工具/权限配置）是两个独立的 MongoDB 集合，通过 `AgentRole.code = AgentProfile.roleCode` 一一对应。两者在字段和能力上高度重叠，且每次获取角色完整信息都需要两次查询，增加了链路复杂度和数据一致性维护成本。

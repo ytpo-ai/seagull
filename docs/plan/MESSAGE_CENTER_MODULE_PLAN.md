@@ -1,5 +1,19 @@
 # Message Center Module Plan
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0097 |
+| 所属 Feature | [MESSAGE_CENTER](../feature/MESSAGE_CENTER.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-13 |
+
 ## 1. 背景
 
 - 当前系统需要统一承载“工程统计完成提醒”等系统通知。

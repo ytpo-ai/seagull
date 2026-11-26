@@ -1,5 +1,19 @@
 # Plan: 项目管理功能重新定义
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0199 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | — |
+| Agent Name | dsh |
+| Agent Session | — |
+| 状态 | — |
+| 优先级 | — |
+| 创建日期 | 2026-11-11 |
+
 ## 背景
 
 经过功能删减后，原有的工程智能（EI）模块（包括孵化项目管理）已被移除。`projectId` 字段仍残留在 Agent、Meeting、Scheduler 等 Schema 中，但缺乏对应的 Project 管理实体和 CRUD 能力。

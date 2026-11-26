@@ -1,5 +1,19 @@
 # 前端 MCP Profile 管理能力补齐计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0035 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-07 |
+
 > 已聚合到主计划：`docs/plan/MCP_PROFILE_GOVERNANCE_MASTER_PLAN.md`
 
 ## 背景

@@ -1,5 +1,19 @@
 # Message Center Cross-Service Event Plan
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0156 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-24 |
+
 ## 1. 背景与目标
 
 - 当前消息中心跨服务通知主要通过分散的 HTTP Hook/业务侧直连方式写入，存在同步耦合、重试策略不一致、可观测性不足等问题。

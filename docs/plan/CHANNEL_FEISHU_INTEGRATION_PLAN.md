@@ -1,5 +1,19 @@
 # Channel 统一渠道网关 — 飞书接入 Plan
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0178 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-04-05 |
+
 ## 1. 背景
 
 里程碑 2（`docs/issue/MILESTONE2.MD`）要求实现飞书接入能力，支持用户通过飞书消息与 agent 交互、接收任务执行结果和日志输出。

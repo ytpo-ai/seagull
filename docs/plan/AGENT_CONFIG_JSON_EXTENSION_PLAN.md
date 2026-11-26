@@ -1,5 +1,19 @@
 # Agent 通用 Config JSON 扩展计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0100 |
+| 所属 Feature | [AGENT_BOT](../feature/AGENT_BOT.md) / [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-15 |
+
 ## 需求理解
 
 - 目标：在 Agent 实体上增加一个通用 `config` JSON 字段，作为后续各类配置（研发工具、执行端点、模型策略、预算策略等）的统一承载。

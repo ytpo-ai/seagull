@@ -1,5 +1,19 @@
 # Agent 统一内部消息运行时改造计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0119 |
+| 所属 Feature | [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md) / [INNER_MESSAGE](../feature/INNER_MESSAGE.md) / [MEETING_CHAT](../feature/MEETING_CHAT.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-19 |
+
 ## 背景与目标
 
 - 当前 `meeting.ended` 的消费曾在会议模块内使用硬编码自动化处理，不符合“Agent 收件后自主思考并决策”的统一运行时目标。

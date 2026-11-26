@@ -1,5 +1,19 @@
 # Agents Prompt Context 调用链梳理计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0115 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-16 |
+
 ## 需求理解
 
 - 用户希望明确：在 `app/backend/apps/agents` 中，哪些逻辑会把 `prompt`（用户口语写作 `promt`）填入执行上下文。

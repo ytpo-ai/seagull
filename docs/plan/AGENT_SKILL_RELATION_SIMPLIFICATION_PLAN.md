@@ -1,5 +1,19 @@
 # Agent Skill 关系收敛与 Suggestion 下线计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0110 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-15 |
+
 ## 背景
 
 - 当前 Agent 与 Skill 通过 `agentskills` 集合维护绑定关系；同时存在 `skillsuggestions` 建议流。

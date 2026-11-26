@@ -1,5 +1,19 @@
 # AgentService 拆分 Plan：curl 行为 vs execute 行为
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0124 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-19 |
+
 ## 背景
 
 `AgentService`（2857行）承载了过多职责，需要将其中的 **curl 行为**（外部 HTTP 调用、角色/权限管理）和 **execute 行为**（Agent 执行、tool calling、prompt 构建）拆分为两个独立 Service，使 AgentService 瘦身为 CRUD + 门面委派。

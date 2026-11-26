@@ -1,5 +1,19 @@
 # Agents.tsx 页面拆分重构计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0166 |
+| 所属 Feature | [AGENT_BOT](../feature/AGENT_BOT.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-26 |
+
 ## 背景
 
 `frontend/src/pages/Agents.tsx` 共 **1680 行**，是一个单体页面文件，包含 3 个 React 组件、16 个工具函数、4 组常量。两个 Modal 组件占约 1100 行（66%），且存在大量重复逻辑。需要拆分以提升可维护性和可读性。

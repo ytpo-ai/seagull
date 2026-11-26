@@ -1,5 +1,19 @@
 # AgentSession Memo Snapshot 方案
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0034 |
+| 所属 Feature | [AGENT_MEMO](../feature/AGENT_MEMO.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-07 |
+
 ## 背景
 
 当前 AgentSession 中主要保存消息与上下文引用信息，Memo 仍需额外查询，导致会话侧无法直接展示可读 Memo 内容（尤其是 identity）。

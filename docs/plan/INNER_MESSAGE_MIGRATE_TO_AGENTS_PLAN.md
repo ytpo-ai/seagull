@@ -1,5 +1,19 @@
 # Inner Message 迁移至 Agents 模块计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0144 |
+| 所属 Feature | [INNER_MESSAGE](../feature/INNER_MESSAGE.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-21 |
+
 ## 背景与目标
 
 - 当前 Inner Message 主实现位于 legacy backend 模块（`app/backend/src/modules/inner-message`），与 Agents 运行时存在跨应用依赖。

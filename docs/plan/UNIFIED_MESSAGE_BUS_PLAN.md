@@ -1,5 +1,19 @@
 # 统一消息总线（Unified Message Bus）设计与落地计划
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0185 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-04-07 |
+
 > 状态：Phase 1-3 已完成，Phase 4-6 待执行  
 > 创建时间：2026-04-07  
 > Phase 1 完成时间：2026-04-07  

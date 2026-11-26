@@ -1,5 +1,19 @@
 # Agent Execute Identifier Compat Plan
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0112 |
+| 所属 Feature | [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-16 |
+
 ## Goal
 修复 `POST /api/agents/:agentId/execute` 在传入业务标识（如 `executive-lead`）时触发 `ObjectId` 转换异常的问题，支持 `_id` 与业务标识双通道查询并返回正确的业务错误码。
 

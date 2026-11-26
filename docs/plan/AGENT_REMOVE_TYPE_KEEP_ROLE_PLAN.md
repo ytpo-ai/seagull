@@ -1,5 +1,19 @@
 # Agent Remove Type Keep Role Plan
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0055 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-08 |
+
 ## 1. 背景与目标
 
 - 当前 Agent 同时维护 `type` 与 `roleId`，在语义与默认配置上有重复。

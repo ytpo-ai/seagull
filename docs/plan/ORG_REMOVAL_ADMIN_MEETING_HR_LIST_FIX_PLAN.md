@@ -1,5 +1,19 @@
 # organizationId 下线后管理员会议准入与 HR 列表回归修复计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0088 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-11 |
+
 ## 背景
 
 在后端移除 `organizationId` 后出现两处回归：

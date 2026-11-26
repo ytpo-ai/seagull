@@ -1,5 +1,19 @@
 # Agents MCP List Identify 字段调整计划
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0079 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-11 |
+
 ## 1. 需求理解
 
 - 调整内置工具 `builtin.sys-mg.internal.agent-admin.list-agents` 的返回结构：

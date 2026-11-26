@@ -1,5 +1,19 @@
 # MCP Profile 治理主计划（聚合）
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0046 |
+| 所属 Feature | [AGENT_TOOL](../feature/AGENT_TOOL.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-07 |
+
 ## 说明
 
 本主计划聚合以下计划文档，统一 MCP Profile 与 Agent 工具治理：

@@ -1,5 +1,19 @@
 # 运维脚本工具化重构计划（Seed + Maintenance）
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0150 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-22 |
+
 ## 1. 需求理解
 
 当前 `app/backend/scripts/` 下散落着 seed、migration、cleanup 三类脚本，缺乏统一组织：

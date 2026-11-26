@@ -1,5 +1,19 @@
 # Session Token Cost 展示 Plan
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0187 |
+| 所属 Feature | [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-04-08 |
+
 ## 需求背景
 
 当前系统中 token cost 数据仅存储在 `agent_messages` 级别（每条 message 有 `tokens` 和 `cost` 字段），Session（`agent_sessions`）上没有汇总字段。在 session 列表和详情中无法直观看到该 session 的总消耗。

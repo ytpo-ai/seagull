@@ -1,5 +1,19 @@
 # OpenCode Serve 交互能力主计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0106 |
+| 所属 Feature | [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-15 |
+
 ## 需求理解
 
 - 目标是在现有平台中，让 Agent 可以像人类开发者一样直接与某个 `opencode serve` 交互，完成研发任务。

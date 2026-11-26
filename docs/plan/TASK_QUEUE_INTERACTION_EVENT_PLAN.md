@@ -1,5 +1,19 @@
 # 任务队列交互优化 + Agent 工具事件回传
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0219 |
+| 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) / [WORK_QUEUE](../feature/WORK_QUEUE.md) |
+| 需求管理 ID | — |
+| 所属项目 | — |
+| Agent Name | dsh |
+| Agent Session | — |
+| 状态 | — |
+| 优先级 | — |
+| 创建日期 | 2026-11-16 |
+
 ## 1. 背景
 
 任务队列当前交互较粗：状态机保留 `accepted/rejected` 两个独立终态，无「继续执行」动作；任务条目无详情视图，看不到 agent 工具（Codex/Pi 等）执行时回传的工具调用事件。需要：

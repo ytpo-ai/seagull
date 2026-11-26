@@ -1,5 +1,19 @@
 # Agent Detail Tabs Memo Log Plan
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0027 |
+| 所属 Feature | [AGENT_MEMO](../feature/AGENT_MEMO.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-05 |
+
 ## Scope
 - Add agent detail page tabs for memo and log views.
 - Memo tab supports managing and viewing agent memos.

@@ -1,5 +1,19 @@
 # Agent Skill DB + Redis 渐进式加载实施计划
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0072 |
+| 所属 Feature | [AGENT_SKILL](../feature/AGENT_SKILL.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-10 |
+
 ## 1. 背景
 
 现有 Skill 管理具备完整的技能库、绑定与建议能力，但正文承载存在文件系统依赖。为满足多实例与云原生部署，计划将 Skill 正文切换为数据库内嵌存储，并通过 Redis 实现渐进式加载。

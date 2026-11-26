@@ -1,5 +1,19 @@
 # Plan: 任务管理 UI 重写（Seagull + Rock）
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0228 |
+| 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) / [WORK_QUEUE](../feature/WORK_QUEUE.md) |
+| 需求管理 ID | — |
+| 所属项目 | — |
+| Agent Name | dsh |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-11-17 |
+
 > 上游：[TASK_MANAGEMENT_AUDIT.md](./TASK_MANAGEMENT_AUDIT.md)（§0.3 P2 / §2.1 / §2.2）
 > 类型：plan
 > 状态：✅ 已确认（2026-11-17）

@@ -1,5 +1,19 @@
 # Agent Role Master MCP 管理能力落盘计划
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0161 |
+| 所属 Feature | [AGENT_MCP](../feature/AGENT_MCP.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-26 |
+
 ## 1. 需求目标
 
 - 新增 `agent-role-master` MCP 管理工具，使被授权的指定 Agent 能管理 `agent_role`。

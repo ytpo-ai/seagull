@@ -1,5 +1,19 @@
 # Plan: 任务管理增加「bot 执行完成」状态（bot-completed）
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0240 |
+| 所属 Feature | [WORK_QUEUE](../feature/WORK_QUEUE.md) |
+| 需求管理 ID | — |
+| 所属项目 | — |
+| Agent Name | dsh |
+| Agent Session | — |
+| 状态 | approved |
+| 优先级 | — |
+| 创建日期 | 2026-11-20 |
+
 > 类型：plan
 > 状态：✅ 已确认（2026-11-20）
 > 日期：2026-11-20

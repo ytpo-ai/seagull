@@ -1,5 +1,19 @@
 # Agent Master list-agents 鉴权与活跃态校验修复计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0101 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-15 |
+
 ## 背景
 
 - 现象：`CEO助理-小武` 在调用 `list-agents` 时返回 `Agent not found or inactive`，无法拉取实时 Agent Master 列表。

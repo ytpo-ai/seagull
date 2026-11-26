@@ -1,5 +1,19 @@
 # Agent 内置工具瘦身计划（删除代码阅读 + 智能工程类无用工具）
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0200 |
+| 所属 Feature | [AGENT_TOOL](../feature/AGENT_TOOL.md) |
+| 需求管理 ID | — |
+| 所属项目 | — |
+| Agent Name | dsh |
+| Agent Session | — |
+| 状态 | — |
+| 优先级 | — |
+| 创建日期 | 2026-11-12 |
+
 ## 1. 背景
 
 `builtin-tool-catalog.ts` 当前内置 53 个工具。经梳理发现：

@@ -1,5 +1,19 @@
 # seed:manual append 模式改造计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0134 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-19 |
+
 ## 背景
 
 - 当前 `seed:manual` 默认是同步模式，会更新既有内置工具元数据与角色 MCP Profile 字段。

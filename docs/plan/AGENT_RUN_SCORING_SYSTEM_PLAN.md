@@ -1,5 +1,19 @@
 # Agent Run 执行质量评分系统
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0172 |
+| 所属 Feature | [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-04-01 |
+
 ## 概述
 
 在 Agent Runtime 的 tool-calling loop 中实时追踪 LLM 每一轮的行为质量，以扣分制量化执行过程中的错误行为，产出 **Run 级评分**（满分 100 分），为 Prompt/Skill 优化效果提供可量化的衡量基准。

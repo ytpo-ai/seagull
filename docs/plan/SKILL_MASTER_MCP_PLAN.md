@@ -1,5 +1,19 @@
 # Skill Master MCP Plan
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0070 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-10 |
+
 ## Goal
 新增 `skill-master` toolkit，并提供 Skill MCP 工具能力：
 - 列出当前系统 skill 列表，支持按 `title` 模糊检索

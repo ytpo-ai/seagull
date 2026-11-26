@@ -1,5 +1,19 @@
 # Tool ID 命名结构优化计划
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0067 |
+| 所属 Feature | [AGENT_TOOL](../feature/AGENT_TOOL.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-09 |
+
 > 目标：将工具 ID 统一到 `provider.namespace.{mcp|internal}.toolkit.toolname`，并将 namespace 收敛为固定业务域。
 
 ## 1. 需求范围

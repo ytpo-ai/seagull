@@ -1,5 +1,19 @@
 # tool.service.ts 拆分 & 内部工具 builtin 目录统一 — 开发计划
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0154 |
+| 所属 Feature | [AGENT_TOOL](../feature/AGENT_TOOL.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-24 |
+
 ## 1. 背景
 
 `app/backend/apps/agents/src/modules/tools/tool.service.ts` 已膨胀至 **2664 行 / 87 个方法**，混合了 Tool Identity 解析、Registry CRUD、执行引擎、分发路由、内联工具实现、执行统计等 6 类职责。同时所有内部工具 handler 散落在 `tools/` 根目录，缺少统一组织。

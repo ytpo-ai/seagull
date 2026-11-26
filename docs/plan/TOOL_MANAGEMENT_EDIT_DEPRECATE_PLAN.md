@@ -1,5 +1,19 @@
 # Tool Management Edit Deprecate Plan
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0093 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-11 |
+
 ## Goal
 为工具管理前端补齐“修改工具”和“弃用工具”能力，并与现有 `/tools` 接口契约保持一致。
 

@@ -1,5 +1,19 @@
 # 会议上下文去噪与 Prompt Registry 能力建设计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0130 |
+| 所属 Feature | [MEETING_CHAT](../feature/MEETING_CHAT.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-19 |
+
 ## 背景与目标
 
 当前会议场景存在系统消息冗余注入、执行闭环不稳定、Prompt 仅依赖代码硬编码的问题。目标是通过分步优化，在不改变核心业务流程的前提下，提升会话质量、执行效率与 Prompt 可运营性。

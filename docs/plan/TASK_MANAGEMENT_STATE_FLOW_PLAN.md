@@ -1,5 +1,19 @@
 # Plan: 任务管理状态机与生命周期（状态收敛 + 创建语义 + reason + 生命周期 UI）
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0227 |
+| 所属 Feature | [WORK_QUEUE](../feature/WORK_QUEUE.md) |
+| 需求管理 ID | — |
+| 所属项目 | — |
+| Agent Name | dsh |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-11-17 |
+
 > 上游：[TASK_MANAGEMENT_AUDIT.md](./TASK_MANAGEMENT_AUDIT.md)（§0.3 P1）
 > 类型：plan
 > 状态：✅ 已确认（2026-11-17 复审 D1/D2 定稿）

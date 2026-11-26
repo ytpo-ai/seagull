@@ -1,5 +1,19 @@
 # Memo 聚合调度迁移计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0076 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-11 |
+
 ## 背景
 
 - 现有 `MemoAggregationService` 内部通过 `setInterval` 触发聚合。

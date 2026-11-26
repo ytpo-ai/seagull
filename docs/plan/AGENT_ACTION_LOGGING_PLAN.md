@@ -1,5 +1,19 @@
 # Agent Action Logging Plan
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0030 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-07 |
+
 ## Goal
 为所有 agent 行为写入日志，清晰记录 agent 在会议/计划/任务中的操作与状态。
 

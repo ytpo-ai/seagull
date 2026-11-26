@@ -1,5 +1,19 @@
 # Agent Type Schema Removal Plan
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0078 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-11 |
+
 ## 1. 背景与目标
 
 - 现状：Agent 权限与可见性设计已经迁移到 `roleId -> role.code`，但仍残留 `type` 字段与回退逻辑。

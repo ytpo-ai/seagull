@@ -1,5 +1,19 @@
 # PlanDetail 页面综合重构计划
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0155 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-24 |
+
 > 状态：执行中（2026-03-24 已启动开发，2026-03-24 第二轮继续收敛）  
 > 创建时间：2026-03-24  
 > 关联文档：`docs/feature/ORCHETRATION_TASK.md`、`docs/guide/ORCHESTRATION_SERVICE_SPLIT_RUNTIME.MD`、`docs/plan/ORCHESTRATION_TASK_MANUAL_EDIT_PLAN.md`

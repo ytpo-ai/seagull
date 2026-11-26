@@ -1,5 +1,19 @@
 # CollaborationContext 场景化重构 + JSON 输出强制策略 Plan
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0169 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-28 |
+
 ## 背景
 
 ### 问题来源

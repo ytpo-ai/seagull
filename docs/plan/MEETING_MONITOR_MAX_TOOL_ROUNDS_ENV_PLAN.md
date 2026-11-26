@@ -1,5 +1,19 @@
 # 会议监控工具轮次环境化计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0065 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-09 |
+
 ## 背景
 
 会议监控在同一轮巡检中需要调用多次 MCP 工具（`meeting.list`、`meeting.sendMessage`、`meeting.updateStatus`）。当前 Agent 工具轮次为硬编码常量，易在多会议场景触发“工具调用轮次已达上限”，导致只处理部分过期会议。

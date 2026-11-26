@@ -1,5 +1,19 @@
 # Agent Session Run 级别隔离
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0152 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-23 |
+
 ## 背景
 
 当前 agent session 的隔离边界是 `Plan × Agent`，session ID 格式为 `plan-{planId}-{agentId}`。这意味着同一个 plan 下同一个 agent，无论执行多少次 orchestration run（周期调度/调试），都复用同一个 session。

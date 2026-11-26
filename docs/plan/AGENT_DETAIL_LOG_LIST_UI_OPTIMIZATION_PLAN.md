@@ -1,5 +1,19 @@
 # Agent Detail Log List UI Optimization Plan
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0042 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-07 |
+
 ## Goal
 
 优化 Agent 详情页中的日志列表展示，提升可读性、扫描效率与状态识别能力，同时保持现有接口不变。

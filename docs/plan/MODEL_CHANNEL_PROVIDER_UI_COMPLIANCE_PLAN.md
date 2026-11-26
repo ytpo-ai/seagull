@@ -1,5 +1,19 @@
 # Plan: 渠道管理页面 UI 合规与列表能力优化（Provider）
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0257 |
+| 所属 Feature | [AGENT_MODEL_CHANNEL](../feature/AGENT_MODEL_CHANNEL.md) |
+| 需求管理 ID | — |
+| 所属项目 | — |
+| Agent Name | dsh |
+| Agent Session | — |
+| 状态 | — |
+| 优先级 | — |
+| 创建日期 | 2026-11-24 |
+
 ## 背景
 
 按 `docs/rules/UI.md` 对渠道管理页（`/providers`，模型接入渠道 Provider）逐条检测，发现该页虽功能骨架完整（增删改查、二次确认、抽屉/弹窗选型、react-query 查询层），但存在系统性违规：

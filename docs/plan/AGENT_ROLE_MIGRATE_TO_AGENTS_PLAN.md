@@ -1,5 +1,19 @@
 # Agent-role 迁移到 agents 计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0137 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-20 |
+
 ## 目标
 
 - 将角色（Agent-role）主数据与管理能力收敛到 `app/backend/apps/agents`，不再依赖 legacy `/roles` 作为运行时强依赖。

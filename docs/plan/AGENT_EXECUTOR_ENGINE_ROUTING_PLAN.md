@@ -1,5 +1,19 @@
 # Agent Executor Engine 路由重构计划
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0139 |
+| 所属 Feature | [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-21 |
+
 ## 1. 背景与目标
 
 - 背景：`AgentExecutorService.executeTaskDetailed` 与 `executeTaskWithStreaming` 当前在方法内部按 `executionChannel` 分支执行 runtime，随着后续接入 Codex 等新通道，单方法内继续堆叠条件判断会放大复杂度。

@@ -1,5 +1,19 @@
 # Agent Tool Management UI Optimization Plan
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0057 |
+| 所属 Feature | [AGENT_TOOL](../feature/AGENT_TOOL.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-08 |
+
 ## Goal
 
 优化工具管理页面的信息架构与可读性：将“工具”和“调用日志”统一为 Tab 视图，移除 token 成本与执行时长相关展示，并突出更有价值的治理与审计信息。

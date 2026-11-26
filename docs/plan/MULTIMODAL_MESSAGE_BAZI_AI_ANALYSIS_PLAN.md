@@ -1,5 +1,19 @@
 # Plan：多模态消息支持 + 删除 V1 MoonshotProvider + 八字截图 AI 分析自动化
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0195 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-06-16 |
+
 | 字段 | 值 |
 |------|-----|
 | **状态** | done |

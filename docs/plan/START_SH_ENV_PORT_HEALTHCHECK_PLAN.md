@@ -1,5 +1,19 @@
 # start.sh 数据服务端口校验计划
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0095 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-12 |
+
 ## 1. 背景与目标
 
 - 现状：根目录 `start.sh` 通过容器 name 判断 MongoDB/Redis 是否启动。

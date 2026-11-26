@@ -1,5 +1,19 @@
 # Plan: 角色编辑弹窗增加"工具权限管理" Tab
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0184 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-04-07 |
+
 ## 背景
 
 当前角色编辑弹窗（`HRManagement.tsx:381-503`）仅包含基础字段表单，Tools 字段为纯文本输入（逗号分隔），不可视化、不可勾选。而工具权限集管理能力（可视化工具勾选列表、权限配置、Exposed 开关）仅存在于"工具管理"页面的 `EditToolPermissionSetModal`（`Tools.tsx:1245-1424`），与角色管理页面割裂。

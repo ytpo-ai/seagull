@@ -1,5 +1,19 @@
 # LLM 模型列表整理与价格对比展示 Plan
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0188 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-04-09 |
+
 ## 背景
 
 当前 `AVAILABLE_MODELS` 硬编码了 46 个模型，其中大量已过时或在 `data/cache/models-pricing.json`（来自 models.dev）中无法匹配。前端模型管理页面不展示 token 价格，无法直观对比各模型成本。

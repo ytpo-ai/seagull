@@ -1,5 +1,19 @@
 # Frontend Role Management UI Optimization Plan
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0059 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-08 |
+
 ## 1. 目标与背景
 
 - 优化角色管理页面的信息层级，突出“角色管理”为主任务。

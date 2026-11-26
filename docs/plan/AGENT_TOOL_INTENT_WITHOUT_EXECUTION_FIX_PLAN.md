@@ -1,5 +1,19 @@
 # Plan: Agent "只说不做" 修复 -- Prompt 强化 + After-Step Hook 运行时兜底
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0164 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-26 |
+
 ## 背景
 
 Agent 在收到工具执行指令时，连续多轮输出自然语言描述（如"收到，正在执行"）但不输出 `<tool_call>` 标签，导致工具从未被实际调用。

@@ -1,5 +1,19 @@
 # Agent Prompt 可选化与最小注入长度优化计划
 
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0171 |
+| 所属 Feature | [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-04-01 |
+
 ## 需求目标
 
 围绕 Agent Prompt 管理与运行时注入策略做三项优化：

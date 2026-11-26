@@ -1,5 +1,19 @@
 # 工具分类优化方案：Provider 与 ExecutionChannel 重构
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0062 |
+| 所属 Feature | — |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-08 |
+
 > 目标：将工具分类从 `provider: internal/composio/mcp` 调整为 `provider: composio/builtin` + `executionChannel: mcp/internal`
 
 ## 1. 背景与问题
@@ -148,5 +162,5 @@
 ## 7. 相关文档
 
 - 工具统一架构设计：`docs/technical/TOOLING_UNIFICATION_ARCHITECTURE_DESIGN.md`
-- 工具迁移清单：`docs/plan/TOOLING_UNIFICATION_TOOL_MIGRATION_CHECKLIST.md`
+- 工具迁移清单：`docs/plan/archived/TOOLING_UNIFICATION_TOOL_MIGRATION_CHECKLIST.md`
 - API 文档：`docs/api/agents-api.md`

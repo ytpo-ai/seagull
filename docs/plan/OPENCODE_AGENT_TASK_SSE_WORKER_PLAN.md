@@ -1,5 +1,19 @@
 # OpenCode 长任务抗超时改造计划（Worker + SSE）
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0116 |
+| 所属 Feature | [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md) |
+| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | opencode |
+| Agent Session | — |
+| 状态 | done |
+| 优先级 | — |
+| 创建日期 | 2026-03-16 |
+
 ## 1. 背景与问题
 
 - 当前“创建 opencode session 后执行推理”在长时任务场景中容易超时。
