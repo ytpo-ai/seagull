@@ -27,6 +27,27 @@ type Draft = { from: string; to: string; model: string; sessionId: string };
 
 const EMPTY_DRAFT: Draft = { from: '', to: '', model: '', sessionId: '' };
 
+const MODEL_PLACEHOLDER = 'seagull-relay';
+
+/** modelKey 形如 `provider-model`（如 deepseek-deepseek-flash）→ `provider/model`；无 provider 前缀时原样返回。 */
+const formatModelKey = (key?: string): string => {
+  if (!key || key === MODEL_PLACEHOLDER) return '-';
+  const idx = key.indexOf('-');
+  if (idx <= 0 || idx === key.length - 1) return key;
+  return `${key.slice(0, idx)}/${key.slice(idx + 1)}`;
+};
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** 时间列：拆成「时间在上、日期在下」两行（本地时区）。 */
+const formatClockTime = (iso: string): { time: string; date: string } => {
+  const d = new Date(iso);
+  return {
+    time: `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`,
+    date: `${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}`,
+  };
+};
+
 const LlmLogs: React.FC = () => {
   const [filters, setFilters] = useState<LlmLogQuery>(EMPTY_FILTERS);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
@@ -122,29 +143,27 @@ const LlmLogs: React.FC = () => {
   };
 
   const renderModel = (item: LlmLogItem): string => {
-    const bound = item.boundModel || item.mappedModel || '';
-    if (item.requestModel && bound && item.requestModel !== bound) {
-      return `${item.requestModel} → ${bound}`;
-    }
-    return bound || item.requestModel || '-';
+    const key = [item.boundModel, item.mappedModel, item.requestModel].find(
+      (m) => typeof m === 'string' && m.length > 0 && m !== MODEL_PLACEHOLDER,
+    );
+    return formatModelKey(key);
   };
 
   const renderTokensCost = (item: LlmLogItem) => {
     const t = item.tokens;
-    const cacheHit = (t?.cacheRead ?? 0) + (t?.cacheWrite ?? 0);
     return (
       <div className="space-y-0.5">
-        <div className="whitespace-nowrap">
+        <div className="whitespace-nowrap text-foreground">
           {t ? `${t.input ?? 0}→${t.output ?? 0}` : '-'}
           <span className="ml-1 text-xs text-muted-foreground">tok</span>
         </div>
-        {t && cacheHit > 0 && (
-          <div className="text-xs text-muted-foreground">
-            缓存 {t.cacheRead ?? 0}读 / {t.cacheWrite ?? 0}写
-          </div>
-        )}
         <div className="whitespace-nowrap text-xs text-muted-foreground">
           {item.cost !== undefined ? `$${item.cost.toFixed(6)}` : '-'}
+        </div>
+        <div className="whitespace-nowrap text-xs text-muted-foreground">
+          {t && (t.cacheRead !== undefined || t.cacheWrite !== undefined)
+            ? `缓存 ${t.cacheRead ?? 0}读/${t.cacheWrite ?? 0}写`
+            : '-'}
         </div>
       </div>
     );
@@ -336,10 +355,9 @@ const LlmLogs: React.FC = () => {
               <thead>
                 <tr className="border-b text-left text-xs text-muted-foreground">
                   <th className="px-4 py-3 font-medium">时间</th>
-                  <th className="px-4 py-3 font-medium">Bot</th>
-                  <th className="px-4 py-3 font-medium">用户 + Rock</th>
+                  <th className="px-4 py-3 font-medium">Bot + 用户 + Rock</th>
                   <th className="px-4 py-3 font-medium">模型 + 协议</th>
-                  <th className="px-4 py-3 font-medium">来源</th>
+                  <th className="w-20 whitespace-nowrap px-4 py-3 font-medium">来源</th>
                   <th className="px-4 py-3 font-medium">会话 ID</th>
                   <th className="px-4 py-3 font-medium">状态</th>
                   <th className="px-4 py-3 font-medium">耗时</th>
@@ -347,83 +365,66 @@ const LlmLogs: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {logs.map((item) => (
-                  <tr key={item.id} className="border-b align-top last:border-0">
-                    <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
-                      {new Date(item.timestamp).toLocaleString()}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="text-foreground">{item.botName || item.agentBotId || item.agentId || '-'}</div>
-                      {(item.agentBotId || item.agentId) && (
-                        <div className="text-xs text-muted-foreground">{item.agentBotId || item.agentId}</div>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      {item.employeeName || item.employeeId ? (
-                        <div>
-                          <div className="text-foreground">{item.employeeName || item.employeeId}</div>
-                          {item.employeeId && (
-                            <div className="text-xs text-muted-foreground">{item.employeeId}</div>
-                          )}
+                {logs.map((item) => {
+                  const clock = formatClockTime(item.timestamp);
+                  const hasIdentity = Boolean(item.botName || item.employeeName || item.connectorName);
+                  return (
+                    <tr key={item.id} className="border-b align-top last:border-0">
+                      <td className="whitespace-nowrap px-4 py-3">
+                        <div className="text-foreground">{clock.time}</div>
+                        <div className="text-xs text-muted-foreground">{clock.date}</div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="space-y-0.5">
+                          {item.botName && <div className="font-medium text-foreground">{item.botName}</div>}
+                          {item.employeeName && <div className="text-muted-foreground">{item.employeeName}</div>}
+                          {item.connectorName && <div className="text-muted-foreground">{item.connectorName}</div>}
+                          {!hasIdentity && <span className="text-muted-foreground">-</span>}
                         </div>
-                      ) : (
-                        <span className="text-muted-foreground">-</span>
-                      )}
-                      {item.connectorName || item.connectorClientId ? (
-                        <div className="mt-1">
-                          <div className="text-foreground">{item.connectorName || item.connectorClientId}</div>
-                          {item.connectorClientId && (
-                            <div className="text-xs text-muted-foreground">{item.connectorClientId}</div>
-                          )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="text-foreground">{renderModel(item)}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {item.wireProtocol ? wireProtocolLabels[item.wireProtocol] || item.wireProtocol : '-'}
                         </div>
-                      ) : null}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="text-foreground">{renderModel(item)}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {item.wireProtocol ? wireProtocolLabels[item.wireProtocol] || item.wireProtocol : '-'}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge variant={item.relayed ? 'violet' : 'muted'}>{item.relayed ? '中转' : '直连'}</Badge>
-                    </td>
-                    <td className="px-4 py-3">
-                      {item.rockSessionId || item.toolSessionId ? (
-                        <div>
-                          {item.rockSessionId && (
-                            <div className="max-w-[160px] truncate text-foreground" title={`rock: ${item.rockSessionId}`}>
-                              rock: {item.rockSessionId}
-                            </div>
-                          )}
-                          {item.toolSessionId && (
-                            <div className="max-w-[160px] truncate text-foreground" title={`tool: ${item.toolSessionId}`}>
-                              tool: {item.toolSessionId}
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-muted-foreground">-</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge variant={item.success ? 'success' : 'error'}>{item.success ? '成功' : '失败'}</Badge>
-                        {item.status !== undefined && (
-                          <span className="text-xs text-muted-foreground">HTTP {item.status}</span>
+                      </td>
+                      <td className="w-20 whitespace-nowrap px-4 py-3 text-foreground">
+                        {item.relayed ? '中转' : '直连'}
+                      </td>
+                      <td className="px-4 py-3">
+                        {item.rockSessionId || item.toolSessionId ? (
+                          <div className="space-y-0.5">
+                            {item.rockSessionId && (
+                              <div className="break-all text-foreground">rock: {item.rockSessionId}</div>
+                            )}
+                            {item.toolSessionId && (
+                              <div className="break-all text-foreground">tool: {item.toolSessionId}</div>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground">-</span>
                         )}
-                      </div>
-                      {item.error && (
-                        <div className="mt-1 max-w-[200px] truncate text-xs text-destructive" title={item.error}>
-                          {item.error}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge variant={item.success ? 'success' : 'error'}>{item.success ? '成功' : '失败'}</Badge>
+                          {item.status !== undefined && (
+                            <span className="text-xs text-muted-foreground">HTTP {item.status}</span>
+                          )}
                         </div>
-                      )}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-foreground">
-                      {item.durationMs !== undefined ? `${item.durationMs} ms` : '-'}
-                    </td>
-                    <td className="px-4 py-3">{renderTokensCost(item)}</td>
-                  </tr>
-                ))}
+                        {item.error && (
+                          <div className="mt-1 max-w-[200px] truncate text-xs text-destructive" title={item.error}>
+                            {item.error}
+                          </div>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-foreground">
+                        {item.durationMs !== undefined ? `${item.durationMs} ms` : '-'}
+                      </td>
+                      <td className="px-4 py-3">{renderTokensCost(item)}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

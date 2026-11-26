@@ -94,6 +94,8 @@ export class LlmProxyController {
       return this.writeError(res, 401, 'Invalid Connector Key');
     }
     const provenance = this.extractProvenance(req);
+    provenance.employeeId = identity.employeeId;
+    provenance.connectorClientId = identity.clientId;
 
     try {
       if (body?.stream) {
@@ -123,6 +125,8 @@ export class LlmProxyController {
       return this.writeError(res, 401, 'Invalid Connector Key');
     }
     const provenance = this.extractProvenance(req);
+    provenance.employeeId = identity.employeeId;
+    provenance.connectorClientId = identity.clientId;
 
     try {
       if (body?.stream) {
@@ -152,6 +156,8 @@ export class LlmProxyController {
       return this.writeError(res, 401, 'Invalid Connector Key');
     }
     const provenance = this.extractProvenance(req);
+    provenance.employeeId = identity.employeeId;
+    provenance.connectorClientId = identity.clientId;
 
     try {
       if (body?.stream) {
@@ -301,11 +307,11 @@ export class LlmProxyController {
     }
   }
 
-  /** connector key → employeeId（与 agent key 分层）。 */
-  private async resolveConnectorIdentity(req: Request): Promise<{ employeeId: string } | null> {
+  /** connector key → { employeeId, clientId }（与 agent key 分层）。 */
+  private async resolveConnectorIdentity(req: Request): Promise<{ employeeId: string; clientId: string } | null> {
     const connectorKey = this.extractBearerToken(req);
     const identity = connectorKey ? await this.connectorClientService.resolveClientByKey(connectorKey) : null;
-    return identity ? { employeeId: identity.employeeId } : null;
+    return identity ? { employeeId: identity.employeeId, clientId: identity.clientId } : null;
   }
 
   private extractBearerToken(req: Request): string {
