@@ -1,0 +1,116 @@
+---
+name: rock-config-dsh
+description: 专属助理部署 bot 到 dsh 执行器：动态获取 bot 的部署清单（不写死），写入 dsh profile 的 LLM provider，重启 dsh 并收集新 launch token 回写 Rock 配置。
+category: config
+tags:
+  - rock
+  - assistant
+  - connector
+  - dsh
+  - config
+metadata:
+  author: opencode
+  version: "0.2.0"
+  language: zh-CN
+  applies_to:
+    - connector
+    - rock
+  risk_level: medium
+status: active
+---
+
+# dsh 执行器：部署 bot（写 provider + 重启 + 收 token）
+
+把 bot 部署到 dsh = 往 dsh 服务的 profile 里加一条 LLM provider（指向 `rock-llm-relay` 的 `/v1/bots/{botId}`），重启 dsh，再把 dsh 新打印的 launch token 回写给 Rock。
+
+## 1. 先取 bot 的部署清单（不要写死）
+
+**不要硬编码任何 bot 值**。部署时先拿到该 bot 的「LLM 代理清单」（checklist）：
+
+- 首选：任务 prompt 里已带的部署清单（UI 触发部署时，后端会把清单塞进 prompt）。
+- 回退：Rock 的 `rockBotManager.getLlmProxy(botId)`（bot 管理页「LLM 代理」抽屉同源）。
+
+清单字段（部署配置的唯一来源）：
+
+| 字段 | 取自 | 用途 |
+|---|---|---|
+| `agentBotId` | checklist.botId / bot.id | URL 的 `/v1/bots/{agentBotId}` |
+| `botName` | bot 显示名 | provider 显示名、模型名 |
+| `providerId` | checklist.providerId（= `rock-{agentBotId}`） | provider 的 key |
+| `baseUrl` | checklist.baseUrl（= `http://127.0.0.1:4090/v1/bots/{agentBotId}`） | provider 的 baseURL |
+| `apiKey` | checklist.apiKey（relay key） | 写进环境变量 |
+| `wireProtocol` | checklist.wireProtocol | provider 的 `api` 取值（见下） |
+| `modelId` | checklist.modelId（bot 绑定模型） | 模型 id |
+| `modelName` | checklist.modelName（= `{modelId}/{botName}`） | 模型显示名 |
+
+取不到清单就停下来报错，不要猜值。
+
+## 2. 写 provider 配置
+
+文件：`~/.dsh/profiles/<profile>/cordis.patch.yml`（当前 relay provider 在 **`web`** profile；不要改 `cordis.yml`）。
+
+在 `@deepseek-ai/dsh-llm-pi-ai` 的 `providers` 下按清单字段追加一条：
+
+```yaml
+      {providerId}:
+        displayName: Rock/{botName}
+        apiKeyEnv: {API_KEY_ENV}
+        api: {api}
+        baseURL: {baseUrl}
+        models:
+          - id: {modelId}
+            name: {modelName}
+```
+
+- `API_KEY_ENV` = `ROCK_` + 大写 `agentBotId` + `_API_KEY`（如 `ROCK_69A04A2574989E4972C4CBB9_API_KEY`）。
+- **`api` 由 `checklist.wireProtocol` 映射**：`anthropic-messages` → `anthropic-messages`；`openai-responses` → `openai-responses`；`chat-completions` → `openai-completions`。
+- relay key 写进同名环境变量（启动 dsh 的同一 shell 里 export），**不落进 cordis 文件**。
+- 统一命名：provider `displayName` = `Rock/{botName}`，模型 `name` = `{modelId}/{botName}`。
+
+## 3. 重启 dsh + 收集新 token（关键）
+
+dsh 每次重启都会打印新的 launch token，**分发任务给 dsh 必须用这个新 token**，所以重启后必须抓取并回写。
+
+```sh
+# 1) 杀掉旧进程，清空继承的 DSH 环境后重启并落日志（web profile，默认 3080）
+#    必须清 DSH_HOME / DSH_PROFILE：本 agent 常跑在 rock 实例里，shell 会继承
+#    DSH_HOME=/Users/van/.rock，新进程会去找不存在的 ~/.rock/profiles/web 报 EPERM。
+lsof -ti:3080 | xargs kill
+cd /Users/van/Workspace/forks/deepseek-harness
+nohup env -u DSH_HOME -u DSH_PROFILE pnpm dsh web >/tmp/dsh-web.log 2>&1 &
+
+# 2) 等它打印 token，抓出来
+sleep 3
+grep -oE 'token=[A-Za-z0-9_-]+' /tmp/dsh-web.log | tail -1 | cut -d= -f2
+# 形如启动行：dsh web: http://127.0.0.1:3080/?token=<TOKEN>
+```
+
+把新 token（和 url）回写进 Rock 的 tool-connections 配置：
+
+- 文件：`../.rock/tool-connections.json`（相对 Rock 工作目录；`rockToolInventory.connectionsPath` 默认值）。
+- 结构：
+
+```json
+{
+  "dsh": { "url": "http://127.0.0.1:3080", "token": "<新 TOKEN>" }
+}
+```
+
+- **文件有 watcher，只改文件即可自动进内存，无需重启 Rock**：`rockToolInventory` 启动时对 `connectionsPath` 挂了 chokidar watcher，文件一变就 `reloadConnections()` 重读到内存；`subagent-dsh-remote` 每次 start 都走 `rockToolInventory.connectionConfig('dsh')` 从内存取 token（取不到才回退插件静态 `config.token`）。所以写文件后约 200ms（`awaitWriteFinish` 稳定性窗口）内生效。
+- 注意 watcher 是**整文件重载**：直接覆盖写会丢掉其它 tool（opencode/pi 等）已存的连接条目。要么读-合并-写回完整 map，要么调 `setConnectionConfig('dsh', { url, token })`（@Remote，内存 + 文件一起更新、自动合并）。
+
+> 若 dsh 服务不是 `web` profile / 不是 3080，以实际进程启动命令为准（`pgrep -fl 'bin.ts'` 找到它，kill 后按原命令 relaunch），token 抓取同理。
+
+## 4. 健康检查
+
+1. dsh Host 存活：`curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3080/`（401 = 要求认证，正常）。
+2. relay 在听：`lsof -nP -iTCP:4090 -sTCP:LISTEN`。
+3. 用新 token 换 cookie 成功（`GET /connect?token=<TOKEN>&interactions=none` 返回 302）。
+
+## 5. 回报格式
+
+```
+{"ok": true/false, "summary": "<一句话结论>", "diagnostic": "<失败原因或下一步，成功时省略>"}
+```
+
+通过时说明「清单已取 + provider 已写入 + dsh 已重启 + 新 token 已回写」；失败时说明卡在取清单 / 写文件 / 重启 / 抓 token 哪一步、根因。
