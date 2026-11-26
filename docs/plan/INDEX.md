@@ -256,7 +256,8 @@
 | [TOOL_SERVICE_SPLIT_BUILTIN_UNIFICATION_PLAN.md](./TOOL_SERVICE_SPLIT_BUILTIN_UNIFICATION_PLAN.md) | tool.service.ts 拆分 & 内部工具 builtin 目录统一 — 开发计划 | — |
 | [UNIFIED_MESSAGE_BUS_PLAN.md](./UNIFIED_MESSAGE_BUS_PLAN.md) | 统一消息总线（Unified Message Bus）设计与落地计划 | done |
 | [USAGE_BILLING_SYSTEM_PLAN.md](./USAGE_BILLING_SYSTEM_PLAN.md) | Usage 计费系统 Plan | — |
+| [ROCK_LOG_PAGE_REFRESH_FILTER_ADAPTER_PLAN.md](./ROCK_LOG_PAGE_REFRESH_FILTER_ADAPTER_PLAN.md) | Rock 日志页刷新 + Bot 筛选 + 每页条数设置，新增 llm-adapter 请求日志 Tab | done |
 | [WS_THREE_LEVEL_PROTOCOL_ENGINEERING_STATISTICS_PLAN.md](./WS_THREE_LEVEL_PROTOCOL_ENGINEERING_STATISTICS_PLAN.md) | WS Three-Level Protocol & Engineering Statistics Push Plan | — |
 
-**合计**：230 个计划文档。
+**合计**：231 个计划文档。
 

@@ -84,6 +84,7 @@
 | [BOT_CHANNEL_PROTOCOL_DISPLAY_PLAN](../plan/BOT_CHANNEL_PROTOCOL_DISPLAY_PLAN.md) | [REQ-0143 Bot 绑定渠道支持协议展示（Seagull 详情 + Rock 详情 + Rock LLM 代理）](../requirement/REQ-0143_BOT_CHANNEL_PROTOCOL_DISPLAY.md)（in-progress） | [开发记录](../development/REQ-0143_DEVELOPMENT.md) | — |
 | [ROCK_BOT_REFRESH_AND_MODEL_CHANGE_PLAN](../plan/ROCK_BOT_REFRESH_AND_MODEL_CHANGE_PLAN.md) | [REQ-0144 Rock bot 管理页刷新 + 模型变化提示 + 重新部署写新模型](../requirement/REQ-0144_ROCK_BOT_REFRESH_MODEL_CHANGE.md)（in-progress） | [开发记录](../development/REQ-0144_DEVELOPMENT.md) | — |
 | [ASSISTANT_LLM_PROTOCOL_PRIORITY_PLAN](../plan/ASSISTANT_LLM_PROTOCOL_PRIORITY_PLAN.md) | [REQ-0145 Rock cloud-llm-adapter 协议感知路由（检测 + 优先级 + 三协议翻译）](../requirement/REQ-0145_ASSISTANT_LLM_PROTOCOL_PRIORITY.md)（in-review） | — | — |
+| [ROCK_LOG_PAGE_REFRESH_FILTER_ADAPTER_PLAN](../plan/ROCK_LOG_PAGE_REFRESH_FILTER_ADAPTER_PLAN.md) | [REQ-0146 Rock 日志页刷新 + Bot 筛选 + 每页条数设置，新增 llm-adapter 请求日志 Tab](../requirement/REQ-0146_ROCK_LOG_REFRESH_FILTER_ADAPTER.md)（in-review） | — | — |
 
 ## 1. 功能设计
 
