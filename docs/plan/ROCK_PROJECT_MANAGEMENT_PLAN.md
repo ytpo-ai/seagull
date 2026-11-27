@@ -10,7 +10,7 @@
 | 所属项目 | Rock（`workspace/rock`，`@rock/rock-project-manager` + `@rock/rock-workspace`） |
 | Agent Name | dsh |
 | Agent Session | session-d233fd23-14b0-45f9-ae17-f754c9b02e03 |
-| 状态 | approved |
+| 状态 | done |
 | 优先级 | medium |
 | 创建日期 | 2026-11-27 |
 
@@ -37,7 +37,7 @@ Rock 已通过 `GET /v1/connectors/gateway/projects?employeeId=` 同步「用户
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0154 | Rock 项目管理页 + 项目本地目录自定义 | [链接](../requirement/REQ-0154_ROCK_PROJECT_MANAGEMENT.md) | in-progress |
+| REQ-0154 | Rock 项目管理页 + 项目本地目录自定义 | [链接](../requirement/REQ-0154_ROCK_PROJECT_MANAGEMENT.md) | in-review |
 
 ## 6. 关键影响点
 
