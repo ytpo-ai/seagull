@@ -1,8 +1,18 @@
 # <2级功能 / 界面> UI 描述（模板）
 
-> 关联产品文档：`docs/product/features/<2级功能>.md`
+> 关联产品文档：`docs/product/<2级功能>.md`
 > 状态：⚠️ 待确认 / ✅ 已确认
 > 通用规则：`docs/rules/UI.md`（权威）· `docs/guide/FRONTEND_GUIDELINE.md`
+
+## 0. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | `<2级功能 / 界面>`（文件名即标识） |
+| Agent Name | <!-- 当前 harness：dsh / opencode，通过 shell 判断（$DSH_SHELL / $OPENCODE） --> |
+| Agent Session | <!-- 产出/更新本文档的 DSH/Agent session 标识，通过 shell 读取 $DSH_SESSION_ID 填入，可选 --> |
+| 创建日期 | YYYY-MM-DD |
+| 最后更新 | YYYY-MM-DD |
 
 ## 1. 背景与目标
 

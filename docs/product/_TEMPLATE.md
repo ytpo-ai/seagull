@@ -4,6 +4,16 @@
 > 状态：⚠️ 待确认 / ✅ 已确认
 > 关联：`DECISIONS.md`（D-xxx）· `ENUMS_AND_STATES.md` · `docs/feature/<FEATURE>.md` · UI 描述 `docs/product/ui/<2级功能>.md`
 
+## 0. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | `<2级功能>`（文件名即标识，如 `work-queue/task_list`） |
+| Agent Name | <!-- 当前 harness：dsh / opencode，通过 shell 判断（$DSH_SHELL / $OPENCODE） --> |
+| Agent Session | <!-- 产出/更新本文档的 DSH/Agent session 标识，通过 shell 读取 $DSH_SESSION_ID 填入，可选 --> |
+| 创建日期 | YYYY-MM-DD |
+| 最后更新 | YYYY-MM-DD |
+
 ## 1. 定位
 
 一句话：这个 2级功能是什么、为谁、解决什么问题。

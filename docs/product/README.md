@@ -6,9 +6,10 @@
 ## 组织原则
 
 - **全局文档**（定位/角色/记忆/决策/真相源）定义跨功能的、全局一致的产品事实。
-- **功能产品文档**（`features/`）以 **2级功能为基础单位**，每个 2级功能一份，定义该功能的确定性事实（枚举/状态机/字段）、定位与边界。
+- **功能产品文档**（根目录，`<2级功能>.md`）以 **2级功能为基础单位**，每个 2级功能一份，定义该功能的确定性事实（枚举/状态机/字段）、定位与边界。
 - **UI 描述文档**（`ui/`）描述界面形态（IA/页面/交互/状态呈现），是产品文档的 UI 侧表达，**被产品文档「关联」章节引用**。
 - 一个 2级功能 = 一份产品文档 = 一个可独立确认/审计的真相源单元。
+- 功能产品文档**直接放 `docs/product/` 根目录**，不建 `features/` 子目录（避免与 `docs/feature/` 功能文档歧义）。
 
 ## 目录结构
 
@@ -22,79 +23,73 @@
 | `ENUMS_AND_STATES.md` | 全局：确定性事实真相源（枚举/状态机索引，跨功能速查） |
 | `CONNECTOR_CLIENT_AND_GATEWAY.md` | Connector 产品设计（覆盖 connector/* 三个 2级功能） |
 | `MODEL_CHANNEL.md` | 模型接入渠道与模型库 产品设计（官方/第三方/内部渠道 + 模型系列） |
-| `features/` | **按 2级功能组织**的产品设计文档 |
+| `TASK_LIST.md` | 工作队列（任务列表 / 看板）产品设计 |
+| `<2级功能>.md` | **2级功能产品文档**（根目录，一个 2级功能一份） |
 | `ui/` | **UI 描述文档**（界面 IA/页面/交互/状态呈现），被产品文档引用 |
 | `_TEMPLATE.md` | 2级功能产品文档模板 |
 
-## features/ 规划（以 2级功能为基础单位）
+## 2级功能产品文档规划（根目录，以 2级功能为基础单位）
+
+功能产品文档**直接放 `docs/product/` 根目录**，文件名为 `<2级功能>.md`（大写 + 下划线）。规划如下：
 
 ```
-features/
-├─ foundation/
-│   ├─ employee.md          # 员工档案
-│   ├─ invitation.md        # 员工邀请
-│   └─ project.md           # 项目
-├─ agent/
-│   ├─ agent_bot.md          # Agent BOT 管理
-│   ├─ agent_runtime.md     # Agent 运行时
-│   ├─ agent_memo.md        # 备忘与记忆
-│   ├─ agent_tool.md        # 工具
-│   ├─ agent_skill.md       # 技能
-│   ├─ agent_message.md     # 协作消息
-│   └─ agent_mcp.md         # MCP 集成
-├─ meeting/
-│   ├─ meeting_chat.md      # 会议聊天
-│   └─ meeting_context.md   # 上下文同步
-├─ hr/
-│   ├─ hr_account.md        # 账户管理
-│   └─ hr_kpi.md            # KPI 考核
-├─ gateway/
-│   ├─ api_management.md    # API 管理
-│   └─ auth.md              # 认证授权
-├─ connector/
-│   ├─ connector_client.md  # Rock 员工工作台
-│   ├─ connector_gateway.md # 云端网关
-│   └─ seat_claim.md        # 认领模型
-├─ work-queue/
-│   ├─ task_list.md         # 工作队列（任务列表）
-│   └─ distribution.md      # 任务分发
-├─ message-center/
-│   └─ system_notifications.md
-├─ channel/
-│   └─ feishu.md
-├─ life-script/
-│   ├─ submission.md · invite-code.md · admin.md · auth.md · report.md
-└─ system/
-    └─ usage_billing.md
+docs/product/
+├─ EMPLOYEE.md              # foundation · 员工档案
+├─ INVITATION.md            # foundation · 员工邀请
+├─ PROJECT.md               # foundation · 项目
+├─ AGENT_BOT.md             # agent · Agent BOT 管理
+├─ AGENT_RUNTIME.md         # agent · Agent 运行时
+├─ AGENT_MEMO.md            # agent · 备忘与记忆
+├─ AGENT_TOOL.md            # agent · 工具
+├─ AGENT_SKILL.md           # agent · 技能
+├─ AGENT_MESSAGE.md         # agent · 协作消息
+├─ AGENT_MCP.md             # agent · MCP 集成
+├─ MEETING_CHAT.md          # meeting · 会议聊天
+├─ MEETING_CONTEXT.md       # meeting · 上下文同步
+├─ HR_ACCOUNT.md            # hr · 账户管理
+├─ HR_KPI.md                # hr · KPI 考核
+├─ API_MANAGEMENT.md        # gateway · API 管理
+├─ AUTH.md                  # gateway · 认证授权
+├─ CONNECTOR_CLIENT.md      # connector · Rock 员工工作台
+├─ CONNECTOR_GATEWAY.md     # connector · 云端网关
+├─ SEAT_CLAIM.md            # connector · 认领模型
+├─ TASK_LIST.md             # work-queue · 工作队列（任务列表）✅ 已建
+├─ DISTRIBUTION.md          # work-queue · 任务分发
+├─ SYSTEM_NOTIFICATIONS.md  # message-center · 系统通知
+├─ FEISHU.md                # channel · 飞书
+├─ SUBMISSION.md · INVITE_CODE.md · ADMIN.md · AUTH.md · REPORT.md  # life-script
+└─ USAGE_BILLING.md         # system · 用量计费
 ```
+
+> 注：`MODEL_CHANNEL.md`（agent · 模型渠道）、`CONNECTOR_CLIENT_AND_GATEWAY.md`（connector · 合并文档）为早期已有文档，保持原名；后续新增按 `<2级功能>.md` 单文件命名。
 
 ## 2级功能 → 产品文档 索引（状态）
 
 | 1级 | 2级功能 | 产品文档 | 状态 |
 |---|---|---|---|
-| foundation | employee | `features/foundation/employee.md` | ⚠️ 待建 |
-| foundation | invitation | `features/foundation/invitation.md` | ⚠️ 待建 |
-| foundation | project | `features/foundation/project.md` | ⚠️ 待建 |
-| agent | agent_bot | `features/agent/agent_bot.md` | ⚠️ 待建 |
-| agent | agent_runtime | `features/agent/agent_runtime.md` | ⚠️ 待建 |
-| agent | agent_memo | `features/agent/agent_memo.md` | ⚠️ 待建 |
-| agent | agent_tool | `features/agent/agent_tool.md` | ⚠️ 待建 |
-| agent | agent_skill | `features/agent/agent_skill.md` | ⚠️ 待建 |
-| agent | agent_message | `features/agent/agent_message.md` | ⚠️ 待建 |
-| agent | agent_mcp | `features/agent/agent_mcp.md` | ⚠️ 待建 |
-| meeting | meeting_chat | `features/meeting/meeting_chat.md` | ⚠️ 待建 |
-| meeting | meeting_context | `features/meeting/meeting_context.md` | ⚠️ 待建 |
-| hr | hr_account | `features/hr/hr_account.md` | ⚠️ 待建 |
-| hr | hr_kpi | `features/hr/hr_kpi.md` | ⚠️ 待建 |
-| gateway | api_management | `features/gateway/api_management.md` | ⚠️ 待建 |
-| gateway | auth | `features/gateway/auth.md` | ⚠️ 待建 |
+| foundation | employee | `EMPLOYEE.md` | ⚠️ 待建 |
+| foundation | invitation | `INVITATION.md` | ⚠️ 待建 |
+| foundation | project | `PROJECT.md` | ⚠️ 待建 |
+| agent | agent_bot | `AGENT_BOT.md` | ⚠️ 待建 |
+| agent | agent_runtime | `AGENT_RUNTIME.md` | ⚠️ 待建 |
+| agent | agent_memo | `AGENT_MEMO.md` | ⚠️ 待建 |
+| agent | agent_tool | `AGENT_TOOL.md` | ⚠️ 待建 |
+| agent | agent_skill | `AGENT_SKILL.md` | ⚠️ 待建 |
+| agent | agent_message | `AGENT_MESSAGE.md` | ⚠️ 待建 |
+| agent | agent_mcp | `AGENT_MCP.md` | ⚠️ 待建 |
+| meeting | meeting_chat | `MEETING_CHAT.md` | ⚠️ 待建 |
+| meeting | meeting_context | `MEETING_CONTEXT.md` | ⚠️ 待建 |
+| hr | hr_account | `HR_ACCOUNT.md` | ⚠️ 待建 |
+| hr | hr_kpi | `HR_KPI.md` | ⚠️ 待建 |
+| gateway | api_management | `API_MANAGEMENT.md` | ⚠️ 待建 |
+| gateway | auth | `AUTH.md` | ⚠️ 待建 |
 | agent | model_channel | `MODEL_CHANNEL.md` | ✅ 已有 |
-| connector | connector_client / connector_gateway / seat_claim | `CONNECTOR_CLIENT_AND_GATEWAY.md` | ✅ 已有（后续可迁移 `features/connector/`） |
-| work-queue | task_list / distribution | [`features/work-queue/task_list.md`](features/work-queue/task_list.md)（task_list 已建，distribution 待建） | ⚠️ 部分已建 |
-| message-center | system_notifications | `features/message-center/system_notifications.md` | ⚠️ 待建 |
-| channel | feishu | `features/channel/feishu.md` | ⚠️ 待建 |
-| life-script | submission / invite-code / admin / auth / report | `features/life-script/*.md` | ⚠️ 待建 |
-| system | usage_billing | `features/system/usage_billing.md` | ⚠️ 待建 |
+| connector | connector_client / connector_gateway / seat_claim | `CONNECTOR_CLIENT_AND_GATEWAY.md` | ✅ 已有（合并文档，后续可拆分） |
+| work-queue | task_list / distribution | [`TASK_LIST.md`](TASK_LIST.md)（task_list 已建，distribution 待建） | ⚠️ 部分已建 |
+| message-center | system_notifications | `SYSTEM_NOTIFICATIONS.md` | ⚠️ 待建 |
+| channel | feishu | `FEISHU.md` | ⚠️ 待建 |
+| life-script | submission / invite-code / admin / auth / report | `SUBMISSION.md` / `INVITE_CODE.md` / `ADMIN.md` / `AUTH.md` / `REPORT.md` | ⚠️ 待建 |
+| system | usage_billing | `USAGE_BILLING.md` | ⚠️ 待建 |
 
 ## 产品文档模板
 
@@ -114,5 +109,6 @@ features/
 - [x] 产品核心定位、团队角色、记忆、Connector 产品设计已落盘
 - [x] 确定性事实真相源 `ENUMS_AND_STATES.md` 已建立（按功能模块盘点）
 - [x] 产品-UI 一致性审计 skill 已落盘（`docs/skill/product-ui-consistency.md`）
+- [x] 工作队列（任务列表 / 看板）产品设计已落盘（`TASK_LIST.md`）
 - [ ] 基础模块产品定义确认中（员工 ✅ / 邀请 / 项目 / 账户 / HR 待过）
 - [ ] 各 2级功能产品文档逐步补建（按基础 → Agent → 其他 顺序）

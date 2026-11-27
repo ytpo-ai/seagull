@@ -1,6 +1,6 @@
 # Rock 任务面板 UI 描述（看板）
 
-> 关联产品文档：`docs/product/CONNECTOR_CLIENT_AND_GATEWAY.md`（Rock 员工工作台）· `docs/product/features/work-queue/task_list.md`
+> 关联产品文档：`docs/product/CONNECTOR_CLIENT_AND_GATEWAY.md`（Rock 员工工作台）· `docs/product/TASK_LIST.md`
 > 状态：⚠️ 待确认
 > 通用规则：`workspace/rock/docs/rules/UI.md`（Rock 侧权威）· `docs/rules/UI.md`
 

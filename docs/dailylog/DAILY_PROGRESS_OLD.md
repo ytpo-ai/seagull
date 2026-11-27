@@ -28,7 +28,7 @@
 
 **关联文档**
 
-- `docs/plan/SYSTEM_CONTEXT_LAYERED_ARCHITECTURE_PLAN.md`
+- `docs/plan/archived/SYSTEM_CONTEXT_LAYERED_ARCHITECTURE_PLAN.md`
 - `docs/guide/SYSTEM_CONTEXT_LAYERED_ARCHITECTURE.MD`
 - `docs/feature/AGENT_RUNTIME.md`
 - `docs/feature/MEETING_CHAT.md`
@@ -89,9 +89,9 @@
 - `docs/plan/ROLE_MODULE_DECOUPLE_FROM_HR_PLAN.md`
 - `docs/plan/TOOL_PERMISSION_SET_BY_SYSTEM_ROLE_PLAN.md`
 - `docs/plan/TOOLING_UNIFICATION_ARCHITECTURE_PLAN.md`
-- `docs/plan/CODE_DOCS_MCP_PLAN.md`
+- `docs/plan/archived/CODE_DOCS_MCP_PLAN.md`
 - `docs/plan/AGENT_MESSAGE_CONTENT_VALIDATION_PLAN.md`
-- `docs/plan/AI_SDK_PROVIDER_MIGRATION_PLAN.md`
+- `docs/plan/archived/AI_SDK_PROVIDER_MIGRATION_PLAN.md`
 - `docs/feature/AGENT_RUNTIME.md`
 - `docs/api/agents-api.md`
 
@@ -112,7 +112,7 @@
 
 **关联文档**
 
-- `docs/plan/AI_SDK_PROVIDER_MIGRATION_PLAN.md`
+- `docs/plan/archived/AI_SDK_PROVIDER_MIGRATION_PLAN.md`
 - `docs/plan/AGENT_CHAT_TOOL_QUERY_ROUTING_PLAN.md`
 - `docs/plan/AGENT_DETAIL_LOG_LIST_UI_OPTIMIZATION_PLAN.md`
 - `docs/feature/AGENT_RUNTIME.md`
@@ -133,8 +133,8 @@
 
 **关联文档**
 
-- `docs/plan/MEETING_AGENT_SESSION_CONTEXT_SYNC_AND_DEDUP_PLAN.md`
-- `docs/plan/MEETING_RESPONSE_CONTEXT_AND_PROMPT_DEDUP_PLAN.md`
+- `docs/plan/archived/MEETING_AGENT_SESSION_CONTEXT_SYNC_AND_DEDUP_PLAN.md`
+- `docs/plan/archived/MEETING_RESPONSE_CONTEXT_AND_PROMPT_DEDUP_PLAN.md`
 - `docs/feature/MEETING_CHAT.md`
 
 ### 2026-03-04
@@ -196,9 +196,9 @@
 
 - `docs/plan/MODEL_MANAGEMENT_MCP_AGENT_PLAN.md`
 - `docs/plan/MEETING_CHAT_UPGRADE_PLAN.md`
-- `docs/plan/HUMAN_EXCLUSIVE_ASSISTANT_MEETING_PLAN.md`
+- `docs/plan/archived/HUMAN_EXCLUSIVE_ASSISTANT_MEETING_PLAN.md`
 - `docs/plan/HUMAN_OPERATION_LOG_MCP_PLAN.md`
-- `docs/plan/ORG_GOVERNANCE_REMOVAL_PLAN.md`
+- `docs/plan/archived/ORG_GOVERNANCE_REMOVAL_PLAN.md`
 - `docs/development/ORG_GOVERNANCE_REMOVAL_PLAN.md`
 
 ### 2026-03-01

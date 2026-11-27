@@ -8,7 +8,7 @@
 
 ## 关联主文档索引
 
-- 计划主文档：`docs/plan/MEETING_ORCHESTRATION_EXECUTION_MASTER_PLAN.md`
+- 计划主文档：`docs/plan/archived/MEETING_ORCHESTRATION_EXECUTION_MASTER_PLAN.md`
 - 治理主文档：`docs/plan/MCP_PROFILE_GOVERNANCE_MASTER_PLAN.md`
 - 开发主沉淀：`docs/development/MEETING_ORCHESTRATION_EXECUTION_MASTER_PLAN.md`
 - 治理主沉淀：`docs/development/MCP_PROFILE_GOVERNANCE_MASTER_PLAN.md`

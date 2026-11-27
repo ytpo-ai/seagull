@@ -6,7 +6,7 @@
 > 当前实现请以 `docs/guide/ORCHESTRATION_SERVICE_SPLIT_RUNTIME.MD` 与 `docs/feature/ORCHETRATION_TASK.md` 为准。
 # 会议场景编排工具强制触发计划
 
-> 已聚合到主计划：`docs/plan/MEETING_ORCHESTRATION_EXECUTION_MASTER_PLAN.md`
+> 已聚合到主计划：`docs/plan/archived/MEETING_ORCHESTRATION_EXECUTION_MASTER_PLAN.md`
 
 ## 背景
 

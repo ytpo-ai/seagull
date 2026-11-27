@@ -1,6 +1,6 @@
 # 工作队列（任务列表 / 看板）UI 描述 — Seagull
 
-> 关联产品文档：`docs/product/features/work-queue/task_list.md`
+> 关联产品文档：`docs/product/TASK_LIST.md`
 > 状态：⚠️ 待确认
 > 通用规则：`docs/rules/UI.md`（权威）
 

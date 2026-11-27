@@ -69,7 +69,7 @@
 2. 参会人上下文同步
    - 来源：`docs/plan/MEETING_PARTICIPANTS_CONTEXT_SYNC_PLAN.md`
 3. 人类专属助理会议接入
-   - 来源：`docs/plan/HUMAN_EXCLUSIVE_ASSISTANT_MEETING_PLAN.md`
+   - 来源：`docs/plan/archived/HUMAN_EXCLUSIVE_ASSISTANT_MEETING_PLAN.md`
 4. 会议场景模型管理触发
    - 来源：`docs/plan/MEETING_MODEL_MANAGEMENT_TRIGGER_PLAN.md`
 5. 模型列表查询路由修复

@@ -1,13 +1,15 @@
-# Development: <MODULE>_REQ-<NNN>_DEVELOPMENT
+# Development: REQ-<NNNN>_DEVELOPMENT
 
 ## 1. 基本信息
 
 | 字段 | 值 |
 |------|-----|
-| 关联 Requirement | [REQ-<NNN>](../requirement/<MODULE>_REQ-<NNN>_<BRIEF>.md) |
+| 文档编号 | REQ-<NNNN>_DEVELOPMENT |
+| 关联 Requirement | [REQ-<NNNN>](../requirement/REQ-<NNNN>_<BRIEF>.md) |
 | 所属 Feature | [<FEATURE_NAME>](../feature/<MODULE>.md) |
 | 所属 Plan | [<PLAN_NAME>](../plan/<PLAN_FILE>.md) |
-| OpenCode Session | <!-- 执行开发的 session 标识，可选 --> |
+| Agent Name | <!-- 当前 harness：dsh / opencode，通过 shell 判断（$DSH_SHELL / $OPENCODE） --> |
+| Agent Session | <!-- 执行开发的 DSH/Agent session 标识，通过 shell 读取 $DSH_SESSION_ID 填入，可选 --> |
 | 开发日期 | YYYY-MM-DD |
 | 状态 | 进行中 / 已完成 |
 

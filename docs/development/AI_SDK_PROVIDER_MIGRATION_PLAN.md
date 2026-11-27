@@ -71,7 +71,7 @@
 - 依赖与计划文档：
   - `app/backend/package.json`
   - `app/backend/pnpm-lock.yaml`
-  - `docs/plan/AI_SDK_PROVIDER_MIGRATION_PLAN.md`
+  - `docs/plan/archived/AI_SDK_PROVIDER_MIGRATION_PLAN.md`
 
 ## 4. 验证结果
 

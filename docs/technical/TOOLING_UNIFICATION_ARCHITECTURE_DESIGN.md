@@ -291,6 +291,6 @@ interface ToolAdapter {
 ## 13. 相关文档
 
 - 方案计划：`docs/plan/TOOLING_UNIFICATION_ARCHITECTURE_PLAN.md`
-- 迁移清单：`docs/plan/TOOLING_UNIFICATION_TOOL_MIGRATION_CHECKLIST.md`
+- 迁移清单：`docs/plan/archived/TOOLING_UNIFICATION_TOOL_MIGRATION_CHECKLIST.md`
 - 功能文档：`docs/feature/AGENT_TOOL.md`
 - API 文档：`docs/api/agents-api.md`

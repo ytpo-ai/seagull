@@ -72,17 +72,31 @@ status: active
 dsh 每次重启都会打印新的 launch token，**分发任务给 dsh 必须用这个新 token**，所以重启后必须抓取并回写。
 
 ```sh
-# 1) 杀掉旧进程，清空继承的 DSH 环境后重启并落日志（web profile，默认 3080）
-#    必须清 DSH_HOME / DSH_PROFILE：本 agent 常跑在 rock 实例里，shell 会继承
-#    DSH_HOME=/Users/van/.rock，新进程会去找不存在的 ~/.rock/profiles/web 报 EPERM。
+# ── 方式 A（推荐，便于观察崩溃/自动拉起）：PM2 ──────────────────────────
+# 1) 把该 bot 的 ROCK_*_API_KEY（所有 bot 共用同一个 relay key）写进
+#    ~/.dsh/ecosystem.web.config.cjs 的 env，再让 PM2 启动/重载 dsh web。
+pm2 startOrReload /Users/van/.dsh/ecosystem.web.config.cjs
+
+# 2) 等它打印 token，抓出来（stdout 可能被 Node 缓冲，多等几秒，out/err 都查）
+sleep 8
+grep -ohE 'token=[A-Za-z0-9_-]+' /tmp/dsh-web-pm2.out.log /tmp/dsh-web-pm2.err.log 2>/dev/null | tail -1 | cut -d= -f2
+# 形如启动行：dsh web: http://127.0.0.1:3080/?token=<TOKEN>
+
+# 3) 排障入口（“dsh 过几分钟自己死掉”用 PM2 观察）
+pm2 status          # restart 次数 / uptime / status
+pm2 logs dsh-web    # 实时 stdout/stderr，崩溃栈会落在这里
+
+# ── 方式 B（简单兜底，无需 PM2）：nohup 直接起 ──────────────────────────
+# 必须清 DSH_HOME/DSH_PROFILE：rock 实例 shell 会继承 DSH_HOME=/Users/van/.rock，
+# 不清会让新进程找错 profile 报错。dsh 要求 node >=24.9，先切 nvm 到 v24。
+export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh" && nvm use 24
 lsof -ti:3080 | xargs kill
 cd /Users/van/Workspace/forks/deepseek-harness
 nohup env -u DSH_HOME -u DSH_PROFILE pnpm dsh web >/tmp/dsh-web.log 2>&1 &
 
-# 2) 等它打印 token，抓出来
+# 抓 token
 sleep 3
 grep -oE 'token=[A-Za-z0-9_-]+' /tmp/dsh-web.log | tail -1 | cut -d= -f2
-# 形如启动行：dsh web: http://127.0.0.1:3080/?token=<TOKEN>
 ```
 
 把新 token（和 url）回写进 Rock 的 tool-connections 配置：
@@ -99,7 +113,7 @@ grep -oE 'token=[A-Za-z0-9_-]+' /tmp/dsh-web.log | tail -1 | cut -d= -f2
 - **文件有 watcher，只改文件即可自动进内存，无需重启 Rock**：`rockToolInventory` 启动时对 `connectionsPath` 挂了 chokidar watcher，文件一变就 `reloadConnections()` 重读到内存；`subagent-dsh-remote` 每次 start 都走 `rockToolInventory.connectionConfig('dsh')` 从内存取 token（取不到才回退插件静态 `config.token`）。所以写文件后约 200ms（`awaitWriteFinish` 稳定性窗口）内生效。
 - 注意 watcher 是**整文件重载**：直接覆盖写会丢掉其它 tool（opencode/pi 等）已存的连接条目。要么读-合并-写回完整 map，要么调 `setConnectionConfig('dsh', { url, token })`（@Remote，内存 + 文件一起更新、自动合并）。
 
-> 若 dsh 服务不是 `web` profile / 不是 3080，以实际进程启动命令为准（`pgrep -fl 'bin.ts'` 找到它，kill 后按原命令 relaunch），token 抓取同理。
+> 方式 A 的 PM2 首次使用需先 `npm i -g pm2`（写 `~/.dsh`、`~/.pm2` 需 `danger-full-access`）；wrapper `~/.dsh/start-dsh-web.sh` 已固定 node v24（dsh 要求 `>=24.9`）。方式 B 无需 PM2。若 dsh 服务不是 `web` profile / 不是 3080，以实际 app 与端口为准，token 从对应日志 grep。
 
 ## 4. 健康检查
 

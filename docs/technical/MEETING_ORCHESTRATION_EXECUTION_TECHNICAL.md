@@ -153,7 +153,7 @@
 
 ## 5. 相关文档索引
 
-- 计划主文档：`docs/plan/MEETING_ORCHESTRATION_EXECUTION_MASTER_PLAN.md`
+- 计划主文档：`docs/plan/archived/MEETING_ORCHESTRATION_EXECUTION_MASTER_PLAN.md`
 - 开发沉淀：`docs/development/MEETING_ORCHESTRATION_EXECUTION_MASTER_PLAN.md`
 - 架构设计：`docs/architecture/AGENT_ORCHESTRATION_ARCHITECTURE_DESIGN.md`
 - 时序图：`docs/architecture/AGENT_ORCHESTRATION_SEQUENCE_DIAGRAMS.md`

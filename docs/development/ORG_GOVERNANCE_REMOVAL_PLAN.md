@@ -98,7 +98,7 @@
 
 ## 关联计划文档
 
-- `docs/plan/ORG_GOVERNANCE_REMOVAL_PLAN.md`
+- `docs/plan/archived/ORG_GOVERNANCE_REMOVAL_PLAN.md`
 
 ---
 

@@ -81,11 +81,11 @@ REQ-0024_ROCK_LOCAL_LOOP.md
 
 ### 4.3 Session 关联
 
-- **OpenCode Session**（可选）：记录产出该需求的 AI 协作 session 标识，便于回溯讨论上下文
+- **Agent Session**（可选）：记录产出该需求的 DSH/Agent session 标识，便于回溯讨论上下文；通过 shell 读取 `$DSH_SESSION_ID` 获取（原 `OpenCode Session` 语义迁移）
 
 ## 5. 文档内容要求
 
-详见 `docs/requirement/TEMPLATE.md`。核心结构：
+详见 `docs/requirement/_TEMPLATE.md`。核心结构：
 1. 基本信息（关联 feature/plan/需求管理 ID/session）
 2. 需求描述（背景、目标、验收条件）
 3. 技术方案摘要（或引用 technical 文档）

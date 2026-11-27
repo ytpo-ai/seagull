@@ -148,7 +148,7 @@ feature (功能模块)           docs/feature/<MODULE>.md
               └── fix         docs/issue/fix/YYYY-MM-DD-<brief>.md
 ```
 
-- 各层文档模板见对应目录下的 `TEMPLATE.md`
+- 各层文档模板见对应目录下的 `_TEMPLATE.md`
 - requirement 管理规范见 `docs/requirement/RULES.md`
 - 各层之间通过**文件名约定 + 文档内链接 + feature 追溯表**三重关联
 

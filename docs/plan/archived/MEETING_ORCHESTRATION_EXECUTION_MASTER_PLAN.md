@@ -10,9 +10,9 @@
 
 本主计划聚合以下计划文档，统一会议内编排能力建设与可靠性演进：
 
-- `docs/plan/MEETING_ORCHESTRATION_MCP_PLAN.md`
-- `docs/plan/MEETING_ORCHESTRATION_FORCED_TOOLCALL_PLAN.md`
-- `docs/plan/MEETING_ORCHESTRATION_PENDING_INTENT_PLAN.md`
+- `docs/plan/archived/MEETING_ORCHESTRATION_MCP_PLAN.md`
+- `docs/plan/archived/MEETING_ORCHESTRATION_FORCED_TOOLCALL_PLAN.md`
+- `docs/plan/archived/MEETING_ORCHESTRATION_PENDING_INTENT_PLAN.md`
 
 并纳入同一主题下的补充修复：
 

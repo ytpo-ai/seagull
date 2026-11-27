@@ -8,7 +8,7 @@
 
 ## 关联主文档索引
 
-- 计划主文档：`docs/plan/MEETING_ORCHESTRATION_EXECUTION_MASTER_PLAN.md`
+- 计划主文档：`docs/plan/archived/MEETING_ORCHESTRATION_EXECUTION_MASTER_PLAN.md`
 - 技术实现细节：`docs/technical/MEETING_ORCHESTRATION_EXECUTION_TECHNICAL.md`（中文）
 - 相关架构：`docs/architecture/AGENT_ORCHESTRATION_ARCHITECTURE_DESIGN.md`
 - 相关时序：`docs/architecture/AGENT_ORCHESTRATION_SEQUENCE_DIAGRAMS.md`
@@ -17,9 +17,9 @@
 
 聚合沉淀：
 
-- `docs/plan/MEETING_ORCHESTRATION_MCP_PLAN.md`
-- `docs/plan/MEETING_ORCHESTRATION_FORCED_TOOLCALL_PLAN.md`
-- `docs/plan/MEETING_ORCHESTRATION_PENDING_INTENT_PLAN.md`
+- `docs/plan/archived/MEETING_ORCHESTRATION_MCP_PLAN.md`
+- `docs/plan/archived/MEETING_ORCHESTRATION_FORCED_TOOLCALL_PLAN.md`
+- `docs/plan/archived/MEETING_ORCHESTRATION_PENDING_INTENT_PLAN.md`
 
 ## 已完成实现
 

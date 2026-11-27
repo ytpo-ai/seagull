@@ -15,7 +15,7 @@
 
 ## 关键影响点
 
-- 文档：`docs/DAILY_PROGRESS_PLAN.md`、`docs/plan/DAILY_PROGRESS_PLAN_UPDATE_PLAN.md`
+- 文档：`docs/DAILY_PROGRESS_PLAN.md`、`docs/plan/archived/DAILY_PROGRESS_PLAN_UPDATE_PLAN.md`
 - 信息准确性：仅基于 commit 与 docs 事实进行归纳，不扩展未验证结论。
 
 ## 风险与依赖
