@@ -57,7 +57,7 @@ Rock 已通过 `GET /v1/connectors/gateway/projects?employeeId=` 同步「用户
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0154_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0154_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
