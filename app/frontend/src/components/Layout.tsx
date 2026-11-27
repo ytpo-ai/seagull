@@ -54,6 +54,7 @@ type NavigationGroup = {
 };
 
 const topLevelNavigation = [
+  { name: '概览', href: '/', icon: HomeIcon },
   { name: '项目管理', href: '/projects', icon: FolderIcon },
   { name: '会议室', href: '/meetings', icon: VideoCameraIcon },
 ];
@@ -108,7 +109,6 @@ const groupedNavigation: NavigationGroup[] = [
     name: '数据状态',
     icon: CircleStackIcon,
     items: [
-      { name: '仪表板', href: '/', icon: HomeIcon },
       { name: '用量与计费', href: '/usage', icon: ChartBarIcon },
       { name: '日志查询', href: '/operation-logs', icon: DocumentTextIcon },
       { name: 'LLM 日志', href: '/llm-logs', icon: CpuChipIcon },
