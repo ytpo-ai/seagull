@@ -4,27 +4,20 @@ import { agentService } from '../services/agentService';
 import projectService from '../services/projectService';
 import {
   dashboardService,
-  DashboardBotRow,
   DashboardPeriodMetrics,
 } from '../services/dashboardService';
 import {
   CommandLineIcon,
   FolderIcon,
   BoltIcon,
-  ArrowDownIcon,
-  ArrowUpIcon,
 } from '@heroicons/react/24/outline';
-import { Select } from '../components/ui/Select';
 
-type SortKey = 'month.tasks' | 'month.tokens' | 'week.tasks' | 'week.tokens' | 'today.tasks' | 'today.tokens';
+type Period = 'month' | 'week' | 'today';
 
-const SORT_OPTIONS: { value: SortKey; label: string }[] = [
-  { value: 'month.tasks', label: '本月任务数' },
-  { value: 'month.tokens', label: '本月 Token' },
-  { value: 'week.tasks', label: '本周任务数' },
-  { value: 'week.tokens', label: '本周 Token' },
-  { value: 'today.tasks', label: '今日任务数' },
-  { value: 'today.tokens', label: '今日 Token' },
+const PERIODS: { value: Period; label: string }[] = [
+  { value: 'month', label: '本月' },
+  { value: 'week', label: '本周' },
+  { value: 'today', label: '今日' },
 ];
 
 function formatNumber(value: number): string {
@@ -37,11 +30,6 @@ function formatTokens(value: number): string {
   if (v >= 1e6) return `${(v / 1e6).toFixed(2)}M`;
   if (v >= 1e3) return `${(v / 1e3).toFixed(1)}K`;
   return String(Math.round(v));
-}
-
-function sortValue(row: DashboardBotRow, key: SortKey): number {
-  const [period, metric] = key.split('.') as ['today' | 'week' | 'month', 'tasks' | 'tokens'];
-  return Number(row[period][metric] || 0);
 }
 
 const StatCard: React.FC<{
@@ -86,9 +74,56 @@ const PeriodCard: React.FC<{ label: string; metrics: DashboardPeriodMetrics; loa
   </div>
 );
 
+interface RankItem {
+  botName: string;
+  value: number;
+}
+
+const LeaderboardCard: React.FC<{
+  title: string;
+  data: RankItem[];
+  color: string;
+  format: (value: number) => string;
+}> = ({ title, data, color, format }) => {
+  const max = data[0]?.value || 0;
+  return (
+    <div className="rounded-lg border border-gray-200 bg-white p-4">
+      <p className="text-sm font-semibold text-gray-900">{title}</p>
+      {data.length === 0 ? (
+        <div className="flex h-40 items-center justify-center text-sm text-gray-500">暂无数据</div>
+      ) : (
+        <ul className="mt-4 space-y-3">
+          {data.map((item, index) => {
+            const pct = max > 0 ? Math.max(2, (item.value / max) * 100) : 0;
+            return (
+              <li key={item.botName} className="flex items-center gap-3">
+                <span className="w-6 shrink-0 text-right text-xs text-gray-400">{index + 1}</span>
+                <span
+                  className="w-28 shrink-0 truncate text-sm text-gray-700"
+                  title={item.botName}
+                >
+                  {item.botName}
+                </span>
+                <div className="h-5 flex-1 overflow-hidden rounded bg-gray-100">
+                  <div
+                    className="h-full rounded transition-all"
+                    style={{ width: `${pct}%`, backgroundColor: color }}
+                  />
+                </div>
+                <span className="w-20 shrink-0 text-right text-sm font-medium text-gray-900">
+                  {format(item.value)}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+};
+
 const Dashboard: React.FC = () => {
-  const [sortKey, setSortKey] = useState<SortKey>('month.tasks');
-  const [ascending, setAscending] = useState(false);
+  const [period, setPeriod] = useState<Period>('month');
 
   const { data: agents = [] } = useQuery('dashboard-agents', () => agentService.getAgents(), {
     retry: false,
@@ -106,13 +141,27 @@ const Dashboard: React.FC = () => {
   const botCount = useMemo(() => agents.filter((a) => a.isActive).length, [agents]);
   const projectCount = useMemo(() => projects.filter((p) => p.isActive).length, [projects]);
 
-  const byBot = useMemo(() => {
-    const rows = overview?.byBot || [];
-    const sorted = [...rows].sort((a, b) => sortValue(b, sortKey) - sortValue(a, sortKey));
-    return ascending ? sorted.reverse() : sorted;
-  }, [overview, sortKey, ascending]);
+  const taskRank = useMemo<RankItem[]>(
+    () =>
+      (overview?.byBot || [])
+        .map((bot) => ({ botName: bot.botName, value: Number(bot[period].tasks || 0) }))
+        .filter((item) => item.value > 0)
+        .sort((a, b) => b.value - a.value)
+        .slice(0, 10),
+    [overview, period],
+  );
 
-  const toggleDirection = () => setAscending((v) => !v);
+  const tokenRank = useMemo<RankItem[]>(
+    () =>
+      (overview?.byBot || [])
+        .map((bot) => ({ botName: bot.botName, value: Number(bot[period].tokens || 0) }))
+        .filter((item) => item.value > 0)
+        .sort((a, b) => b.value - a.value)
+        .slice(0, 10),
+    [overview, period],
+  );
+
+  const hasData = taskRank.length > 0 || tokenRank.length > 0;
 
   return (
     <div className="space-y-6">
@@ -153,41 +202,26 @@ const Dashboard: React.FC = () => {
         <PeriodCard label="本月" metrics={overview?.totals.month ?? { tasks: 0, tokens: 0 }} loading={loadingOverview} />
       </div>
 
-      {/* 分 bot 排行 */}
+      {/* 分 Bot 排行榜 */}
       <div className="rounded-lg border border-gray-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
           <div>
-            <p className="text-sm font-semibold text-gray-900">分 Bot 执行统计</p>
-            <p className="mt-0.5 text-xs text-gray-500">今日 / 本周 / 本月执行任务数 + token 消耗</p>
+            <p className="text-sm font-semibold text-gray-900">分 Bot 排行榜</p>
+            <p className="mt-0.5 text-xs text-gray-500">按所选周期统计执行任务数与 token 消耗</p>
           </div>
-          <div className="flex items-center gap-2">
-            <Select
-              className="w-40"
-              value={sortKey}
-              onChange={(e) => {
-                setSortKey(e.target.value as SortKey);
-                setAscending(false);
-              }}
-            >
-              {SORT_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </Select>
-            <button
-              type="button"
-              onClick={toggleDirection}
-              className="inline-flex items-center gap-1 rounded-md border border-gray-200 px-2.5 py-1.5 text-xs text-gray-600 hover:bg-gray-50"
-              title={ascending ? '升序' : '降序'}
-            >
-              {ascending ? (
-                <ArrowUpIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <ArrowDownIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              {ascending ? '升序' : '降序'}
-            </button>
+          <div className="inline-flex rounded-md border border-gray-200 bg-gray-50 p-1">
+            {PERIODS.map((p) => (
+              <button
+                key={p.value}
+                type="button"
+                onClick={() => setPeriod(p.value)}
+                className={`rounded px-3 py-1.5 text-xs ${
+                  period === p.value ? 'bg-white text-primary-700 shadow-sm' : 'text-gray-600 hover:bg-gray-100'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -204,42 +238,22 @@ const Dashboard: React.FC = () => {
               重试
             </button>
           </div>
-        ) : byBot.length === 0 ? (
+        ) : !hasData ? (
           <div className="px-4 py-10 text-center text-sm text-gray-500">暂无执行数据</div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left text-xs text-muted-foreground">
-                  <th className="px-4 py-3 font-medium">Bot</th>
-                  <th className="px-4 py-3 text-right font-medium">今日 · 任务 / Token</th>
-                  <th className="px-4 py-3 text-right font-medium">本周 · 任务 / Token</th>
-                  <th className="px-4 py-3 text-right font-medium">本月 · 任务 / Token</th>
-                </tr>
-              </thead>
-              <tbody>
-                {byBot.map((bot) => (
-                  <tr key={bot.botId} className="border-b align-top last:border-0">
-                    <td className="px-4 py-3">
-                      <div className="font-medium text-foreground">{bot.botName}</div>
-                      <div className="text-xs text-muted-foreground">{bot.botId}</div>
-                    </td>
-                    <td className="px-4 py-3 text-right text-foreground">
-                      <div>{formatNumber(bot.today.tasks)}</div>
-                      <div className="text-xs text-muted-foreground">{formatTokens(bot.today.tokens)}</div>
-                    </td>
-                    <td className="px-4 py-3 text-right text-foreground">
-                      <div>{formatNumber(bot.week.tasks)}</div>
-                      <div className="text-xs text-muted-foreground">{formatTokens(bot.week.tokens)}</div>
-                    </td>
-                    <td className="px-4 py-3 text-right text-foreground">
-                      <div>{formatNumber(bot.month.tasks)}</div>
-                      <div className="text-xs text-muted-foreground">{formatTokens(bot.month.tokens)}</div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="grid grid-cols-1 gap-4 p-4 xl:grid-cols-2">
+            <LeaderboardCard
+              title="任务排行榜"
+              data={taskRank}
+              color="#0284c7"
+              format={formatNumber}
+            />
+            <LeaderboardCard
+              title="Token 排行榜"
+              data={tokenRank}
+              color="#16a34a"
+              format={formatTokens}
+            />
           </div>
         )}
       </div>
