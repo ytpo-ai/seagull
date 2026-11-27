@@ -16,7 +16,6 @@ import {
   // CodeBracketIcon,
   BoltIcon,
   DocumentTextIcon,
-  ClipboardDocumentListIcon,
   // PresentationChartLineIcon,
   BookOpenIcon,
   ClockIcon,
@@ -55,19 +54,12 @@ type NavigationGroup = {
 
 const topLevelNavigation = [
   { name: '概览', href: '/', icon: HomeIcon },
-  { name: '项目管理', href: '/projects', icon: FolderIcon },
+  { name: '项目', href: '/projects', icon: FolderIcon },
+  { name: '工作', href: '/work-queue', icon: QueueListIcon },
   { name: '会议室', href: '/meetings', icon: VideoCameraIcon },
 ];
 
 const groupedNavigation: NavigationGroup[] = [
-  {
-    name: '工作管理',
-    icon: ClipboardDocumentListIcon,
-    items: [
-      { name: '工作列表', href: '/work-queue', icon: QueueListIcon },
-      { name: 'Rock 管理', href: '/rock-management', icon: ComputerDesktopIcon },
-    ],
-  },
   {
     name: '智能体管理',
     icon: Squares2X2Icon,
@@ -112,6 +104,7 @@ const groupedNavigation: NavigationGroup[] = [
       { name: '用量与计费', href: '/usage', icon: ChartBarIcon },
       { name: '日志查询', href: '/operation-logs', icon: DocumentTextIcon },
       { name: 'LLM 日志', href: '/llm-logs', icon: CpuChipIcon },
+      { name: 'Rock端', href: '/rock-management', icon: ComputerDesktopIcon },
     ],
   },
 ];

@@ -116,7 +116,7 @@ const ProjectList: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">项目管理</h1>
+          <h1 className="text-xl font-semibold text-foreground">项目</h1>
           <p className="text-sm text-muted-foreground mt-1">管理项目空间，分配 Agent 和 API Key</p>
         </div>
         <Button variant="primary" size="md" onClick={() => navigate('/projects/new')}>

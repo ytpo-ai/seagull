@@ -620,7 +620,7 @@ const WorkQueue: React.FC = () => {
     <div className="p-6 mx-auto">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">工作列表</h1>
+          <h1 className="text-xl font-semibold text-foreground">工作</h1>
           <p className="text-sm text-muted-foreground">需求 → 任务 → 验收（完成 = 负责人接受）</p>
         </div>
         <Button

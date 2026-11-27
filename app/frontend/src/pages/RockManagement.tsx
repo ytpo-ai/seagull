@@ -100,7 +100,7 @@ const RockManagement: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold text-gray-900">Rock 管理</h2>
+        <h2 className="text-xl font-semibold text-gray-900">Rock端</h2>
         <p className="mt-1 text-sm text-gray-500">员工本地工作台（Rock）在线与执行状态巡检。</p>
       </div>
 
