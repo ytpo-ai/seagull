@@ -43,14 +43,7 @@ export class ToolsetContextBuilder implements ContextBlockBuilder {
       });
 
       for (const skill of input.enabledSkills) {
-        const collaborationCtx = ((input.context as any)?.collaborationContext || {}) as Record<string, unknown>;
-        const activationContext = {
-          domainType: String(collaborationCtx.domainType || '').trim() || undefined,
-          taskType: String(collaborationCtx.taskType || input.task.type || '').trim() || undefined,
-          phase: String(collaborationCtx.phase || '').trim() || undefined,
-          roleInPlan: String(collaborationCtx.roleInPlan || '').trim() || undefined,
-        };
-        if (!this.contextStrategyService.shouldActivateSkillContent(skill, input.task, input.context, activationContext)) {
+        if (!this.contextStrategyService.shouldActivateSkillContent(skill, input.task, input.context)) {
           continue;
         }
         const rawContent = input.shared.skillContents.get(skill.id);

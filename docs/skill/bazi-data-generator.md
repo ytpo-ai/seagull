@@ -3,7 +3,7 @@ name: bazi-data-generator
 description: 将 base-yaml（basicInfoYaml）统一派生为 data-yaml（报告就绪 YAML）。用户提到"base-yaml转data-yaml""基础yaml生成数据yaml""从basicInfoYaml派生报告数据"时使用。
 version: 3.2.0
 tags:
-  - "taskType:bazi-data-yaml:must"
+  - "1:bazi-data-yaml:must"
 ---
 
 # bazi-data-generator

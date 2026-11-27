@@ -33,21 +33,6 @@ const SCORE_RULE_ADVICE: Record<string, string> = {
   D12: '此为系统层面错误（超时/网络），非你直接控制，但请尽量精简请求',
 };
 
-/**
- * 根据 roleInPlan 判定当前执行阶段类别。
- * - 'multi_step': initialize 等需要多轮工具调用的阶段，D2/D9 提示弱化为"分轮完成"
- * - 'single_step': generating/pre/post 等单步阶段，D2/D9 提示保持强调
- * - 'none': 非 planner 场景
- */
-type PhaseCategory = 'multi_step' | 'single_step' | 'none';
-
-function resolvePhaseCategory(roleInPlan: string): PhaseCategory {
-  if (!roleInPlan) return 'none';
-  if (roleInPlan === 'planner_initialize') return 'multi_step';
-  if (roleInPlan.startsWith('planner')) return 'single_step';
-  return 'none';
-}
-
 interface RecentDeductionSnapshot {
   ruleId: string;
   toolId?: string;
@@ -90,10 +75,7 @@ export class DeductionContextBuilder implements ContextBlockBuilder {
       const deductionMemo = await this.loadDeductionFromCache(agentId);
       if (!deductionMemo) return [];
 
-      const collaborationCtx = (input.context.collaborationContext || {}) as Record<string, unknown>;
-      const roleInPlan = String(collaborationCtx.roleInPlan || '').trim();
-
-      const prompt = this.buildDeductionPrompt(deductionMemo, roleInPlan);
+      const prompt = this.buildDeductionPrompt(deductionMemo);
       if (!prompt) return [];
 
       return [
@@ -125,7 +107,7 @@ export class DeductionContextBuilder implements ContextBlockBuilder {
     }
   }
 
-  private buildDeductionPrompt(memo: DeductionCacheItem, roleInPlan: string): string {
+  private buildDeductionPrompt(memo: DeductionCacheItem): string {
     const historySummary = memo.payload?.historySummary;
     if (!historySummary || !historySummary.ruleFrequency) return '';
 
@@ -141,22 +123,16 @@ export class DeductionContextBuilder implements ContextBlockBuilder {
       ? Math.round(((historySummary.totalScoreSum || 0) / totalRuns) * 10) / 10
       : 0;
 
-    // multi_step 阶段（如 initialize）降低 D2/D9 的强调权重
-    const phaseCategory = resolvePhaseCategory(roleInPlan);
-    const suppressedRules = phaseCategory === 'multi_step' ? new Set(['D2', 'D9']) : new Set<string>();
-
     const lines: string[] = [];
     lines.push('【执行质量提醒】');
     lines.push('');
     lines.push(`历史 ${totalRuns} 次执行平均得分：${avgScore} 分。`);
     lines.push('');
 
-    // Part 1: 高频错误 + 阶段感知建议
+    // Part 1: 高频错误
     lines.push('## 高频错误与改进要求');
     lines.push('');
-    const topRules = sortedRules
-      .filter(([ruleId]) => !suppressedRules.has(ruleId))
-      .slice(0, 5);
+    const topRules = sortedRules.slice(0, 5);
     for (let i = 0; i < topRules.length; i++) {
       const [ruleId, stat] = topRules[i];
       const label = SCORE_RULE_LABEL[ruleId] || ruleId;
@@ -168,11 +144,9 @@ export class DeductionContextBuilder implements ContextBlockBuilder {
     }
     lines.push('');
 
-    // Part 2: 近期具体错误案例（排除被抑制的规则）
+    // Part 2: 近期具体错误案例
     const recentDeductions = historySummary.recentDeductions || [];
-    const casesWithDetail = recentDeductions.filter(
-      (d) => d.detail && !suppressedRules.has(d.ruleId),
-    );
+    const casesWithDetail = recentDeductions.filter((d) => d.detail);
     if (casesWithDetail.length > 0) {
       lines.push('## 近期具体错误案例（务必避免重现）');
       lines.push('');
@@ -185,14 +159,8 @@ export class DeductionContextBuilder implements ContextBlockBuilder {
       lines.push('');
     }
 
-    // Part 3: 阶段感知的行为指引
-    if (phaseCategory === 'multi_step') {
-      lines.push('当前是多步工具调用阶段。正确做法：每轮输出一个 <tool_call>，等收到执行结果后再输出下一个。多步任务分轮依次完成，不要跳过工具调用直接输出文本。');
-    } else if (phaseCategory === 'single_step') {
-      lines.push('当前是单步阶段。直接输出一个 <tool_call> 完成操作，不要输出确认性文字或多个 tool_call。');
-    } else {
-      lines.push('每轮输出一个 <tool_call> 并等待结果，多步任务分轮完成。');
-    }
+    // Part 3: 统一行为指引
+    lines.push('每轮输出一个 <tool_call> 并等待结果，多步任务分轮完成。');
 
     return lines.join('\n');
   }

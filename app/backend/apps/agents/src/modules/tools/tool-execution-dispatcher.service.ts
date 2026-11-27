@@ -1,14 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { Tool } from '../../schemas/tool.schema';
 import { ToolExecutionContext } from './tool-execution-context.type';
-import { ModelToolHandler, SkillToolHandler, AuditToolHandler, MeetingToolHandler, WebToolsService, AgentMasterToolHandler, AgentRoleToolHandler, MemoToolHandler, CommunicationToolHandler } from './builtin';
+import { ModelToolHandler, SkillToolHandler, AuditToolHandler, MeetingToolHandler, WebToolsService, AgentMasterToolHandler, CommunicationToolHandler } from './builtin';
 import {
   TOOL_ID__AGENT_CREATE,
   TOOL_ID__AGENT_LIST,
-  TOOL_ID__AGENT_ROLE_CREATE,
-  TOOL_ID__AGENT_ROLE_DELETE,
-  TOOL_ID__AGENT_ROLE_LIST,
-  TOOL_ID__AGENT_ROLE_UPDATE,
   TOOL_ID__EMPLYEE_LOGS,
   TOOL_ID__CONTENT_EXTRACT,
   TOOL_ID__GMAIL_SEND_EMAIL,
@@ -18,8 +14,6 @@ import {
   TOOL_ID__MEETING_SAVE_SUMMARY,
   TOOL_ID__MEETING_SEND_MESSAGE,
   TOOL_ID__MEETING_UPDATE_STATUS,
-  TOOL_ID__AGENT_MEMORY_APPEND_MEMO,
-  TOOL_ID__AGENT_MEMORY_SEARCH_MEMO,
   TOOL_ID__AGENT_MODEL_ADD,
   TOOL_ID__AGENT_MODEL_LIST,
   TOOL_ID__SEND_INTERNAL_MESSAGE,
@@ -42,8 +36,6 @@ export class ToolExecutionDispatcherService {
     private readonly meetingToolHandler: MeetingToolHandler,
     private readonly webToolsService: WebToolsService,
     private readonly agentMasterToolHandler: AgentMasterToolHandler,
-    private readonly agentRoleToolHandler: AgentRoleToolHandler,
-    private readonly memoToolHandler: MemoToolHandler,
     private readonly communicationToolHandler: CommunicationToolHandler,
     private readonly toolRegistryService: ToolRegistryService,
   ) {}
@@ -73,24 +65,12 @@ export class ToolExecutionDispatcherService {
         return this.agentMasterToolHandler.getAgentsMcpList(parameters, executionContext);
       case TOOL_ID__AGENT_CREATE:
         return this.agentMasterToolHandler.createAgentByMcp(parameters);
-      case TOOL_ID__AGENT_ROLE_LIST:
-        return this.agentRoleToolHandler.listAgentRolesByMcp(parameters);
-      case TOOL_ID__AGENT_ROLE_CREATE:
-        return this.agentRoleToolHandler.createAgentRoleByMcp(parameters);
-      case TOOL_ID__AGENT_ROLE_UPDATE:
-        return this.agentRoleToolHandler.updateAgentRoleByMcp(parameters);
-      case TOOL_ID__AGENT_ROLE_DELETE:
-        return this.agentRoleToolHandler.deleteAgentRoleByMcp(parameters);
       case TOOL_ID__AGENT_MODEL_LIST:
         return this.modelToolHandler.listSystemModels(parameters);
       case TOOL_ID__AGENT_MODEL_ADD:
         return this.modelToolHandler.addModelToSystem(parameters);
       case TOOL_ID__EMPLYEE_LOGS:
         return this.auditToolHandler.listHumanOperationLogs(parameters, agentId);
-      case TOOL_ID__AGENT_MEMORY_SEARCH_MEMO:
-        return this.memoToolHandler.searchMemoMemory(parameters, agentId);
-      case TOOL_ID__AGENT_MEMORY_APPEND_MEMO:
-        return this.memoToolHandler.appendMemoMemory(parameters, agentId, executionContext);
       case TOOL_ID__GET_TOOL_SCHEMA:
         return this.getToolSchema(parameters, executionContext);
       case TOOL_ID__AGENT_SKILL_LIST:

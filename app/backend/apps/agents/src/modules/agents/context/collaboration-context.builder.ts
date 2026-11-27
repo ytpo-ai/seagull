@@ -4,17 +4,6 @@ import { ChatMessage } from '../../../../../../src/shared/types';
 import { ContextBlockBuilder, ContextBuildInput } from './context-block-builder.interface';
 import { ContextFingerprintService } from './context-fingerprint.service';
 
-const JSON_ONLY_DIRECTIVE = [
-  '[输出格式约束] 当前为结构化 JSON 输出模式。',
-  '回复必须是合法 JSON 对象，以 { 开头 } 结尾。',
-  '非 JSON 内容将被系统丢弃。',
-].join('\n');
-
-const JSON_PREFERRED_DIRECTIVE = [
-  '[输出格式偏好] 优先以 JSON 对象格式回复。',
-  '如确需自然语言说明，可在 JSON 的 "message" 字段中附加。',
-].join('\n');
-
 @Injectable()
 export class CollaborationContextBuilder implements ContextBlockBuilder {
   readonly layer = 'collaboration' as const;
@@ -24,9 +13,7 @@ export class CollaborationContextBuilder implements ContextBlockBuilder {
 
   shouldInject(input: ContextBuildInput): boolean {
     if (
-      input.scenarioType === 'orchestration' ||
       input.scenarioType === 'meeting' ||
-      input.scenarioType === 'discussion' ||
       input.scenarioType === 'inner-message'
     ) {
       return true;
@@ -81,58 +68,17 @@ export class CollaborationContextBuilder implements ContextBlockBuilder {
       return [{ role: 'system', content: resolvedContent, timestamp: new Date() }];
     }
 
-    if (scenarioType === 'orchestration') {
-      const orchestration = resolvedContext as Record<string, unknown>;
-      const upstreamOutputs = orchestration.upstreamOutputs || orchestration.dependencyContext || '';
-      const contentParts: string[] = [
-        `Working Environment Context (Orchestration): ${JSON.stringify({
-          agentTier: orchestration.agentTier || 'executor',
-          roleInPlan: orchestration.roleInPlan || 'executor',
-          collaborators: orchestration.collaborators || [],
-          delegationRules: orchestration.delegationRules || {
-            canDelegateTo: ['executor', 'intern'],
-            cannotDelegateTo: ['core_kernel'],
-          },
-          upstreamOutputs,
-        })}`,
-      ];
-      this.pushResponseDirectiveConstraint(contentParts, orchestration);
-
-      const fullContent = contentParts.join('\n');
-      const resolvedContent = await this.contextFingerprintService.resolveSystemContextBlockContent({
-        scope: input.contextScope,
-        blockType: 'collaboration',
-        fullContent,
-        snapshot: {
-          planId: String(orchestration.planId || '').trim(),
-          collaboratorCount: Array.isArray(orchestration.collaborators) ? orchestration.collaborators.length : 0,
-          upstreamOutputHash: this.contextFingerprintService.hashFingerprint(JSON.stringify(upstreamOutputs)),
-          responseDirective: String(orchestration.responseDirective || '').trim() || undefined,
-        },
-        skipDedup: input.skipDedup,
-      });
-      if (!resolvedContent) {
-        return [];
-      }
-      return [{ role: 'system', content: resolvedContent, timestamp: new Date() }];
-    }
-
     if (scenarioType === 'inner-message') {
       const inner = resolvedContext as Record<string, unknown>;
-      const contentParts: string[] = [
-        `Working Environment Context (Inner Message): ${JSON.stringify({
-          messageId: inner.messageId,
-          eventType: inner.eventType,
-          triggerSource: inner.triggerSource,
-          senderAgentId: inner.senderAgentId,
-          runtimeTaskType: inner.runtimeTaskType,
-          meetingId: inner.meetingId,
-          planId: inner.planId,
-        })}`,
-      ];
-      this.pushResponseDirectiveConstraint(contentParts, inner);
-
-      const fullContent = contentParts.join('\n');
+      const fullContent = `Working Environment Context (Inner Message): ${JSON.stringify({
+        messageId: inner.messageId,
+        eventType: inner.eventType,
+        triggerSource: inner.triggerSource,
+        senderAgentId: inner.senderAgentId,
+        runtimeTaskType: inner.runtimeTaskType,
+        meetingId: inner.meetingId,
+        planId: inner.planId,
+      })}`;
       const resolvedContent = await this.contextFingerprintService.resolveSystemContextBlockContent({
         scope: input.contextScope,
         blockType: 'collaboration',
@@ -141,40 +87,6 @@ export class CollaborationContextBuilder implements ContextBlockBuilder {
           messageId: String(inner.messageId || '').trim() || undefined,
           eventType: String(inner.eventType || '').trim() || undefined,
           runtimeTaskType: String(inner.runtimeTaskType || '').trim() || undefined,
-        },
-        skipDedup: input.skipDedup,
-      });
-      if (!resolvedContent) {
-        return [];
-      }
-      return [{ role: 'system', content: resolvedContent, timestamp: new Date() }];
-    }
-
-    if (scenarioType === 'discussion') {
-      const discussion = resolvedContext as Record<string, unknown>;
-      const contextPayload: Record<string, unknown> = {
-        scenarioMode: 'discussion',
-        discussionSpaceId: discussion.discussionSpaceId,
-        discussionThreadId: discussion.discussionThreadId,
-        discussionMessageId: discussion.discussionMessageId,
-        participantId: discussion.participantId,
-        participantName: discussion.participantName || undefined,
-        collaborationMode: discussion.collaborationMode || 'discussion',
-      };
-      const outlineSectionId = String(discussion.outlineSectionId || '').trim();
-      if (outlineSectionId) {
-        contextPayload.outlineSectionId = outlineSectionId;
-      }
-      const fullContent = `Working Environment Context (Discussion): ${JSON.stringify(contextPayload)}`;
-      const resolvedContent = await this.contextFingerprintService.resolveSystemContextBlockContent({
-        scope: input.contextScope,
-        blockType: 'collaboration',
-        fullContent,
-        snapshot: {
-          discussionSpaceId: String(discussion.discussionSpaceId || '').trim() || undefined,
-          discussionThreadId: String(discussion.discussionThreadId || '').trim() || undefined,
-          discussionMessageId: String(discussion.discussionMessageId || '').trim() || undefined,
-          outlineSectionId: outlineSectionId || undefined,
         },
         skipDedup: input.skipDedup,
       });
@@ -218,8 +130,6 @@ export class CollaborationContextBuilder implements ContextBlockBuilder {
       const scenarioMode = String((context as CollaborationContext).scenarioMode || '').trim();
       if (
         scenarioMode === 'meeting' ||
-        scenarioMode === 'orchestration' ||
-        scenarioMode === 'discussion' ||
         scenarioMode === 'inner-message' ||
         scenarioMode === 'chat'
       ) {
@@ -227,20 +137,5 @@ export class CollaborationContextBuilder implements ContextBlockBuilder {
       }
     }
     return input.scenarioType;
-  }
-
-  private pushResponseDirectiveConstraint(contentParts: string[], context: Record<string, unknown>): void {
-    const responseDirective = String(context.responseDirective || '').trim();
-    if (responseDirective === 'json-only') {
-      contentParts.push(JSON_ONLY_DIRECTIVE);
-      return;
-    }
-    if (responseDirective === 'json-preferred') {
-      contentParts.push(JSON_PREFERRED_DIRECTIVE);
-      return;
-    }
-    if (String(context.format || '').trim() === 'json') {
-      contentParts.push(JSON_ONLY_DIRECTIVE);
-    }
   }
 }

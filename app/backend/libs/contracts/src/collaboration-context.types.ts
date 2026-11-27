@@ -1,10 +1,21 @@
 export type ResponseDirective = 'json-only' | 'json-preferred' | 'text';
 
-export type ScenarioMode = 'meeting' | 'orchestration' | 'discussion' | 'inner-message' | 'chat';
+export type ScenarioMode = 'meeting' | 'inner-message' | 'chat';
+
+/** Skill 激活配置（独立于场景维度，由调用方控制） */
+export interface SkillActivation {
+  mode: 'precise' | 'tags';
+  /** precise 模式：精确 skillIds 白名单 */
+  skillIds?: string[];
+  /** tags 模式：调用方传入的任务标签列表，与 skill.tags 中的 {level}:{label}:{rule} 做交集匹配 */
+  tags?: string[];
+}
 
 export interface CollaborationContextBase {
   scenarioMode: ScenarioMode;
   responseDirective: ResponseDirective;
+  /** Skill 激活配置，独立于场景维度 */
+  skillActivation?: SkillActivation;
   [key: string]: unknown;
 }
 
@@ -37,45 +48,6 @@ export interface ProjectBinding {
   localProjectId?: string;
 }
 
-export interface OrchestrationCollaborationContext extends CollaborationContextBase {
-  scenarioMode: 'orchestration';
-  responseDirective: ResponseDirective;
-  planId: string;
-  initiatorId?: string;
-  roleInPlan:
-    | 'planner'
-    | 'planner_initialize'
-    | 'planner_easy_run'
-    | 'executor'
-    | 'planner_pre_execution'
-    | 'planner_post_execution';
-  agentTier?: 'leadership' | 'operations' | 'temporary';
-  collaborators?: Array<{
-    agentId: string;
-    name?: string;
-    tier?: string;
-    roleInPlan?: string;
-    relationship?: 'upstream' | 'downstream' | 'parallel';
-  }>;
-  delegationRules?: {
-    canDelegateTo?: string[];
-    cannotDelegateTo?: string[];
-  };
-  currentTaskId?: string;
-  currentTaskTitle?: string;
-  executorAgentId?: string;
-  dependencies?: unknown;
-  upstreamOutputs?: unknown;
-  domainType?: 'general' | 'development' | 'research';
-  phase?: 'initialize' | 'easy_run' | 'generating' | 'pre_execute' | 'executing' | 'post_execute' | 'idle';
-  taskType?: string;
-  skillActivation?: { mode: 'standard' | 'precise'; skillIds?: string[] };
-  format?: 'json';
-  mode?: 'planning' | 'orchestration';
-  projectId?: string;
-  projectBinding?: ProjectBinding;
-}
-
 export interface InnerMessageCollaborationContext extends CollaborationContextBase {
   scenarioMode: 'inner-message';
   responseDirective: 'json-only' | 'text';
@@ -87,17 +59,6 @@ export interface InnerMessageCollaborationContext extends CollaborationContextBa
   planId?: string;
   scheduleId?: string;
   runtimeTaskType?: 'internal_message' | 'scheduled_task';
-}
-
-export interface DiscussionCollaborationContext extends CollaborationContextBase {
-  scenarioMode: 'discussion';
-  responseDirective: 'text' | 'json-preferred';
-  discussionSpaceId: string;
-  discussionThreadId?: string;
-  discussionMessageId?: string;
-  collaborationMode?: 'discussion';
-  initiatorId?: string;
-  participantId?: string;
 }
 
 export interface ChatCollaborationContext extends CollaborationContextBase {
@@ -112,8 +73,6 @@ export interface ChatCollaborationContext extends CollaborationContextBase {
 
 export type CollaborationContext =
   | MeetingCollaborationContext
-  | OrchestrationCollaborationContext
-  | DiscussionCollaborationContext
   | InnerMessageCollaborationContext
   | ChatCollaborationContext;
 
@@ -121,16 +80,8 @@ export function isMeetingContext(ctx: CollaborationContext): ctx is MeetingColla
   return ctx.scenarioMode === 'meeting';
 }
 
-export function isOrchestrationContext(ctx: CollaborationContext): ctx is OrchestrationCollaborationContext {
-  return ctx.scenarioMode === 'orchestration';
-}
-
 export function isInnerMessageContext(ctx: CollaborationContext): ctx is InnerMessageCollaborationContext {
   return ctx.scenarioMode === 'inner-message';
-}
-
-export function isDiscussionContext(ctx: CollaborationContext): ctx is DiscussionCollaborationContext {
-  return ctx.scenarioMode === 'discussion';
 }
 
 export function isChatContext(ctx: CollaborationContext): ctx is ChatCollaborationContext {

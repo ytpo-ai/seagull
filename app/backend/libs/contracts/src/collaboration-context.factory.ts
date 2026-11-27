@@ -1,42 +1,12 @@
 import {
   ChatCollaborationContext,
   CollaborationContext,
-  DiscussionCollaborationContext,
   InnerMessageCollaborationContext,
   MeetingCollaborationContext,
-  OrchestrationCollaborationContext,
   ResponseDirective,
 } from './collaboration-context.types';
 
 export class CollaborationContextFactory {
-  static orchestration(params: {
-    planId: string;
-    initiatorId?: string;
-    roleInPlan: OrchestrationCollaborationContext['roleInPlan'];
-    responseDirective?: OrchestrationCollaborationContext['responseDirective'];
-    skillActivation?: { mode: 'standard' | 'precise'; skillIds?: string[] };
-    agentTier?: OrchestrationCollaborationContext['agentTier'];
-    collaborators?: OrchestrationCollaborationContext['collaborators'];
-    delegationRules?: OrchestrationCollaborationContext['delegationRules'];
-    currentTaskId?: string;
-    currentTaskTitle?: string;
-    executorAgentId?: string;
-    dependencies?: unknown;
-    upstreamOutputs?: unknown;
-    domainType?: OrchestrationCollaborationContext['domainType'];
-    phase?: OrchestrationCollaborationContext['phase'];
-    taskType?: string;
-    projectId?: string;
-    projectBinding?: OrchestrationCollaborationContext['projectBinding'];
-  }): OrchestrationCollaborationContext {
-    const { responseDirective = 'json-only', ...rest } = params;
-    return {
-      scenarioMode: 'orchestration',
-      responseDirective,
-      ...rest,
-    };
-  }
-
   static meeting(params: {
     meetingId: string;
     meetingTitle?: string;
@@ -77,23 +47,6 @@ export class CollaborationContextFactory {
     };
   }
 
-  static discussion(params: {
-    discussionSpaceId: string;
-    discussionThreadId?: string;
-    discussionMessageId?: string;
-    initiatorId?: string;
-    participantId?: string;
-    responseDirective?: DiscussionCollaborationContext['responseDirective'];
-  }): DiscussionCollaborationContext {
-    const { responseDirective = 'text', ...rest } = params;
-    return {
-      scenarioMode: 'discussion',
-      responseDirective,
-      collaborationMode: 'discussion',
-      ...rest,
-    };
-  }
-
   static chat(params?: {
     initiator?: ChatCollaborationContext['initiator'];
   }): ChatCollaborationContext {
@@ -117,36 +70,13 @@ export class CollaborationContextFactory {
       } as MeetingCollaborationContext;
     }
 
+    // Legacy planId contexts: treat as chat with planId preserved in raw
     if (raw.planId) {
-      const roleInPlan = String(raw.roleInPlan || 'executor');
       return {
-        scenarioMode: 'orchestration',
-        responseDirective: 'json-only',
-        planId: String(raw.planId),
-        roleInPlan: roleInPlan as OrchestrationCollaborationContext['roleInPlan'],
+        scenarioMode: 'chat' as const,
+        responseDirective: 'text' as const,
         ...raw,
-      } as OrchestrationCollaborationContext;
-    }
-
-    if (
-      raw.discussionSpaceId ||
-      raw.discussionThreadId ||
-      raw.collaborationMode === 'discussion' ||
-      raw.scene === 'discussion'
-    ) {
-      const patched: Record<string, unknown> = { ...raw };
-      // Normalize legacy field names: spaceId → discussionSpaceId, threadId → discussionThreadId
-      if (!patched.discussionSpaceId && patched.spaceId) {
-        patched.discussionSpaceId = patched.spaceId;
-      }
-      if (!patched.discussionThreadId && patched.threadId) {
-        patched.discussionThreadId = patched.threadId;
-      }
-      return {
-        scenarioMode: 'discussion',
-        responseDirective: 'text',
-        ...patched,
-      } as DiscussionCollaborationContext;
+      } as ChatCollaborationContext;
     }
 
     return {

@@ -3,8 +3,8 @@ name: bazi-wuxing-analyzer
 description: 八字五行喜忌与用神分析。用户提到"分析五行喜忌""判断用神""看喜用神""五行旺衰分析""取用神"时使用。
 version: 1.0.0
 tags:
-  - "taskType:bazi-wuxing:enable"
-  - "taskType:bazi-data-yaml:enable"
+  - "1:bazi-wuxing:enable"
+  - "1:bazi-data-yaml:enable"
 ---
 
 # bazi-wuxing-analyzer

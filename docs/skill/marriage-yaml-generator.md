@@ -3,7 +3,7 @@ name: marriage-yaml-generator
 description: 基于男女双方 data-yaml 生成合婚分析 YAML，满足后端合婚字段契约与校验规则。用户提到“合婚yaml生成”“双人八字合婚数据”“生成合婚结构化yaml”时使用。
 version: 1.2.0
 tags:
-  - "taskType:marriage-compatibility-analysis:must"
+  - "1:marriage-compatibility-analysis:must"
 ---
 
 # marriage-yaml-generator
