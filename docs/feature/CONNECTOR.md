@@ -90,6 +90,9 @@
 | [LLM_LOGS_PAGE_UI_COMPLIANCE_PLAN](../plan/LLM_LOGS_PAGE_UI_COMPLIANCE_PLAN.md) | [REQ-0149 LLM 日志查询增强（employeeName/connectorName 回填 + sort）](../requirement/REQ-0149_LLM_LOG_QUERY_ENRICHMENT.md)（in-progress） | [开发记录](../development/REQ-0149_DEVELOPMENT.md) | — |
 | | [REQ-0150 LLM 日志页 UI 合规重构（select/合并列/排序/四态）+ UI.md 规则](../requirement/REQ-0150_LLM_LOGS_PAGE_UI_COMPLIANCE.md)（in-progress） | [开发记录](../development/REQ-0150_DEVELOPMENT.md) | — |
 | [ROCK_PROJECT_MANAGEMENT_PLAN](../plan/ROCK_PROJECT_MANAGEMENT_PLAN.md) | [REQ-0154 Rock 项目管理页 + 项目本地目录自定义](../requirement/REQ-0154_ROCK_PROJECT_MANAGEMENT.md)（in-review） | [开发记录](../development/REQ-0154_DEVELOPMENT.md) | — |
+| [ROCK_CLIENT_OPTIMIZATION_PLAN](../plan/ROCK_CLIENT_OPTIMIZATION_PLAN.md) | [REQ-0158 任务归档目录 tasks → .tasks + 启动迁移](../requirement/REQ-0158_ROCK_TASK_ARCHIVE_DOT_TASKS.md)（in-review） | [开发记录](../development/REQ-0158_DEVELOPMENT.md) | — |
+| | [REQ-0159 connector key 设置页可修改](../requirement/REQ-0159_ROCK_CONNECTOR_KEY_SETTINGS_EDIT.md)（in-review） | [开发记录](../development/REQ-0159_DEVELOPMENT.md) | — |
+| | [REQ-0160 抑制 deepseek 模型 listing 与添加模型提示](../requirement/REQ-0160_ROCK_DEEPSEEK_LISTING_SUPPRESS.md)（in-review） | [开发记录](../development/REQ-0160_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 
