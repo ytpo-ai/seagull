@@ -83,24 +83,6 @@
     "modelIds": ["mistral-large-latest", "mistral-medium-latest", "mistral-small-latest", "codestral-latest"]
   },
   {
-    "key": "alibaba",
-    "label": "阿里云百炼 (Qwen)",
-    "category": "alibaba",
-    "formats": ["openai-compatible"],
-    "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1",
-    "endpoints": {
-      "chat-completions": { "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1" },
-      "anthropic-messages": { "baseUrl": "https://dashscope.aliyuncs.com/apps/anthropic" }
-    },
-    "description": "通义千问 (Qwen) 系列模型",
-    "icon": "qwen",
-    "provider": "alibaba",
-    "modelIds": [
-      "qwen-max", "qwen4-max", "qwen3.8-max", "qwen3.6-plus", "qwen3.5-plus",
-      "qwen3-coder-plus", "qwen3-coder-flash", "qwen-plus", "qwen-flash"
-    ]
-  },
-  {
     "key": "moonshot",
     "label": "Moonshot (Kimi)",
     "category": "moonshotai",
@@ -174,20 +156,5 @@
     "icon": "doubao",
     "provider": "volcengine",
     "modelIds": ["doubao-seed-2-1-pro-260628", "doubao-seed-2-1-turbo-260628", "doubao-seed-2-0-mini-260428"]
-  },
-  {
-    "key": "alibaba-token-plan",
-    "label": "阿里云百炼 (Token Plan)",
-    "category": "alibaba-token-plan",
-    "formats": ["openai-compatible"],
-    "baseUrl": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
-    "endpoints": {
-      "chat-completions": { "baseUrl": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1" },
-      "anthropic-messages": { "baseUrl": "https://dashscope-intl.aliyuncs.com/apps/anthropic" }
-    },
-    "description": "百炼国际版 Token Plan",
-    "icon": "alibaba",
-    "provider": "alibaba-token-plan",
-    "modelIds": ["qwen3-max", "qwen3-coder-plus"]
   }
 ]
