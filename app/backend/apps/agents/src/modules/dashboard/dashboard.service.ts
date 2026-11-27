@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { ConnectorSession, ConnectorSessionDocument } from '../../schemas/connector-session.schema';
 import { WorkItem, WorkItemDocument } from '../../schemas/work-item.schema';
 import { LlmLog, LlmLogDocument } from '../../schemas/llm-log.schema';
 import { Agent, AgentDocument } from '../../schemas/agent.schema';
@@ -32,7 +31,7 @@ interface BotRow {
 }
 
 export interface DashboardOverview {
-  counts: { runningTasks: number };
+  counts: { executing: number; pendingReview: number };
   totals: { today: PeriodTotals; week: PeriodTotals; month: PeriodTotals };
   byBot: BotRow[];
 }
@@ -80,8 +79,6 @@ const ZERO = (): { today: number; week: number; month: number } => ({ today: 0, 
 @Injectable()
 export class DashboardService {
   constructor(
-    @InjectModel(ConnectorSession.name)
-    private readonly connectorSessionModel: Model<ConnectorSessionDocument>,
     @InjectModel(WorkItem.name)
     private readonly workItemModel: Model<WorkItemDocument>,
     @InjectModel(LlmLog.name)
@@ -95,8 +92,8 @@ export class DashboardService {
     const weekStart = startOfWeekShanghai(now);
     const monthStart = startOfMonthShanghai(now);
 
-    const [runningTasks, taskCounts, tokenCounts] = await Promise.all([
-      this.countRunningTasks(),
+    const [activeTasks, taskCounts, tokenCounts] = await Promise.all([
+      this.countActiveTasks(),
       this.aggregateTaskCounts(monthStart, weekStart, todayStart),
       this.aggregateTokens(monthStart, weekStart, todayStart),
     ]);
@@ -105,18 +102,24 @@ export class DashboardService {
     const byBot = this.mergeBotRows(taskCounts.started, tokenCounts, nameMap);
 
     return {
-      counts: { runningTasks },
+      counts: activeTasks,
       totals: this.summarizeTotals(byBot, taskCounts.accepted, taskCounts.assigned),
       byBot,
     };
   }
 
-  private async countRunningTasks(): Promise<number> {
-    const [inProgressItems, activeSessions] = await Promise.all([
-      this.workItemModel.countDocuments({ status: 'in-progress' }),
-      this.connectorSessionModel.countDocuments({ status: 'active' }),
+  private async countActiveTasks(): Promise<{ executing: number; pendingReview: number }> {
+    const [executing, pendingReview] = await Promise.all([
+      this.workItemModel.countDocuments({ type: 'task', status: 'in-progress' }),
+      this.workItemModel.countDocuments({
+        type: 'task',
+        status: { $in: ['bot-completed', 'awaiting-review'] },
+      }),
     ]);
-    return Number(inProgressItems || 0) + Number(activeSessions || 0);
+    return {
+      executing: Number(executing || 0),
+      pendingReview: Number(pendingReview || 0),
+    };
   }
 
   private async aggregateTaskCounts(monthStart: Date, weekStart: Date, todayStart: Date): Promise<TaskCounts> {

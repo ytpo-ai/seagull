@@ -19,7 +19,7 @@ export interface DashboardBotRow {
 }
 
 export interface DashboardOverview {
-  counts: { runningTasks: number };
+  counts: { executing: number; pendingReview: number };
   totals: {
     today: DashboardTotalsMetrics;
     week: DashboardTotalsMetrics;

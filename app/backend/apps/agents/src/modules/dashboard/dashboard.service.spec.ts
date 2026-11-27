@@ -23,12 +23,10 @@ describe('DashboardService 时间桶边界（Asia/Shanghai, UTC+8）', () => {
 
 describe('DashboardService.getOverview', () => {
   function buildService(overrides: {
-    sessionModel?: any;
     workItemModel?: any;
     llmLogModel?: any;
     agentModel?: any;
   } = {}) {
-    const sessionModel = overrides.sessionModel || { countDocuments: async () => 0 };
     const workItemModel = overrides.workItemModel || {
       countDocuments: async () => 0,
       find: () => ({ select: () => ({ lean: () => ({ exec: async () => [] }) }) }),
@@ -37,7 +35,7 @@ describe('DashboardService.getOverview', () => {
     const agentModel = overrides.agentModel || {
       find: () => ({ select: () => ({ lean: () => ({ exec: async () => [] }) }) }),
     };
-    return new DashboardService(sessionModel, workItemModel, llmLogModel, agentModel);
+    return new DashboardService(workItemModel, llmLogModel, agentModel);
   }
 
   it('按状态聚合任务（started/accepted/assigned）并按本月任务数降序，汇总 totals', async () => {
@@ -55,9 +53,12 @@ describe('DashboardService.getOverview', () => {
       { executorId: 'bot-c', status: 'done', resolution: 'rejected', createdAt: '2026-11-10T00:00:00.000Z' },
     ];
 
-    const sessionModel = { countDocuments: async () => 1 }; // active 会话
     const workItemModel = {
-      countDocuments: async () => 2, // in-progress 任务
+      countDocuments: async (query: any) => {
+        if (query?.status === 'in-progress') return 1; // 执行中任务
+        if (query?.status?.$in) return 2; // 待验收任务（bot-completed + awaiting-review）
+        return 0;
+      },
       find: () => ({ select: () => ({ lean: () => ({ exec: async () => items }) }) }),
     };
     const llmLogModel = {
@@ -84,10 +85,10 @@ describe('DashboardService.getOverview', () => {
       }),
     };
 
-    const service = buildService({ sessionModel, workItemModel, llmLogModel, agentModel });
+    const service = buildService({ workItemModel, llmLogModel, agentModel });
     const result = await service.getOverview(now);
 
-    expect(result.counts.runningTasks).toBe(3); // 2 in-progress + 1 active 会话
+    expect(result.counts).toEqual({ executing: 1, pendingReview: 2 });
 
     // byBot 按本月 started 任务数降序：bot-a(2) > bot-c(1)；bot-b started=0 被过滤
     expect(result.byBot.map((b) => b.botId)).toEqual(['bot-a', 'bot-c']);
@@ -104,7 +105,7 @@ describe('DashboardService.getOverview', () => {
   it('无数据时返回空 byBot 与零 totals', async () => {
     const service = buildService();
     const result = await service.getOverview(new Date('2026-11-27T10:00:00.000Z'));
-    expect(result.counts.runningTasks).toBe(0);
+    expect(result.counts).toEqual({ executing: 0, pendingReview: 0 });
     expect(result.byBot).toEqual([]);
     expect(result.totals.month).toEqual({ tasks: 0, tokens: 0, accepted: 0, assigned: 0 });
   });

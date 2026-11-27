@@ -34,7 +34,7 @@ function formatTokens(value: number): string {
 
 const StatCard: React.FC<{
   title: string;
-  value: number;
+  value: number | string;
   loading?: boolean;
   icon: React.ComponentType<any>;
   color: string;
@@ -47,7 +47,7 @@ const StatCard: React.FC<{
       <div className="min-w-0">
         <p className="text-sm text-gray-500">{title}</p>
         <p className="mt-0.5 text-xl font-semibold text-gray-900">
-          {loading ? '…' : formatNumber(value)}
+          {loading ? '…' : (typeof value === 'number' ? formatNumber(value) : value)}
         </p>
       </div>
     </div>
@@ -196,8 +196,8 @@ const Dashboard: React.FC = () => {
           color="text-blue-600"
         />
         <StatCard
-          title="当前执行中任务数"
-          value={overview?.counts.runningTasks ?? 0}
+          title="执行中 + 待验收任务"
+          value={`${formatNumber(overview?.counts.executing ?? 0)} + ${formatNumber(overview?.counts.pendingReview ?? 0)}`}
           loading={loadingOverview}
           icon={BoltIcon}
           color="text-amber-600"
