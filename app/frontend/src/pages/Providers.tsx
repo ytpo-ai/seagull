@@ -1273,7 +1273,7 @@ const ProviderEditDrawer: React.FC<{
                         const m = testModels.find((x) => x.id === id);
                         return (
                           <option key={id} value={id}>
-                            {m ? `${m.name} · ${m.id} · ${m.provider}` : id}
+                            {m ? `${m.name} · ${m.provider}` : id}
                           </option>
                         );
                       })}
