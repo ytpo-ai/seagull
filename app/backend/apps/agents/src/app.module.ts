@@ -29,6 +29,7 @@ import { ConnectorsModule } from './modules/connectors/connectors.module';
 import { WorkQueueModule } from './modules/work-queue/work-queue.module';
 import { HrEvaluationModule } from './modules/hr-evaluation/hr-evaluation.module';
 import { LlmLogModule } from './modules/llm-logs/llm-log.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -57,6 +58,7 @@ import { LlmLogModule } from './modules/llm-logs/llm-log.module';
     WorkQueueModule,
     HrEvaluationModule,
     LlmLogModule,
+    DashboardModule,
     ApiKeysModule,
     AgentTaskModule,
     PromptRegistryAdminModule,

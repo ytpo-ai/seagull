@@ -50,6 +50,7 @@ export class GatewayProxyService {
       originalUrl.startsWith('/api/model-management') ||
       originalUrl.startsWith('/api/providers') ||
       originalUrl.startsWith('/api/usage') ||
+      originalUrl.startsWith('/api/dashboard') ||
       originalUrl.startsWith('/api/prompt-registry') ||
       originalUrl.startsWith('/api/agent-action-logs') ||
       originalUrl.startsWith('/api/llm-logs') ||
