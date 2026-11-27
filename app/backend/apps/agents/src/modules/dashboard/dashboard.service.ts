@@ -16,6 +16,13 @@ interface PeriodMetrics {
   tokens: number;
 }
 
+interface PeriodTotals extends PeriodMetrics {
+  /** 已验收通过的任务数（status=done 且 resolution=accepted）。 */
+  accepted: number;
+  /** 分配给成员的任务数（executorId 非空且非 cancelled）。 */
+  assigned: number;
+}
+
 interface BotRow {
   botId: string;
   botName: string;
@@ -26,13 +33,21 @@ interface BotRow {
 
 export interface DashboardOverview {
   counts: { runningTasks: number };
-  totals: { today: PeriodMetrics; week: PeriodMetrics; month: PeriodMetrics };
+  totals: { today: PeriodTotals; week: PeriodTotals; month: PeriodTotals };
   byBot: BotRow[];
 }
 
 type CountMap = Map<string, { today: number; week: number; month: number }>;
 
-const EXECUTED_WORK_ITEM_STATUSES = ['in-progress', 'bot-completed', 'awaiting-review', 'done'];
+interface TaskCounts {
+  /** 执行中及后续状态（in-progress / bot-completed / awaiting-review / done）的任务数，用于排行。 */
+  started: CountMap;
+  accepted: CountMap;
+  assigned: CountMap;
+}
+
+/** 「执行中 + 后续状态」集合：排除 pending（任务池 / 分配未处理）与 cancelled。 */
+const STARTED_WORK_ITEM_STATUSES = ['in-progress', 'bot-completed', 'awaiting-review', 'done'];
 
 /**
  * 将某个时刻归一化到「Asia/Shanghai 当日 00:00」的 UTC 时刻。
@@ -86,12 +101,12 @@ export class DashboardService {
       this.aggregateTokens(monthStart, weekStart, todayStart),
     ]);
 
-    const nameMap = await this.resolveBotNames(taskCounts, tokenCounts);
-    const byBot = this.mergeBotRows(taskCounts, tokenCounts, nameMap);
+    const nameMap = await this.resolveBotNames(taskCounts.started, tokenCounts);
+    const byBot = this.mergeBotRows(taskCounts.started, tokenCounts, nameMap);
 
     return {
       counts: { runningTasks },
-      totals: this.summarizeTotals(byBot),
+      totals: this.summarizeTotals(byBot, taskCounts.accepted, taskCounts.assigned),
       byBot,
     };
   }
@@ -104,65 +119,52 @@ export class DashboardService {
     return Number(inProgressItems || 0) + Number(activeSessions || 0);
   }
 
-  private async aggregateTaskCounts(monthStart: Date, weekStart: Date, todayStart: Date): Promise<CountMap> {
-    const map: CountMap = new Map();
+  private async aggregateTaskCounts(monthStart: Date, weekStart: Date, todayStart: Date): Promise<TaskCounts> {
+    const started: CountMap = new Map();
+    const accepted: CountMap = new Map();
+    const assigned: CountMap = new Map();
 
-    // 主口径：connector_sessions，每条 = Rock 一次执行会话。
-    const sessionRows = await this.connectorSessionModel.aggregate([
-      { $match: { createdAt: { $gte: monthStart } } },
-      {
-        $group: {
-          _id: '$agentId',
-          today: { $sum: { $cond: [{ $gte: ['$createdAt', todayStart] }, 1, 0] } },
-          week: { $sum: { $cond: [{ $gte: ['$createdAt', weekStart] }, 1, 0] } },
-          month: { $sum: 1 },
-        },
-      },
-    ]);
-    for (const row of sessionRows) {
-      const botId = String(row._id || '');
+    const items = await this.workItemModel
+      .find({
+        type: 'task',
+        executorId: { $exists: true, $type: 'string', $ne: '' },
+        createdAt: { $gte: monthStart },
+      })
+      .select({ id: 1, executorId: 1, status: 1, resolution: 1, createdAt: 1 })
+      .lean()
+      .exec();
+
+    for (const item of items) {
+      const botId = String(item.executorId || '');
       if (!botId) continue;
-      map.set(botId, {
-        today: Number(row.today || 0),
-        week: Number(row.week || 0),
-        month: Number(row.month || 0),
-      });
+      const createdMs = item.createdAt ? new Date(item.createdAt).getTime() : Number.NaN;
+      if (Number.isNaN(createdMs)) continue;
+
+      const isStarted = STARTED_WORK_ITEM_STATUSES.includes(String(item.status || ''));
+      const isAccepted = item.status === 'done' && item.resolution === 'accepted';
+      const isAssigned = item.status !== 'cancelled';
+
+      if (isAssigned) this.bump(assigned, botId, createdMs, monthStart, weekStart, todayStart);
+      if (isAccepted) this.bump(accepted, botId, createdMs, monthStart, weekStart, todayStart);
+      if (isStarted) this.bump(started, botId, createdMs, monthStart, weekStart, todayStart);
     }
 
-    // 兜底：已进入执行态但没有任何 connector_session 的 work_item。
-    const coveredTaskIds = await this.connectorSessionModel.distinct('taskId', {
-      taskId: { $exists: true, $type: 'string', $ne: '' },
-    });
-    const itemRows = await this.workItemModel.aggregate([
-      {
-        $match: {
-          type: 'task',
-          executorId: { $exists: true, $type: 'string', $ne: '' },
-          status: { $in: EXECUTED_WORK_ITEM_STATUSES },
-          id: { $nin: (coveredTaskIds || []).filter(Boolean) },
-          updatedAt: { $gte: monthStart },
-        },
-      },
-      {
-        $group: {
-          _id: '$executorId',
-          today: { $sum: { $cond: [{ $gte: ['$updatedAt', todayStart] }, 1, 0] } },
-          week: { $sum: { $cond: [{ $gte: ['$updatedAt', weekStart] }, 1, 0] } },
-          month: { $sum: 1 },
-        },
-      },
-    ]);
-    for (const row of itemRows) {
-      const botId = String(row._id || '');
-      if (!botId) continue;
-      const existing = map.get(botId) || ZERO();
-      existing.today += Number(row.today || 0);
-      existing.week += Number(row.week || 0);
-      existing.month += Number(row.month || 0);
-      map.set(botId, existing);
-    }
+    return { started, accepted, assigned };
+  }
 
-    return map;
+  private bump(
+    map: CountMap,
+    botId: string,
+    createdMs: number,
+    monthStart: Date,
+    weekStart: Date,
+    todayStart: Date,
+  ): void {
+    const entry = map.get(botId) || ZERO();
+    if (createdMs >= monthStart.getTime()) entry.month += 1;
+    if (createdMs >= weekStart.getTime()) entry.week += 1;
+    if (createdMs >= todayStart.getTime()) entry.today += 1;
+    map.set(botId, entry);
   }
 
   private async aggregateTokens(monthStart: Date, weekStart: Date, todayStart: Date): Promise<CountMap> {
@@ -250,11 +252,15 @@ export class DashboardService {
     return rows.filter((row) => row.month.tasks > 0 || row.month.tokens > 0);
   }
 
-  private summarizeTotals(byBot: BotRow[]): DashboardOverview['totals'] {
+  private summarizeTotals(
+    byBot: BotRow[],
+    accepted: CountMap,
+    assigned: CountMap,
+  ): DashboardOverview['totals'] {
     const totals: DashboardOverview['totals'] = {
-      today: { tasks: 0, tokens: 0 },
-      week: { tasks: 0, tokens: 0 },
-      month: { tasks: 0, tokens: 0 },
+      today: { tasks: 0, tokens: 0, accepted: 0, assigned: 0 },
+      week: { tasks: 0, tokens: 0, accepted: 0, assigned: 0 },
+      month: { tasks: 0, tokens: 0, accepted: 0, assigned: 0 },
     };
     for (const bot of byBot) {
       (['today', 'week', 'month'] as PeriodKey[]).forEach((key) => {
@@ -262,6 +268,20 @@ export class DashboardService {
         totals[key].tokens += bot[key].tokens;
       });
     }
+    (['today', 'week', 'month'] as PeriodKey[]).forEach((key) => {
+      totals[key].accepted = this.sumMap(accepted)[key];
+      totals[key].assigned = this.sumMap(assigned)[key];
+    });
     return totals;
+  }
+
+  private sumMap(map: CountMap): { today: number; week: number; month: number } {
+    const sum = { today: 0, week: 0, month: 0 };
+    for (const value of map.values()) {
+      sum.today += value.today;
+      sum.week += value.week;
+      sum.month += value.month;
+    }
+    return sum;
   }
 }

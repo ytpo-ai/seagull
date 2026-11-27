@@ -5,6 +5,11 @@ export interface DashboardPeriodMetrics {
   tokens: number;
 }
 
+export interface DashboardTotalsMetrics extends DashboardPeriodMetrics {
+  accepted: number;
+  assigned: number;
+}
+
 export interface DashboardBotRow {
   botId: string;
   botName: string;
@@ -16,9 +21,9 @@ export interface DashboardBotRow {
 export interface DashboardOverview {
   counts: { runningTasks: number };
   totals: {
-    today: DashboardPeriodMetrics;
-    week: DashboardPeriodMetrics;
-    month: DashboardPeriodMetrics;
+    today: DashboardTotalsMetrics;
+    week: DashboardTotalsMetrics;
+    month: DashboardTotalsMetrics;
   };
   byBot: DashboardBotRow[];
 }

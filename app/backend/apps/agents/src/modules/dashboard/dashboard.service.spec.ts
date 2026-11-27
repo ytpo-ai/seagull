@@ -28,62 +28,44 @@ describe('DashboardService.getOverview', () => {
     llmLogModel?: any;
     agentModel?: any;
   } = {}) {
-    const sessionModel = overrides.sessionModel || {
-      aggregate: async () => [],
-      distinct: async () => [],
-      countDocuments: async () => 0,
-    };
+    const sessionModel = overrides.sessionModel || { countDocuments: async () => 0 };
     const workItemModel = overrides.workItemModel || {
-      aggregate: async () => [],
       countDocuments: async () => 0,
+      find: () => ({ select: () => ({ lean: () => ({ exec: async () => [] }) }) }),
     };
-    const llmLogModel = overrides.llmLogModel || {
-      aggregate: async () => [],
-    };
+    const llmLogModel = overrides.llmLogModel || { aggregate: async () => [] };
     const agentModel = overrides.agentModel || {
       find: () => ({ select: () => ({ lean: () => ({ exec: async () => [] }) }) }),
     };
     return new DashboardService(sessionModel, workItemModel, llmLogModel, agentModel);
   }
 
-  it('合并任务数与 token、按本月任务数降序，并汇总 totals', async () => {
-    const sessionCalls: any[] = [];
-    const workItemCalls: any[] = [];
+  it('按状态聚合任务（started/accepted/assigned）并按本月任务数降序，汇总 totals', async () => {
+    const now = new Date('2026-11-27T10:00:00.000Z');
+    const items = [
+      // bot-a：今日完成并验收通过
+      { executorId: 'bot-a', status: 'done', resolution: 'accepted', createdAt: '2026-11-27T02:00:00.000Z' },
+      // bot-a：本周执行中
+      { executorId: 'bot-a', status: 'in-progress', resolution: undefined, createdAt: '2026-11-24T00:00:00.000Z' },
+      // bot-b：本月分配但未处理（pending）→ 只计 assigned
+      { executorId: 'bot-b', status: 'pending', resolution: undefined, createdAt: '2026-11-10T00:00:00.000Z' },
+      // bot-b：已取消 → 不计
+      { executorId: 'bot-b', status: 'cancelled', resolution: undefined, createdAt: '2026-11-10T00:00:00.000Z' },
+      // bot-c：本月 done 但驳回 → 计 started + assigned，不计 accepted
+      { executorId: 'bot-c', status: 'done', resolution: 'rejected', createdAt: '2026-11-10T00:00:00.000Z' },
+    ];
 
-    const sessionModel = {
-      countDocuments: async () => 1, // active 会话
-      distinct: async () => ['task-covered'],
-      aggregate: async (pipeline: any[]) => {
-        sessionCalls.push(pipeline);
-        return [
-          { _id: 'bot-a', today: 1, week: 2, month: 5 },
-          { _id: 'bot-b', today: 0, week: 1, month: 10 },
-        ];
-      },
-    };
+    const sessionModel = { countDocuments: async () => 1 }; // active 会话
     const workItemModel = {
       countDocuments: async () => 2, // in-progress 任务
-      aggregate: async (pipeline: any[]) => {
-        workItemCalls.push(pipeline);
-        return [{ _id: 'bot-c', today: 1, week: 1, month: 1 }];
-      },
+      find: () => ({ select: () => ({ lean: () => ({ exec: async () => items }) }) }),
     };
-    const llmLogCalls: any[] = [];
     const llmLogModel = {
       aggregate: async (pipeline: any[]) => {
-        llmLogCalls.push(pipeline);
-        const stage = pipeline[0];
-        const match = stage?.$match;
-        if (match?.botName) {
-          // 名字回退查询
-          return [];
-        }
+        const match = pipeline[0]?.$match;
+        if (match?.botName) return [];
         if (match?.timestamp) {
-          // token 聚合
-          return [
-            { _id: 'bot-a', todayTokens: 100, weekTokens: 200, monthTokens: 500 },
-            { _id: 'bot-b', todayTokens: 0, weekTokens: 50, monthTokens: 900 },
-          ];
+          return [{ _id: 'bot-a', todayTokens: 100, weekTokens: 200, monthTokens: 300 }];
         }
         return [];
       },
@@ -93,8 +75,9 @@ describe('DashboardService.getOverview', () => {
         select: () => ({
           lean: () => ({
             exec: async () => [
-              { id: 'bot-a', name: 'Coder-A' },
-              { id: 'bot-b', name: 'Coder-B' },
+              { id: 'bot-a', name: 'A' },
+              { id: 'bot-b', name: 'B' },
+              { id: 'bot-c', name: 'C' },
             ],
           }),
         }),
@@ -102,25 +85,20 @@ describe('DashboardService.getOverview', () => {
     };
 
     const service = buildService({ sessionModel, workItemModel, llmLogModel, agentModel });
-    const result = await service.getOverview(new Date('2026-11-27T10:00:00.000Z'));
+    const result = await service.getOverview(now);
 
-    expect(result.counts.runningTasks).toBe(3); // 1 active 会话 + 2 in-progress
+    expect(result.counts.runningTasks).toBe(3); // 2 in-progress + 1 active 会话
 
-    // byBot 按本月任务数降序：bot-b(10) > bot-a(5) > bot-c(1)
-    expect(result.byBot.map((b) => b.botId)).toEqual(['bot-b', 'bot-a', 'bot-c']);
-    expect(result.byBot[0].botName).toBe('Coder-B');
-    expect(result.byBot[0].month).toEqual({ tasks: 10, tokens: 900 });
-    expect(result.byBot[1].month).toEqual({ tasks: 5, tokens: 500 });
+    // byBot 按本月 started 任务数降序：bot-a(2) > bot-c(1)；bot-b started=0 被过滤
+    expect(result.byBot.map((b) => b.botId)).toEqual(['bot-a', 'bot-c']);
+    expect(result.byBot[0].month).toEqual({ tasks: 2, tokens: 300 });
+    expect(result.byBot[0].today).toEqual({ tasks: 1, tokens: 100 });
+    expect(result.byBot[1].month).toEqual({ tasks: 1, tokens: 0 });
 
-    // totals = 各 bot 求和
-    expect(result.totals.month).toEqual({ tasks: 16, tokens: 1400 });
-    expect(result.totals.today).toEqual({ tasks: 2, tokens: 100 });
-    expect(result.totals.week).toEqual({ tasks: 4, tokens: 250 });
-
-    // work_items 兜底 $match 应带上 connector_session 已覆盖的 taskId（去重）
-    const itemMatch = workItemCalls[0][0].$match;
-    expect(itemMatch.id.$nin).toContain('task-covered');
-    expect(itemMatch.status.$in).toContain('done');
+    // totals：started/token 由 byBot 汇总，accepted/assigned 由全量 work_items 汇总
+    expect(result.totals.today).toEqual({ tasks: 1, tokens: 100, accepted: 1, assigned: 1 });
+    expect(result.totals.week).toEqual({ tasks: 2, tokens: 200, accepted: 1, assigned: 2 });
+    expect(result.totals.month).toEqual({ tasks: 3, tokens: 300, accepted: 1, assigned: 4 });
   });
 
   it('无数据时返回空 byBot 与零 totals', async () => {
@@ -128,6 +106,6 @@ describe('DashboardService.getOverview', () => {
     const result = await service.getOverview(new Date('2026-11-27T10:00:00.000Z'));
     expect(result.counts.runningTasks).toBe(0);
     expect(result.byBot).toEqual([]);
-    expect(result.totals.month).toEqual({ tasks: 0, tokens: 0 });
+    expect(result.totals.month).toEqual({ tasks: 0, tokens: 0, accepted: 0, assigned: 0 });
   });
 });

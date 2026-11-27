@@ -4,7 +4,7 @@ import { agentService } from '../services/agentService';
 import projectService from '../services/projectService';
 import {
   dashboardService,
-  DashboardPeriodMetrics,
+  DashboardTotalsMetrics,
 } from '../services/dashboardService';
 import {
   CommandLineIcon,
@@ -54,7 +54,7 @@ const StatCard: React.FC<{
   </div>
 );
 
-const PeriodCard: React.FC<{ label: string; metrics: DashboardPeriodMetrics; loading?: boolean }> = ({
+const PeriodCard: React.FC<{ label: string; metrics: DashboardTotalsMetrics; loading?: boolean }> = ({
   label,
   metrics,
   loading,
@@ -64,7 +64,16 @@ const PeriodCard: React.FC<{ label: string; metrics: DashboardPeriodMetrics; loa
     <dl className="mt-3 space-y-2">
       <div className="flex items-center justify-between">
         <dt className="text-sm text-gray-500">执行任务数</dt>
-        <dd className="text-base font-semibold text-gray-900">{loading ? '…' : formatNumber(metrics.tasks)}</dd>
+        <dd className="text-base font-semibold text-gray-900">
+          {loading ? '…' : (
+            <>
+              {formatNumber(metrics.accepted)}
+              <span className="mx-1 text-green-600">✓</span>
+              <span className="text-gray-400">/</span>
+              <span className="ml-1">{formatNumber(metrics.assigned)}</span>
+            </>
+          )}
+        </dd>
       </div>
       <div className="flex items-center justify-between">
         <dt className="text-sm text-gray-500">Token 消耗</dt>
@@ -197,9 +206,9 @@ const Dashboard: React.FC = () => {
 
       {/* 今日/本周/本月 总览 */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <PeriodCard label="今日" metrics={overview?.totals.today ?? { tasks: 0, tokens: 0 }} loading={loadingOverview} />
-        <PeriodCard label="本周" metrics={overview?.totals.week ?? { tasks: 0, tokens: 0 }} loading={loadingOverview} />
-        <PeriodCard label="本月" metrics={overview?.totals.month ?? { tasks: 0, tokens: 0 }} loading={loadingOverview} />
+        <PeriodCard label="今日" metrics={overview?.totals.today ?? { tasks: 0, tokens: 0, accepted: 0, assigned: 0 }} loading={loadingOverview} />
+        <PeriodCard label="本周" metrics={overview?.totals.week ?? { tasks: 0, tokens: 0, accepted: 0, assigned: 0 }} loading={loadingOverview} />
+        <PeriodCard label="本月" metrics={overview?.totals.month ?? { tasks: 0, tokens: 0, accepted: 0, assigned: 0 }} loading={loadingOverview} />
       </div>
 
       {/* 分 Bot 排行榜 */}
