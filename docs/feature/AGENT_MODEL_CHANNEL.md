@@ -59,6 +59,7 @@
 | [LEGACY_LLM_PROVIDER_CLEANUP_PLAN](../plan/LEGACY_LLM_PROVIDER_CLEANUP_PLAN.md) | [REQ-0151 旧路径迁移到渠道](../requirement/REQ-0151_LEGACY_PROVIDER_PATH_MIGRATION.md) | [开发记录](../development/REQ-0151_DEVELOPMENT.md) | — |
 | | [REQ-0152 删除旧 Provider 代码与遗留端点](../requirement/REQ-0152_DELETE_LEGACY_PROVIDER_CODE.md) | [开发记录](../development/REQ-0152_DEVELOPMENT.md) | — |
 | | [REQ-0153 清理 @ai-sdk 依赖与 LLM_PROVIDER_V2 环境变量](../requirement/REQ-0153_CLEANUP_AISDK_DEPS_ENV.md) | [开发记录](../development/REQ-0153_DEVELOPMENT.md) | — |
+| [MODEL_CHANNEL_PROVIDER_SUPPORT_MODELS_UI_PLAN](../plan/MODEL_CHANNEL_PROVIDER_SUPPORT_MODELS_UI_PLAN.md) | [REQ-0157 支持模型 Tab 展示与搜索优化](../requirement/REQ-0157_PROVIDER_SUPPORT_MODELS_UI.md) | [开发记录](../development/REQ-0157_DEVELOPMENT.md) | — |
 
 ## 3. 相关文档
 

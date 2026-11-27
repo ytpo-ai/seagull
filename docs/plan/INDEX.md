@@ -268,5 +268,6 @@
 | PLAN-0269 | [LEGACY_LLM_PROVIDER_CLEANUP_PLAN.md](./LEGACY_LLM_PROVIDER_CLEANUP_PLAN.md) | 清理旧 LLM 接入代码（V1 Provider + AIV2Provider + @ai-sdk/* + LLM_PROVIDER_V2_*） | done |
 | PLAN-0270 | [ROCK_PROJECT_MANAGEMENT_PLAN.md](./ROCK_PROJECT_MANAGEMENT_PLAN.md) | Plan: Rock 项目管理页 + 项目本地目录自定义 | done |
 | PLAN-0271 | [SEAGULL_DASHBOARD_OVERVIEW_PLAN.md](./SEAGULL_DASHBOARD_OVERVIEW_PLAN.md) | Plan: Seagull 仪表盘概览（bot/项目/执行中任务 + 执行任务数/token 分 bot 排行） | approved |
+| PLAN-0272 | [MODEL_CHANNEL_PROVIDER_SUPPORT_MODELS_UI_PLAN.md](./MODEL_CHANNEL_PROVIDER_SUPPORT_MODELS_UI_PLAN.md) | 渠道编辑「支持模型」Tab 展示与搜索优化 | approved |
 
-**合计**： 248 个计划文档。
+**合计**： 249 个计划文档。

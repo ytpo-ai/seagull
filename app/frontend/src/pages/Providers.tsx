@@ -14,7 +14,6 @@ import {
   GlobeAltIcon,
   SparklesIcon,
   ChevronRightIcon,
-  XMarkIcon,
   MagnifyingGlassIcon,
   EllipsisHorizontalIcon,
   PowerIcon,
@@ -547,7 +546,7 @@ const ModelMultiSelect: React.FC<{
 
   const candidates = searchResult?.items || [];
   const total = searchResult?.total || 0;
-  const hasMore = page * pageSize < total;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
     <div className="space-y-3">
@@ -557,28 +556,33 @@ const ModelMultiSelect: React.FC<{
       </div>
 
       {/* 已选模型 */}
-      <div className="flex flex-wrap gap-2">
-        {selectedModels.length === 0 && (
-          <p className="text-xs text-muted-foreground">尚未添加模型，请从下方模型库搜索选择</p>
-        )}
-        {selectedModels.map((m) => (
-          <span
-            key={m.id}
-            className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary"
-          >
-            {m.name}
-            <button
-              type="button"
-              onClick={() => onChange(selectedIds.filter((id) => id !== m.id))}
-              className="text-primary/70 hover:text-primary"
-              title="移除"
-              aria-label={`移除 ${m.name}`}
-            >
-              <XMarkIcon className="h-3.5 w-3.5" />
-            </button>
-          </span>
-        ))}
-      </div>
+      {selectedModels.length === 0 ? (
+        <p className="text-xs text-muted-foreground">尚未添加模型，请从下方模型库搜索选择</p>
+      ) : (
+        <div className="max-h-48 divide-y divide-border overflow-y-auto rounded-lg border border-border">
+          {selectedModels.map((m) => (
+            <div key={m.id} className="flex items-center justify-between gap-2 px-3 py-2">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-foreground">{m.name}</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  <span className="font-mono">{m.id}</span>
+                  <span className="mx-1">·</span>
+                  <span>{m.provider}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onChange(selectedIds.filter((id) => id !== m.id))}
+                className="shrink-0 rounded p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                title="移除"
+                aria-label={`移除 ${m.name}`}
+              >
+                <TrashIcon className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* 从模型库搜索添加 */}
       <div className="space-y-2">
@@ -587,7 +591,7 @@ const ModelMultiSelect: React.FC<{
           <input
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="搜索模型名称 / ID"
+            placeholder="搜索模型名 / ID / 外部提供商 / 系列"
             className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
@@ -618,14 +622,15 @@ const ModelMultiSelect: React.FC<{
                 type="button"
                 disabled={added}
                 onClick={() => onChange([...selectedIds, m.id])}
-                className="flex w-full items-center justify-between px-3 py-2 text-left text-sm text-foreground hover:bg-muted disabled:opacity-50"
+                className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-muted disabled:opacity-50"
               >
-                <span className="flex min-w-0 items-center gap-2">
-                  <span className="truncate">{m.name}</span>
-                  {m.family && (
-                    <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">{m.family}</span>
-                  )}
-                  <span className="truncate text-xs text-muted-foreground">{m.provider}</span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-sm font-medium text-foreground">{m.name}</span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    <span className="font-mono">{m.id}</span>
+                    <span className="mx-1">·</span>
+                    <span>{m.provider}</span>
+                  </span>
                 </span>
                 {added ? (
                   <CheckCircleIcon className="h-4 w-4 shrink-0 text-primary" />
@@ -636,15 +641,27 @@ const ModelMultiSelect: React.FC<{
             );
           })}
         </div>
-        {hasMore && (
+        <div className="flex items-center justify-between gap-2">
           <button
             type="button"
-            onClick={() => setPage((p) => p + 1)}
-            className="w-full rounded-lg border border-border py-1.5 text-xs text-muted-foreground hover:bg-muted"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className="rounded-lg border border-border px-3 py-1.5 text-xs text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
           >
-            加载更多（已显示 {candidates.length} / {total}）
+            上一页
           </button>
-        )}
+          <span className="text-xs text-muted-foreground">
+            第 {page} / {totalPages} 页
+          </span>
+          <button
+            type="button"
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            className="rounded-lg border border-border px-3 py-1.5 text-xs text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            下一页
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -1256,7 +1273,7 @@ const ProviderEditDrawer: React.FC<{
                         const m = testModels.find((x) => x.id === id);
                         return (
                           <option key={id} value={id}>
-                            {m?.name || id}
+                            {m ? `${m.name} · ${m.id} · ${m.provider}` : id}
                           </option>
                         );
                       })}

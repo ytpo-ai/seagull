@@ -236,7 +236,7 @@ export class ModelManagementService implements OnModuleInit {
     const keyword = String(params.keyword || '').trim();
     if (keyword) {
       const regex = new RegExp(escapeRegExp(keyword), 'i');
-      query.$or = [{ name: regex }, { model: regex }, { id: regex }];
+      query.$or = [{ name: regex }, { model: regex }, { id: regex }, { provider: regex }, { family: regex }];
     }
     if (params.provider) {
       query.provider = this.normalizeProvider(params.provider);
