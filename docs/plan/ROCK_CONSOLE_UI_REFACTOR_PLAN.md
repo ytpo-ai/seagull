@@ -33,7 +33,8 @@ Rock 的真实能力是：管理 agent bot、把 bot 绑定到本机 agent 工�
 4. [ ] 数据状态查询提升为一级面板。
 5. [ ] 工具识别页（探测本机已装工具 + 只读展示）。
 6. [ ] Rock 概览面板 + 任务管理面板（云端队列）+ 默认落地切概览。
-7. [ ] 验证（`test:gui` / `DSH_SNAPSHOT=replay test:web` / `build` / coverage）+ 提交。
+7. [ ] Rock 概览面板完善（对齐 Seagull 概览，REQ-0156）：bot/项目/执行中任务统计卡 + 今日/本周/本月执行任务数+token 消耗 + 分 bot 任务/Token 双排行榜（横向柱图 + 周期切换）。
+8. [ ] 验证（`test:gui` / `DSH_SNAPSHOT=replay test:web` / `build` / coverage）+ 提交。
 
 ## 5. Requirement 拆解
 
@@ -41,11 +42,12 @@ Rock 的真实能力是：管理 agent bot、把 bot 绑定到本机 agent 工�
 |------|----------|------|------|
 | REQ-0029 | Rock 控制台导航壳（裁剪 + 品牌 + 默认落地） | [REQ-0029_ROCK_CONSOLE_SHELL](../requirement/REQ-0029_ROCK_CONSOLE_SHELL.md) | in-progress |
 | REQ-0030 | Rock 控制台面板（bot 管理绑定锁定 / 数据状态查询 / 工具识别） | [REQ-0030_ROCK_CONSOLE_PANELS](../requirement/REQ-0030_ROCK_CONSOLE_PANELS.md) | draft |
-| REQ-0031 | Rock 概览与任务（概览面板 + 任务管理 + 默认落地切概览） | [REQ-0031_ROCK_OVERVIEW_TASK](../requirement/REQ-0031_ROCK_OVERVIEW_TASK.md) | draft |
+| REQ-0031 | Rock 概览与任务（概览面板 + 任务管理 + 默认落地切概览） | [REQ-0031_ROCK_OVERVIEW_TASK](../requirement/REQ-0031_ROCK_OVERVIEW_TASK.md) | done |
+| REQ-0156 | Rock 概览面板完善（对齐 Seagull 概览：统计卡 + 执行任务数/token + 分 bot 排行榜） | [REQ-0156_ROCK_OVERVIEW_ENHANCE](../requirement/REQ-0156_ROCK_OVERVIEW_ENHANCE.md) | in-progress |
 
 ## 6. 关键影响点
 
-- **Rock 仓库（`workspace/rock`）**：`packages/bundle/rock-app/`（cordis patch）、`packages/rock/`（rock-bot-manager / rock-observability / seagull-identity / 新增 rock-* 插件）。
+- **Rock 仓库（`workspace/rock`）**：`packages/bundle/rock-app/`（cordis patch）、`packages/rock/`（rock-bot-manager / rock-observability / seagull-identity / 新增 rock-* 插件）；REQ-0156 增改 `rock-log-store` / `cloud-llm-adapter` / `rock-tasks`（host remote + client 概览面板）。
 - **Seagull 后端**：无改动（任务管理复用已就绪的 `GET /v1/connectors/gateway/tasks` `pollTasks`）。
 - **数据库**：无新增集合（绑定持久化复用 Rock 本地存储，如 `.rock/bots.json`）。
 - **API**：Rock 侧新增 Typert Remote 面（工具清单 / 绑定读写 / 任务轮询 / 概览聚合）。
@@ -61,4 +63,5 @@ Rock 的真实能力是：管理 agent bot、把 bot 绑定到本机 agent 工�
 ## 8. 备注
 
 - 成本估算：约 22 人日（单人，熟悉 DSH 插件架构）。
+- REQ-0156（概览完善）数据口径：执行任务数取 `pollTasks`（含 done 终态）按 `createdAt` 分桶，token 取本地 `cloud-llm-adapter` 请求日志按 `timestamp` 分桶；时间桶对齐 Asia/Shanghai。
 - 分支：Rock 仓库沿用 `rock/connector-client`（代码改动）；文档改动在 Seagull 仓库。
