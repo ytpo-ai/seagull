@@ -245,7 +245,7 @@ const Dashboard: React.FC = () => {
             <LeaderboardCard
               title="任务排行榜"
               data={taskRank}
-              color="#0284c7"
+              color="rgb(199 2 139 / 85%)"
               format={formatNumber}
             />
             <LeaderboardCard
