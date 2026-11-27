@@ -441,6 +441,10 @@ const Providers: React.FC = () => {
             setEditingProvider(null);
             invalidate();
           }}
+          onUnbound={() => {
+            setEditingProvider((prev) => (prev ? { ...prev, presetKey: undefined } : prev));
+            invalidate();
+          }}
           onRequestDelete={() => setDeleteTarget(editingProvider)}
         />
       )}
@@ -1044,8 +1048,9 @@ const ProviderEditDrawer: React.FC<{
   showToast: (type: 'success' | 'error', message: string) => void;
   onClose: () => void;
   onSaved: () => void;
+  onUnbound: () => void;
   onRequestDelete: () => void;
-}> = ({ provider, showToast, onClose, onSaved, onRequestDelete }) => {
+}> = ({ provider, showToast, onClose, onSaved, onUnbound, onRequestDelete }) => {
   const [name, setName] = useState(provider.name);
   const [endpoints, setEndpoints] = useState<Record<string, string>>(() => endpointsValueOf(provider));
   const [apiKey, setApiKey] = useState('');
@@ -1055,6 +1060,7 @@ const ProviderEditDrawer: React.FC<{
   const [testResult, setTestResult] = useState<TestProviderResult | null>(null);
   const [formError, setFormError] = useState('');
   const [unbindOpen, setUnbindOpen] = useState(false);
+  const [isPresetBound, setIsPresetBound] = useState(Boolean(provider.presetKey));
 
   // 解析已选模型名称（用于连通性测试下拉回显）
   const { data: testModels = [] } = useQuery(
@@ -1108,8 +1114,9 @@ const ProviderEditDrawer: React.FC<{
     {
       onSuccess: () => {
         setUnbindOpen(false);
+        setIsPresetBound(false);
         showToast('success', '已解绑官方预设');
-        onSaved();
+        onUnbound();
       },
       onError: (error) => {
         showToast('error', errorMessage(error, '解绑失败，请稍后重试'));
@@ -1216,7 +1223,7 @@ const ProviderEditDrawer: React.FC<{
 
         {activeTab === 'models' && (
           <div className="space-y-6">
-            {provider.presetKey && (
+            {isPresetBound && (
               <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2">
                 <p className="min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground">
                   官方渠道模型跟随 models.dev 最新变化，可一键同步当前「非废弃」模型。
