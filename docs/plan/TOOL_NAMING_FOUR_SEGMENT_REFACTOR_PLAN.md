@@ -45,9 +45,10 @@
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0176 | 工具 ID 四段式命名规范化 + 删除 executionChannel | [链接](../requirement/REQ-0176_TOOL_ID_FOUR_SEGMENT_NAMING.md) | draft |
-| REQ-0177 | 恢复 agent-role 读写工具（4 个） | [链接](../requirement/REQ-0177_AGENT_ROLE_TOOLS_RESTORE.md) | draft |
-| REQ-0178 | 工具数据清空重建迁移脚本 | [链接](../requirement/REQ-0178_TOOL_DATA_REBUILD_MIGRATION.md) | draft |
+| REQ-0176 | 工具 ID 四段式命名规范化 + 删除 executionChannel | [链接](../requirement/REQ-0176_TOOL_ID_FOUR_SEGMENT_NAMING.md) | done |
+| REQ-0177 | 恢复 agent-role 读写工具（4 个） | [链接](../requirement/REQ-0177_AGENT_ROLE_TOOLS_RESTORE.md) | done |
+| REQ-0178 | 工具数据清空重建迁移脚本 | [链接](../requirement/REQ-0178_TOOL_DATA_REBUILD_MIGRATION.md) | done |
+| REQ-0179 | 前端 UI 协同修改（四段式 + 新 namespace 枚举适配） | [链接](../requirement/REQ-0179_FRONTEND_TOOL_NAMING_ADAPT.md) | draft |
 
 ## 6. 关键影响点
 
