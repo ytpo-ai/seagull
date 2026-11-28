@@ -8,10 +8,11 @@
 | 所属 Feature | [AGENT_MODEL_CHANNEL](../feature/AGENT_MODEL_CHANNEL.md) |
 | 所属 Plan | [MODEL_CHANNEL_EXTERNAL_CHANNEL_FILTER_PLAN](../plan/MODEL_CHANNEL_EXTERNAL_CHANNEL_FILTER_PLAN.md) |
 | 需求管理 ID | — |
-| OpenCode Session | — |
-| 状态 | draft |
+| Agent Name | dsh |
+| Agent Session | session-9cf7fb13-b4a0-4cb0-a71d-bad8b4cca4bb |
+| 状态 | done |
 | 创建日期 | 2026-11-25 |
-| 最后更新 | 2026-11-25 |
+| 最后更新 | 2026-11-28 |
 
 ## 2. 需求描述
 
@@ -53,7 +54,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0133_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0133_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

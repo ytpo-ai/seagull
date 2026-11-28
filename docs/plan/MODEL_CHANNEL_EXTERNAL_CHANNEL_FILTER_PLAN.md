@@ -4,11 +4,13 @@
 
 | 字段 | 值 |
 |------|-----|
+| 内部编号 | PLAN-0258 |
 | 所属 Feature | [AGENT_MODEL_CHANNEL](../feature/AGENT_MODEL_CHANNEL.md) |
 | 需求管理 ID | — |
 | 所属项目 | — |
-| OpenCode Session | — |
-| 状态 | approved |
+| Agent Name | dsh |
+| Agent Session | session-9cf7fb13-b4a0-4cb0-a71d-bad8b4cca4bb |
+| 状态 | done |
 | 优先级 | medium |
 | 创建日期 | 2026-11-25 |
 
@@ -43,8 +45,8 @@
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0132 | 模型外部渠道字段类型放宽 + 列表接口 | [链接](../requirement/REQ-0132_MODEL_EXTERNAL_CHANNEL_LIST_API.md) | draft |
-| REQ-0133 | 外部渠道展示与可搜索筛选 UI（Models + Providers） | [链接](../requirement/REQ-0133_EXTERNAL_CHANNEL_FILTER_UI.md) | draft |
+| REQ-0132 | 模型外部渠道字段类型放宽 + 列表接口 | [链接](../requirement/REQ-0132_MODEL_EXTERNAL_CHANNEL_LIST_API.md) | done |
+| REQ-0133 | 外部渠道展示与可搜索筛选 UI（Models + Providers） | [链接](../requirement/REQ-0133_EXTERNAL_CHANNEL_FILTER_UI.md) | done |
 
 ## 6. 关键影响点
 
