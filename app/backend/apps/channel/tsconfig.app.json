@@ -7,5 +7,5 @@
     "declaration": false
   },
   "include": ["./src/**/*.ts", "../../src/config/**/*.ts", "../../libs/**/*.ts", "../../src/shared/**/*.ts"],
-  "exclude": ["node_modules", "dist", "test", "./src/**/*.spec.ts", "../../src/config/**/*.spec.ts", "../../libs/**/*.spec.ts", "**/*.spec.ts"]
+  "exclude": ["node_modules", "dist", "test", "./src/**/*.spec.ts", "../../src/config/**/*.spec.ts", "../../src/shared/**/*.spec.ts", "../../libs/**/*.spec.ts", "**/*.spec.ts"]
 }
