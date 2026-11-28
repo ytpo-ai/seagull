@@ -23,8 +23,11 @@ describe('ToolService facade', () => {
     const execution = {
       executeTool: jest.fn(),
     };
+    const toolHttpClient = {
+      executeTool: jest.fn(),
+    };
 
-    const service = new ToolService(registry as any, execution as any);
+    const service = new ToolService(registry as any, execution as any, toolHttpClient as any);
     return { service, registry, execution };
   };
 

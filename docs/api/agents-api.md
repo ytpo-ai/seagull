@@ -269,8 +269,8 @@ Skill 渐进式加载（DB + Redis）契约：
 
 - `GET /tools`：获取工具列表
 - `GET /tools/:id`：获取单个工具
-- `GET /tools/registry`：按统一工具模型查询（支持 `provider/executionChannel/toolkitId/namespace/resource/action/category/capability/enabled` 过滤）
-- `GET /tools/toolkits`：查询 Toolkit 实体列表（支持 `provider/executionChannel/namespace/status` 过滤）
+- `GET /tools/registry`：按统一工具模型查询（支持 `provider/toolkitId/namespace/resource/action/category/capability/enabled` 过滤）
+- `GET /tools/toolkits`：查询 Toolkit 实体列表（支持 `provider/namespace/status` 过滤）
 - `GET /tools/toolkits/:id`：查询单个 Toolkit 实体
 - `GET /tools/router/topk`：工具路由 Top-K（支持 `provider/domain/namespace/resource/action/capability/limit`）
 - `PUT /tools/:id`：更新工具元数据（如 `name/description/category/type/enabled/status/prompt`）
@@ -279,7 +279,6 @@ Skill 渐进式加载（DB + Redis）契约：
 分类说明：
 
 - `provider`：工具来源平台，仅支持 `composio`（外部集成）和 `builtin`（内置能力）
-- `executionChannel`：工具执行时所走的调用链路，支持 `mcp`（通过 MCP 协议调用）和 `internal`（本服务直接处理）
 
 兼容说明：
 
@@ -295,14 +294,14 @@ Skill 渐进式加载（DB + Redis）契约：
 
 执行兼容说明：
 
-- `GET /tools` 与 `GET /tools/:id` 响应包含统一字段：`toolId`、`legacyToolId`、`provider`、`executionChannel`、`namespace`、`capabilitySet`。
+- `GET /tools` 与 `GET /tools/:id` 响应包含统一字段：`toolId`、`legacyToolId`、`provider`、`namespace`、`capabilitySet`。
 - `GET /tools` 与 `GET /tools/:id` 额外返回 `prompt`（可选），用于 Agent 运行时按已授权工具注入 system 策略提示。
 - `POST /tools/:id/execute` 仅面向 canonical tool id；执行链路内统一记录 `requestedToolId/resolvedToolId/traceId`。
 - `POST /tools/:id/execute` 支持 Bearer token（`TOOLS_AUTH_MODE=hybrid|jwt-strict`）与内部签名上下文混合模式。
-- 响应新增：`requestedToolId`、`resolvedToolId`、`resolvedLegacyToolId`、`traceId`、`executionChannel`。
+- 响应新增：`requestedToolId`、`resolvedToolId`、`resolvedLegacyToolId`、`traceId`。
 - 当执行 Agent 的 `tier=intern` 且调用系统管理类工具时，返回错误码 `INTERN_WORKER_TOOL_VIOLATION`。
 - 执行审计字段：`authMode`、`tokenJti`、`originSessionId`（用于跨链路追踪 JWT 主体与会话）。
-- `GET /tools/executions/history` 统一返回 `toolId`（canonical）与 `legacyToolId`，并包含 `executionChannel`。
+- `GET /tools/executions/history` 统一返回 `toolId`（canonical）与 `legacyToolId`。
 - `GET /tools/executions/stats` 统一使用 `toolId` 字段（不再依赖 `_id`），并返回 `failureReasons` 与 `healthScore`。
 - 管理端“弃用工具”推荐通过 `PUT /tools/:id` 设置 `status=deprecated` 且 `enabled=false`，以保留工具记录并阻止继续执行。
 

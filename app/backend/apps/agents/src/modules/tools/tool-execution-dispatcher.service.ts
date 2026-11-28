@@ -1,10 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { Tool } from '../../schemas/tool.schema';
 import { ToolExecutionContext } from './tool-execution-context.type';
-import { ModelToolHandler, SkillToolHandler, AuditToolHandler, MeetingToolHandler, WebToolsService, AgentMasterToolHandler, CommunicationToolHandler, TaskToolHandler } from './builtin';
+import { ModelToolHandler, SkillToolHandler, AuditToolHandler, MeetingToolHandler, WebToolsService, AgentMasterToolHandler, CommunicationToolHandler, TaskToolHandler, AgentRoleToolHandler } from './builtin';
 import {
   TOOL_ID__AGENT_CREATE,
   TOOL_ID__AGENT_LIST,
+  TOOL_ID__AGENT_ROLE_CREATE,
+  TOOL_ID__AGENT_ROLE_DELETE,
+  TOOL_ID__AGENT_ROLE_LIST,
+  TOOL_ID__AGENT_ROLE_UPDATE,
   TOOL_ID__EMPLYEE_LOGS,
   TOOL_ID__CONTENT_EXTRACT,
   TOOL_ID__GMAIL_SEND_EMAIL,
@@ -40,6 +44,7 @@ export class ToolExecutionDispatcherService {
     private readonly meetingToolHandler: MeetingToolHandler,
     private readonly webToolsService: WebToolsService,
     private readonly agentMasterToolHandler: AgentMasterToolHandler,
+    private readonly agentRoleToolHandler: AgentRoleToolHandler,
     private readonly communicationToolHandler: CommunicationToolHandler,
     private readonly taskToolHandler: TaskToolHandler,
     private readonly toolRegistryService: ToolRegistryService,
@@ -70,6 +75,14 @@ export class ToolExecutionDispatcherService {
         return this.agentMasterToolHandler.getAgentsMcpList(parameters, executionContext);
       case TOOL_ID__AGENT_CREATE:
         return this.agentMasterToolHandler.createAgentByMcp(parameters);
+      case TOOL_ID__AGENT_ROLE_LIST:
+        return this.agentRoleToolHandler.listAgentRolesByMcp(parameters);
+      case TOOL_ID__AGENT_ROLE_CREATE:
+        return this.agentRoleToolHandler.createAgentRoleByMcp(parameters);
+      case TOOL_ID__AGENT_ROLE_UPDATE:
+        return this.agentRoleToolHandler.updateAgentRoleByMcp(parameters);
+      case TOOL_ID__AGENT_ROLE_DELETE:
+        return this.agentRoleToolHandler.deleteAgentRoleByMcp(parameters);
       case TOOL_ID__AGENT_MODEL_LIST:
         return this.modelToolHandler.listSystemModels(parameters);
       case TOOL_ID__AGENT_MODEL_ADD:

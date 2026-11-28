@@ -11,7 +11,7 @@ import { ToolExecutionContext } from './tool-execution-context.type';
 import { ToolGovernanceService } from './tool-governance.service';
 import { ToolRegistryService } from './tool-registry.service';
 import { ToolExecutionDispatcherService } from './tool-execution-dispatcher.service';
-import { inferExecutionChannel, isSystemManagementTool, normalizeStringArray } from './tool-identity.util';
+import { isSystemManagementTool, normalizeStringArray } from './tool-identity.util';
 
 interface NormalizedToolError {
   code: string;
@@ -82,14 +82,11 @@ export class ToolExecutionService {
     this.toolGovernanceService.enforceRateLimit(resolvedCanonicalToolId, agentId, governance);
     this.toolGovernanceService.ensureCircuitClosed(resolvedCanonicalToolId);
 
-    const executionChannel = inferExecutionChannel(resolvedCanonicalToolId);
-
     const execution = new this.executionModel({
       id: uuidv4(),
       traceId,
       requestedToolId: toolId,
       resolvedToolId: resolvedCanonicalToolId,
-      executionChannel,
       toolId: resolvedCanonicalToolId,
       agentId,
       taskId,

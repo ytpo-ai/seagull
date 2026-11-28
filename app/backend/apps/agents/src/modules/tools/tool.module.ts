@@ -21,6 +21,7 @@ import { InternalApiClient } from './internal-api-client.service';
 import { ToolGovernanceService } from './tool-governance.service';
 import {
   AgentMasterToolHandler,
+  AgentRoleToolHandler,
   AuditToolHandler,
   CommunicationToolHandler,
   MeetingToolHandler,
@@ -80,6 +81,7 @@ import { WorkQueueModule } from '../work-queue/work-queue.module';
     AuditToolHandler,
     MeetingToolHandler,
     AgentMasterToolHandler,
+    AgentRoleToolHandler,
     CommunicationToolHandler,
     TaskToolHandler,
     AgentToolAuthGuard,
@@ -99,6 +101,7 @@ import { WorkQueueModule } from '../work-queue/work-queue.module';
     AuditToolHandler,
     MeetingToolHandler,
     AgentMasterToolHandler,
+    AgentRoleToolHandler,
     CommunicationToolHandler,
     TaskToolHandler,
     AgentToolAuthGuard,

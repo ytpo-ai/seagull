@@ -5,13 +5,12 @@ import {
 } from '../../apps/agents/src/modules/tools/builtin-tool-catalog';
 import { bootstrapEnv, getMongoUri } from '../shared/env-loader';
 
-type SeedMode = 'sync' | 'append';
+type SeedMode = 'sync' | 'append' | 'rebuild';
 
 type BuiltinTool = (typeof BUILTIN_TOOLS)[number];
 
 interface ParsedToolIdentity {
   provider: string;
-  executionChannel: string;
   namespace: string;
   toolkit: string;
   toolkitId: string;
@@ -165,7 +164,6 @@ const toolSchema = new Schema(
     id: String,
     canonicalId: String,
     provider: String,
-    executionChannel: String,
     toolkitId: String,
     namespace: String,
     resource: String,
@@ -197,7 +195,6 @@ const toolkitSchema = new Schema(
   {
     id: String,
     provider: String,
-    executionChannel: String,
     namespace: String,
     name: String,
     description: String,
@@ -219,82 +216,23 @@ function parseToolIdentity(toolId: string): ParsedToolIdentity {
   if (!parts.length) {
     return {
       provider: 'builtin',
-      executionChannel: 'internal',
       namespace: 'other',
       toolkit: 'generic',
-      toolkitId: 'builtin.other.internal.generic',
+      toolkitId: 'builtin.other.generic',
       resource: 'generic',
       action: 'execute',
     };
   }
 
-  if (
-    (parts[0] === 'builtin' || parts[0] === 'composio') &&
-    parts.length >= 5 &&
-    ['mcp', 'internal'].includes(parts[2])
-  ) {
-    const provider = parts[0];
-    const namespace = parts[1] || 'other';
-    const executionChannel = parts[2] || 'internal';
-    const toolkit = parts[3] || 'generic';
-    const action = parts.slice(4).join('.') || 'execute';
-    return {
-      provider,
-      executionChannel,
-      namespace,
-      toolkit,
-      toolkitId: `${provider}.${namespace}.${executionChannel}.${toolkit}`,
-      resource: toolkit,
-      action,
-    };
-  }
-
-  if (parts[0] === 'builtin' || parts[0] === 'composio') {
-    const provider = parts[0];
-    const executionChannel = parts[1] || (provider === 'composio' ? 'mcp' : 'internal');
-    const namespace = parts[2] || 'other';
-    const toolkit = parts[2] || 'generic';
-    const resource = parts[2] || 'generic';
-    const action = parts.slice(3).join('.') || 'execute';
-    return {
-      provider,
-      executionChannel,
-      namespace,
-      toolkit,
-      toolkitId: `${provider}.${namespace}.${executionChannel}.${toolkit}`,
-      resource,
-      action,
-    };
-  }
-
-  if (parts[0] === 'gh') {
-    const provider = 'builtin';
-    const executionChannel = 'mcp';
-    const namespace = 'sys-mg';
-    const toolkit = 'rd-related';
-    const action = parts.slice(1).join('.') || 'execute';
-    return {
-      provider,
-      executionChannel,
-      namespace,
-      toolkit,
-      toolkitId: `${provider}.${namespace}.${executionChannel}.${toolkit}`,
-      resource: toolkit,
-      action,
-    };
-  }
-
   const provider = parts[0] === 'composio' ? 'composio' : 'builtin';
-  const executionChannel = parts[0] === 'internal' ? 'internal' : parts[1] || 'internal';
-  const namespace = parts[2] || parts[1] || parts[0] || 'other';
-  const toolkit = parts[3] || namespace;
-  const action = parts.slice(4).join('.') || parts.slice(3).join('.') || 'execute';
+  const namespace = parts[1] || 'other';
+  const toolkit = parts[2] || 'generic';
+  const action = parts.slice(3).join('.') || 'execute';
   return {
     provider,
-    executionChannel,
     namespace,
     toolkit,
-    toolkitId: `${provider}.${namespace}.${executionChannel}.${toolkit}`,
+    toolkitId: `${provider}.${namespace}.${toolkit}`,
     resource: toolkit,
     action,
   };
@@ -340,19 +278,17 @@ function buildBuiltinToolMetadata(toolData: BuiltinTool) {
   const canonicalId = toolData.id;
   const identity = parseToolIdentity(canonicalId);
   const provider = identity.provider;
-  const executionChannel = identity.executionChannel;
   const namespace = identity.namespace;
   const { resource, action } = inferResourceAndAction(canonicalId);
   return {
     canonicalId,
     provider,
-    executionChannel,
     toolkitId: identity.toolkitId,
     namespace,
     resource,
     action,
     capabilitySet: [toolData.category.toLowerCase().replace(/\s+/g, '_')],
-    tags: [namespace, provider, executionChannel, identity.toolkit],
+    tags: [namespace, provider, identity.toolkit],
     status: 'active' as const,
     deprecated: false,
     aliases: canonicalId === toolData.id ? [] : [toolData.id],
@@ -364,7 +300,6 @@ function buildBuiltinToolMetadata(toolData: BuiltinTool) {
 async function upsertToolkit(toolkitData: {
   id: string;
   provider: string;
-  executionChannel?: string;
   namespace: string;
   toolkit?: string;
   name: string;
@@ -375,7 +310,6 @@ async function upsertToolkit(toolkitData: {
     {
       $set: {
         provider: toolkitData.provider,
-        executionChannel: toolkitData.executionChannel,
         namespace: toolkitData.namespace,
         name: toolkitData.name,
         description: toolkitData.description || '',
@@ -405,7 +339,6 @@ async function alignStoredToolMetadata(dryRun: boolean): Promise<number> {
       id: 1,
       canonicalId: 1,
       provider: 1,
-      executionChannel: 1,
       namespace: 1,
       toolkitId: 1,
       resource: 1,
@@ -421,9 +354,6 @@ async function alignStoredToolMetadata(dryRun: boolean): Promise<number> {
     const identity = parseToolIdentity(toolId);
     const update: Record<string, unknown> = {};
     if (String(tool.provider || '') !== identity.provider) update.provider = identity.provider;
-    if (String(tool.executionChannel || '') !== identity.executionChannel) {
-      update.executionChannel = identity.executionChannel;
-    }
     if (String(tool.namespace || '') !== identity.namespace) update.namespace = identity.namespace;
     if (String(tool.toolkitId || '') !== identity.toolkitId) update.toolkitId = identity.toolkitId;
     if (String(tool.resource || '') !== identity.resource) update.resource = identity.resource;
@@ -452,7 +382,6 @@ async function syncToolkitsFromTools(
     {
       id: string;
       provider: string;
-      executionChannel: string;
       namespace: string;
       toolkit: string;
     }
@@ -465,7 +394,6 @@ async function syncToolkitsFromTools(
     toolkitMap.set(identity.toolkitId, {
       id: identity.toolkitId,
       provider: identity.provider,
-      executionChannel: identity.executionChannel,
       namespace: identity.namespace,
       toolkit: identity.toolkit,
     });
@@ -476,7 +404,6 @@ async function syncToolkitsFromTools(
     await upsertToolkit({
       id: toolkit.id,
       provider: toolkit.provider,
-      executionChannel: toolkit.executionChannel,
       namespace: toolkit.namespace,
       toolkit: toolkit.toolkit,
       name: getToolkitDisplayName(toolkit.toolkit),
@@ -512,11 +439,13 @@ function parseArgs(argv: string[]): { mode: SeedMode; dryRun: boolean } {
   const modeRaw = modeArg
     ? modeArg.replace('--mode=', '').trim().toLowerCase()
     : 'sync';
-  if (modeRaw && !['sync', 'append'].includes(modeRaw)) {
+  if (modeRaw && !['sync', 'append', 'rebuild'].includes(modeRaw)) {
     throw new Error(`Unsupported seed mode: ${modeRaw}`);
   }
+  const mode: SeedMode =
+    modeRaw === 'append' || modeRaw === 'rebuild' ? modeRaw : 'sync';
   return {
-    mode: modeRaw === 'append' ? 'append' : 'sync',
+    mode,
     dryRun: argv.includes('--dry-run'),
   };
 }
@@ -534,6 +463,7 @@ export async function seedBuiltinTools(
   toolkitsTouched: number;
 }> {
   bootstrapEnv();
+  const requestedMode = mode;
   const dryRun = options?.dryRun === true;
   await mongoose.connect(getMongoUri());
 
@@ -542,6 +472,24 @@ export async function seedBuiltinTools(
   let skipped = 0;
 
   try {
+    // rebuild：清空 agent_tools + agent_toolkits 后按 sync 重新导入（REQ-0178）。
+    if (mode === 'rebuild') {
+      if (dryRun) {
+        const toolCount = await ToolModel.countDocuments({}).exec();
+        const toolkitCount = await ToolkitModel.countDocuments({}).exec();
+        console.log(
+          `[seed:builtin-tools] dry-run rebuild: will clear tools=${toolCount} toolkits=${toolkitCount}`,
+        );
+      } else {
+        await ToolModel.deleteMany({}).exec();
+        await ToolkitModel.deleteMany({}).exec();
+        console.log(
+          '[seed:builtin-tools] rebuild: cleared agent_tools + agent_toolkits',
+        );
+      }
+      mode = 'sync';
+    }
+
     if (mode === 'sync') {
       if (dryRun) {
         const deprecatedCount = await ToolModel.countDocuments({
@@ -570,7 +518,6 @@ export async function seedBuiltinTools(
           await upsertToolkit({
             id: metadata.toolkitId,
             provider: metadata.provider,
-            executionChannel: metadata.executionChannel,
             namespace: metadata.namespace,
             toolkit: inferToolkitFromToolId(metadata.canonicalId),
             name: getToolkitDisplayName(
@@ -612,7 +559,6 @@ export async function seedBuiltinTools(
         await upsertToolkit({
           id: metadata.toolkitId,
           provider: metadata.provider,
-          executionChannel: metadata.executionChannel,
           namespace: metadata.namespace,
           toolkit: inferToolkitFromToolId(metadata.canonicalId),
           name: getToolkitDisplayName(inferToolkitFromToolId(metadata.canonicalId)),
@@ -654,7 +600,7 @@ export async function seedBuiltinTools(
     }
 
     return {
-      mode,
+      mode: requestedMode,
       dryRun,
       created,
       updated,

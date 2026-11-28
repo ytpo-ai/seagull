@@ -8,7 +8,9 @@ describe('ToolExecutionDispatcherService', () => {
     const meetingToolHandler = { listMeetings: jest.fn() };
     const webToolsService = { performWebSearchExa: jest.fn() };
     const agentMasterToolHandler = { getAgentsMcpList: jest.fn() };
+    const agentRoleToolHandler = { listAgentRolesByMcp: jest.fn() };
     const communicationToolHandler = { sendSlackMessage: jest.fn() };
+    const taskToolHandler = {};
     const toolRegistryService = { getToolInputContract: jest.fn() };
 
     const service = new ToolExecutionDispatcherService(
@@ -18,7 +20,9 @@ describe('ToolExecutionDispatcherService', () => {
       meetingToolHandler as any,
       webToolsService as any,
       agentMasterToolHandler as any,
+      agentRoleToolHandler as any,
       communicationToolHandler as any,
+      taskToolHandler as any,
       toolRegistryService as any,
     );
 
@@ -34,7 +38,7 @@ describe('ToolExecutionDispatcherService', () => {
     agentMasterToolHandler.getAgentsMcpList.mockResolvedValue({ total: 1, agents: [] });
 
     const result = await service.executeToolImplementation(
-      { id: 'builtin.sys-mg.mcp.agent.list' } as any,
+      { id: 'builtin.agent.bot.list' } as any,
       { limit: 10 },
       'agent-1',
     );
@@ -49,7 +53,7 @@ describe('ToolExecutionDispatcherService', () => {
 
     const executionContext = { collaborationContext: { projectId: 'proj-1' } };
     await service.executeToolImplementation(
-      { id: 'builtin.sys-mg.mcp.agent.list' } as any,
+      { id: 'builtin.agent.bot.list' } as any,
       { limit: 10 },
       'agent-1',
       executionContext as any,
@@ -61,22 +65,22 @@ describe('ToolExecutionDispatcherService', () => {
   it('returns tool schema for assigned tool', async () => {
     const { service, toolRegistryService } = createService();
     toolRegistryService.getToolInputContract.mockResolvedValue({
-      toolId: 'builtin.sys-mg.mcp.agent.list',
+      toolId: 'builtin.agent.bot.list',
       schema: { type: 'object', properties: { limit: { type: 'number' } } },
     });
 
     const result = await service.executeToolImplementation(
-      { id: 'builtin.sys-mg.mcp.tool-schema.get' } as any,
-      { toolId: 'builtin.sys-mg.mcp.agent.list' },
+      { id: 'builtin.system.tool.show-schema' } as any,
+      { toolId: 'builtin.agent.bot.list' },
       'agent-1',
-      { assignedToolIds: ['builtin.sys-mg.mcp.agent.list'] } as any,
+      { assignedToolIds: ['builtin.agent.bot.list'] } as any,
     );
 
     expect(result).toEqual({
-      toolId: 'builtin.sys-mg.mcp.agent.list',
+      toolId: 'builtin.agent.bot.list',
       found: true,
       schema: { type: 'object', properties: { limit: { type: 'number' } } },
-      hint: expect.stringContaining('工具参数契约 builtin.sys-mg.mcp.agent.list:'),
+      hint: expect.stringContaining('工具参数契约 builtin.agent.bot.list:'),
     });
   });
 
@@ -84,10 +88,10 @@ describe('ToolExecutionDispatcherService', () => {
     const { service } = createService();
     await expect(
       service.executeToolImplementation(
-        { id: 'builtin.sys-mg.mcp.tool-schema.get' } as any,
-        { toolId: 'builtin.sys-mg.mcp.agent.list' },
+        { id: 'builtin.system.tool.show-schema' } as any,
+        { toolId: 'builtin.agent.bot.list' },
         'agent-1',
-        { assignedToolIds: ['builtin.sys-mg.mcp.meeting.list'] } as any,
+        { assignedToolIds: ['builtin.meeting.meeting.list'] } as any,
       ),
     ).rejects.toThrow('tool schema access denied');
   });

@@ -274,5 +274,6 @@
 | PLAN-0275 | [AGENT_DESCRIPTION_REMOVAL_PLAN.md](./AGENT_DESCRIPTION_REMOVAL_PLAN.md) | 删除 Agent.description 并统一身份注入为 systemPrompt（含删除 CTO 自动化） | done |
 | PLAN-0276 | [TOOL_AUTH_UNIFY_BOT_PROJECT_KEY_PLAN.md](./TOOL_AUTH_UNIFY_BOT_PROJECT_KEY_PLAN.md) | 工具鉴权统一（bot key + project key 双凭证）与项目权限模型 | approved |
 | PLAN-0277 | [SEAGULL_MCP_SERVER_PLAN.md](./SEAGULL_MCP_SERVER_PLAN.md) | Seagull MCP Server（对外 MCP 端点 + Rock 部署写 MCP 配置） | approved |
+| PLAN-0278 | [TOOL_NAMING_FOUR_SEGMENT_REFACTOR_PLAN.md](./TOOL_NAMING_FOUR_SEGMENT_REFACTOR_PLAN.md) | 工具命名四段式重构（去 executionChannel + 恢复 role 工具 + 清空重建） | approved |
 
-**合计**： 254 个计划文档。
+**合计**： 255 个计划文档。

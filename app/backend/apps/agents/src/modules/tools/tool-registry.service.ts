@@ -6,7 +6,7 @@ import { Tool, ToolDocument } from '../../schemas/tool.schema';
 import { Toolkit, ToolkitDocument } from '../../schemas/toolkit.schema';
 import { ToolExecution, ToolExecutionDocument } from '../../schemas/tool-execution.schema';
 import { BUILTIN_TOOLS, IMPLEMENTED_TOOL_IDS } from './builtin-tool-catalog';
-import { buildBuiltinToolMetadata, getToolkitDisplayName, inferExecutionChannel, inferNamespaceFromToolId, inferProviderFromToolId, inferResourceAndAction, inferToolkitAuthStrategy, inferToolkitFromToolId, inferToolkitIdFromToolId, normalizeStringArray, parseToolIdentity } from './tool-identity.util';
+import { buildBuiltinToolMetadata, getToolkitDisplayName, inferNamespaceFromToolId, inferProviderFromToolId, inferResourceAndAction, inferToolkitAuthStrategy, inferToolkitFromToolId, inferToolkitIdFromToolId, normalizeStringArray, parseToolIdentity } from './tool-identity.util';
 
 interface ToolRouterQuery {
   provider?: string;
@@ -20,7 +20,6 @@ interface ToolRouterQuery {
 
 interface ToolRegistryQuery {
   provider?: string;
-  executionChannel?: string;
   toolkitId?: string;
   namespace?: string;
   resource?: string;
@@ -69,7 +68,6 @@ export class ToolRegistryService {
   private async upsertToolkit(toolkitData: {
     id: string;
     provider: string;
-    executionChannel?: string;
     namespace: string;
     toolkit?: string;
     name: string;
@@ -81,7 +79,6 @@ export class ToolRegistryService {
         {
           $set: {
             provider: toolkitData.provider,
-            executionChannel: toolkitData.executionChannel,
             namespace: toolkitData.namespace,
             name: toolkitData.name,
             description: toolkitData.description || '',
@@ -107,24 +104,22 @@ export class ToolRegistryService {
       .select({ id: 1, canonicalId: 1 })
       .lean()
       .exec();
-    const toolkitMap = new Map<string, { id: string; provider: string; executionChannel: string; namespace: string; toolkit: string }>();
+    const toolkitMap = new Map<string, { id: string; provider: string; namespace: string; toolkit: string }>();
     for (const tool of tools as any[]) {
       const toolId = String(tool.canonicalId || tool.id || '').trim();
       const identity = parseToolIdentity(toolId);
       const provider = identity.provider;
-      const executionChannel = identity.executionChannel;
       const namespace = identity.namespace;
       const toolkit = identity.toolkit;
       const toolkitId = identity.toolkitId;
       if (!toolkitId || !provider || !namespace) continue;
-      toolkitMap.set(toolkitId, { id: toolkitId, provider, executionChannel, namespace, toolkit });
+      toolkitMap.set(toolkitId, { id: toolkitId, provider, namespace, toolkit });
     }
 
     for (const toolkit of toolkitMap.values()) {
       await this.upsertToolkit({
         id: toolkit.id,
         provider: toolkit.provider,
-        executionChannel: toolkit.executionChannel,
         namespace: toolkit.namespace,
         toolkit: toolkit.toolkit,
         name: getToolkitDisplayName(toolkit.toolkit),
@@ -160,14 +155,12 @@ export class ToolRegistryService {
     const toolId = tool.canonicalId || tool.id;
     const identity = parseToolIdentity(toolId);
     const provider = identity.provider;
-    const executionChannel = identity.executionChannel;
     const namespace = identity.namespace;
     return {
       ...base,
       legacyToolId: tool.id,
       toolId,
       provider,
-      executionChannel,
       namespace,
       toolkitId: identity.toolkitId,
       capabilitySet: tool.capabilitySet || [],
@@ -177,7 +170,7 @@ export class ToolRegistryService {
   private async alignStoredToolMetadata(): Promise<void> {
     const tools = await this.toolModel
       .find()
-      .select({ id: 1, canonicalId: 1, provider: 1, executionChannel: 1, namespace: 1, toolkitId: 1, resource: 1, action: 1 })
+      .select({ id: 1, canonicalId: 1, provider: 1, namespace: 1, toolkitId: 1, resource: 1, action: 1 })
       .lean()
       .exec();
 
@@ -187,7 +180,6 @@ export class ToolRegistryService {
       const identity = parseToolIdentity(toolId);
       const update: Record<string, unknown> = {};
       if (String(tool.provider || '') !== identity.provider) update.provider = identity.provider;
-      if (String(tool.executionChannel || '') !== identity.executionChannel) update.executionChannel = identity.executionChannel;
       if (String(tool.namespace || '') !== identity.namespace) update.namespace = identity.namespace;
       if (String(tool.toolkitId || '') !== identity.toolkitId) update.toolkitId = identity.toolkitId;
       if (String(tool.resource || '') !== identity.resource) update.resource = identity.resource;
@@ -227,7 +219,6 @@ export class ToolRegistryService {
         await this.upsertToolkit({
           id: metadata.toolkitId,
           provider: metadata.provider,
-          executionChannel: metadata.executionChannel,
           namespace: metadata.namespace,
           toolkit: inferToolkitFromToolId(metadata.canonicalId),
           name: getToolkitDisplayName(inferToolkitFromToolId(metadata.canonicalId)),
@@ -265,7 +256,6 @@ export class ToolRegistryService {
       await this.upsertToolkit({
         id: metadata.toolkitId,
         provider: metadata.provider,
-        executionChannel: metadata.executionChannel,
         namespace: metadata.namespace,
         toolkit: inferToolkitFromToolId(metadata.canonicalId),
         name: getToolkitDisplayName(inferToolkitFromToolId(metadata.canonicalId)),
@@ -332,7 +322,6 @@ export class ToolRegistryService {
       prompt?: string;
       category: string;
       provider: string;
-      executionChannel?: string;
       toolkitId?: string;
       namespace: string;
       resource?: string;
@@ -346,7 +335,6 @@ export class ToolRegistryService {
   > {
     const tools = await this.getAllTools();
     const providerFilter = String(query.provider || '').trim().toLowerCase();
-    const executionChannelFilter = String(query.executionChannel || '').trim().toLowerCase();
     const toolkitIdFilter = String(query.toolkitId || '').trim().toLowerCase();
     const namespaceFilter = String(query.namespace || '').trim().toLowerCase();
     const resourceFilter = String(query.resource || '').trim().toLowerCase();
@@ -367,7 +355,6 @@ export class ToolRegistryService {
           prompt: typeof tool.prompt === 'string' ? tool.prompt : undefined,
           category: tool.category,
           provider: identity.provider,
-          executionChannel: identity.executionChannel,
           toolkitId: identity.toolkitId,
           namespace: identity.namespace,
           resource: tool.resource || identity.resource,
@@ -380,7 +367,6 @@ export class ToolRegistryService {
         };
       })
       .filter((tool) => !providerFilter || tool.provider === providerFilter)
-      .filter((tool) => !executionChannelFilter || tool.executionChannel === executionChannelFilter)
       .filter((tool) => !toolkitIdFilter || (tool.toolkitId || '').toLowerCase() === toolkitIdFilter)
       .filter((tool) => !namespaceFilter || tool.namespace === namespaceFilter)
       .filter((tool) => !resourceFilter || (tool.resource || '').toLowerCase() === resourceFilter)
@@ -522,7 +508,6 @@ export class ToolRegistryService {
     const canonicalId = toolData.canonicalId || `internal.custom.${uuidv4().slice(0, 8)}`;
     const identity = parseToolIdentity(canonicalId);
     const provider = toolData.provider || identity.provider;
-    const executionChannel = toolData.executionChannel || identity.executionChannel;
     const namespace = toolData.namespace || identity.namespace;
     const { resource, action } = inferResourceAndAction(canonicalId);
     const newTool = new this.toolModel({
@@ -530,7 +515,6 @@ export class ToolRegistryService {
       id: uuidv4(),
       canonicalId,
       provider,
-      executionChannel,
       namespace,
       resource: toolData.resource || resource,
       action: toolData.action || action,

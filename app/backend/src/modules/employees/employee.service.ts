@@ -628,9 +628,9 @@ export class EmployeeService implements OnModuleInit {
     const tools = templateAgent?.tools?.length
       ? templateAgent.tools
       : [
-          'builtin.data-gathering.internal.web.search-exa',
-          'builtin.data-gathering.internal.web.fetch',
-          'builtin.data-gathering.internal.content.extract',
+          'builtin.data-gathering.web.search',
+          'builtin.data-gathering.web.fetch',
+          'builtin.data-gathering.content.extract',
         ];
     const permissions = templateAgent?.permissions || [];
     const personality = templateAgent?.personality || {

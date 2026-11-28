@@ -347,7 +347,7 @@ async function seedModelManagementAgentRecord(
     systemPrompt: deps.MODEL_MANAGEMENT_AGENT_SYSTEM_PROMPT,
     promptTemplateRef: defaultPromptTemplateRef,
     isActive: true,
-    tools: ['builtin.data-gathering.internal.web.search-exa', ...deps.MODEL_MANAGEMENT_AGENT_TOOLS],
+    tools: ['builtin.data-gathering.web.search', ...deps.MODEL_MANAGEMENT_AGENT_TOOLS],
     permissions: ['model_registry_read', 'model_registry_write'],
     personality: {
       workEthic: 90,

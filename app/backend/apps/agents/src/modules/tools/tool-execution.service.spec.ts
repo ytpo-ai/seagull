@@ -53,8 +53,8 @@ describe('ToolExecutionService', () => {
     await expect(
       (service as any).authorizeToolExecution(
         {
-          id: 'builtin.sys-mg.mcp.inner-message.create',
-          canonicalId: 'builtin.sys-mg.mcp.inner-message.create',
+          id: 'builtin.work.message.create',
+          canonicalId: 'builtin.work.message.create',
           enabled: true,
           authFree: true,
           requiredPermissions: [],
@@ -92,15 +92,15 @@ describe('ToolExecutionService', () => {
     await expect(
       (service as any).authorizeToolExecution(
         {
-          id: 'builtin.sys-mg.mcp.meeting.get',
-          canonicalId: 'builtin.sys-mg.mcp.meeting.get',
+          id: 'builtin.meeting.meeting.show',
+          canonicalId: 'builtin.meeting.meeting.show',
           enabled: true,
           authFree: false,
           requiredPermissions: [],
         },
         'agent-1',
       ),
-    ).rejects.toThrow('Tool not assigned: builtin.sys-mg.mcp.meeting.get');
+    ).rejects.toThrow('Tool not assigned: builtin.meeting.meeting.show');
 
     process.env.TOOLS_AUTH_STRICT_PERMISSIONS = originalStrict;
   });

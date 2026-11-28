@@ -1,6 +1,10 @@
 import {
   TOOL_ID__AGENT_CREATE,
   TOOL_ID__AGENT_LIST,
+  TOOL_ID__AGENT_ROLE_CREATE,
+  TOOL_ID__AGENT_ROLE_DELETE,
+  TOOL_ID__AGENT_ROLE_LIST,
+  TOOL_ID__AGENT_ROLE_UPDATE,
   TOOL_ID__EMPLYEE_LOGS,
   TOOL_ID__CONTENT_EXTRACT,
   TOOL_ID__GMAIL_SEND_EMAIL,
@@ -28,7 +32,7 @@ import {
 export const BUILTIN_TOOLS = [
       {
         id: TOOL_ID__WEB_SEARCH_EXA,
-        name: 'Web Search Exa',
+        name: 'Search Web (Exa)',
         description: 'Search web information via Exa (auto + highlights compact)',
         type: 'web_search' as const,
         category: 'Information Retrieval',
@@ -41,7 +45,7 @@ export const BUILTIN_TOOLS = [
       },
       {
         id: TOOL_ID__WEB_SEARCH_SERP,
-        name: 'Web Search SERP',
+        name: 'Search Web (SERP)',
         description: 'Search web information via Composio SERPAPI',
         type: 'web_search' as const,
         category: 'Information Retrieval',
@@ -61,7 +65,7 @@ export const BUILTIN_TOOLS = [
       },
       {
         id: TOOL_ID__WEB_FETCH,
-        name: 'Web Fetch',
+        name: 'Fetch Web Page',
         description: 'Fetch webpage content by URL and return clean text',
         type: 'web_search' as const,
         category: 'Information Retrieval',
@@ -74,7 +78,7 @@ export const BUILTIN_TOOLS = [
       },
       {
         id: TOOL_ID__CONTENT_EXTRACT,
-        name: 'Content Extract',
+        name: 'Extract Content',
         description: 'Extract clean text, key bullets and numeric rows from raw html or text',
         type: 'data_analysis' as const,
         category: 'Information Retrieval',
@@ -87,7 +91,7 @@ export const BUILTIN_TOOLS = [
       },
       {
         id: TOOL_ID__SLACK_SEND_MESSAGE,
-        name: 'Slack',
+        name: 'Send Slack Message',
         description: 'Send Slack messages via Composio',
         type: 'api_call' as const,
         category: 'Communication',
@@ -107,7 +111,7 @@ export const BUILTIN_TOOLS = [
       },
       {
         id: TOOL_ID__GMAIL_SEND_EMAIL,
-        name: 'Gmail',
+        name: 'Send Gmail Email',
         description: 'Send or draft email via Composio',
         type: 'api_call' as const,
         category: 'Communication',
@@ -183,7 +187,7 @@ export const BUILTIN_TOOLS = [
       },
       {
         id: TOOL_ID__AGENT_LIST,
-        name: 'Agents MCP List',
+        name: 'List Agents',
         description: 'List current agents with role/capability summaries and runtime status from Redis cache',
         prompt: `当用户询问“系统里有哪些agents/当前有哪些agent/agent列表”时，请优先调用 ${TOOL_ID__AGENT_LIST} 工具获取实时名单，再基于工具结果回答。`,
         type: 'data_analysis' as const,
@@ -197,8 +201,8 @@ export const BUILTIN_TOOLS = [
       },
       {
         id: TOOL_ID__AGENT_CREATE,
-        name: 'Agents MCP Create Agent',
-        description: 'Create a new agent via MCP with provider default api-key fallback',
+        name: 'Create Agent',
+        description: 'Create a new agent with provider default api-key fallback',
         type: 'data_analysis' as const,
         category: 'System Intelligence',
         requiredPermissions: [{ id: 'agent_registry_write', name: 'Agent Registry Write', level: 'admin' }],
@@ -224,7 +228,7 @@ export const BUILTIN_TOOLS = [
       },
       {
         id: TOOL_ID__AGENT_MODEL_LIST,
-        name: 'Model MCP List Models',
+        name: 'List Models',
         description: 'List models currently available in system registry',
         prompt: `当用户询问“系统里有哪些模型/当前有哪些模型/模型列表”时，请优先调用 ${TOOL_ID__AGENT_MODEL_LIST} 获取实时模型清单，再回答。`,
         type: 'data_analysis' as const,
@@ -241,7 +245,7 @@ export const BUILTIN_TOOLS = [
       },
       {
         id: TOOL_ID__AGENT_MODEL_ADD,
-        name: 'Model MCP Add Model',
+        name: 'Create Model',
         description: 'Add a model into system model registry with deduplication',
         type: 'data_analysis' as const,
         category: 'Model Management',
@@ -262,7 +266,7 @@ export const BUILTIN_TOOLS = [
       },
       {
         id: TOOL_ID__AGENT_SKILL_LIST,
-        name: 'Skill MCP List Skills',
+        name: 'List Skills',
         description: 'List system skills with optional title fuzzy search',
         type: 'data_analysis' as const,
         category: 'Skill',
@@ -282,7 +286,7 @@ export const BUILTIN_TOOLS = [
       },
       {
         id: TOOL_ID__AGENT_SKILL_CREATE,
-        name: 'Skill MCP Create Skill',
+        name: 'Create Skill',
         description: 'Create a new skill in system skill library',
         type: 'api_call' as const,
         category: 'Skill',
@@ -304,8 +308,84 @@ export const BUILTIN_TOOLS = [
         },
       },
       {
+        id: TOOL_ID__AGENT_ROLE_LIST,
+        name: 'List Roles',
+        description: 'List agent roles with optional active/inactive status filter',
+        type: 'data_analysis' as const,
+        category: 'System Intelligence',
+        requiredPermissions: [{ id: 'agent_role_registry_read', name: 'Agent Role Registry Read', level: 'basic' }],
+        tokenCost: 3,
+        implementation: {
+          type: 'built_in' as const,
+          parameters: {
+            status: 'string',
+            includeInactive: 'boolean',
+          },
+        },
+      },
+      {
+        id: TOOL_ID__AGENT_ROLE_CREATE,
+        name: 'Create Role',
+        description: 'Create an agent role and return normalized role payload',
+        type: 'api_call' as const,
+        category: 'System Intelligence',
+        requiredPermissions: [{ id: 'agent_role_registry_write', name: 'Agent Role Registry Write', level: 'admin' }],
+        tokenCost: 6,
+        implementation: {
+          type: 'built_in' as const,
+          parameters: {
+            code: 'string',
+            name: 'string',
+            description: 'string',
+            capabilities: 'string[]',
+            tools: 'string[]',
+            promptTemplate: 'string',
+            status: 'string',
+            tier: 'string',
+          },
+        },
+      },
+      {
+        id: TOOL_ID__AGENT_ROLE_UPDATE,
+        name: 'Update Role',
+        description: 'Update an existing agent role by id',
+        type: 'api_call' as const,
+        category: 'System Intelligence',
+        requiredPermissions: [{ id: 'agent_role_registry_write', name: 'Agent Role Registry Write', level: 'admin' }],
+        tokenCost: 6,
+        implementation: {
+          type: 'built_in' as const,
+          parameters: {
+            roleId: 'string',
+            code: 'string',
+            name: 'string',
+            description: 'string',
+            capabilities: 'string[]',
+            tools: 'string[]',
+            promptTemplate: 'string',
+            status: 'string',
+            tier: 'string',
+          },
+        },
+      },
+      {
+        id: TOOL_ID__AGENT_ROLE_DELETE,
+        name: 'Delete Role',
+        description: 'Delete an agent role by id',
+        type: 'api_call' as const,
+        category: 'System Intelligence',
+        requiredPermissions: [{ id: 'agent_role_registry_write', name: 'Agent Role Registry Write', level: 'admin' }],
+        tokenCost: 5,
+        implementation: {
+          type: 'built_in' as const,
+          parameters: {
+            roleId: 'string',
+          },
+        },
+      },
+      {
         id: TOOL_ID__EMPLYEE_LOGS,
-        name: 'Human Operation Log MCP List',
+        name: 'List Operation Logs',
         description: 'List operation logs for the human bound to the requesting exclusive assistant',
         type: 'data_analysis' as const,
         category: 'Audit',
@@ -327,7 +407,7 @@ export const BUILTIN_TOOLS = [
       },
       {
         id: TOOL_ID__MEETING_LIST,
-        name: 'Meeting MCP List',
+        name: 'List Meetings',
         description: 'List current meetings (without message details)',
         type: 'data_analysis' as const,
         category: 'Meeting',
@@ -343,7 +423,7 @@ export const BUILTIN_TOOLS = [
       },
       {
         id: TOOL_ID__MEETING_GET_DETAIL,
-        name: 'Meeting MCP Get Detail',
+        name: 'Get Meeting Detail',
         description: 'Get meeting detail with messages',
         type: 'api_call' as const,
         category: 'Meeting',
@@ -358,7 +438,7 @@ export const BUILTIN_TOOLS = [
       },
       {
         id: TOOL_ID__MEETING_SEND_MESSAGE,
-        name: 'Meeting MCP Send Message',
+        name: 'Send Meeting Message',
         description: 'Send a message to a specific meeting',
         type: 'api_call' as const,
         category: 'Meeting',
@@ -375,7 +455,7 @@ export const BUILTIN_TOOLS = [
       },
       {
         id: TOOL_ID__MEETING_UPDATE_STATUS,
-        name: 'Meeting MCP Update Status',
+        name: 'Update Meeting Status',
         description: 'Update meeting status (start/end/pause/resume)',
         type: 'api_call' as const,
         category: 'Meeting',
@@ -391,7 +471,7 @@ export const BUILTIN_TOOLS = [
       },
       {
         id: TOOL_ID__MEETING_SAVE_SUMMARY,
-        name: 'Meeting MCP Save Summary',
+        name: 'Save Meeting Summary',
         description: 'Save generated meeting summary content',
         type: 'api_call' as const,
         category: 'Meeting',
@@ -410,7 +490,7 @@ export const BUILTIN_TOOLS = [
       },
       {
         id: TOOL_ID__TASK_CREATE,
-        name: 'Task MCP Create',
+        name: 'Create Task',
         description: 'Create a task or requirement in the work queue (供管理 bot 经统一鉴权调用)',
         type: 'api_call' as const,
         category: 'Task Management',
@@ -439,7 +519,7 @@ export const BUILTIN_TOOLS = [
       },
       {
         id: TOOL_ID__TASK_LIST,
-        name: 'Task MCP List',
+        name: 'List Tasks',
         description: 'List work queue items filtered by project/status/executor/assignee',
         type: 'data_analysis' as const,
         category: 'Task Management',
@@ -464,7 +544,7 @@ export const BUILTIN_TOOLS = [
       },
       {
         id: TOOL_ID__TASK_GET,
-        name: 'Task MCP Get',
+        name: 'Get Task',
         description: 'Get a single work queue item detail by id',
         type: 'data_analysis' as const,
         category: 'Task Management',
@@ -483,7 +563,7 @@ export const BUILTIN_TOOLS = [
       },
       {
         id: TOOL_ID__TASK_UPDATE_STATUS,
-        name: 'Task MCP Update Status',
+        name: 'Update Task Status',
         description: 'Transition a task status (in-progress / bot-completed / awaiting-review / cancelled)',
         type: 'api_call' as const,
         category: 'Task Management',

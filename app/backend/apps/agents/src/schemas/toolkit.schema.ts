@@ -11,9 +11,6 @@ export class Toolkit {
   @Prop({ required: true, index: true })
   provider: string;
 
-  @Prop({ index: true })
-  executionChannel?: string;
-
   @Prop({ required: true, index: true })
   namespace: string;
 

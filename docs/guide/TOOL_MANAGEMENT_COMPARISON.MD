@@ -56,7 +56,7 @@
 
 ### 核心机制
 
-**1. 工具定义**: `builtin-tool-catalog.ts` 中的 `BUILTIN_TOOLS` 是唯一真相源，26个工具按 `{provider}.{namespace}.{executionChannel}.{toolkit}.{action}` 命名。
+**1. 工具定义**: `builtin-tool-catalog.ts` 中的 `BUILTIN_TOOLS` 是唯一真相源，28个工具按 `{provider}.{namespace}.{toolkit}.{action}` 命名。
 
 **2. 工具注册**: `ToolRegistryService.seedBuiltinTools()` 将工具定义 upsert 到 MongoDB `agent_tools` 集合。
 

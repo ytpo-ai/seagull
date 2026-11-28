@@ -15,9 +15,6 @@ export class Tool {
   provider?: string;
 
   @Prop({ index: true })
-  executionChannel?: string;
-
-  @Prop({ index: true })
   toolkitId?: string;
 
   @Prop({ index: true })
