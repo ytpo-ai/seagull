@@ -75,6 +75,33 @@ export class InvitationService {
   }
 
   /**
+   * 获取组织下的所有邀请（按创建时间倒序）
+   */
+  async getByOrganization(): Promise<Invitation[]> {
+    return this.invitationModel.find().sort({ createdAt: -1 }).exec();
+  }
+
+  /**
+   * 获取邀请统计
+   */
+  async getStats(): Promise<{
+    total: number;
+    pending: number;
+    accepted: number;
+    expired: number;
+    cancelled: number;
+  }> {
+    const [total, pending, accepted, expired, cancelled] = await Promise.all([
+      this.invitationModel.countDocuments().exec(),
+      this.invitationModel.countDocuments({ status: InvitationStatus.PENDING }).exec(),
+      this.invitationModel.countDocuments({ status: InvitationStatus.ACCEPTED }).exec(),
+      this.invitationModel.countDocuments({ status: InvitationStatus.EXPIRED }).exec(),
+      this.invitationModel.countDocuments({ status: InvitationStatus.CANCELLED }).exec(),
+    ]);
+    return { total, pending, accepted, expired, cancelled };
+  }
+
+  /**
    * 通过邀请码获取邀请
    */
   async getByCode(code: string): Promise<Invitation | null> {
@@ -344,6 +371,8 @@ export class InvitationService {
     const mapping: Record<InvitationRole, EmployeeRole> = {
       [InvitationRole.FOUNDER]: EmployeeRole.FOUNDER,
       [InvitationRole.CO_FOUNDER]: EmployeeRole.CO_FOUNDER,
+      [InvitationRole.CEO]: EmployeeRole.CEO,
+      [InvitationRole.CTO]: EmployeeRole.CTO,
       [InvitationRole.MANAGER]: EmployeeRole.MANAGER,
       [InvitationRole.SENIOR]: EmployeeRole.SENIOR,
       [InvitationRole.JUNIOR]: EmployeeRole.JUNIOR,

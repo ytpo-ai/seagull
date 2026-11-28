@@ -20,7 +20,6 @@ import {
   ArrowPathIcon,
   TrashIcon,
   ClipboardIcon,
-  ArrowRightOnRectangleIcon,
   PencilSquareIcon,
 } from '@heroicons/react/24/outline';
 
@@ -52,7 +51,7 @@ const EMPLOYEE_ROLES = [
 
 const EmployeeManagement: React.FC = () => {
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<'employees' | 'invitations' | 'login'>('employees');
+  const [activeTab, setActiveTab] = useState<'employees' | 'invitations'>('employees');
   const [currentUser, setCurrentUser] = useState<any>(null);
 
   useEffect(() => {
@@ -154,33 +153,6 @@ const EmployeeManagement: React.FC = () => {
           <h1 className="text-2xl font-semibold text-gray-900">员工管理</h1>
           <p className="mt-1 text-sm text-gray-500">管理组织人类员工与专属助理绑定</p>
         </div>
-        <div className="flex items-center gap-4">
-          {currentUser ? (
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-green-50 rounded-lg">
-              <div className="w-6 h-6 rounded-full bg-green-500 text-white flex items-center justify-center text-sm">
-                {(currentUser.name || currentUser.email || '?').substring(0, 1).toUpperCase()}
-              </div>
-              <span className="text-sm text-green-700">{currentUser.name || currentUser.email}</span>
-              <button
-                onClick={() => {
-                  authService.logout();
-                  setCurrentUser(null);
-                }}
-                className="text-xs text-green-600 hover:text-green-800"
-              >
-                退出
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={() => setActiveTab('login')}
-              className="inline-flex items-center px-3 py-1.5 text-sm text-gray-600 hover:text-gray-800"
-            >
-              <ArrowRightOnRectangleIcon className="h-4 w-4 mr-1" />
-              登录
-            </button>
-          )}
-        </div>
       </div>
 
       {/* Tab导航 */}
@@ -256,12 +228,7 @@ const EmployeeManagement: React.FC = () => {
       </div>
 
       {/* 内容区域 */}
-      {activeTab === 'login' ? (
-        <LoginForm onLogin={(user) => {
-          setCurrentUser(user);
-          setActiveTab('employees');
-        }} />
-      ) : activeTab === 'employees' ? (
+      {activeTab === 'employees' ? (
         <EmployeeList
           humanEmployees={humanEmployees}
           onAdd={(data) => createEmployeeMutation.mutate(data)}
@@ -277,77 +244,13 @@ const EmployeeManagement: React.FC = () => {
         <InvitationManagement
           invitations={invitations || []}
           stats={invitationStats}
+          currentUser={currentUser}
           onCreate={(data) => createInvitationMutation.mutate(data)}
           onCancel={(id) => cancelInvitationMutation.mutate(id)}
           onResend={(id) => resendInvitationMutation.mutate(id)}
           isCreating={createInvitationMutation.isLoading}
         />
       )}
-    </div>
-  );
-};
-
-// 登录表单
-const LoginForm: React.FC<{ onLogin: (user: any) => void }> = ({ onLogin }) => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setIsLoading(true);
-
-    try {
-      const response = await authService.login({ email, password });
-      onLogin(response.employee);
-    } catch (err: any) {
-      setError(err.response?.data?.message || '登录失败');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  return (
-    <div className="bg-white rounded-lg shadow p-8 max-w-md mx-auto">
-      <h2 className="text-xl font-semibold text-center mb-6">员工登录</h2>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {error && (
-          <div className="bg-red-50 text-red-600 p-3 rounded-md text-sm">
-            {error}
-          </div>
-        )}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">邮箱</label>
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full border border-gray-300 rounded-md px-3 py-2"
-            placeholder="your@email.com"
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">密码</label>
-          <input
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full border border-gray-300 rounded-md px-3 py-2"
-            placeholder="••••••••"
-          />
-        </div>
-        <button
-          type="submit"
-          disabled={isLoading}
-          className="w-full py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50"
-        >
-          {isLoading ? '登录中...' : '登录'}
-        </button>
-      </form>
     </div>
   );
 };
@@ -737,11 +640,12 @@ const EmployeeRow: React.FC<{
 const InvitationManagement: React.FC<{
   invitations: Invitation[];
   stats: any;
+  currentUser: any;
   onCreate: (data: CreateInvitationDto) => void;
   onCancel: (id: string) => void;
   onResend: (id: string) => void;
   isCreating: boolean;
-}> = ({ invitations, stats, onCreate, onCancel, onResend, isCreating }) => {
+}> = ({ invitations, stats, currentUser, onCreate, onCancel, onResend, isCreating }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [formData, setFormData] = useState<Partial<CreateInvitationDto>>({
     invitedByName: '',
@@ -749,9 +653,21 @@ const InvitationManagement: React.FC<{
     expiresInDays: 7,
   });
 
+  const openCreateModal = () => {
+    setFormData({
+      invitedByName: currentUser?.name || currentUser?.email || '',
+      role: InvitationRole.JUNIOR,
+      expiresInDays: 7,
+    });
+    setIsOpen(true);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onCreate(formData as CreateInvitationDto);
+    onCreate({
+      ...formData,
+      invitedBy: currentUser?.id || '',
+    } as CreateInvitationDto);
     setIsOpen(false);
   };
 
@@ -780,7 +696,7 @@ const InvitationManagement: React.FC<{
       {/* 创建按钮 */}
       <div className="flex justify-end">
         <button
-          onClick={() => setIsOpen(true)}
+          onClick={openCreateModal}
           className="inline-flex items-center px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700"
         >
           <UserPlusIcon className="h-4 w-4 mr-2" />

@@ -14,6 +14,8 @@ export enum InvitationStatus {
 export enum InvitationRole {
   FOUNDER = 'founder',
   CO_FOUNDER = 'co_founder',
+  CEO = 'ceo',
+  CTO = 'cto',
   MANAGER = 'manager',
   SENIOR = 'senior',
   JUNIOR = 'junior',

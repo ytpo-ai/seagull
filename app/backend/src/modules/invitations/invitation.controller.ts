@@ -24,6 +24,30 @@ export class InvitationController {
   }
 
   /**
+   * 获取组织下的所有邀请
+   */
+  @Get('organization')
+  async getByOrganization() {
+    const invitations = await this.invitationService.getByOrganization();
+    return {
+      success: true,
+      data: invitations,
+    };
+  }
+
+  /**
+   * 获取邀请统计
+   */
+  @Get('stats')
+  async getStats() {
+    const stats = await this.invitationService.getStats();
+    return {
+      success: true,
+      data: stats,
+    };
+  }
+
+  /**
    * 验证邀请
    */
   @Post('validate')

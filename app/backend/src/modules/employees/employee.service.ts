@@ -759,10 +759,7 @@ export class EmployeeService implements OnModuleInit {
     if (requestedTier !== undefined && !normalizedRequestedTier) {
       throw new ConflictException('tier must be one of admin, employee');
     }
-    const mappedTier = getTierByEmployeeRole(role);
-    if (normalizedRequestedTier && normalizedRequestedTier !== mappedTier) {
-      throw new ConflictException(`tier mismatch for role ${String(role || '').trim() || 'unknown'}: expected ${mappedTier}, got ${normalizedRequestedTier}`);
-    }
-    return normalizedRequestedTier || mappedTier;
+    // role 已废弃，tier 为权威字段：显式传入 tier 时直接采用，未传时才从 role 推导。
+    return normalizedRequestedTier || getTierByEmployeeRole(role);
   }
 }
