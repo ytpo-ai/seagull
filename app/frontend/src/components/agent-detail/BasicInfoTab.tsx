@@ -135,9 +135,6 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({ agent, roleName, tie
           <Field label="创建时间">
             {agent.createdAt ? new Date(agent.createdAt).toLocaleString('zh-CN') : ''}
           </Field>
-          <Field label="描述" fullWidth>
-            {agent.description}
-          </Field>
           <Field label="能力集" fullWidth>
             {agent.capabilities?.length ? agent.capabilities.join('、') : ''}
           </Field>

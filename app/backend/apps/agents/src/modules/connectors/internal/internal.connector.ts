@@ -80,7 +80,7 @@ export class InternalConnector implements AgentConnector {
 
     const agent = await this.findAgent(record.agentId);
     const identity = agent
-      ? `${agent.name}（${record.roleCode}）：${agent.description || ''}`.trim()
+      ? (String(agent.systemPrompt || '').trim() || `${agent.name}（${record.roleCode}）`.trim())
       : '';
 
     return {

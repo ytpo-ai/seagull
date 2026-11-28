@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import type { AgentBusinessRole, AgentToolPermissionSet } from '../../../services/agentService';
 import type { AgentFormSyncInput, AgentFormSyncResult } from '../types';
-import { normalizeTier, shouldApplyNextDefault } from '../utils';
+import { buildDefaultIdentityPrompt, normalizeTier, shouldApplyNextDefault } from '../utils';
 
 interface UseAgentFormSyncInput {
   businessRoles: AgentBusinessRole[];
@@ -25,8 +25,10 @@ export const useAgentFormSync = ({ businessRoles, toolPermissionSets }: UseAgent
       const previousRole = businessRoles.find((role) => role.id === input.currentRoleId);
       const nextRole = businessRoles.find((role) => role.id === input.nextRoleId);
 
-      const nextPrompt = shouldApplyNextDefault(input.currentSystemPrompt, previousRole?.promptTemplate)
-        ? (nextRole?.promptTemplate || (input.emptyPromptFallback === 'empty' ? '' : input.currentSystemPrompt))
+      const previousDefault = previousRole ? buildDefaultIdentityPrompt(input.agentName, previousRole) : undefined;
+      const nextDefault = nextRole ? buildDefaultIdentityPrompt(input.agentName, nextRole) : '';
+      const nextPrompt = shouldApplyNextDefault(input.currentSystemPrompt, previousDefault)
+        ? (nextDefault || (input.emptyPromptFallback === 'empty' ? '' : input.currentSystemPrompt))
         : input.currentSystemPrompt;
 
       return {

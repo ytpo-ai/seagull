@@ -162,7 +162,9 @@ export class ConnectorSessionService {
 
   private renderIdentity(agent: AgentDocument | null, roleCode: string): string {
     if (!agent) return '';
-    return [`[记忆·身份内核 v1]`, `我是 ${agent.name}，角色 ${roleCode || 'unknown'}。${agent.description || ''}`.trim()].join('\n');
+    const systemPrompt = String(agent.systemPrompt || '').trim();
+    const identity = systemPrompt || `我是 ${agent.name}，角色 ${roleCode || 'unknown'}。`;
+    return [`[记忆·身份内核 v1]`, identity].join('\n');
   }
 
   private async renderMemory(agent: AgentDocument | null, tier: RoleTier): Promise<string> {

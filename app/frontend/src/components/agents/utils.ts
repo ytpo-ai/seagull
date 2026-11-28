@@ -115,6 +115,21 @@ export const getRoleDisplayName = (role?: AgentBusinessRole): string => {
   return role.name || role.code || role.id;
 };
 
+export const buildDefaultIdentityPrompt = (
+  name: string,
+  role?: { name?: string; code?: string; description?: string } | null,
+): string => {
+  const roleName = String(role?.name || '').trim();
+  const roleCode = String(role?.code || '').trim();
+  const roleDescription = String(role?.description || '').trim();
+  const roleLabel = roleName && roleCode && roleName !== roleCode
+    ? `${roleName}（${roleCode}）`
+    : (roleName || roleCode || 'unknown');
+  return [`我是 ${String(name || '').trim() || '未命名'}，角色 ${roleLabel}`, roleDescription]
+    .filter(Boolean)
+    .join('。');
+};
+
 export const normalizeTier = (value?: string): AgentTier => {
   if (value === 'core_kernel' || value === 'manager' || value === 'executor' || value === 'intern') {
     return value;

@@ -17,8 +17,8 @@
 5. Config 编辑：创建/编辑弹窗已隐藏 `config` JSON 输入区与「每日 Cost 额度」输入框（`budget`/`llm` 结构化交互 UI 待后续，`execution` opencode router 后续随 opencode 下线移除，见 `docs/TODO.md` TODO-007~009）。
 6. 工具权限可视化：创建/编辑 Agent 时，工具项显示 `requiredPermissions`，并提供“自动赋权”开关（默认开启），可在勾选工具时自动补齐 `agent.permissions`。
 7. 菜单归属：前端导航将“Role”入口挂载到“智能体管理”分组下，统一 Agent 与角色配置入口。
-8. 基础信息布局：编辑弹窗中“能力集（逗号分隔）”字段位于“描述”字段下方，便于连续维护职责与能力标签。
-9. 详情页（`/agents/:id`）：Tab 为「基础信息 / Session / 日志 / 备忘录」，默认「基础信息」；「基础信息」只读展示基础设置（角色/职级、岗位、创建时间、描述、能力集与 Prompt 折叠查看）、模型（含渠道/API Key/每日 Cost 额度）、技能（标注默认激活）、工具（命名空间），所有 id 解析为名称；头部操作收敛为 `…` 更多操作菜单（编辑 / 交接 / 删除）——编辑复用列表页的编辑抽屉、删除复用二次确认后回列表、交接打开右侧抽屉承载岗位交接（支持 `?tab=handover` 深链自动展开）。
+8. 基础信息布局：编辑弹窗中「能力集（逗号分隔）」字段用于维护职责与能力标签。
+9. 详情页（`/agents/:id`）：Tab 为「基础信息 / Session / 日志 / 备忘录」，默认「基础信息」；「基础信息」只读展示基础设置（角色/职级、岗位、创建时间、能力集与 Prompt 折叠查看）、模型（含渠道/API Key/每日 Cost 额度）、技能（标注默认激活）、工具（命名空间），所有 id 解析为名称；头部操作收敛为 `…` 更多操作菜单（编辑 / 交接 / 删除）——编辑复用列表页的编辑抽屉、删除复用二次确认后回列表、交接打开右侧抽屉承载岗位交接（支持 `?tab=handover` 深链自动展开）。
 
 ### 1.3 Agent Config 设计（本轮新增）
 
@@ -40,7 +40,8 @@
 - 模型密钥：API Key 按模型 provider 过滤，仅展示匹配且活跃的密钥。
 - Config 兼容：当 `config` 缺失或为空对象时，不影响历史 Agent 管理与执行流程。
 - 角色主数据：由 agents 服务内 `agent_roles` 集合维护，Agent 侧通过 `/agents/roles*` 读取与校验。
-- Prompt 可选：`systemPrompt` 允许为空，创建时由后端默认 prompt 兜底；编辑时前端不再强制必填。
+- Prompt 可选：`systemPrompt` 允许为空，创建时由后端以「我是 {name}，角色 {roleName}（{roleCode}）。{role.description}」身份模板兜底；编辑时前端不再强制必填。
+- 描述字段：`Agent.description` 已下线（REQ-0163），身份与职责由 `systemPrompt` 统一承载，角色描述（`role.description`）作为兜底。
 
 ---
 
@@ -59,6 +60,7 @@
 | | [REQ-0118_AGENT_MG_SEMANTIC_UI_COMPONENTS](../requirement/REQ-0118_AGENT_MG_SEMANTIC_UI_COMPONENTS.md) | [开发记录](../development/REQ-0118_DEVELOPMENT.md) | — |
 | | [REQ-0119_AGENT_DETAIL_BASIC_INFO_TAB](../requirement/REQ-0119_AGENT_DETAIL_BASIC_INFO_TAB.md) | [开发记录](../development/REQ-0119_DEVELOPMENT.md) | — |
 | [BOT_CHANNEL_PROTOCOL_DISPLAY_PLAN](../plan/BOT_CHANNEL_PROTOCOL_DISPLAY_PLAN.md) | [REQ-0143_BOT_CHANNEL_PROTOCOL_DISPLAY](../requirement/REQ-0143_BOT_CHANNEL_PROTOCOL_DISPLAY.md) | [开发记录](../development/REQ-0143_DEVELOPMENT.md) | — |
+| [AGENT_DESCRIPTION_REMOVAL_PLAN](../plan/AGENT_DESCRIPTION_REMOVAL_PLAN.md) | [REQ-0163_AGENT_DESCRIPTION_REMOVAL](../requirement/REQ-0163_AGENT_DESCRIPTION_REMOVAL.md) | [开发记录](../development/REQ-0163_DEVELOPMENT.md) | — |
 
 ---
 

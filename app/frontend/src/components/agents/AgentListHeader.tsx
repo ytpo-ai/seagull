@@ -53,7 +53,7 @@ export const AgentListHeader: React.FC<AgentListHeaderProps> = ({
             type="text"
             value={searchKeyword}
             onChange={(e) => onSearchKeywordChange(e.target.value)}
-            placeholder="模糊搜索 AgentBot（名称 / 描述 / 能力 / 角色）"
+            placeholder="模糊搜索 AgentBot（名称 / 能力 / 角色）"
             className="w-full rounded-md border border-input py-2 pl-9 pr-3 text-sm text-foreground focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
           />
         </div>

@@ -4,7 +4,6 @@ import { LlmProxyService } from './llm-proxy.service';
 describe('LlmProxyService', () => {
   const agent = {
     name: '架构师',
-    description: '负责规划',
     roleId: 'role-architect',
     isActive: true,
     id: 'agent-1',

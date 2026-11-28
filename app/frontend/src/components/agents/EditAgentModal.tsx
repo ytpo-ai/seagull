@@ -72,7 +72,6 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   const [name, setName] = useState(agent.name || '');
   const [roleId, setRoleId] = useState(agent.roleId || '');
   const [tier, setTier] = useState(initialAgentTier);
-  const [description, setDescription] = useState(agent.description || '');
   const [systemPrompt, setSystemPrompt] = useState(agent.systemPrompt || '');
   const [promptTemplateRef, setPromptTemplateRef] = useState<PromptTemplateRef | undefined>(agent.promptTemplateRef);
   const [capabilitiesText, setCapabilitiesText] = useState((agent.capabilities || []).join(', '));
@@ -185,7 +184,6 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
     name.trim() !== (agent.name || '').trim() ||
     roleId.trim() !== (agent.roleId || '').trim() ||
     tier !== initialAgentTier ||
-    description.trim() !== (agent.description || '').trim() ||
     systemPrompt.trim() !== (agent.systemPrompt || '').trim() ||
     !promptTemplateRefEqual(promptTemplateRef, agent.promptTemplateRef) ||
     !arraysEqual(parsedCapabilities, agent.capabilities || []) ||
@@ -224,6 +222,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
     const synced = syncRoleChange({
       nextRoleId,
       currentRoleId: roleId,
+      agentName: name,
       currentSystemPrompt: systemPrompt,
       currentSelectedTools: selectedTools,
       emptyPromptFallback: 'empty',
@@ -307,7 +306,6 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
       name: name.trim(),
       roleId: roleId.trim(),
       tier,
-      description: description.trim(),
       systemPrompt: systemPrompt.trim(),
       promptTemplateRef,
       capabilities: parsedCapabilities,
@@ -872,17 +870,6 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                 )}
               </div>
             )}
-
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-1">描述</label>
-              <textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                rows={2}
-                placeholder="简要描述这个AgentBot的职责和能力..."
-              />
-            </div>
 
             <div>
               <label className="block text-sm font-medium text-foreground mb-1">能力集 (逗号分隔)</label>

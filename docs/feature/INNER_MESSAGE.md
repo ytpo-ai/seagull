@@ -49,7 +49,13 @@
 - Agents Tools 提供 `builtin.sys-mg.mcp.inner-message.send-internal-message`，执行时通过内部签名调用 `POST /inner-messages/direct`。
 - Message Center 页面通过 `GET /message-center/inner-messages` 提供内部消息只读展示入口（按当前登录员工绑定 Agent 过滤）。
 
-## 2. 相关文档
+## 2. 需求追溯
+
+| Plan | Requirement | Development | Fix |
+|------|------------|-------------|-----|
+| [AGENT_DESCRIPTION_REMOVAL_PLAN](../plan/AGENT_DESCRIPTION_REMOVAL_PLAN.md) | [REQ-0164_CTO_AUTOMATION_REMOVAL](../requirement/REQ-0164_CTO_AUTOMATION_REMOVAL.md) | [开发记录](../development/REQ-0164_DEVELOPMENT.md) | — |
+
+## 3. 相关文档
 
 ### 规划文档 (docs/plan/)
 
@@ -79,7 +85,7 @@
 | `api/legacy-api.md` | legacy 与 agents 服务边界说明（含迁移注记） |
 | `api/agents-api.md` | agents 服务 API 清单（含 inner-message 路由） |
 
-## 3. 相关代码文件
+## 4. 相关代码文件
 
 ### 后端（agents）
 
@@ -89,7 +95,7 @@
 | `app/backend/apps/agents/src/modules/inner-message/inner-message.service.ts` | 消息落库、订阅匹配、状态流转、入队 |
 | `app/backend/apps/agents/src/modules/inner-message/inner-message-dispatcher.service.ts` | Redis 分发消费者（重试/死信） |
 | `app/backend/apps/agents/src/modules/inner-message/inner-message-agent-runtime-bridge.service.ts` | 内部消息到 Agent Runtime 执行链桥接 |
-| `app/backend/apps/agents/src/modules/inner-message/inner-message-collaboration-automation.service.ts` | 任务事件到拟人协作消息的自动编排 |
+| ~~`app/backend/apps/agents/src/modules/inner-message/inner-message-collaboration-automation.service.ts`~~ | 任务事件到拟人协作消息的自动编排（REQ-0164 删除） |
 | `app/backend/apps/agents/src/modules/inner-message/inner-message.module.ts` | 模块装配 |
 | `app/backend/src/shared/schemas/inner-message.schema.ts` | Inner Message 模型 |
 | `app/backend/src/shared/schemas/inner-message-subscription.schema.ts` | 订阅模型 |

@@ -14,7 +14,6 @@ import {
   InnerMessageSubscriptionController,
 } from './inner-message.controller';
 import { InnerMessageDispatcherService } from './inner-message-dispatcher.service';
-import { InnerMessageCollaborationAutomationService } from './inner-message-collaboration-automation.service';
 import { Agent, AgentSchema } from '@agent/schemas/agent.schema';
 import { InnerMessageAgentRuntimeBridgeService } from './inner-message-agent-runtime-bridge.service';
 import { AgentModule } from '../agents/agent.module';
@@ -32,7 +31,6 @@ import { AgentModule } from '../agents/agent.module';
   providers: [
     InnerMessageService,
     InnerMessageDispatcherService,
-    InnerMessageCollaborationAutomationService,
     InnerMessageAgentRuntimeBridgeService,
   ],
   exports: [InnerMessageService],

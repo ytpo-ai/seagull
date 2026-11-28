@@ -10,7 +10,6 @@ export interface Agent {
 	name: string;
 	roleId: string;
 	tier?: AgentTier;
-	description: string;
 	model: AIModel;
 	config?: Record<string, unknown>;
 	capabilities: string[];

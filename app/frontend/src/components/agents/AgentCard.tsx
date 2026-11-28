@@ -127,8 +127,6 @@ export const AgentCard: React.FC<AgentCardProps> = ({
         </span>
       </div>
 
-      <p className="mt-3 line-clamp-2 min-h-[2.5rem] text-sm text-muted-foreground">{agent.description || '暂无描述'}</p>
-
       <p className="mt-2 text-xs text-muted-foreground">
         能力: {agent.capabilities?.length ? `${agent.capabilities.slice(0, 3).join('、')}${agent.capabilities.length > 3 ? '...' : ''}` : '未配置'}
       </p>

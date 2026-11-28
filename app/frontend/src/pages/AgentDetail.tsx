@@ -174,7 +174,6 @@ const AgentDetail: React.FC = () => {
               返回 Bot 列表
             </button>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">{agent?.name || 'Bot 详情'}</h1>
-            <p className="mt-1.5 text-sm text-slate-500">{agent?.description || '查看 Bot 基础信息与运营数据'}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:justify-end">
             <span className="rounded-full bg-slate-100/80 px-3.5 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200/60">

@@ -7,7 +7,6 @@ import { Task, AIModel } from '../../../../../src/shared/types';
 import { MemoEventBusService } from '../memos/memo-event-bus.service';
 import { AgentRoleService } from './agent-role.service';
 import { AgentExecutorService } from './agent-executor.service';
-import { AGENT_PROMPTS, AgentPromptTemplate } from '../prompt-registry/agent-prompt-catalog';
 import {
   normalizeToolIds,
   normalizeToolId,
@@ -62,9 +61,7 @@ export class AgentService {
     const role = await this.agentRoleService.assertRoleExists(agentData.roleId);
     const tier = this.resolveAgentTierOrThrow(agentData.tier, role?.code, role?.tier);
 
-    const createAgentDefaultSystemPrompt = this.renderAgentPrompt(AGENT_PROMPTS.createAgentDefaultSystemPrompt, {
-      agentName: agentData.name,
-    });
+    const defaultSystemPrompt = this.buildDefaultIdentitySystemPrompt(agentData.name, role);
 
     const normalizedPromptTemplateRef = this.normalizePromptTemplateRef((agentData as any).promptTemplateRef);
     const { promptTemplateRef: _ignoredPromptTemplateRef, ...agentDataWithoutPromptTemplateRef } = agentData as any;
@@ -79,8 +76,7 @@ export class AgentService {
       ...agentDataWithoutPromptTemplateRef,
       roleId: agentData.roleId.trim(),
       tier,
-      description: agentData.description?.trim() || `${agentData.name} Agent`,
-      systemPrompt: agentData.systemPrompt?.trim() || createAgentDefaultSystemPrompt,
+      systemPrompt: agentData.systemPrompt?.trim() || defaultSystemPrompt,
       model: {
         ...agentData.model,
         maxTokens: agentData.model.maxTokens || 4096,
@@ -184,7 +180,7 @@ export class AgentService {
     const keyword = String(filters?.keyword || '').trim();
     if (keyword) {
       const regex = new RegExp(escapeRegExp(keyword), 'i');
-      query.$or = [{ name: regex }, { description: regex }, { capabilities: regex }];
+      query.$or = [{ name: regex }, { capabilities: regex }];
     }
 
     if (filters?.tier && filters.tier !== 'all') {
@@ -700,11 +696,18 @@ export class AgentService {
     return skill ? String((skill as any).id || '').trim() || null : null;
   }
 
-  private renderAgentPrompt<TPayload>(
-    template: AgentPromptTemplate<TPayload>,
-    payload?: TPayload,
+  private buildDefaultIdentitySystemPrompt(
+    name: string,
+    role?: { name?: string; code?: string; description?: string } | null,
   ): string {
-    const buildDefaultContent = template.buildDefaultContent as unknown as (input?: TPayload) => string;
-    return buildDefaultContent(payload);
+    const roleName = String(role?.name || '').trim();
+    const roleCode = String(role?.code || '').trim();
+    const roleDescription = String(role?.description || '').trim();
+    const roleLabel = roleName && roleCode && roleName !== roleCode
+      ? `${roleName}（${roleCode}）`
+      : (roleName || roleCode || 'unknown');
+    return [`我是 ${String(name || '').trim() || '未命名'}，角色 ${roleLabel}`, roleDescription]
+      .filter(Boolean)
+      .join('。');
   }
 }

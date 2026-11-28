@@ -38,14 +38,6 @@ export const AGENT_PROMPTS = {
       '若未激活对应技能，遵循最小原则：用户明确同意后直接执行，不做重复确认。',
   ),
 
-  createAgentDefaultSystemPrompt: {
-    symbol: 'CREATE_AGENT_DEFAULT_SYSTEM_PROMPT',
-    slug: 'create-agent-system-prompt-fallback',
-    scene: 'agent-management',
-    role: 'create-agent-default-system-prompt',
-    buildDefaultContent: ({ agentName }: { agentName: string }) => `You are ${agentName}, a helpful AI assistant.`,
-  } as AgentPromptTemplate<{ agentName: string }>,
-
   toolInjectionInstruction: {
     symbol: 'TOOL_INJECTION_INSTRUCTION_PROMPT',
     slug: 'tool-injection-instruction',

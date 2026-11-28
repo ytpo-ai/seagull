@@ -41,7 +41,6 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
     name: string;
     roleId: string;
     tier: AgentTier;
-    description: string;
     systemPrompt: string;
     promptTemplateRef: PromptTemplateRefValue | undefined;
     capabilities: string;
@@ -53,7 +52,6 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
     name: '',
     roleId: '',
     tier: 'executor' as AgentTier,
-    description: '',
     systemPrompt: '',
     promptTemplateRef: undefined,
     capabilities: '',
@@ -142,6 +140,7 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
       const synced = syncRoleChange({
         nextRoleId,
         currentRoleId: prev.roleId,
+        agentName: prev.name,
         currentSystemPrompt: prev.systemPrompt,
         currentSelectedTools: prev.selectedTools,
         emptyPromptFallback: 'keep-current',
@@ -173,7 +172,6 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
       name: formData.name,
       roleId: formData.roleId,
       tier: formData.tier,
-      description: formData.description,
       systemPrompt: formData.systemPrompt,
       capabilities: formData.capabilities.split(',').map((cap) => cap.trim()).filter(Boolean),
       model: {
@@ -242,17 +240,6 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
               <option value="intern">实习生</option>
             </select>
             <p className="mt-1 text-xs text-muted-foreground">建议与角色默认层级保持一致；不一致会被后端校验拒绝。</p>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-1">描述</label>
-            <textarea
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-              rows={2}
-              placeholder="简要描述这个AgentBot的职责和能力..."
-            />
           </div>
 
           <div>

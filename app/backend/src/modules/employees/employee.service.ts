@@ -620,7 +620,6 @@ export class EmployeeService implements OnModuleInit {
     }
 
     const model = templateAgent?.model || this.pickDefaultAssistantModel();
-    const description = templateAgent?.description?.trim() || `人类成员 ${ownerDisplayName} 的专属助理`;
     const capabilities = templateAgent?.capabilities?.length
       ? templateAgent.capabilities
       : ['personal_schedule_management', 'task_followup', 'communication_drafting'];
@@ -648,7 +647,6 @@ export class EmployeeService implements OnModuleInit {
       createdAssistant = await this.agentClientService.createAgent({
         name: assistantName,
         roleId: assistantRoleId,
-        description,
         model,
         capabilities,
         systemPrompt,

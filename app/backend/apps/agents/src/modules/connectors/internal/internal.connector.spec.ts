@@ -3,7 +3,6 @@ import { InternalConnector } from './internal.connector';
 describe('InternalConnector', () => {
   const agent = {
     name: '架构师',
-    description: '负责规划',
     roleId: 'role-architect',
     model: { id: 'model-1', provider: 'deepseek', model: 'deepseek-v4', providerId: 'prov-1' },
     skills: ['skill-1'],

@@ -15,7 +15,6 @@ interface IdentityData {
 interface AgentBasicInfo {
   name: string;
   roleId?: string;
-  description: string;
   systemPromptSummary: string;
   tools: string[];
   capabilities: string[];
@@ -90,7 +89,6 @@ export class IdentityAggregationService {
     return {
       name: agent.name,
       roleId: agent.roleId,
-      description: agent.description,
       systemPromptSummary: agent.systemPrompt?.slice(0, 200) || '',
       tools: agent.tools || [],
       capabilities: agent.capabilities || [],
@@ -167,7 +165,6 @@ export class IdentityAggregationService {
     lines.push('## Agent Profile', '');
     lines.push(`- **Agent 名称**：${agent.name || '待补充'}`);
     lines.push(`- **角色ID**：${agent.roleId || '待补充'}`);
-    lines.push(`- **描述**：${agent.description || '待补充'}`);
     lines.push(`- **系统提示词摘要**：${agent.systemPromptSummary || '待补充'}`);
     lines.push(
       `- **创建时间**：${agent.createdAt ? new Date(agent.createdAt).toLocaleDateString('zh-CN') : '待补充'}`,

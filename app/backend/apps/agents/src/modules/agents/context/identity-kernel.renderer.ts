@@ -45,7 +45,6 @@ export function renderIdentityKernel(identityMemos: IdentityMemoInput | undefine
 
   const name = pickLabel(raw, 'Agent 名称');
   const roleId = pickLabel(raw, '角色ID');
-  const description = pickLabel(raw, '描述');
   const domains = pickLabel(raw, '主要领域');
   const modelCapabilities = pickLabel(raw, '模型能力');
 
@@ -60,7 +59,6 @@ export function renderIdentityKernel(identityMemos: IdentityMemoInput | undefine
   const identityParts: string[] = [];
   if (name) identityParts.push(`我是 ${name}`);
   if (roleId) identityParts.push(`角色 ${roleId}`);
-  if (description) identityParts.push(description);
   if (identityParts.length) lines.push(identityParts.join('，'));
 
   if (domains) lines.push(`能力域：${domains}`);

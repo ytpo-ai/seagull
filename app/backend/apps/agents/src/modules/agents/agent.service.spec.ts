@@ -102,7 +102,6 @@ describe('AgentService updateAgent tier behavior', () => {
     const service = new AgentService(
       agentModel,
       {} as any,
-      {} as any,
       memoEventBus,
       agentRoleService,
       {} as any,

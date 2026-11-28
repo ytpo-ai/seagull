@@ -57,6 +57,7 @@ export interface ModelTestPanelProps {
 export interface AgentFormSyncInput {
   nextRoleId: string;
   currentRoleId: string;
+  agentName: string;
   currentSystemPrompt: string;
   currentSelectedTools: string[];
   emptyPromptFallback?: 'keep-current' | 'empty';

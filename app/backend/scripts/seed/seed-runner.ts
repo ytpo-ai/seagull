@@ -88,7 +88,6 @@ async function run(): Promise<void> {
     MODEL_MANAGEMENT_AGENT_NAME,
     MODEL_MANAGEMENT_ROLE_ID,
     MODEL_MANAGEMENT_AGENT_TOOLS,
-    MODEL_MANAGEMENT_AGENT_DESCRIPTION,
     MODEL_MANAGEMENT_AGENT_SYSTEM_PROMPT,
   } = needsAgentsApp
     ? loadAgentsSeedDependencies()
@@ -101,7 +100,6 @@ async function run(): Promise<void> {
         MODEL_MANAGEMENT_AGENT_NAME: null,
         MODEL_MANAGEMENT_ROLE_ID: null,
         MODEL_MANAGEMENT_AGENT_TOOLS: null,
-        MODEL_MANAGEMENT_AGENT_DESCRIPTION: null,
         MODEL_MANAGEMENT_AGENT_SYSTEM_PROMPT: null,
       };
 
@@ -162,7 +160,6 @@ async function run(): Promise<void> {
               MODEL_MANAGEMENT_AGENT_NAME,
               MODEL_MANAGEMENT_ROLE_ID,
               MODEL_MANAGEMENT_AGENT_TOOLS,
-              MODEL_MANAGEMENT_AGENT_DESCRIPTION,
               MODEL_MANAGEMENT_AGENT_SYSTEM_PROMPT,
             });
           });
@@ -242,7 +239,6 @@ function loadAgentsSeedDependencies() {
     MODEL_MANAGEMENT_AGENT_NAME,
     MODEL_MANAGEMENT_ROLE_ID,
     MODEL_MANAGEMENT_AGENT_TOOLS,
-    MODEL_MANAGEMENT_AGENT_DESCRIPTION,
     MODEL_MANAGEMENT_AGENT_SYSTEM_PROMPT,
   } = localRequire('../../apps/agents/src/modules/agents/model-management-agent.constants');
   return {
@@ -254,7 +250,6 @@ function loadAgentsSeedDependencies() {
     MODEL_MANAGEMENT_AGENT_NAME,
     MODEL_MANAGEMENT_ROLE_ID,
     MODEL_MANAGEMENT_AGENT_TOOLS,
-    MODEL_MANAGEMENT_AGENT_DESCRIPTION,
     MODEL_MANAGEMENT_AGENT_SYSTEM_PROMPT,
   };
 }
@@ -277,7 +272,6 @@ async function seedModelManagementAgentRecord(
     MODEL_MANAGEMENT_AGENT_NAME: string;
     MODEL_MANAGEMENT_ROLE_ID: string;
     MODEL_MANAGEMENT_AGENT_TOOLS: readonly string[];
-    MODEL_MANAGEMENT_AGENT_DESCRIPTION: string;
     MODEL_MANAGEMENT_AGENT_SYSTEM_PROMPT: string;
   },
 ): Promise<void> {
@@ -326,7 +320,6 @@ async function seedModelManagementAgentRecord(
           $set: {
             isActive: true,
             roleId: deps.MODEL_MANAGEMENT_ROLE_ID,
-            description: deps.MODEL_MANAGEMENT_AGENT_DESCRIPTION,
             systemPrompt: deps.MODEL_MANAGEMENT_AGENT_SYSTEM_PROMPT,
             promptTemplateRef,
           },
@@ -340,7 +333,6 @@ async function seedModelManagementAgentRecord(
   await agentModel.create({
     name: deps.MODEL_MANAGEMENT_AGENT_NAME,
     roleId: deps.MODEL_MANAGEMENT_ROLE_ID,
-    description: deps.MODEL_MANAGEMENT_AGENT_DESCRIPTION,
     model: {
       id: model.id,
       name: model.name,

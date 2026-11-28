@@ -792,9 +792,9 @@ export class LlmProxyService {
   }
 
   private renderIdentityBlock(agent: AgentDocument, roleCode: string): string {
-    const parts = [`[记忆·身份内核 v1]`];
-    parts.push(`我是 ${agent.name}，角色 ${roleCode || 'unknown'}。${agent.description || ''}`.trim());
-    return parts.join('\n');
+    const systemPrompt = String(agent.systemPrompt || '').trim();
+    const identity = systemPrompt || `我是 ${agent.name}，角色 ${roleCode || 'unknown'}。`;
+    return [`[记忆·身份内核 v1]`, identity].join('\n');
   }
 
   private renderMemoryBlock(hits: Array<{ record: { kind?: string; provenance?: { refId?: string; runId?: string; source?: string } }; score: number; content?: string }>): string {

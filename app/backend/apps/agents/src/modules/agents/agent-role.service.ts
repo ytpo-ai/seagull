@@ -644,7 +644,7 @@ export class AgentRoleService {
     return {
       id: agent.id || '',
       name: agent.name,
-      description: agent.description || profile.description || '',
+      description: profile.description || '',
       roleId: agent.roleId,
       role: role?.name || (role as any)?.code || profile.role,
       capabilitySet: uniqueStrings(agent.capabilities || [], profile.permissions || profile.capabilities || []),

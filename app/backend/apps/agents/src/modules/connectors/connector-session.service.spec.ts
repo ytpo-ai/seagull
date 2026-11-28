@@ -8,7 +8,6 @@ describe('ConnectorSessionService', () => {
   const agent = {
     id: 'agent-1',
     name: '架构师',
-    description: '负责规划',
     roleId: 'role-architect',
     isActive: true,
     model: { id: 'model-1', provider: 'deepseek', model: 'deepseek-v4', providerId: 'prov-1' },

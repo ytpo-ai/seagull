@@ -28,9 +28,6 @@ export class Agent {
   @Prop({ enum: AGENT_TIERS, default: 'executor', index: true })
   tier?: AgentTier;
 
-  @Prop({ required: true })
-  description: string;
-
   @Prop(raw({
     id: { type: String, required: true },
     name: { type: String, required: true },
