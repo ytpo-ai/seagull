@@ -10,7 +10,7 @@
 | 所属项目 | — |
 | Agent Name | dsh |
 | Agent Session | session-9573a4cd-f105-45bb-aa7f-eb804625e654 |
-| 状态 | approved |
+| 状态 | done |
 | 优先级 | high |
 | 创建日期 | 2026-11-27 |
 
@@ -47,8 +47,8 @@ REQ-0136 已落地「LLM 日志」页（`llm_log` 落库 + `GET /api/llm-logs` +
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0149 | LLM 日志查询增强（name 回填 + sort 排序） | [REQ-0149_LLM_LOG_QUERY_ENRICHMENT](../requirement/REQ-0149_LLM_LOG_QUERY_ENRICHMENT.md) | in-progress |
-| REQ-0150 | LLM 日志页 UI 合规重构 + UI.md 规则 | [REQ-0150_LLM_LOGS_PAGE_UI_COMPLIANCE](../requirement/REQ-0150_LLM_LOGS_PAGE_UI_COMPLIANCE.md) | in-progress |
+| REQ-0149 | LLM 日志查询增强（name 回填 + sort 排序） | [REQ-0149_LLM_LOG_QUERY_ENRICHMENT](../requirement/REQ-0149_LLM_LOG_QUERY_ENRICHMENT.md) | done |
+| REQ-0150 | LLM 日志页 UI 合规重构 + UI.md 规则 | [REQ-0150_LLM_LOGS_PAGE_UI_COMPLIANCE](../requirement/REQ-0150_LLM_LOGS_PAGE_UI_COMPLIANCE.md) | done |
 
 ## 6. 关键影响点
 

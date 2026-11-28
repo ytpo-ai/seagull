@@ -10,7 +10,7 @@
 | 需求管理 ID | — |
 | Agent Name | dsh |
 | Agent Session | session-9573a4cd-f105-45bb-aa7f-eb804625e654 |
-| 状态 | in-progress |
+| 状态 | done |
 | 创建日期 | 2026-11-27 |
 | 最后更新 | 2026-11-27 |
 
