@@ -42,6 +42,7 @@ status: active
 | `wireProtocol` | checklist.wireProtocol | provider 的 `api` 取值（见下） |
 | `modelId` | checklist.modelId（bot 绑定模型） | 模型 id |
 | `modelName` | checklist.modelName（= `{modelId}/{botName}`） | 模型显示名 |
+| `mcp` | checklist.mcp（**仅 `deployMcp=true` 时存在**） | MCP server 配置：`{ mcpUrl, mcpApiKey }`；缺省=不部署 MCP |
 
 取不到清单就停下来报错，不要猜值。
 
@@ -66,6 +67,27 @@ status: active
 - **`api` 由 `checklist.wireProtocol` 映射**：`anthropic-messages` → `anthropic-messages`；`openai-responses` → `openai-responses`；`chat-completions` → `openai-completions`。
 - relay key 写进同名环境变量（启动 dsh 的同一 shell 里 export），**不落进 cordis 文件**。
 - 统一命名：provider `displayName` = `Rock/{botName}`，模型 `name` = `{modelId}/{botName}`。
+
+## 2b. 写 MCP server 配置（仅 deployMcp=true）
+
+**仅当清单含 `mcp` 字段（`deployMcp=true`）时执行**；否则跳过本节，直接进入重启。
+
+dsh 用 `@deepseek-ai/dsh-mcp-client` 挂外部 MCP server。在同一个 `cordis.patch.yml` 追加一行（bot key 走 env 引用，**不落文件**）：
+
+```yaml
+- id: mcp-seagull-{agentBotId}
+  name: '@deepseek-ai/dsh-mcp-client'
+  config:
+    serverName: seagull-{agentBotId}
+    transport: streamable-http
+    url: {mcpUrl}
+    headers:
+      Authorization: !!js '`Bearer ${process.env.{MCP_KEY_ENV}}`'
+```
+
+- `{agentBotId}` = checklist.botId；`{mcpUrl}` = checklist.mcp.mcpUrl。
+- `{MCP_KEY_ENV}` = `ROCK_` + 大写 `agentBotId` + `_MCP_KEY`（如 `ROCK_69A04A2574989E4972C4CBB9_MCP_KEY`）；bot key（`checklist.mcp.mcpApiKey`）写进同名环境变量（与 relay key 同一 shell / ecosystem env）。
+- 工具名对外呈现为 `mcp__seagull-{agentBotId}__<tool>`。
 
 ## 3. 重启 dsh + 收集新 token（关键）
 
@@ -127,4 +149,4 @@ grep -oE 'token=[A-Za-z0-9_-]+' /tmp/dsh-web.log | tail -1 | cut -d= -f2
 {"ok": true/false, "summary": "<一句话结论>", "diagnostic": "<失败原因或下一步，成功时省略>"}
 ```
 
-通过时说明「清单已取 + provider 已写入 + dsh 已重启 + 新 token 已回写」；失败时说明卡在取清单 / 写文件 / 重启 / 抓 token 哪一步、根因。
+通过时说明「清单已取 + provider 已写入 +（deployMcp=true 时）MCP server 已写入 + dsh 已重启 + 新 token 已回写」；失败时说明卡在取清单 / 写 provider / 写 MCP / 重启 / 抓 token 哪一步、根因。

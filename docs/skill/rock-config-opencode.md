@@ -42,6 +42,7 @@ status: active
 | `wireProtocol` | checklist.wireProtocol | provider 的 `npm` 包取值（见下） |
 | `modelId` | checklist.modelId（bot 绑定模型） | 模型 id |
 | `modelName` | checklist.modelName（= `{modelId}/{botName}`） | 模型显示名 |
+| `mcp` | checklist.mcp（**仅 `deployMcp=true` 时存在**） | MCP server 配置：`{ mcpUrl, mcpApiKey }`；缺省=不部署 MCP |
 
 取不到清单就停下来报错，不要猜值。
 
@@ -84,6 +85,25 @@ status: active
 - **`npm` 包由 `checklist.wireProtocol` 映射**：`chat-completions` → `@ai-sdk/openai-compatible`；`openai-responses` → `@ai-sdk/openai`；`anthropic-messages` → `@ai-sdk/anthropic`。注意 opencode 没有 `api` 字段，协议由 `npm` 包隐式决定；且 provider 级 `npm` 只有在同 provider 下也配置 `models` 才生效。
 - agent 的 `model` 是 `{providerId}/{modelId}`（provider id / model id，不是显示名）。
 
+## 2b. 写 MCP server 配置（仅 deployMcp=true）
+
+**仅当清单含 `mcp` 字段（`deployMcp=true`）时执行**；否则跳过本节，直接进入重启。
+
+在同一个 `opencode.json` 顶层追加 `mcp` 键（与 `provider`/`agents` 平级）：
+
+```jsonc
+"mcp": {
+  "seagull-{agentBotId}": {
+    "type": "remote",
+    "url": "{mcpUrl}",
+    "headers": { "Authorization": "Bearer {mcpApiKey}" }
+  }
+}
+```
+
+- `{agentBotId}` = checklist.botId；`{mcpUrl}` = checklist.mcp.mcpUrl；`{mcpApiKey}` = checklist.mcp.mcpApiKey。
+- opencode 无官方 env 引用机制时，bot key 明文落进 `opencode.json`（风险已提示）；若确认支持 `{env:VAR}` 插值，可改 `"Authorization": "Bearer {env:ROCK_<AGENTBOTID 大写>_MCP_KEY}"` 并把 key 写进该环境变量。
+
 ## 3. 重启 opencode
 
 opencode v2 是「桌面应用 + 本地常驻 server」。改配置后要**重启桌面应用**（会连带重启它的 `opencode-cli serve`），并用发现文件 `~/.local/state/opencode/service.json`（含 `pid` / `url` / `password`）确认结果。
@@ -124,4 +144,4 @@ done
 {"ok": true/false, "summary": "<一句话结论>", "diagnostic": "<失败原因或下一步，成功时省略>"}
 ```
 
-通过时说明「清单已取 + provider/agent 已写入 + opencode 已重启」；失败时说明卡在取清单 / 写文件 / 重启哪一步、根因。
+通过时说明「清单已取 + provider/agent 已写入 +（deployMcp=true 时）MCP server 已写入 + opencode 已重启」；失败时说明卡在取清单 / 写文件 / 重启哪一步、根因。

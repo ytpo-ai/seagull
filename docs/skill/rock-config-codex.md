@@ -38,6 +38,7 @@ status: active
 | `wireProtocol` | checklist.wireProtocol | `wire_api` 取值（见下） |
 | `modelId` | checklist.modelId | 全局 `model` |
 | `modelName` | `{modelId}/{botName}` | 展示名 |
+| `mcp` | checklist.mcp（**仅 `deployMcp=true` 时存在**） | MCP server 配置：`{ mcpUrl, mcpApiKey }`；缺省=不部署 MCP |
 
 取不到清单就停下报错。
 
@@ -59,6 +60,21 @@ wire_api = "{wireApi}"
 - `API_KEY_ENV` = `ROCK_` + 大写 `agentBotId` + `_API_KEY`；relay key 写进同名环境变量。
 - **`wire_api` 由 `checklist.wireProtocol` 映射**：`openai-responses` → `responses`；`chat-completions` → `chat`；`anthropic-messages` → codex 不支持，停下报错并提示用户改选 `responses`。
 - 统一命名：provider `name` = `Rock/{botName}`。
+
+## 2b. 写 MCP server 配置（仅 deployMcp=true）
+
+**仅当清单含 `mcp` 字段（`deployMcp=true`）时执行**；否则跳过本节，直接进入重启。
+
+在同一个 `config.toml` 追加 `[mcp_servers.<name>]` 表：
+
+```toml
+[mcp_servers.seagull-{agentBotId}]
+url = "{mcpUrl}"
+http_headers = { Authorization = "Bearer {mcpApiKey}" }
+```
+
+- `{agentBotId}` = checklist.botId；`{mcpUrl}` = checklist.mcp.mcpUrl；`{mcpApiKey}` = checklist.mcp.mcpApiKey。
+- codex remote MCP 用 `url` + `http_headers`（字面 header，bot key 明文落盘）；若确认 codex 版本支持 `env_http_headers` / `bearer_token_env_var`，可改 env 引用（变量名 `ROCK_<AGENTBOTID 大写>_MCP_KEY`，key 写进该环境变量）。
 
 ## 3. 重启 codex daemon
 
@@ -83,4 +99,4 @@ codex app-server daemon restart
 {"ok": true/false, "summary": "<一句话结论>", "diagnostic": "<失败原因或下一步，成功时省略>"}
 ```
 
-通过时说明「清单已取 + provider 已写入 + daemon 已重启」；失败时说明卡在取清单 / 写 toml / 重启哪一步、根因。
+通过时说明「清单已取 + provider 已写入 +（deployMcp=true 时）MCP server 已写入 + daemon 已重启」；失败时说明卡在取清单 / 写 toml / 重启哪一步、根因。

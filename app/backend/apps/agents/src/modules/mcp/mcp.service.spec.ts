@@ -1,0 +1,136 @@
+import { McpService } from './mcp.service';
+import { McpRpcError } from './mcp.types';
+
+/** 构造一个最小可用的 mongoose-like model mock（findOne / find 链式）。 */
+function chainableModel(resolve: unknown) {
+  const exec = jest.fn().mockResolvedValue(resolve);
+  const lean = jest.fn().mockReturnValue({ exec });
+  const select = jest.fn().mockReturnValue({ lean });
+  return {
+    findOne: jest.fn().mockReturnValue({ select, lean, exec }),
+    find: jest.fn().mockReturnValue({ select, lean, exec }),
+  };
+}
+
+describe('McpService', () => {
+  it('initialize 回显支持的协议版本，未知版本回退 2024-11-05', () => {
+    const service = new McpService({} as any, {} as any, {} as any);
+    expect(service.initialize({ protocolVersion: '2025-06-18' }).protocolVersion).toBe('2025-06-18');
+    expect(service.initialize({ protocolVersion: 'unknown' }).protocolVersion).toBe('2024-11-05');
+    expect(service.initialize().protocolVersion).toBe('2024-11-05');
+  });
+
+  it('listTools（bot key）合并 agent.tools 与 AUTH_FREE_TOOL_IDS 并委托投影', async () => {
+    const agentModel = chainableModel({ id: 'agent-1', tools: ['t1'], isActive: true });
+    const registry = {
+      getToolsByIds: jest.fn().mockResolvedValue([
+        { canonicalId: 't1', description: 'd1', inputSchema: { type: 'object' } },
+      ]),
+      toMcpTool: jest.fn().mockImplementation((t: any) => ({
+        name: t.canonicalId,
+        description: t.description,
+        inputSchema: t.inputSchema,
+      })),
+    };
+    const service = new McpService(agentModel as any, registry as any, {} as any);
+
+    const result = await service.listTools({ mode: 'agent-api-key', agentId: 'agent-1', keyId: 'k' });
+
+    const ids = registry.getToolsByIds.mock.calls[0][0];
+    expect(ids).toContain('t1');
+    // AUTH_FREE_TOOL_IDS 已并入
+    expect(ids.length).toBeGreaterThan(1);
+    expect(result.tools).toHaveLength(1);
+    expect(result.tools[0].name).toBe('t1');
+  });
+
+  it('listTools（bot key）inactive agent 抛错', async () => {
+    const agentModel = chainableModel({ id: 'agent-1', tools: [], isActive: false });
+    const service = new McpService(agentModel as any, {} as any, {} as any);
+    await expect(
+      service.listTools({ mode: 'agent-api-key', agentId: 'agent-1', keyId: 'k' }),
+    ).rejects.toThrow('Agent not found or inactive');
+  });
+
+  it('callTool（bot key）委托 executeTool 并返回成功 content', async () => {
+    const execution = {
+      toObject: () => ({ result: { success: true, traceId: 't', data: { ok: 1 } } }),
+    };
+    const executionService = { executeTool: jest.fn().mockResolvedValue(execution) };
+    const service = new McpService({} as any, {} as any, executionService as any);
+
+    const result = await service.callTool(
+      { mode: 'agent-api-key', agentId: 'agent-1', keyId: 'k' },
+      'builtin.x',
+      { a: 1 },
+    );
+
+    expect(executionService.executeTool).toHaveBeenCalledWith(
+      'builtin.x',
+      'agent-1',
+      { a: 1 },
+      undefined,
+      { auth: { mode: 'agent-api-key', keyId: 'k' } },
+    );
+    expect(result.isError).toBe(false);
+    expect(result.content[0].text).toContain('"success":true');
+  });
+
+  it('callTool 工具级失败映射为 isError: true', async () => {
+    const executionService = {
+      executeTool: jest.fn().mockRejectedValue(new Error('Tool not assigned: x')),
+    };
+    const service = new McpService({} as any, {} as any, executionService as any);
+
+    const result = await service.callTool(
+      { mode: 'agent-api-key', agentId: 'agent-1', keyId: 'k' },
+      'builtin.x',
+      {},
+    );
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe('Tool not assigned: x');
+  });
+
+  it('callTool（project key）剥离 agentId 并委托 project-key 鉴权', async () => {
+    const executionService = { executeTool: jest.fn().mockResolvedValue({ toObject: () => ({ result: {} }) }) };
+    const service = new McpService({} as any, {} as any, executionService as any);
+
+    await service.callTool(
+      {
+        mode: 'project-api-key',
+        projectId: 'p1',
+        allowedAgentIds: ['a1', 'a2'],
+        keyId: 'k',
+      },
+      'builtin.x',
+      { agentId: 'a1', param: 42 },
+    );
+
+    expect(executionService.executeTool).toHaveBeenCalledWith(
+      'builtin.x',
+      'a1',
+      { param: 42 },
+      undefined,
+      {
+        auth: {
+          mode: 'project-api-key',
+          projectId: 'p1',
+          allowedAgentIds: ['a1', 'a2'],
+          keyId: 'k',
+        },
+      },
+    );
+  });
+
+  it('callTool（project key）缺 agentId 抛 JSON-RPC -32602', async () => {
+    const service = new McpService({} as any, {} as any, {} as any);
+    await expect(
+      service.callTool(
+        { mode: 'project-api-key', projectId: 'p1', allowedAgentIds: [], keyId: 'k' },
+        'builtin.x',
+        { param: 1 },
+      ),
+    ).rejects.toThrow(McpRpcError);
+  });
+});

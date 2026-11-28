@@ -126,7 +126,10 @@ export class AgentApiKeyService {
    * 优先返回最近的 active + 有密文的 key；若不存在则自动生成一把（runtime 专属），
    * 保证内部 runtime 走 HTTP 网关时始终有 `sk-agent-*` 可用。
    */
-  async getRuntimeKeyPlaintext(agentId: string): Promise<{ keyId: string; plaintext: string } | null> {
+  async getRuntimeKeyPlaintext(
+    agentId: string,
+    fallbackName = 'runtime-internal',
+  ): Promise<{ keyId: string; plaintext: string } | null> {
     const doc = await this.agentApiKeyModel
       .findOne({
         agentId,
@@ -150,8 +153,57 @@ export class AgentApiKeyService {
     }
 
     // 无可用 key → 自动生成（仅 runtime 使用，明文不对外展示）。
-    const generated = await this.generate(agentId, { name: 'runtime-internal' });
+    const generated = await this.generate(agentId, { name: fallbackName });
     return { keyId: generated.keyId, plaintext: generated.key };
+  }
+
+  /**
+   * 用户侧「复制 Key」：返回该 Bot 最新 active 且有密文的 key 明文；
+   * 若不存在则自动生成一把（name=default），供管理后台复制使用。
+   * 解密访问写审计日志（REQ-0166 口径：受控 + 审计）。
+   */
+  async getOrCreatePrimaryKeyPlaintext(
+    agentId: string,
+  ): Promise<{ keyId: string; name: string; keyPrefix: string; key: string }> {
+    const doc = await this.agentApiKeyModel
+      .findOne({
+        agentId,
+        isActive: true,
+        keyCiphertext: { $exists: true, $nin: [null, ''] },
+      })
+      .sort({ createdAt: -1 })
+      .exec();
+
+    if (doc?.keyCiphertext) {
+      let plaintext: string;
+      try {
+        plaintext = this.decryptKey(doc.keyCiphertext);
+      } catch (error) {
+        this.logger.error(
+          `[agent_key_plaintext_decrypt_failed] agentId=${agentId} keyId=${doc._id} error=${
+            error instanceof Error ? error.message : 'unknown'
+          }`,
+        );
+        throw new ForbiddenException('Agent API Key 明文解密失败');
+      }
+
+      this.logger.log(`[agent_key_plaintext_accessed] agentId=${agentId} keyId=${doc._id}`);
+      return {
+        keyId: doc._id.toString(),
+        name: doc.name,
+        keyPrefix: doc.keyPrefix,
+        key: plaintext,
+      };
+    }
+
+    // 无可用 key → 自动生成（用户点击「复制 Key」时兜底）。
+    const generated = await this.generate(agentId, { name: 'default' });
+    return {
+      keyId: generated.keyId,
+      name: generated.name,
+      keyPrefix: generated.keyPrefix,
+      key: generated.key,
+    };
   }
 
   /**

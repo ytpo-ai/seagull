@@ -491,6 +491,23 @@ export class ToolRegistryService {
       schema,
     };
   }
+  /**
+   * 把一个工具投影成 MCP `tools/list` 条目（REQ-0174）。
+   * `name` = canonicalId || id（含 `.`/`-`），`inputSchema` 复用 {@link normalizeToolInputSchema}。
+   * @param tool - 已加载的工具文档。
+   * @returns MCP 工具条目（name / description / inputSchema）。
+   */
+  toMcpTool(tool: Tool): { name: string; description: string; inputSchema: Record<string, unknown> } {
+    const name = String(tool.canonicalId || tool.id || '').trim();
+    const schema = this.normalizeToolInputSchema((tool as any).inputSchema, (tool as any).implementation?.parameters);
+    const inputSchema =
+      schema && Object.keys(schema).length > 0 ? schema : { type: 'object', properties: {} };
+    return {
+      name,
+      description: String(tool.description || '').trim(),
+      inputSchema,
+    };
+  }
   async getToolsByIds(toolIds: string[]): Promise<Tool[]> {
     if (!toolIds.length) return [];
     const normalizedToolIds = Array.from(new Set(toolIds.map((item) => String(item || '').trim()).filter(Boolean)));

@@ -30,6 +30,7 @@ import { WorkQueueModule } from './modules/work-queue/work-queue.module';
 import { HrEvaluationModule } from './modules/hr-evaluation/hr-evaluation.module';
 import { LlmLogModule } from './modules/llm-logs/llm-log.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
+import { McpModule } from './modules/mcp/mcp.module';
 
 @Module({
   imports: [
@@ -70,6 +71,7 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
     SkillModule,
     MemoModule,
     MemoryModule,
+    McpModule,
   ],
   controllers: [HealthController, AgentStreamController],
 })
