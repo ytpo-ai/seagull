@@ -4,7 +4,7 @@
 
 | 字段 | 值 |
 |------|-----|
-| 内部编号 | PLAN-0276 |
+| 内部编号 | PLAN-0264 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（Rock / Bot 管理） |
 | 需求管理 ID | REQ-0144 |
 | 所属项目 | Rock（`workspace/rock`，`@rock/rock-bot-manager`） |
