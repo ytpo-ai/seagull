@@ -2,6 +2,7 @@ import { Injectable, Logger, NotFoundException, BadRequestException, HttpExcepti
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Employee, EmployeeDocument, EmployeeType, EmployeeStatus } from '../../shared/schemas/employee.schema';
+import { PasswordReset, PasswordResetDocument } from '../../shared/schemas/password-reset.schema';
 import { InvitationService } from '../invitations/invitation.service';
 import { AgentRoleTier } from '../../shared/role-tier';
 import { v4 as uuidv4 } from 'uuid';
@@ -88,6 +89,7 @@ export class AuthService {
 
   constructor(
     @InjectModel(Employee.name) private employeeModel: Model<EmployeeDocument>,
+    @InjectModel(PasswordReset.name) private passwordResetModel: Model<PasswordResetDocument>,
     private readonly invitationService: InvitationService,
     private readonly redisService: RedisService,
   ) {}
@@ -302,6 +304,65 @@ export class AuthService {
 
     this.logger.log(`Initial password set for employee ${employeeId}`);
     return this.toProfile(employee);
+  }
+
+  /** 生成密码重置链接（管理员在员工列表触发）。返回重置 token。 */
+  async requestPasswordReset(employeeId: string): Promise<{ token: string }> {
+    const employee = await this.employeeModel
+      .findOne({ id: employeeId, type: EmployeeType.HUMAN })
+      .exec();
+    if (!employee) {
+      throw new NotFoundException('员工不存在');
+    }
+    if (!employee.email) {
+      throw new BadRequestException('员工未设置邮箱，无法重置密码');
+    }
+
+    const token = crypto.randomBytes(32).toString('hex');
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 小时有效
+
+    await this.passwordResetModel.create({
+      id: uuidv4(),
+      employeeId,
+      email: employee.email.toLowerCase(),
+      token,
+      expiresAt,
+    });
+
+    this.logger.log(`Password reset requested for employee ${employeeId}`);
+    return { token };
+  }
+
+  /** 通过重置 token 设置新密码。 */
+  async resetPasswordViaToken(token: string, newPassword: string): Promise<void> {
+    const reset = await this.passwordResetModel.findOne({ token }).exec();
+    if (!reset) {
+      throw new BadRequestException('重置链接无效');
+    }
+    if (reset.usedAt) {
+      throw new BadRequestException('重置链接已被使用');
+    }
+    if (new Date() > reset.expiresAt) {
+      throw new BadRequestException('重置链接已过期');
+    }
+
+    const strengthError = getPasswordStrengthError(newPassword);
+    if (strengthError) {
+      throw new BadRequestException(strengthError);
+    }
+
+    const employee = await this.employeeModel.findOne({ id: reset.employeeId }).exec();
+    if (!employee) {
+      throw new NotFoundException('员工不存在');
+    }
+
+    employee.passwordHash = await this.hashPassword(newPassword);
+    await employee.save();
+
+    reset.usedAt = new Date();
+    await reset.save();
+
+    this.logger.log(`Password reset for employee ${reset.employeeId}`);
   }
 
   private toProfile(employee: {

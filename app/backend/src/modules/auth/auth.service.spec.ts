@@ -43,7 +43,7 @@ describe('AuthService', () => {
       role: 'admin',
     });
     const redisService = createRedisService(1);
-    const service = new AuthService(employeeModel as any, {} as any, redisService as any);
+    const service = new AuthService(employeeModel as any, {} as any, {} as any, redisService as any);
 
     const result = await service.generateLifeScriptRedirectToken('emp-001');
 
@@ -76,7 +76,7 @@ describe('AuthService', () => {
       role: 'admin',
     });
     const redisService = createRedisService(11);
-    const service = new AuthService(employeeModel as any, {} as any, redisService as any);
+    const service = new AuthService(employeeModel as any, {} as any, {} as any, redisService as any);
 
     await expect(service.generateLifeScriptRedirectToken('emp-001')).rejects.toMatchObject({
       status: HttpStatus.TOO_MANY_REQUESTS,
@@ -87,7 +87,7 @@ describe('AuthService', () => {
   it('throws when employee does not exist', async () => {
     const employeeModel = createEmployeeModel(null);
     const redisService = createRedisService(1);
-    const service = new AuthService(employeeModel as any, {} as any, redisService as any);
+    const service = new AuthService(employeeModel as any, {} as any, {} as any, redisService as any);
 
     await expect(service.generateLifeScriptRedirectToken('missing')).rejects.toBeInstanceOf(
       NotFoundException,

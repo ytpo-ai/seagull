@@ -29,6 +29,7 @@ import ProjectDetail from './pages/ProjectDetail';
 import ProjectForm from './pages/ProjectForm';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import ResetPassword from './pages/ResetPassword';
 import { authService } from './services/authService';
 import './index.css';
 
@@ -65,6 +66,7 @@ function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/invite" element={<Register />} />
           <Route path="/invite/:code" element={<Register />} />
+          <Route path="/reset-password/:token" element={<ResetPassword />} />
           <Route path="/meetings/:meetingId" element={<ProtectedRoute><Meetings /></ProtectedRoute>} />
           
           {/* 受保护的路由 - 需要Layout */}

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Employee, EmployeeSchema } from '../../shared/schemas/employee.schema';
+import { PasswordReset, PasswordResetSchema } from '../../shared/schemas/password-reset.schema';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { InvitationModule } from '../invitations/invitation.module';
@@ -9,6 +10,7 @@ import { InvitationModule } from '../invitations/invitation.module';
   imports: [
     MongooseModule.forFeature([
       { name: Employee.name, schema: EmployeeSchema },
+      { name: PasswordReset.name, schema: PasswordResetSchema },
     ]),
     InvitationModule,
   ],

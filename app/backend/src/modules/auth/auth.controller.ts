@@ -142,6 +142,44 @@ export class AuthController {
   }
 
   /**
+   * 生成密码重置链接（管理员在员工列表触发）
+   */
+  @Post('reset-password/request')
+  async requestPasswordReset(
+    @Headers('authorization') authHeader: string,
+    @Body() body: { employeeId: string },
+  ): Promise<any> {
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      throw new UnauthorizedException('无效的Token');
+    }
+
+    const token = authHeader.replace('Bearer ', '');
+    const employee = await this.authService.getEmployeeFromToken(token);
+    if (!employee) {
+      throw new UnauthorizedException('Token已过期或无效');
+    }
+
+    const result = await this.authService.requestPasswordReset(body.employeeId);
+    return {
+      success: true,
+      data: result,
+      message: '重置链接已生成',
+    };
+  }
+
+  /**
+   * 通过重置 token 设置新密码（公开）
+   */
+  @Post('reset-password/set')
+  async resetPassword(@Body() body: { token: string; password: string }): Promise<any> {
+    await this.authService.resetPasswordViaToken(body.token, body.password);
+    return {
+      success: true,
+      message: '密码重置成功',
+    };
+  }
+
+  /**
    * 生成飞书绑定一次性 Token
    */
   @Post('me/feishu-bind-token')

@@ -39,6 +39,7 @@ import {
   MessageCenterUpdatedDetail,
 } from '../services/messageCenterService';
 import { wsService } from '../services/wsService';
+import { validatePasswordStrength, generateRandomPassword } from '../lib/password';
 
 type NavigationItem = {
   name: string;
@@ -111,16 +112,28 @@ const groupedNavigation: NavigationGroup[] = [
 
 const ASSISTANT_BINDING_SKIP_KEY = 'assistant_binding_skip_user_id';
 
-const PASSWORD_STRENGTH_ERROR = '密码需至少 8 位，且包含大写字母、小写字母和数字（符号可选）';
+const GeneratePasswordButton: React.FC<{ onGenerate: (password: string) => void }> = ({ onGenerate }) => {
+  const [copied, setCopied] = useState(false);
 
-function validatePasswordStrength(password: string): string | null {
-  const ok =
-    password.length >= 8 &&
-    /[a-z]/.test(password) &&
-    /[A-Z]/.test(password) &&
-    /[0-9]/.test(password);
-  return ok ? null : PASSWORD_STRENGTH_ERROR;
-}
+  const handleGenerate = () => {
+    const password = generateRandomPassword();
+    onGenerate(password);
+    void navigator.clipboard.writeText(password);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleGenerate}
+      className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+    >
+      <KeyIcon className="h-3.5 w-3.5" />
+      {copied ? '已复制随机密码' : '生成随机密码'}
+    </button>
+  );
+};
 
 const Layout: React.FC = () => {
   const location = useLocation();
@@ -583,9 +596,14 @@ const Layout: React.FC = () => {
                   className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                   placeholder="至少 8 位，含大小写字母和数字"
                   required
-                  minLength={6}
+                  minLength={8}
                   autoComplete="new-password"
                 />
+                <div className="mt-1 text-right">
+                  <GeneratePasswordButton
+                    onGenerate={(pwd) => setInitialPasswordForm({ password: pwd, confirmPassword: pwd })}
+                  />
+                </div>
               </label>
               <label className="block text-sm">
                 <span className="mb-1 block font-medium text-foreground">确认密码</span>
@@ -982,6 +1000,11 @@ const Layout: React.FC = () => {
                     placeholder="至少 8 位，含大小写字母和数字"
                     autoComplete="new-password"
                   />
+                  <div className="mt-1 text-right">
+                    <GeneratePasswordButton
+                      onGenerate={(pwd) => setChangePasswordForm((prev) => ({ ...prev, newPassword: pwd, confirmPassword: pwd }))}
+                    />
+                  </div>
                 </div>
 
                 <div>

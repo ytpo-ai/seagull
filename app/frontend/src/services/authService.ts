@@ -86,6 +86,18 @@ class AuthService {
     await api.post('/auth/set-initial-password', { password });
   }
 
+  /** 生成密码重置链接（管理员在员工列表触发）。 */
+  async requestPasswordReset(employeeId: string): Promise<{ link: string }> {
+    const response = await api.post('/auth/reset-password/request', { employeeId });
+    const data = response.data as { token: string };
+    return { link: `${window.location.origin}/reset-password/${data.token}` };
+  }
+
+  /** 通过重置 token 设置新密码。 */
+  async resetPassword(token: string, password: string): Promise<void> {
+    await api.post('/auth/reset-password/set', { token, password });
+  }
+
   async verify(): Promise<CurrentUser | null> {
     const token = this.getToken();
     if (!token) return null;

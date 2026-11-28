@@ -32,6 +32,7 @@ import {
   BuildingOfficeIcon,
   BriefcaseIcon,
   EnvelopeIcon,
+  KeyIcon,
 } from '@heroicons/react/24/outline';
 
 const TIER_OPTIONS: Array<{ value: EmployeeTier; label: string }> = [
@@ -294,6 +295,22 @@ const EmployeeTab: React.FC<{
   const [search, setSearch] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('');
   const [positionFilter, setPositionFilter] = useState('');
+  const [resetDialog, setResetDialog] = useState<{ employee: Employee; link: string | null } | null>(null);
+  const [resetting, setResetting] = useState(false);
+
+  const handleResetPassword = async (employee: Employee) => {
+    setResetDialog({ employee, link: null });
+    setResetting(true);
+    try {
+      const { link } = await authService.requestPasswordReset(employee.id);
+      setResetDialog({ employee, link });
+    } catch (err: any) {
+      showToast('error', err?.response?.data?.message || '生成重置链接失败，请稍后重试');
+      setResetDialog(null);
+    } finally {
+      setResetting(false);
+    }
+  };
 
   const departmentNameById = useMemo(() => {
     const map: Record<string, string> = {};
@@ -413,6 +430,11 @@ const EmployeeTab: React.FC<{
                             <ClipboardIcon className="h-4 w-4" />
                           </IconButton>
                         )}
+                        {isAccepted && (
+                          <IconButton title="重置密码" onClick={() => handleResetPassword(employee)}>
+                            <KeyIcon className="h-4 w-4" />
+                          </IconButton>
+                        )}
                         <IconButton title="编辑" onClick={() => setEditing(employee)}>
                           <PencilSquareIcon className="h-4 w-4" />
                         </IconButton>
@@ -469,6 +491,32 @@ const EmployeeTab: React.FC<{
         variant="danger"
         loading={isDeleting}
       />
+
+      {resetDialog && (
+        <Sheet open onClose={() => setResetDialog(null)} title="重置密码链接" width="max-w-md">
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              已为「{resetDialog.employee.name || resetDialog.employee.email || '-'}」生成密码重置链接，请复制后发送给该成员。
+            </p>
+            {resetDialog.link ? (
+              <div className="flex items-center gap-2">
+                <code className="flex-1 truncate rounded bg-muted px-2 py-1 text-xs text-foreground">{resetDialog.link}</code>
+                <IconButton
+                  title="复制重置链接"
+                  onClick={() => { void navigator.clipboard.writeText(resetDialog.link!); showToast('success', '重置链接已复制'); }}
+                >
+                  <ClipboardIcon className="h-4 w-4" />
+                </IconButton>
+              </div>
+            ) : (
+              <div className="text-sm text-muted-foreground">{resetting ? '生成中…' : '生成中…'}</div>
+            )}
+            <div className="flex justify-end">
+              <Button variant="secondary" onClick={() => setResetDialog(null)}>关闭</Button>
+            </div>
+          </div>
+        </Sheet>
+      )}
     </div>
   );
 };
