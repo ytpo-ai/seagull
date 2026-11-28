@@ -56,7 +56,7 @@
 ## 5. 踩坑记录
 
 - mcp-key 端点走全局 `ResponseInterceptor`（`{ code, data }`），Rock 侧读 `body.data.apiKey`（与 `seagull-identity` 读 claims 同源）。
-- `mcpUrl` 由 Rock 用 `record.baseUrl + '/api/mcp'` 构造，端点不返回 URL（避免 host 头伪造/公网地址不确定）。
+- `mcpUrl` 由 Rock 用 `record.baseUrl + '/api/v1/mcp'` 构造，端点不返回 URL（避免 host 头伪造/公网地址不确定）。
 - codex remote MCP 字段以 `http_headers` 为字面主路径，`env_http_headers`/`bearer_token_env_var` 作为 env 替代（未用真实 codex 版本端到端校验）。
 
 ## 6. 关联 Fix

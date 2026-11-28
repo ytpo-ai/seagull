@@ -22,12 +22,12 @@ Seagull 后端没有真正的 MCP server 端点，外部 agent（dsh/opencode/co
 
 ### 2.2 目标
 
-提供对外 MCP 端点 `POST /api/mcp`（Streamable HTTP / JSON-RPC 2.0），支持 **bot key（`sk-agent-*`）与 project key（`sk-proj-*`）双凭证**鉴权，实现 `initialize` / `tools/list` / `tools/call`；内部复用 `ToolExecutionService.executeTool` 工具执行链路。
+提供对外 MCP 端点 `POST /api/v1/mcp`（Streamable HTTP / JSON-RPC 2.0），支持 **bot key（`sk-agent-*`）与 project key（`sk-proj-*`）双凭证**鉴权，实现 `initialize` / `tools/list` / `tools/call`；内部复用 `ToolExecutionService.executeTool` 工具执行链路。
 
 ### 2.3 验收条件
 
-- [ ] `POST /api/mcp` 用 `Authorization: Bearer sk-agent-*` 鉴权（`resolveAgentByKey`），无效/过期/inactive agent 返回 401。
-- [ ] `POST /api/mcp` 用 `Authorization: Bearer sk-proj-*` 鉴权（`x-project-api-key-context` → projectId + allowedAgentIds），越权/缺失上下文返回 401/403。
+- [ ] `POST /api/v1/mcp` 用 `Authorization: Bearer sk-agent-*` 鉴权（`resolveAgentByKey`），无效/过期/inactive agent 返回 401。
+- [ ] `POST /api/v1/mcp` 用 `Authorization: Bearer sk-proj-*` 鉴权（`x-project-api-key-context` → projectId + allowedAgentIds），越权/缺失上下文返回 401/403。
 - [ ] `initialize` 返回协议版本协商 + `capabilities: { tools: {} }`。
 - [ ] `tools/list`（bot key）返回该 agent `agent.tools ∪ AUTH_FREE_TOOL_IDS`（enabled 工具）的 `{ name, description, inputSchema }`。
 - [ ] `tools/list`（project key）返回允许 agent 集合的工具**并集**（去重、仅 enabled）。
@@ -44,7 +44,7 @@ Seagull 后端没有真正的 MCP server 端点，外部 agent（dsh/opencode/co
 - **后端**：`apps/agents` 新增 `modules/mcp/`（`McpController` + `McpService` + module），注册进 `app.module.ts`。
 - **前端**：无。
 - **数据库**：无。
-- **API**：新增 `POST /api/mcp`（网关 `GatewayAuthGuard` 鉴权，`resolveTarget` 需新增 `/api/mcp` → agents）。
+- **API**：新增 `POST /api/v1/mcp`（网关 `GatewayAuthGuard` 鉴权，`resolveTarget` 需新增 `/api/v1/mcp` → agents）。
 
 ## 4. 交付物与追溯
 

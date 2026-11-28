@@ -22,7 +22,7 @@ REQ-0171（Rock 部署弹窗，不主动部署 MCP）只完成了一半：部署
 
 ## 3. 目标
 
-1. Seagull 提供对外 MCP 端点 `POST /api/mcp`（Streamable HTTP / JSON-RPC 2.0），**bot key（`sk-agent-*`）与 project key（`sk-proj-*`）双凭证**鉴权，支持 `initialize` / `tools/list` / `tools/call`。
+1. Seagull 提供对外 MCP 端点 `POST /api/v1/mcp`（Streamable HTTP / JSON-RPC 2.0），**bot key（`sk-agent-*`）与 project key（`sk-proj-*`）双凭证**鉴权，支持 `initialize` / `tools/list` / `tools/call`。
 2. `tools/list` 返回该 agent 已分配工具（`agent.tools ∪ AUTH_FREE_TOOL_IDS`）的 `inputSchema`；`tools/call` 委托 `ToolExecutionService.executeTool`（`authMode: agent-api-key`）。
 3. 提供 connector 鉴权的 bot key 供应端点 `POST /v1/bots/:agentBotId/mcp-key`（有则取、无则签），供 Rock 在 `deployMcp=true` 时拉取并注入部署清单。
 4. 更新 `rock-config-{dsh,opencode,codex}.md`：识别 `deployMcp` 开关，true 时写三端 MCP server 配置（bot key 作鉴权）、false 时跳过（只写 LLM provider）。
@@ -40,7 +40,7 @@ REQ-0171（Rock 部署弹窗，不主动部署 MCP）只完成了一半：部署
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0174 | Seagull MCP Server（`/api/mcp` 端点 + tools/list + tools/call） | [链接](../requirement/REQ-0174_SEAGULL_MCP_SERVER.md) | draft |
+| REQ-0174 | Seagull MCP Server（`/api/v1/mcp` 端点 + tools/list + tools/call） | [链接](../requirement/REQ-0174_SEAGULL_MCP_SERVER.md) | draft |
 | REQ-0175 | Rock 部署写 MCP 配置（bot key 供应 + 拉取注入 + skill 更新） | [链接](../requirement/REQ-0175_ROCK_DEPLOY_MCP_CONFIG.md) | draft |
 
 ## 6. 关键影响点
@@ -48,14 +48,14 @@ REQ-0171（Rock 部署弹窗，不主动部署 MCP）只完成了一半：部署
 - **后端**：`apps/agents`（新增 `modules/mcp/`；`modules/connectors` 新增 mcp-key 端点）。
 - **前端**：无（部署弹窗已就绪）。
 - **数据库**：无新增集合（复用 `agent_api_keys`）。
-- **API**：新增 `POST /api/mcp`、`POST /v1/bots/:agentBotId/mcp-key`。
+- **API**：新增 `POST /api/v1/mcp`、`POST /v1/bots/:agentBotId/mcp-key`。
 - **文档**：`docs/technical/SEAGULL_MCP_SERVER_CONTRACT.MD`、`docs/skill/rock-config-*.md`、`docs/feature/CONNECTOR.md` 追溯表。
 
 ## 7. 风险与依赖
 
 1. **安全**：`mcp-key` 端点必须严格 connector key + ownership 校验，防越权签发他人 bot 的 key；bot key 明文会进入 deploy prompt 与 opencode/codex 配置。
 2. **三端配置格式**：opencode / codex 的 MCP 字段名需用真实客户端校验一次再固化（dsh 已确认 `@deepseek-ai/dsh-mcp-client` 格式）。
-3. **`/api/mcp` 网关超时**：网关 `resolveTimeoutMs` 对 `/api/mcp` 默认 30s，`tools/call` 长耗时需后续按需放宽（本版纯 JSON 响应起步）。
+3. **`/api/v1/mcp` 网关超时**：网关 `resolveTimeoutMs` 对 `/api/v1/mcp` 默认 30s，`tools/call` 长耗时需后续按需放宽（本版纯 JSON 响应起步）。
 4. 依赖已完成：REQ-0167（`sk-agent-*` 网关透传）、REQ-0168（`resolveAgentByKey` 鉴权链）、REQ-0166（`getRuntimeKeyPlaintext`）。
 
 ## 8. 备注

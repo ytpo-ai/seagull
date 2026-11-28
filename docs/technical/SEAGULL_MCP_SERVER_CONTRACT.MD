@@ -36,13 +36,13 @@ REQ-0171 只做了「部署弹窗询问是否部署 MCP、默认不勾选」的*
 ```
 外部 agent（dsh/opencode/codex）
    │  MCP Streamable HTTP（JSON-RPC 2.0）
-   │  POST /api/mcp   +  Authorization: Bearer sk-agent-* | sk-proj-*
+   │  POST /api/v1/mcp   +  Authorization: Bearer sk-agent-* | sk-proj-*
    ▼
 Seagull gateway（:3000）
    │  GatewayAuthGuard：sk-agent-* 透传（不解析）；sk-proj-* 解析并转发 x-project-api-key-context
-   │  gateway-proxy：/api/* → agents 服务（/api/mcp）
+   │  gateway-proxy：/api/* → agents 服务（/api/v1/mcp）
    ▼
-apps/agents（:3002）  McpController @Controller('mcp')
+apps/agents（:3002）  McpController @Controller('v1/mcp')
    │  1) 鉴权：sk-agent-* → resolveAgentByKey → { agentId, keyId }
    │            sk-proj-* → 解码 x-project-api-key-context → { projectId, allowedAgentIds, keyId }
    │  2) initialize / tools/list / tools/call
@@ -110,7 +110,7 @@ tools/call → ToolExecutionService.executeTool(name, agentId, arguments, undefi
 ### 4.1 tools/call
 
 ```
-MCP client → POST /api/mcp { method: "tools/call", params: { name, arguments } }
+MCP client → POST /api/v1/mcp { method: "tools/call", params: { name, arguments } }
   → McpController：resolveAgentByKey(Bearer) → { agentId, keyId }
   → 加载 agent（id, isActive）；inactive → 401
   → McpService.call(agentId, name, arguments)
@@ -134,7 +134,7 @@ Rock 专属助理（部署流 launchDeploy）
        → seatClaimService.listEmployeeBotIds(employeeId) 必须包含 agentBotId，否则 403
        → AgentApiKeyService.getRuntimeKeyPlaintext(agentBotId) → { keyId, plaintext }（有则取最近 active 有密文 key，无则签发）
   → 返回 { agentBotId, keyId, apiKey }
-  → Rock 构造 mcp = { mcpUrl: `${record.baseUrl}/api/mcp`, mcpApiKey: apiKey }
+  → Rock 构造 mcp = { mcpUrl: `${record.baseUrl}/api/v1/mcp`, mcpApiKey: apiKey }
   → 注入 deployPrompt 的清单 JSON
   → skill 把 mcpUrl + mcpApiKey 写进三端 MCP 配置
 ```
@@ -147,7 +147,7 @@ Rock 专属助理（部署流 launchDeploy）
 
 | 项 | 值 |
 |---|---|
-| 方法/路径 | `POST /api/mcp`（agents 服务 `@Controller('mcp')` → `/api/mcp`；网关 `GatewayController`（`/api/*`）走 `GatewayAuthGuard`，`resolveTarget` 需新增 `/api/mcp` → agents） |
+| 方法/路径 | `POST /api/v1/mcp`（agents 服务 `@Controller('v1/mcp')` → `/api/v1/mcp`；网关 `GatewayController`（`/api/*`）走 `GatewayAuthGuard`，`resolveTarget` 需新增 `/api/v1/mcp` → agents） |
 | 协议 | MCP Streamable HTTP / JSON-RPC 2.0（`Accept: application/json, text/event-stream`，本版仅回 `application/json`） |
 | 鉴权 | `Authorization: Bearer sk-agent-*`（→ `resolveAgentByKey` → agentId，agent 必须 `isActive`）或 `sk-proj-*`（→ 网关解析 `x-project-api-key-context` → `{ projectId, allowedAgentIds, keyId }`） |
 | 支持方法 | `initialize` / `tools/list` / `tools/call` |
@@ -179,7 +179,7 @@ Rock 专属助理（部署流 launchDeploy）
 | 响应 | `{ agentBotId, keyId, apiKey }`（`apiKey` = bot key 明文，仅本次返回） |
 | 语义 | 「有则取、无则签」：复用 `getRuntimeKeyPlaintext(agentBotId)`；建议新增可选 `name` 参数把签发的 key 命名为 `mcp-deploy`（区别于 `runtime-internal`） |
 
-`mcpUrl` 不由本端点返回，由 Rock 用 `record.baseUrl + '/api/mcp'` 构造（避免 host 头伪造 / 公网地址不确定问题）。
+`mcpUrl` 不由本端点返回，由 Rock 用 `record.baseUrl + '/api/v1/mcp'` 构造（避免 host 头伪造 / 公网地址不确定问题）。
 
 ### 5.3 三端 MCP 配置（deploy skill 写入）
 
@@ -225,7 +225,7 @@ http_headers = { Authorization = "Bearer {mcpApiKey}" }
 
 - codex remote MCP 用 `url` + `http_headers`；若确认支持 `env_http_headers` 可改 env 引用（实施时校验，见 `docs/TODO.md` TODO-010 同源结论）。
 
-> **project key 的配置**：部署 skill 写入的是 bot key 配置（见上）；project key 供「未接入 Rock 的 agent」外部自行配置时使用——MCP 服务端配置里把 `Authorization` 填 `Bearer sk-proj-*`，调用时在 `arguments` 里带 `agentId`（见 §5.1.2）。两者共享同一 `/api/mcp` 端点与 `tools/list`/`tools/call` 协议。
+> **project key 的配置**：部署 skill 写入的是 bot key 配置（见上）；project key 供「未接入 Rock 的 agent」外部自行配置时使用——MCP 服务端配置里把 `Authorization` 填 `Bearer sk-proj-*`，调用时在 `arguments` 里带 `agentId`（见 §5.1.2）。两者共享同一 `/api/v1/mcp` 端点与 `tools/list`/`tools/call` 协议。
 
 ---
 
@@ -236,6 +236,6 @@ http_headers = { Authorization = "Bearer {mcpApiKey}" }
 3. **auth 语义一致**：`agent-api-key` 要求 agent `isActive`（与 `authorizeToolExecution` REQ-0168 一致）；`project-api-key` 不强制 active（同 REQ-0168），但 agent 必须属于该 project 且在白名单内。`tools/list` 同样按各自语义校验。
 4. **project key 信任模型**：agents 侧不持有 `project_api_keys` 模型，`x-project-api-key-context` 由网关鉴权后签名转发，与 `/api/tools/:id/execute` 同源信任（直接打 agents 服务且伪造该 header 不在防护范围内——内部网络边界负责）。
 5. **保留键 `agentId`**：project key 的 `tools/call` 以 `arguments.agentId` 选择目标 agent，执行前剥离；与工具自身 `agentId` 参数的冲突按 §5.1.2 规则（同一值重注入）处理。
-6. **纯 JSON 起步**：`tools/call` 可能长耗时（受工具 governance timeout 约束，最长见 `tool-governance`），本版不发 SSE；网关 `resolveTimeoutMs` 对 `/api/mcp` 走默认 30s，必要时后续按 SSE/长轮询放宽。
-7. **mcpUrl 可达性**：本地 loopback（`http://127.0.0.1:3000/api/mcp`）仅本机外部 agent 可用；远程需 gateway 公网可达地址（后续按部署形态引入 `SEAGULL_GATEWAY_PUBLIC_URL` 配置）。
+6. **纯 JSON 起步**：`tools/call` 可能长耗时（受工具 governance timeout 约束，最长见 `tool-governance`），本版不发 SSE；网关 `resolveTimeoutMs` 对 `/api/v1/mcp` 走默认 30s，必要时后续按 SSE/长轮询放宽。
+7. **mcpUrl 可达性**：本地 loopback（`http://127.0.0.1:3000/api/v1/mcp`）仅本机外部 agent 可用；远程需 gateway 公网可达地址（后续按部署形态引入 `SEAGULL_GATEWAY_PUBLIC_URL` 配置）。
 8. **不纳入本版**：内部 runtime 的「MCP 接入产品设计」（UI 配置、按 agent preset 挂载）仍为独立后续 plan（PLAN-0276 备注 8 同源）。

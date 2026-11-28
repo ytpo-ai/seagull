@@ -38,7 +38,7 @@ export class InternalContextMiddleware implements NestMiddleware {
 
     // MCP 对外端点（REQ-0174）：bot key / project key 鉴权（在 controller 内），不要求内部上下文；
     // 解码网关转发的 project key 上下文供 controller 读取。
-    if (path === '/api/mcp') {
+    if (path === '/api/v1/mcp') {
       this.decodeGatewayContexts(req);
       this.tryDecodeUserContext(req);
       next();

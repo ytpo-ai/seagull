@@ -9,12 +9,12 @@ const AGENT_API_KEY_PREFIX = 'sk-agent-';
 const PROJECT_API_KEY_PREFIX = 'sk-proj-';
 
 /**
- * Seagull MCP 端点（REQ-0174）：`POST /api/mcp`，Streamable HTTP / JSON-RPC 2.0。
+ * Seagull MCP 端点（REQ-0174）：`POST /api/v1/mcp`，Streamable HTTP / JSON-RPC 2.0。
  * 用 `@Res()` 直接写响应以绕过全局 ResponseInterceptor（返回原始 JSON-RPC）。
  * 鉴权由 controller 解析：bot key（`sk-agent-*`）→ `resolveAgentByKey`；project key（`sk-proj-*`）
  * → 信任网关 `GatewayAuthGuard` 转发并解码到 `req.projectApiKeyContext` 的 `x-project-api-key-context`。
  */
-@Controller('mcp')
+@Controller('v1/mcp')
 export class McpController {
   constructor(
     private readonly agentApiKeyService: AgentApiKeyService,

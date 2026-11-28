@@ -44,7 +44,7 @@ export class GatewayProxyService {
     if (
       originalUrl.startsWith('/api/agents') ||
       originalUrl.startsWith('/api/tools') ||
-      originalUrl.startsWith('/api/mcp') ||
+      originalUrl.startsWith('/api/v1/mcp') ||
       originalUrl.startsWith('/api/skills') ||
       originalUrl.startsWith('/api/memos') ||
       originalUrl.startsWith('/api/models') ||
