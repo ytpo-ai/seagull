@@ -15,7 +15,7 @@
 | | [REQ-0179 前端 UI 协同修改（四段式 + 新 namespace 枚举适配）](../requirement/REQ-0179_FRONTEND_TOOL_NAMING_ADAPT.md)（done） | [开发记录](../development/REQ-0179_DEVELOPMENT.md) | — |
 | [MCP_TOOL_CLIENT_PLAN](../plan/MCP_TOOL_CLIENT_PLAN.md) | [REQ-0180 后端 MCP Client 连接层 + 动态工具](../requirement/REQ-0180_MCP_CLIENT_BACKEND.md)（done） | [开发记录](../development/REQ-0180_DEVELOPMENT.md) | — |
 | | [REQ-0181 前端 MCP 工具配置页](../requirement/REQ-0181_MCP_CLIENT_FRONTEND.md)（done） | [开发记录](../development/REQ-0181_DEVELOPMENT.md) | — |
-| | [REQ-0182 composio 迁移下线](../requirement/REQ-0182_COMPOSIO_MCP_MIGRATION.md)（draft） | — | — |
+| | [REQ-0182 composio 迁移下线](../requirement/REQ-0182_COMPOSIO_MCP_MIGRATION.md)（in-progress） | — | — |
 
 ## 1. 功能设计
 

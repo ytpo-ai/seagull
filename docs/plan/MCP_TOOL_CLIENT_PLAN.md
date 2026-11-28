@@ -63,7 +63,7 @@
 |------|----------|------|------|
 | REQ-0180 | 后端 MCP Client 连接层 + 动态工具发现/注册/执行/存储 | [链接](../requirement/REQ-0180_MCP_CLIENT_BACKEND.md) | done |
 | REQ-0181 | 前端 MCP 工具配置页（server 配置 + 工具发现/刷新 + agent 绑定） | [链接](../requirement/REQ-0181_MCP_CLIENT_FRONTEND.md) | done |
-| REQ-0182 | composio 迁移下线（slack/gmail/serp → MCP 配置 + 移除代码接入） | [链接](../requirement/REQ-0182_COMPOSIO_MCP_MIGRATION.md) | draft |
+| REQ-0182 | composio 迁移下线（slack/gmail/serp → MCP 配置 + 移除代码接入） | [链接](../requirement/REQ-0182_COMPOSIO_MCP_MIGRATION.md) | in-progress |
 
 > 拆分依据（[REQUIREMENT 规范](../rules/REQUIREMENT.md) §2.1）：「后端基础能力」与「前端配置页」为前置基础 + 上层功能，可独立验收；「composio 迁移下线」为后续独立交付。共 3 项，符合 1 plan ≤ 3 requirement 上限。
 
@@ -88,4 +88,4 @@
 
 - 本 Plan 与 [PLAN-0278](./TOOL_NAMING_FOUR_SEGMENT_REFACTOR_PLAN.md)（命名重构）解耦；命名重构已删除 `executionChannel` 并为 `mcp.*` 预留空间。
 - 与 [SEAGULL_MCP_SERVER_PLAN](./SEAGULL_MCP_SERVER_PLAN.md)（PLAN-0277，对外 MCP 端点）方向相反：PLAN-0277 是「Seagull 作为 MCP server 对外暴露」，本 Plan 是「Seagull 作为 MCP client 接入外部」；两者复用同一套工具执行/治理链路，可借鉴 [SEAGULL_MCP_SERVER_CONTRACT](../technical/SEAGULL_MCP_SERVER_CONTRACT.MD) 的命名/错误映射经验。
-- 迁移后待清理：`composio.service.ts`、`communication-tool-handler.service.ts`（slack/gmail 分支）、`web-tool-handler.service.ts`（SERP 分支）、dispatcher 与 `tool.module.ts` 中对应注册，以及 `COMPOSIO_API_KEY` / `COMPOSIO_USER_ID` 配置。
+- 迁移后待清理：`composio.service.ts`、`communication-tool-handler.service.ts`（slack/gmail 分支）、`web-tool-handler.service.ts`（SERP 分支）、dispatcher 与 `tool.module.ts` 中对应注册，以及 `COMPOSIO_API_KEY` / `COMPOSIO_USER_ID` 配置。迁移步骤与清理清单详见 [Composio MCP 迁移指南](../technical/COMPOSIO_MCP_MIGRATION.md)（REQ-0182，迁移源已定为 Composio MCP 网关）。

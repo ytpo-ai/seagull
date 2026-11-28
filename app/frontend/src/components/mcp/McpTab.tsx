@@ -37,6 +37,7 @@ interface FormState {
   args: string;
   env: string;
   authorization: string;
+  xApiKey: string;
   enabled: boolean;
 }
 
@@ -48,6 +49,7 @@ const emptyForm: FormState = {
   args: '',
   env: '',
   authorization: '',
+  xApiKey: '',
   enabled: true,
 };
 
@@ -71,9 +73,9 @@ function parseEnv(raw: string): Record<string, string> | undefined {
 }
 
 function buildInput(form: FormState): McpClientServerInput {
-  const headers: Record<string, string> | undefined = form.authorization.trim()
-    ? { Authorization: form.authorization.trim() }
-    : undefined;
+  const headers: Record<string, string> = {};
+  if (form.authorization.trim()) headers.Authorization = form.authorization.trim();
+  if (form.xApiKey.trim()) headers['x-api-key'] = form.xApiKey.trim();
   return {
     name: form.name.trim(),
     transport: form.transport,
@@ -81,7 +83,7 @@ function buildInput(form: FormState): McpClientServerInput {
     command: form.command.trim() || undefined,
     args: parseArgs(form.args),
     env: parseEnv(form.env),
-    headers,
+    headers: Object.keys(headers).length ? headers : undefined,
     enabled: form.enabled,
   };
 }
@@ -156,6 +158,7 @@ export function McpTab() {
         .map(([k, v]) => `${k}=${v}`)
         .join('\n'),
       authorization: '',
+      xApiKey: '',
       enabled: server.enabled,
     });
     setFormError('');
@@ -366,6 +369,19 @@ export function McpTab() {
               value={form.authorization}
               onChange={(e) => setForm({ ...form, authorization: e.target.value })}
               placeholder="Bearer <token>"
+            />
+          </div>
+
+          <div>
+            <label className="text-sm text-muted-foreground">
+              x-api-key 鉴权{editing?.hasAuth ? '（已配置，留空 = 不修改）' : ''}
+            </label>
+            <Input
+              className="mt-1"
+              type="password"
+              value={form.xApiKey}
+              onChange={(e) => setForm({ ...form, xApiKey: e.target.value })}
+              placeholder="<Composio API Key>"
             />
           </div>
 

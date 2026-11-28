@@ -10,7 +10,7 @@
 | 需求管理 ID |  |
 | Agent Name | dsh |
 | Agent Session | session-e9bdedcc-6ab9-4766-9f99-a9866857fc92 |
-| 状态 | draft |
+| 状态 | in-progress |
 | 创建日期 | 2026-11-29 |
 | 最后更新 | 2026-11-29 |
 
@@ -35,8 +35,10 @@ slack/gmail/serp 目前通过 `composio.service.ts` + `communication-tool-handle
 
 ## 3. 技术方案摘要
 
-- 分三步：并行（MCP 配置 + composio 代码并存）→ 切换（`agents.tools[]` 指向 `mcp.*`）→ 下线（删代码 + 配置 + seed）。
-- 外部 MCP server 来源待定（Composio MCP 网关，或 slack/gmail/serp 各自官方 MCP server），启动时评估并固化。
+- 迁移源已定：**Composio MCP 网关**（复用现有 `COMPOSIO_API_KEY` 项目 key，`x-api-key` 鉴权，URL 由 Composio 后台/API 生成）。
+- 分三步：并行（MCP 配置 + composio 代码并存）→ 切换（`agents.tools[]` 指向 `mcp.composio.*`）→ 下线（删代码 + 配置 + seed）。
+- 前端已支持 `x-api-key` 鉴权字段（REQ-0181）；后端 MCP client 已支持任意 header（REQ-0180）。
+- 详细步骤见 [Composio 迁移指南](../technical/COMPOSIO_MCP_MIGRATION.md)。
 
 ### 影响范围
 
@@ -61,5 +63,7 @@ slack/gmail/serp 目前通过 `composio.service.ts` + `communication-tool-handle
 
 ## 5. 备注
 
-- 依赖 REQ-0180（后端连接层）与 REQ-0181（前端配置页）先行完成。
+- 依赖 REQ-0180（后端连接层）与 REQ-0181（前端配置页）已完成。
+- 已完成：迁移指南 + `x-api-key` 鉴权支持。
+- 待办：运维在 Composio 侧生成 MCP URL → 管理台配置 + 工具发现 → 绑定 agent 并行验证等价 → 切换后执行下线清理（删 composio 代码）。
 - 迁移期间需保证能力不中断（先并行、后下线）；关注 Exa 主搜 + SERP 兜底行为保留。
