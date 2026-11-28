@@ -10,7 +10,7 @@
 | 需求管理 ID | — |
 | Agent Name | dsh |
 | Agent Session | session-00000c9c-9beb-4ff0-9e9a-106db61fad2e |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-11-29 |
 | 最后更新 | 2026-11-29 |
 
@@ -55,7 +55,7 @@ commit `e3975cdd`（2026-11-20）删除了 `agent-role` 的 list/create/update/d
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0177_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0177_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
