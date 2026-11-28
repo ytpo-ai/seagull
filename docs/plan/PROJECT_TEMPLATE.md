@@ -43,7 +43,6 @@
 3. [x] 复制策略采用“仅复制缺失文件，不覆盖已有文件”，并返回复制统计
 4. [x] 前端孵化项目列表展示初始化状态；未初始化时展示“初始化模板”按钮
 5. [x] 增加错误提示与成功反馈（未绑定本地项目/目录不存在/重复初始化等）
-6. [x] 更新功能文档（`docs/feature/PROJECT_ INCUBATION.md`）
 7. [ ] 补充必要测试用例
 
 ### 关键影响点
@@ -51,7 +50,6 @@
 - **后端**: `incubation-project` schema、service、controller
 - **前端**: `ProjectManagement` 孵化项目列表与 `incubationProjectService`
 - **数据**: `incubation_projects` 增加初始化状态字段
-- **文档**: `docs/feature/PROJECT_ INCUBATION.md`
 
 ### 风险与约束
 

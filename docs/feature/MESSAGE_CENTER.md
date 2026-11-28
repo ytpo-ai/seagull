@@ -52,7 +52,6 @@
 | 文件 | 说明 |
 |------|------|
 | `api/legacy-api.md` | legacy message-center 接口定义 |
-| `api/engineering-intelligence-api.md` | EI 统计接口与消息联动参数 |
 
 ## 3. 相关代码文件
 

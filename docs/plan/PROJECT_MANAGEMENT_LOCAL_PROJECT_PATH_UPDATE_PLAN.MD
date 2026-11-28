@@ -37,12 +37,11 @@
 
 - **后端/API**：`backend/apps/ei/src/controllers/projects.controller.ts`、`backend/apps/ei/src/services/projects.service.ts`、`backend/apps/ei/src/services/management.service.ts`、`backend/apps/ei/src/dto/management.dto.ts`
 - **前端**：`frontend/src/services/rdConversationService.ts`、`frontend/src/pages/ProjectManagement.tsx`
-- **文档**：`docs/requirement/`、`docs/feature/PROJECT_ INCUBATION.md`、`docs/api/engineering-intelligence-api.md`
+- **文档**：`docs/requirement/`
 
 ## 5. Requirement 拆解
 
 - REQ-001：本地项目支持路径修改。
-  - 文档：`docs/requirement/PROJECT_INCUBATION_REQ-001_LOCAL_PROJECT_PATH_UPDATE.md`
   - 验收重点：可在项目管理页面修改本地项目路径；后端完成合法性与冲突校验；修改后列表实时刷新。
 
 ## 6. 风险与处理

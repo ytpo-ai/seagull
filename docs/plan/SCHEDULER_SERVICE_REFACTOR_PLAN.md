@@ -87,31 +87,24 @@
 
 | 文件 | 理由 |
 |------|------|
-| `docs/plan/ORCHESTRATION_SCHEDULER_PLAN_BINDING_OPTIMIZATION_PLAN.md` | 核心主张"CreateSchedule 必须绑 planId"与重构方向相反 |
 | `docs/plan/MEMO_SCHEDULE_PLAN_UNIFICATION_AND_ASYNC_TRIGGER_PLAN.md` | memo 聚合走 Scheduler → Redis queue 路径已废弃 |
 | `docs/plan/MEMO_AGGREGATION_SCHEDULER_MIGRATION_PLAN.md` | memo 定时器迁入 orchestration scheduler 的方案已废弃 |
-| `docs/plan/CTO_DAILY_REQUIREMENT_TRIAGE_SCHEDULE_SEED_PLAN.md` | seed 数据结构变更（去 planId 加 message） |
 | `docs/plan/MEETING_ASSISTANT_LOG_SESSION_FIX_PLAN.md` | scheduler → executeStandaloneTask 链路已废弃 |
 | `docs/plan/MEETING_ASSISTANT_AGENT_PLAN.md` | scheduler interval → 直接执行已改走 inner-message |
 | `docs/development/MEMO_SCHEDULE_PLAN_UNIFICATION_AND_ASYNC_TRIGGER_PLAN.md` | 对应 plan 的开发总结同步废弃 |
 | `docs/development/MEETING_ASSISTANT_LOG_SESSION_FIX_PLAN.md` | 对应 plan 的开发总结同步废弃 |
 | `docs/development/MEETING_ASSISTANT_AGENT_PLAN.md` | 对应 plan 的开发总结同步废弃 |
 | `docs/development/SEED_MANUAL_TRIGGER_UNIFICATION_PLAN.md` | seed 管理方式随重构变更 |
-| `docs/development/CTO_AGENT_DAILY_DEV_WORKFLOW_PLAN.md` | 引用 create-schedule/update-schedule MCP 旧语义 |
 
 #### 7b. 重写/更新 17 篇有效文档
 
 | 文件 | 需更新内容 |
 |------|-----------|
-| `docs/feature/ORCHETRATION_SCHEDULER.md` | **主文档全面重写**：模块路径、Schema、API 路由、执行链路、系统 schedule |
-| `docs/feature/ORCHETRATION_TASK.md` | 移除 `mode=schedule` 描述、更新计划删除保护逻辑 |
-| `docs/feature/ENGINEERING_INTELLIGENCE.md` | 更新触发方式（→ Agent inner-message） |
 | `docs/feature/MEETING_CHAT.md` | 更新会议监控触发方式 |
 | `docs/feature/AGENT_TOOL.md` | 更新 MCP schedule 工具描述 |
 | `docs/feature/AGENT_MEMO.md` | 更新 memo 聚合触发链路 |
 | `docs/feature/INDEX.md` | 更新 scheduler 条目名称和路径 |
 | `docs/api/agents-api.md` | 更新 Scheduler REST API 路由和 MCP 参数契约 |
-| `docs/api/engineering-intelligence-api.md` | 更新系统 schedule 端点路由 |
 | `docs/api/legacy-api.md` | 更新/废弃 by-plan 查询端点 |
 | `docs/guide/ORCHESTRATION_SERVICE_SPLIT_RUNTIME.MD` | 移除 SchedulerService 作为 OrchestrationService 调用者的描述 |
 | `docs/guide/ORCHESTRATION_PLAN.MD` | 移除 scheduler 相关文件列表 |
@@ -119,7 +112,6 @@
 | `docs/guide/SKILL_LOAD.md` | 更新 MCP 工具名称/参数 |
 | `docs/guide/AA.MD` | 更新项目结构中 scheduler 位置 |
 | `docs/guide/AGENT&ROLE.MD` | 更新 agent capability 中 schedule 描述 |
-| `docs/issue/AGENTS_ORCHESTRATION_CODE_REVIEW.md` | 标注 scheduler 拆分建议已在本次重构落地 |
 
 #### 7c. 其他
 

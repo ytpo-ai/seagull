@@ -36,9 +36,6 @@ Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbXBsb3llZUlkIjoiMzViODhhODMtOTBj
 1. 初始问题是任务生成不连续，第一个任务后就停掉了，在测试中发现任务生成 走的是 executePlanningUntilDone递归
 2. 首步豁免和执行命令指令有部分冲突
 
-#### 追溯文档：
-docs/issue/fix/2026-03-28-orchestration-plan-first-step-failure-investigation.md 
-这是针对计划编排首步失败的完整追溯分析，包含了问题现象、根因分析和代码链路梳理，非常有助于理解当前问题的症结所在。
 
 #### 总结
 这个session没有实际性解决什么问题
@@ -47,8 +44,6 @@ docs/issue/fix/2026-03-28-orchestration-plan-first-step-failure-investigation.md
 #### 这个session中主要是发现或者处理以下问题：
 1. 计划编排生成下一步过程，并没有实质的执行
 
-#### 追溯文档：
-docs/issue/fix/2026-03-28-orchestration-step3-no-response-regression.md
 
 #### 总结
 经过测试分析，基本确定是planner task生成过程返回的task json不稳定，经常被解析失败，导致后续执行流程无法继续。
@@ -60,29 +55,18 @@ docs/issue/fix/2026-03-28-orchestration-step3-no-response-regression.md
 3. runtimeTaskType 推断
 4. task 生成返回 不标准，无法正确解析
 
-#### 追溯文档：
-docs/issue/fix/2026-03-28-orchestration-plan-generation-sse-and-planner-fixes.md 这是针对计划编排过程中发现的 SSE 连接问题和 Planner Agent 输出不稳定问题的修复记录，包含了具体的代码修改和验证结果。
 
 
 ### 计划编排-fix4：7.4dor
 #### 这个session中主要是发现或者处理以下问题：
 1. 主要解决的是 requirementId 填入问题
 
-#### 追溯文档：
-docs/issue/fix/2026-03-28-replan-requirementid-lost-in-planner-context.md
 
 ### 计划编排-fix5：13dor
 #### 这个session中主要是发现或者处理以下问题：
 1. 主要解决的是 skill 注入导致的 planner 输出不稳定问题
 3. agent 输出确认收到 之类的确认信息
 
-#### 追溯文档：
-7. docs/issue/fix/2026-03-28-planner-skill-injection-causes-confirmation-output.md 
-这是针对 Skill 注入策略过于宽泛及注入措辞触发 Agent 确认性输出的完整追溯，
-包含了 
-- skillActivation 可配置模式的设计实现
-- 弃用 planner 强制激活所有 planning/orchestration/guard/planner
-- 修改了 prompt 触发 LLM输出确认 语句
 
 ### 计划编排-fix6：7.7dor
 #### 这个session中主要是发现或者处理以下问题：
@@ -96,17 +80,12 @@ docs/issue/fix/2026-03-28-collaboration-context-scenario-driven-refactor.md
 #### 这个session中主要是发现或者处理以下问题：
 1. 针对palnner任务生成不准确，改成使用工具执行任务创建和任务执行状态检查
 
-#### 追溯文档：
-docs/issue/fix/2026-03-29-development-plan-task-generation-skill-driven.md
 
 
 ### 计划编排-fix8：19dor
 #### 这个session中主要是发现或者处理以下问题：
 1. submit-task 500
 
-#### 追溯文档：
-docs/issue/fix/2026-03-29-planner-planid-hallucination-json-parse-multi-submit.md 
-Planner planId 幻觉 + JSON 解析失败 + 多任务批量提交的完整追溯流程，包含 6 个阶段的问题排查过程、三层纵深防御修复方案、4 次计划的验证对比。
 
 
 ## 已完成内容概括
@@ -167,8 +146,6 @@ Planner planId 幻觉 + JSON 解析失败 + 多任务批量提交的完整追溯
 **验证结果**：generating 阶段成功调用 submit-task 生成任务（totalGenerated=1），skill 裁剪生效，retry 机制触发。initialize 阶段 LLM 行为仍不稳定（待跟进 #18）。
 
 **关联文档**：
-- Fix: `docs/issue/fix/2026-03-30-planner-session-isolation-and-skill-phase-stripping.md`
-- Plan: `docs/plan/PLANNER_SESSION_ISOLATION_MODE_PLAN.md`
 - Commit: `f56c325`
 
 ---
@@ -191,7 +168,6 @@ Planner planId 幻觉 + JSON 解析失败 + 多任务批量提交的完整追溯
 - `orchestration-context.service.ts`：`buildPostTaskContext` 重写——executionOutput 使用 `<execution_output>` XML 标签包裹明确边界；任务元信息/执行结果/流程进度/决策规则分为独立 section；决策规则按场景分支表述（未完成→必须 generate_next，全部完成→stop）；去掉"必须调工具"矛盾指令
 
 **pre_execute outline actions 机制**：
-- `docs/skill/rd-workflow.md`：outline 输出格式增加 `preExecuteActions` 字段（step1: status→in_progress，step3: status→review），参数要求用 phaseInitialize 获取的实际值填入
 - `orchestration-context.service.ts`：`buildPreTaskContext` 新增 `outlineStep` 参数，从 `plan.metadata.outline` 中读取当前 step 的 `preExecuteActions`，直接生成"参数已填好"的工具调用指令注入 prompt；同时注入 taskContext 变量映射表（含禁止传 `{{...}}` 字面量的约束）
 - `orchestration-step-dispatcher.service.ts`：`phasePreExecute` 从 plan.metadata.outline 中查找当前 step 条目传给 buildPreTaskContext
 - `planner.service.ts`：pre_execute 的 `responseDirective` 从默认 `json-only` 改为 `text`，解除 JSON-only 约束允许 Planner 输出 `<tool_call>`
@@ -210,8 +186,6 @@ Planner planId 幻觉 + JSON 解析失败 + 多任务批量提交的完整追溯
 **待验证**：
 - pre_execute 中 Planner 是否成功执行 requirement.update-status 工具调用（第 6 次计划中 Planner 仍照抄了字面量，但 outline actions 机制已就位）
 
-**关联文档**：
-- Skill: `docs/skill/rd-workflow.md` v0.5.0（含 preExecuteActions）
 
 ---
 
@@ -232,10 +206,8 @@ Planner planId 幻觉 + JSON 解析失败 + 多任务批量提交的完整追溯
 - `orchestration-execution-engine.service.ts`：新增 `loadPlanTaskContext()` + `loadRunTaskContext()`，plan task 和 run task 两条路径均注入 taskContext
 - `plan-execution.service.ts`：run 创建时快照 `metadata.taskContext`
 - `scene-optimization.service.ts`：移除 `tryBackfillRequirementId` 正则提取逻辑和 planModel 依赖
-- `docs/skill/rd-workflow.md`：v0.4.0 → v0.5.0 初版（5步→3步，新增 phaseInitialize 段落）
 
 **Commit 2 — `b982829` Review 修复：**
-- `docs/skill/rd-workflow.md`：完整重写——phaseInitialize 新增具体工具调用序列（list-agents → requirement.list → requirement.get → requirement.update-status(assigned)）；每个 step 补充 generate/pre_execute/execute/post_execute 四阶段行为定义
 - `planner.service.ts`：`buildPhaseInitializePrompt` 重写——加入显式工具 ID 和参数引导，将"仅返回 JSON"改为兼容工具调用的表述
 - `orchestration-context.service.ts`：`buildPostTaskContext` 新增 `outlineStepCount` 参数，步骤数从 `plan.metadata.outline.length` 动态读取，替代硬编码 `3`
 - `orchestration-step-dispatcher.service.ts`：`phasePostExecute` 从 plan metadata 读取 outline 长度传入
@@ -248,8 +220,6 @@ Planner planId 幻觉 + JSON 解析失败 + 多任务批量提交的完整追溯
 - phaseInitialize 行为由 skill 定义，代码不硬编码具体指令
 
 **关联文档**：
-- Plan: `docs/plan/ORCHESTRATION_PHASE_INITIALIZE_PLANNER_REQUIREMENT_PLAN.md`
-- Skill: `docs/skill/rd-workflow.md` v0.5.0
 - Commits: `4a861d7`, `b982829`
 
 ---
@@ -270,8 +240,6 @@ Planner planId 幻觉 + JSON 解析失败 + 多任务批量提交的完整追溯
 
 **验证结果**：计划 `69c8325712cff082b097ff8c` 成功生成 1 个任务（step1），四阶段流转正常（generate → pre_execute → executing → post_execute → idle），`totalGenerated=1, consecutiveFailures=0`。
 
-**关联文档**：
-- Fix: `docs/issue/fix/2026-03-29-planner-planid-hallucination-json-parse-multi-submit.md`
 
 ---
 
@@ -287,10 +255,8 @@ Planner planId 幻觉 + JSON 解析失败 + 多任务批量提交的完整追溯
 - `orchestration-step-dispatcher.service.ts`：planner session 隔离（`orchestrationRunId: 'planner'`）
 - `plan-management.service.ts`：generateNext 允许重置 isComplete
 - `PlanHeader.tsx`：移除 generationCompleted 禁用条件
-- `docs/skill/rd-workflow.md`：v0.4.0 重构（Planner 角色说明、去除命令式工具调用、恢复 pre-execute 需求状态更新）
 
 **关联文档**：
-- Fix: `docs/issue/fix/2026-03-29-development-plan-task-generation-skill-driven.md`
 - Commit: `11371c4`
 
 ---
@@ -338,8 +304,6 @@ Planner planId 幻觉 + JSON 解析失败 + 多任务批量提交的完整追溯
 **影响范围**：所有 4 个 planner 阶段（initialize / generating / pre_execute / post_execute）
 
 **关联文档**：
-- Guide: `docs/guide/PLANNER_INITIALIZE_PROMPT_AND_SKILL_CONFLICT.MD`
-- Guide: `docs/guide/PLANNER_INITIALIZE_PROMPT_TOOL_EXECUTION_CHAIN.MD`
 - Commit: `0dedcfa`
 
 ---
@@ -379,8 +343,6 @@ Planner planId 幻觉 + JSON 解析失败 + 多任务批量提交的完整追溯
 - **Skill 文档更新**：rd-workflow 添加 `domainType:development:must`；tasktype-selection 添加 `phase:pre_execute:must`；task-out-validation 添加 `phase:post_execute:must`；rd-workflow phaseInitialize 段落改为扩展步骤格式
 
 **关联文档**：
-- Plan: `docs/plan/PLANNER_INITIALIZE_REFACTOR_AND_SKILL_ACTIVATION_GATE.md`
-- Technical: `docs/technical/PLANNER_INITIALIZE_REFACTOR_AND_SKILL_ACTIVATION_GATE_DESIGN.md`
 - Commit: `5da0b75`
 
 ---
@@ -507,8 +469,6 @@ Planner planId 幻觉 + JSON 解析失败 + 多任务批量提交的完整追溯
 
 **验证结果**：TypeScript 编译通过，9 个 orchestration-context 测试全部通过
 
-**关联文档**：
-- Plan: `docs/plan/ORCHESTRATION_GOALREACHED_AND_AGENT_SELECTION_OPTIMIZATION_PLAN.md`
 
 ---
 

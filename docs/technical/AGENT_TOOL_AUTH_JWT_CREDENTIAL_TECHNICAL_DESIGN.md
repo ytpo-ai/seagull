@@ -467,6 +467,5 @@ Auth API -> Caller: access_token + expires_in
 
 ## 18. 关联文档
 
-1. 计划文档：`docs/plan/AGENTS_ORCHESTRATION_CODE_REVIEW_PLAN_A_SECURITY_AUTH_HOTFIX.md`
-2. 功能文档：`docs/feature/AGENT_TOOL.md`
-3. API 文档：`docs/api/agents-api.md`（需补充 token exchange 与错误码）
+1. 功能文档：`docs/feature/AGENT_TOOL.md`
+2. API 文档：`docs/api/agents-api.md`（需补充 token exchange 与错误码）

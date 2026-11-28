@@ -65,7 +65,6 @@ Agent.skills[] → getEnabledSkillsForAgent() → Redis/MongoDB
 |---|---|
 | `meeting-sensitive-skill.md` | 会议中识别编排信号，先建议后执行 |
 | `meeting-summary-enforcer.md` | meeting.ended 事件强制读取→生成总结→落库 |
-| `orchestration-planner-guard.md` | 编排计划分配护栏（能力校验、prompt 合约） |
 | `cto-rd-workflow.md` | CTO 研发需求轻量流程（信息采集→发布） |
 | `cto-rd-workflow-appendix.md` | 上述流程的触发词/输出模板补充 |
 | `AGENT_ROLE_TIER_SKILL.md` | 三层角色治理（高管/执行层/临时工） |

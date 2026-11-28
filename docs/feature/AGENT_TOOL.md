@@ -74,10 +74,6 @@
 | `MCP_PROFILE_GOVERNANCE_MASTER_PLAN.md` | MCP Profile 治理与工具白名单计划 |
 | `AGENT_TOOL_MANAGEMENT_UI_OPTIMIZATION_PLAN.md` | 工具管理页与调用日志 Tab 展示优化计划 |
 | `TOOL_ID_NAMESPACE_FORMAT_OPTIMIZATION_PLAN.md` | Tool ID 命名层级与 namespace 优化计划 |
-| `RD_RELATED_DOCS_WRITE_MCP_PLAN.md` | RD 文档写入 MCP（docs-write）接入计划 |
-| `PROMPT_IMPORT_REPO_WRITER_TOOL_PLAN.md` | Prompt 批量导入与 repo-writer/save-template 工具接入计划 |
-| `CTO_AGENT_DAILY_DEV_WORKFLOW_PLAN.md` | CTO 日常研发工作流改造计划 |
-| `AGENTS_ORCHESTRATION_CODE_REVIEW_PLAN_A_SECURITY_AUTH_HOTFIX.md` | 工具鉴权热修与 JWT 凭证化升级计划 |
 | `TOOL_SERVICE_SPLIT_BUILTIN_UNIFICATION_PLAN.md` | ToolService 拆分与 builtin 目录统一改造计划 |
 
 ### 开发总结 (docs/development/)
@@ -88,9 +84,6 @@
 | `AGENTS_TOOLS_MIGRATION_PLAN.md` | agents/tools 模块迁移与边界收敛总结 |
 | `MCP_PROFILE_GOVERNANCE_MASTER_PLAN.md` | 工具白名单治理开发沉淀 |
 | `TOOL_PROMPT_INJECTION_PLAN.md` | 工具级 prompt 注入与历史数据回填总结 |
-| `CTO_AGENT_DAILY_DEV_WORKFLOW_PLAN.md` | CTO 日常研发工作流改造开发沉淀 |
-| `AGENTS_ORCHESTRATION_CODE_REVIEW_PLAN_C_AGENTS_REFACTOR_PHASE1.md` | Agents/Tools 一期拆分（InternalApiClient + ToolGovernanceService）开发沉淀 |
-| `ORCHESTRATION_UNUSED_MCP_TOOL_CLEANUP_2026-03-29.md` | Orchestration 无用 MCP 工具下线与 seed 对齐总结 |
 
 ### 技术文档 (docs/technical/, docs/api/)
 

@@ -323,7 +323,4 @@ private readonly circuitBreakers = new Map<string, CircuitState>();
 
 ## 七、关联文档
 
-- 改造计划：`docs/plan/CTO_AGENT_DAILY_DEV_WORKFLOW_PLAN.md`
-- 需求管理功能文档：`docs/feature/ENGINEERING_INTELLIGENCE.md`
-- 编排任务功能文档：`docs/feature/ORCHETRATION_TASK.md`
 - Agent Runtime 功能文档：`docs/feature/AGENT_RUNTIME.md`

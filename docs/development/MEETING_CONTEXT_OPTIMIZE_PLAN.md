@@ -69,5 +69,4 @@
 ## 关联文档
 
 - 规划文档：`docs/plan/MEETING_CONTEXT_OPTIMIZE_PLAN.md`
-- 功能文档：`docs/feature/ORCHETRATION_TASK.md`
 - API 文档：`docs/api/prompt-registry-api.md`

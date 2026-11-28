@@ -264,7 +264,6 @@ type MemoType = 'knowledge' | 'standard';
 | `AGENT_IDENTITY_EVALUATION_DEVELOPMENT_SUMMARY.md` | Identity/Evaluation开发总结 |
 | `MEMO_SCHEDULE_PLAN_UNIFICATION_AND_ASYNC_TRIGGER_PLAN.md` | memo 调度数据化与异步触发开发沉淀 |
 | `TODO_HISTORY_MEMO_AGGREGATION_OPTIMIZATION_PLAN.md` | TODO/History 内容与聚合优化开发总结 |
-| `AGENTS_ORCHESTRATION_CODE_REVIEW_PLAN_C_AGENTS_REFACTOR_PHASE1.md` | Memo 一期拆分（MemoTaskTodoService/MemoTaskHistoryService）开发沉淀 |
 
 ### 技术文档 (docs/technical/, docs/feature/)
 

@@ -139,7 +139,6 @@
   - `backend/libs/infra`（Redis Streams 抽象、契约校验、重试能力）
 - 文档
   - `docs/feature/MESSAGE_CENTER.md`
-  - `docs/feature/ENGINEERING_INTELLIGENCE.md`
   - 会议相关功能文档（若存在）
   - `docs/api/legacy-api.md`
 

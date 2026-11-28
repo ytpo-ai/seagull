@@ -16,7 +16,6 @@
 
 > 状态：执行中（2026-03-24 已启动开发，2026-03-24 第二轮继续收敛）  
 > 创建时间：2026-03-24  
-> 关联文档：`docs/feature/ORCHETRATION_TASK.md`、`docs/guide/ORCHESTRATION_SERVICE_SPLIT_RUNTIME.MD`、`docs/plan/ORCHESTRATION_TASK_MANUAL_EDIT_PLAN.md`
 
 ---
 

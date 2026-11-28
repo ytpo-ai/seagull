@@ -374,7 +374,6 @@ this.messageRequestTimeoutMs = this.resolveTimeoutMs(
 |------|------|------|
 | OpenCode Worker 技术设计 | `docs/technical/OPENCODE_AGENT_TASK_SSE_WORKER_TECHNICAL_DESIGN.md` | OpenCode 执行层架构 |
 | 引擎路由技术设计 | `docs/technical/AGENT_EXECUTOR_ENGINE_ROUTING_TECHNICAL_DESIGN.md` | 引擎层架构 |
-| 编排开发工作流路由优化 Plan | `docs/plan/ORCHESTRATION_OPENCODE_ROUTING_FOR_DEV_WORKFLOW_PLAN.md` | 上游需求（路由修复） |
 
 ---
 

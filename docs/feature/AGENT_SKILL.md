@@ -70,7 +70,6 @@
 | `AGENT_SKILL_DB_REDIS_PROGRESSIVE_LOADING_PLAN.md` | Skill 正文 DB 内嵌与 Redis 渐进式加载实施计划 |
 | `AGENT_SKILL_PROJECT_FEATURE_GROUNDING_PLAN.md` | 项目功能认知 Skill（feature 文档优先）落地计划 |
 | `SKILL_BINDING_CHECKBOX_SELECT_ALL_PLAN.md` | Skill 详情页 Agent 绑定勾选化与全选交互优化计划 |
-| `AGENT_SKILL_DISCUSSION_MODE_ACTIVATION_PLAN.MD` | Skill 分类新增 discussion + 讨论模式激活策略 |
 
 ### 开发总结 (docs/development/)
 
@@ -129,7 +128,6 @@
 | Plan | Requirement | Development | Fix |
 |------|------------|-------------|-----|
 | [AGENT_SKILL_PROJECT_FEATURE_GROUNDING_PLAN](../plan/AGENT_SKILL_PROJECT_FEATURE_GROUNDING_PLAN.md) | [REQ-0021 项目功能认知 Skill](../requirement/REQ-0021_PROJECT_FEATURE_GROUNDING.md) | [待创建](../development/REQ-0021_DEVELOPMENT.md) | — |
-| [AGENT_SKILL_DISCUSSION_MODE_ACTIVATION_PLAN](../plan/AGENT_SKILL_DISCUSSION_MODE_ACTIVATION_PLAN.MD) | [AGENT_SKILL_REQ-002 discussion 分类与激活](../requirement/AGENT_SKILL_REQ-002_DISCUSSION_CATEGORY_AND_ACTIVATION.md) | [待创建](../development/AGENT_SKILL_REQ-002_DEVELOPMENT.md) | — |
 | [SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN](../plan/SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN.md) | [REQ-0022 Skill 生命周期重建](../requirement/REQ-0022_SKILL_LIFECYCLE.md) | [开发记录](../development/REQ-0022_DEVELOPMENT.md) | — |
 | [SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN](../plan/SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN.md) | [REQ-0093 Skill 解析端点](../requirement/REQ-0093_SKILL_PARSE_ENDPOINT.md) | [待创建](../development/REQ-0093_DEVELOPMENT.md) | — |
 | [SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN](../plan/SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN.md) | [REQ-0094 Skill 字段收敛](../requirement/REQ-0094_SKILL_FIELD_CONVERGENCE.md) | [待创建](../development/REQ-0094_DEVELOPMENT.md) | — |

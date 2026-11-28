@@ -3,7 +3,6 @@
 > 状态：已弃用（2026-03-24）
 >
 > 说明：该文档为历史方案/设计沉淀，仅用于归档追溯，不再作为当前实现依据。
-> 当前实现请以 `docs/guide/ORCHESTRATION_SERVICE_SPLIT_RUNTIME.MD` 与 `docs/feature/ORCHETRATION_TASK.md` 为准。
 # 计划编排技术设计文档
 
 ## 1. 计划编排当前设计梳理
@@ -155,5 +154,3 @@
 
 - 计划主文档：`docs/plan/archived/MEETING_ORCHESTRATION_EXECUTION_MASTER_PLAN.md`
 - 开发沉淀：`docs/development/MEETING_ORCHESTRATION_EXECUTION_MASTER_PLAN.md`
-- 架构设计：`docs/architecture/AGENT_ORCHESTRATION_ARCHITECTURE_DESIGN.md`
-- 时序图：`docs/architecture/AGENT_ORCHESTRATION_SEQUENCE_DIAGRAMS.md`

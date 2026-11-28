@@ -402,7 +402,6 @@
 
 ## 设计文档落盘
 
-- 技术设计文档：`docs/technical/OPENCODE_EI_DATA_LAYER_TECHNICAL_DESIGN.md`
 - 技术设计文档：`docs/technical/OPENCODE_MULTI_ENV_COLLAB_TECHNICAL_DESIGN.md`
 
 ## 讨论清单（下一轮细化）

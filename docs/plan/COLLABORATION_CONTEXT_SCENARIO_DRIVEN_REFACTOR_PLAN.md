@@ -39,9 +39,6 @@
 
 - `docs/technical/SESSION_CONTEXT_ARCHITECTURE.MD` — 六层上下文模型，L4 Collaboration Context 设计
 - `docs/technical/AGENTS_PROMPT_CONTEXT_CALLCHAIN.md` — Prompt 注入链路全景
-- `docs/issue/fix/2026-03-28-planner-skill-injection-causes-confirmation-output.md` — 提示词措辞触发确认行为的教训
-- `docs/issue/fix/2026-03-28-replan-requirementid-lost-in-planner-context.md` — JSON-only 与工具调用冲突问题
-- `docs/issue/fix/2026-03-28-orchestration-plan-first-step-failure-investigation.md` — 首步失败五层根因
 
 ## 计划步骤
 
