@@ -13,6 +13,9 @@
 | | [REQ-0177 恢复 agent-role 读写工具](../requirement/REQ-0177_AGENT_ROLE_TOOLS_RESTORE.md)（done） | [开发记录](../development/REQ-0177_DEVELOPMENT.md) | — |
 | | [REQ-0178 工具数据清空重建迁移脚本](../requirement/REQ-0178_TOOL_DATA_REBUILD_MIGRATION.md)（done） | [开发记录](../development/REQ-0178_DEVELOPMENT.md) | — |
 | | [REQ-0179 前端 UI 协同修改（四段式 + 新 namespace 枚举适配）](../requirement/REQ-0179_FRONTEND_TOOL_NAMING_ADAPT.md)（done） | [开发记录](../development/REQ-0179_DEVELOPMENT.md) | — |
+| [MCP_TOOL_CLIENT_PLAN](../plan/MCP_TOOL_CLIENT_PLAN.md) | [REQ-0180 后端 MCP Client 连接层 + 动态工具](../requirement/REQ-0180_MCP_CLIENT_BACKEND.md)（draft） | — | — |
+| | [REQ-0181 前端 MCP 工具配置页](../requirement/REQ-0181_MCP_CLIENT_FRONTEND.md)（draft） | — | — |
+| | [REQ-0182 composio 迁移下线](../requirement/REQ-0182_COMPOSIO_MCP_MIGRATION.md)（draft） | — | — |
 
 ## 1. 功能设计
 

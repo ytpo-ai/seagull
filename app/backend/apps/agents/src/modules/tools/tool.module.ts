@@ -40,6 +40,7 @@ import { ToolExecutionDispatcherService } from './tool-execution-dispatcher.serv
 import { ToolHttpClient } from './tool-http-client.service';
 import { AgentApiKeyModule } from '../agent-api-keys/agent-api-key.module';
 import { WorkQueueModule } from '../work-queue/work-queue.module';
+import { McpClientModule } from '../mcp-client/mcp-client.module';
 
 @Module({
   imports: [
@@ -52,6 +53,7 @@ import { WorkQueueModule } from '../work-queue/work-queue.module';
     PromptRegistryAdminModule,
     AgentApiKeyModule,
     WorkQueueModule,
+    McpClientModule,
     MongooseModule.forFeature([
       { name: Tool.name, schema: ToolSchema },
       { name: Toolkit.name, schema: ToolkitSchema },

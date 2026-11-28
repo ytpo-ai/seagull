@@ -31,6 +31,7 @@ import { HrEvaluationModule } from './modules/hr-evaluation/hr-evaluation.module
 import { LlmLogModule } from './modules/llm-logs/llm-log.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { McpModule } from './modules/mcp/mcp.module';
+import { McpClientModule } from './modules/mcp-client/mcp-client.module';
 
 @Module({
   imports: [
@@ -72,6 +73,7 @@ import { McpModule } from './modules/mcp/mcp.module';
     MemoModule,
     MemoryModule,
     McpModule,
+    McpClientModule,
   ],
   controllers: [HealthController, AgentStreamController],
 })

@@ -108,7 +108,7 @@ export class Tool {
 
   @Prop({ type: Object, required: false })
   implementation?: {
-    type: 'built_in' | 'api_call' | 'script';
+    type: 'built_in' | 'api_call' | 'script' | 'mcp_client';
     endpoint?: string;
     script?: string;
     parameters: any;

@@ -34,6 +34,7 @@ import {
 } from './builtin-tool-definitions';
 import { IMPLEMENTED_TOOL_IDS } from './builtin-tool-catalog';
 import { ToolRegistryService } from './tool-registry.service';
+import { McpClientToolHandler } from '../mcp-client/mcp-client-tool-handler.service';
 
 @Injectable()
 export class ToolExecutionDispatcherService {
@@ -48,6 +49,7 @@ export class ToolExecutionDispatcherService {
     private readonly communicationToolHandler: CommunicationToolHandler,
     private readonly taskToolHandler: TaskToolHandler,
     private readonly toolRegistryService: ToolRegistryService,
+    private readonly mcpClientToolHandler: McpClientToolHandler,
   ) {}
 
   async executeToolImplementation(
@@ -56,6 +58,10 @@ export class ToolExecutionDispatcherService {
     agentId?: string,
     executionContext?: ToolExecutionContext,
   ): Promise<any> {
+    if (tool.implementation?.type === 'mcp_client') {
+      return this.mcpClientToolHandler.callTool(tool, parameters, agentId);
+    }
+
     switch (tool.id) {
       case TOOL_ID__WEB_SEARCH_EXA:
         return this.webToolsService.performWebSearchExa(parameters);

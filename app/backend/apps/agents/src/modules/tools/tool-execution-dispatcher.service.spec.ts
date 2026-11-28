@@ -12,6 +12,7 @@ describe('ToolExecutionDispatcherService', () => {
     const communicationToolHandler = { sendSlackMessage: jest.fn() };
     const taskToolHandler = {};
     const toolRegistryService = { getToolInputContract: jest.fn() };
+    const mcpClientToolHandler = { callTool: jest.fn() };
 
     const service = new ToolExecutionDispatcherService(
       modelToolHandler as any,
@@ -24,12 +25,14 @@ describe('ToolExecutionDispatcherService', () => {
       communicationToolHandler as any,
       taskToolHandler as any,
       toolRegistryService as any,
+      mcpClientToolHandler as any,
     );
 
     return {
       service,
       agentMasterToolHandler,
       toolRegistryService,
+      mcpClientToolHandler,
     };
   };
 
@@ -94,5 +97,20 @@ describe('ToolExecutionDispatcherService', () => {
         { assignedToolIds: ['builtin.meeting.meeting.list'] } as any,
       ),
     ).rejects.toThrow('tool schema access denied');
+  });
+
+  it('routes mcp_client implementation to mcp client handler', async () => {
+    const { service, mcpClientToolHandler } = createService();
+    mcpClientToolHandler.callTool.mockResolvedValue({ ok: 1 });
+
+    const tool = {
+      id: 'mcp.slack.send',
+      implementation: { type: 'mcp_client' },
+      config: { mcpServerId: 'srv-1', mcpToolName: 'slack_send' },
+    };
+    const result = await service.executeToolImplementation(tool as any, { channel: '#x' }, 'agent-1');
+
+    expect(mcpClientToolHandler.callTool).toHaveBeenCalledWith(tool, { channel: '#x' }, 'agent-1');
+    expect(result).toEqual({ ok: 1 });
   });
 });

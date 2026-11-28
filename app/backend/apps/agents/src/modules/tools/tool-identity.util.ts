@@ -28,7 +28,7 @@ export function parseToolIdentity(toolId: string): ParsedToolIdentity {
     };
   }
 
-  const provider = parts[0] === 'composio' ? 'composio' : 'builtin';
+  const provider = parts[0] === 'composio' ? 'composio' : parts[0] === 'mcp' ? 'mcp' : 'builtin';
   const namespace = parts[1] || 'other';
   const toolkit = parts[2] || 'generic';
   const action = parts.slice(3).join('.') || 'execute';
