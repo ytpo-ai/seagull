@@ -40,4 +40,4 @@ LLM Proxy 新增 Responses API 端点，复用既有 8 步流水线（connector 
 
 - 工具往返（`function_call`/`function_call_output`）见 REQ-017。
 - codex 期望的 `reasoning.encrypted_content` 暂不返回（defer），codex 可无推理摘要运行。
-- 完整「thin-relay → codex 委派」链路（任务分发最后一环）未跑通，见 [CONNECTOR_TASK_DISTRIBUTION_DEBUGGING](../guide/CONNECTOR_TASK_DISTRIBUTION_DEBUGGING.MD)。
+- 完整「thin-relay → codex 委派」链路（任务分发最后一环）未跑通，见 [CONNECTOR_TASK_DISTRIBUTION_DEBUGGING](../issue/fix/2026-11-16-connector-task-distribution-debugging.md)。

@@ -35,4 +35,4 @@
 ## 4. 待办 / 后续
 
 - 「执行=B（启动 thin-relay 会话委派外部工具 + 事件回流）」为 REQ-015，见 [REQ-0038_DEVELOPMENT](./REQ-0038_DEVELOPMENT.md)。
-- 调试交接详见 [CONNECTOR 任务分发链路调试](../guide/CONNECTOR_TASK_DISTRIBUTION_DEBUGGING.MD)。
+- 调试交接详见 [CONNECTOR 任务分发链路调试](../issue/fix/2026-11-16-connector-task-distribution-debugging.md)。

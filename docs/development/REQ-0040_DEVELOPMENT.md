@@ -35,5 +35,5 @@
 
 ## 5. 阻塞项 / 待办
 
-- **thin-relay → codex 委派未跑通**（任务分发最后一环）：thin-relay 的 chat/completions 流式路径疑似未把工具调用（`delta.tool_calls`）流式回传给 cloud-llm-adapter，且需确认 `agentId` 是否传成 botId。见 [CONNECTOR_TASK_DISTRIBUTION_DEBUGGING](../guide/CONNECTOR_TASK_DISTRIBUTION_DEBUGGING.MD)。
+- **thin-relay → codex 委派未跑通**（任务分发最后一环）：thin-relay 的 chat/completions 流式路径疑似未把工具调用（`delta.tool_calls`）流式回传给 cloud-llm-adapter，且需确认 `agentId` 是否传成 botId。见 [CONNECTOR_TASK_DISTRIBUTION_DEBUGGING](../issue/fix/2026-11-16-connector-task-distribution-debugging.md)。
 - gateway-reporter 把 `run.complete` outcome 字符串化成 `[object Object]`（待修）。

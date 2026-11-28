@@ -11,7 +11,7 @@
 | `docs/requirement/` | 需求管理（具体交付什么） | — |
 | `docs/development/` | 开发记录（实际做了什么） | [CHANGELOG.md](./development/CHANGELOG.md) |
 | `docs/issue/fix/` | 修复记录（修了什么） | — |
-| `docs/guide/` | 项目现状探索总结（现在是什么样） | [BACKEND_GUIDELINE.md](./guide/BACKEND_GUIDELINE.md)、[FRONTEND_GUIDELINE.md](./guide/FRONTEND_GUIDELINE.md) |
+| `docs/guide/` | 决策对比 + 稳定项目知识 + 规范/指南 | [BACKEND_GUIDELINE.md](./guide/BACKEND_GUIDELINE.md)、[FRONTEND_GUIDELINE.md](./guide/FRONTEND_GUIDELINE.md) |
 | `docs/technical/` | 深度技术设计（打算怎么做） | — |
 | `docs/architecture/` | 架构设计 | [ARCHITECTURE.md](./architecture/ARCHITECTURE.md)、[MICROSERVICES_MIGRATION.md](./architecture/MICROSERVICES_MIGRATION.md) |
 | `docs/api/` | API 接口文档 | [API.md](./api/API.md) |
@@ -40,16 +40,6 @@
 
 ## 🗂️ 已归档（废弃）文档
 
-EI（研发智能）、orchestration（任务编排）、discussion（讨论空间）、skill-market（技能市场）、ui-management（UI 管理）等模块已于 2026-10-28 删除，相关文档归档至各子目录下的 `archived/`：
-
-- `docs/feature/archived/`、`docs/plan/archived/`、`docs/requirement/archived/`
-- `docs/development/archived/`、`docs/technical/archived/`、`docs/guide/archived/`
-- `docs/api/archived/`、`docs/architecture/archived/`、`docs/issue/archived/`、`docs/issue/fix/archived/`
-- `docs/skill/archived/`、`docs/learn/archived/`
-
-详见各 `archived/README.md` 及 `docs/plan/FUNCTION_REMOVAL_SCOPE_REVISION_PLAN.md`。
-
----
 
 **项目**: ytpo-ai
 **许可证**: MIT License

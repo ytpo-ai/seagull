@@ -169,7 +169,7 @@ scenario 调整值约定：`planning / decision / review / 考核` → `+1`；`c
 
 | 能力 | 现状 | 缺口 |
 |---|---|---|
-| 额度统计 | usage 聚合已有（`USAGE_BILLING_SYSTEM.MD`） | agent 级日/月额度配置 + 超限告警 |
+| 额度统计 | usage 聚合已有（`docs/technical/USAGE_BILLING_ARCHITECTURE.MD`） | agent 级日/月额度配置 + 超限告警 |
 | 档位表 | 无 | agent 档位配置 + 路由解析 + 自动分档 |
 | 覆盖规则 | 无 | `allowOverride` 处理 |
 | 记忆注入 | 记忆编排层设计（`MEMORY.md`，未实施） | Proxy 第 5 步注入实现 |

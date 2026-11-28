@@ -4,6 +4,12 @@
 > 统一入口按 `seed` / `maintenance` / `migrate` / `shared` 分类，位于 `app/backend/scripts/`。
 > 环境加载由 `scripts/shared/env-loader.ts` 统一负责（`.env` → `.env.development` → `.env.local`，不覆盖已有环境变量）。
 
+## 设计目标
+
+- 将 `app/backend/scripts` 拆分为 `seed` / `maintenance` / `migrate` / `shared`。
+- 让内置工具 seed 脱离 `ToolService` 运行时上下文，支持纯脚本化执行。
+- 统一 seed 入口与命名，降低运维入口复杂度。
+
 ## 1. 目录结构
 
 ```
@@ -79,6 +85,20 @@ app/backend/scripts/
 | `agent-roles` | Agent 角色种子 | Nest legacy app |
 | `hr-agent-role-master` | HR 角色主数据绑定 | 脚本直连 Mongo |
 
+**Builtin Tool Seed 边界**（`builtin-tool-seed.ts`）：
+
+- 数据源只 import、不复制：`BUILTIN_TOOLS`、`IMPLEMENTED_TOOL_IDS`；工具 ID 清理列表由脚本内 `TOOL_IDS_TO_PURGE_ON_SYNC` 定义。
+- 直连集合：`agent_tools`、`agent_toolkits`。
+- 不依赖 Nest app context，直接 `mongoose.connect()`。
+
+**seed-runner 执行策略**：
+
+- `builtin-tools` 由脚本层 `seedBuiltinTools(mode, { dryRun })` 执行。
+- 仅当选中 `model-management-agent` / `default-model-registry` 时才初始化 `AgentsAppModule`（Nest agents 上下文）。
+- `system-schedules` / `meeting-monitor` / `agent-roles` 按需初始化 legacy `AppModule`（Nest legacy 上下文）。
+- `hr-agent-role-master` 经 `localRequire` 调用脚本层 `seedHrAgentRoleMasterBinding(mode, { dryRun })`。
+- `--dry-run` 下：`builtin-tools` 走脚本层 dry-run；依赖 Nest 上下文的任务（`model-management-agent` / `default-model-registry` / `system-schedules` / `meeting-monitor` / `agent-roles`）输出 skip 日志、不执行写操作；`hr-agent-role-master` 输出 skip 日志（依赖 Mongo 读写上下文）。
+
 独立 seed 命令：
 
 | npm 命令 | 脚本文件 | 功能 |
@@ -106,6 +126,8 @@ app/backend/scripts/
 便捷别名：`maintain:cleanup-runtime`、`maintain:cleanup-redis`、`maintain:cleanup-ended-meetings`、`maintain:backup`、`maintain:restore`、`cleanup:agents-runtime`。
 
 > 备份/恢复依赖 `mongodump` / `mongorestore`（`mongodb-database-tools`）。
+
+**入口约束**：统一入口 `app/backend/scripts/maintenance/maintenance-runner.ts`，任务路由为 `cleanup-runtime` / `cleanup-redis` / `cleanup-ended-meetings` / `backup` / `restore`。runner 内采用 `require()`（CommonJS）加载子任务，避免 `ts-node` 动态 `import()` 在无扩展名场景下解析失败；`cleanup:agents-runtime` / `maintain:cleanup-runtime` 直接调用 `maintenance-runner.ts --task=cleanup-runtime`，确保 `npm run ... -- --execute --confirm=...` 参数完整透传。
 
 ### 2.4 Migrate（一次性数据迁移）
 
@@ -159,7 +181,6 @@ app/backend/scripts/
 
 ## 6. 关联文档
 
-- `docs/guide/SCRIPTS_GUIDE.MD`：历史版本（seed/maintenance/migrate 的早期说明，部分内容已合并到本文档）。
 - `docs/guide/BACKEND_GUIDELINE.md`：后端开发规范。
 - `app/backend/scripts/maintenance/maintenance-runner.ts`：运维任务路由实现。
 - `app/backend/scripts/seed/seed-runner.ts`：seed 任务路由实现。
