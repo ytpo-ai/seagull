@@ -10,6 +10,7 @@ import { RedisService } from '@libs/infra';
 import {
   hashPassword as hashPasswordValue,
   verifyPassword as verifyPasswordValue,
+  getPasswordStrengthError,
 } from '../../shared/utils/password.util';
 
 function createToken(payload: any, secret: string, expiresIn: string): string {
@@ -289,8 +290,9 @@ export class AuthService {
     }
 
     const normalizedPassword = String(password || '');
-    if (normalizedPassword.length < 6) {
-      throw new BadRequestException('密码长度至少 6 位');
+    const strengthError = getPasswordStrengthError(normalizedPassword);
+    if (strengthError) {
+      throw new BadRequestException(strengthError);
     }
 
     employee.passwordHash = await this.hashPassword(normalizedPassword);
@@ -359,6 +361,11 @@ export class AuthService {
     const employee = await this.employeeModel.findOne({ id: employeeId }).exec();
     if (!employee) {
       throw new NotFoundException('员工不存在');
+    }
+
+    const strengthError = getPasswordStrengthError(newPassword);
+    if (strengthError) {
+      throw new BadRequestException(strengthError);
     }
 
     if (employee.passwordHash) {

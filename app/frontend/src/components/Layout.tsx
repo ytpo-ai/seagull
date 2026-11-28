@@ -111,6 +111,17 @@ const groupedNavigation: NavigationGroup[] = [
 
 const ASSISTANT_BINDING_SKIP_KEY = 'assistant_binding_skip_user_id';
 
+const PASSWORD_STRENGTH_ERROR = '密码需至少 8 位，且包含大写字母、小写字母和数字（符号可选）';
+
+function validatePasswordStrength(password: string): string | null {
+  const ok =
+    password.length >= 8 &&
+    /[a-z]/.test(password) &&
+    /[A-Z]/.test(password) &&
+    /[0-9]/.test(password);
+  return ok ? null : PASSWORD_STRENGTH_ERROR;
+}
+
 const Layout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -147,8 +158,9 @@ const Layout: React.FC = () => {
       setInitialPasswordError('两次输入的密码不一致');
       return;
     }
-    if (initialPasswordForm.password.length < 6) {
-      setInitialPasswordError('密码长度至少 6 位');
+    const strengthError = validatePasswordStrength(initialPasswordForm.password);
+    if (strengthError) {
+      setInitialPasswordError(strengthError);
       return;
     }
 
@@ -466,8 +478,9 @@ const Layout: React.FC = () => {
       setChangePasswordError('请输入新密码');
       return;
     }
-    if (newPassword.length < 6) {
-      setChangePasswordError('新密码至少需要 6 位');
+    const strengthError = validatePasswordStrength(newPassword);
+    if (strengthError) {
+      setChangePasswordError(strengthError);
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -568,7 +581,7 @@ const Layout: React.FC = () => {
                   value={initialPasswordForm.password}
                   onChange={(e) => setInitialPasswordForm({ ...initialPasswordForm, password: e.target.value })}
                   className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                  placeholder="至少 6 位"
+                  placeholder="至少 8 位，含大小写字母和数字"
                   required
                   minLength={6}
                   autoComplete="new-password"
@@ -966,7 +979,7 @@ const Layout: React.FC = () => {
                     value={changePasswordForm.newPassword}
                     onChange={(e) => setChangePasswordForm((prev) => ({ ...prev, newPassword: e.target.value }))}
                     className="block w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:ring-primary-500 focus:border-primary-500"
-                    placeholder="至少 6 位"
+                    placeholder="至少 8 位，含大小写字母和数字"
                     autoComplete="new-password"
                   />
                 </div>
