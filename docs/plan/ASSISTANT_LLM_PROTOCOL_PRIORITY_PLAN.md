@@ -4,10 +4,11 @@
 
 | 字段 | 值 |
 |------|-----|
-| 内部编号 | ASSISTANT_LLM_PROTOCOL_PRIORITY_PLAN（文件名即标识） |
+| 内部编号 | PLAN-0265 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 需求管理 ID | — |
 | 所属项目 | — |
+| Agent Name | dsh |
 | Agent Session | session-aad9c832-d00e-41bd-a94b-8df6a91ef747 |
 | 状态 | approved |
 | 优先级 | high |

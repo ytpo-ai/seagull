@@ -8,6 +8,7 @@
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [ASSISTANT_LLM_PROTOCOL_PRIORITY_PLAN](../plan/ASSISTANT_LLM_PROTOCOL_PRIORITY_PLAN.md) |
 | 需求管理 ID | — |
+| Agent Name | dsh |
 | Agent Session | session-aad9c832-d00e-41bd-a94b-8df6a91ef747 |
 | 状态 | in-review |
 | 创建日期 | 2026-11-26 |
@@ -59,7 +60,7 @@ REQ-0143 已把「bot 绑定渠道支持的协议类型」下发到 Rock（`Assi
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0145_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0145_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

@@ -8,7 +8,8 @@
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [LLM_WIRE_PROTOCOL_AGENT_LEVEL_PLAN](../plan/LLM_WIRE_PROTOCOL_AGENT_LEVEL_PLAN.md) |
 | 需求管理 ID | — |
-| OpenCode Session | — |
+| Agent Name | dsh |
+| Agent Session | session-aad9c832-d00e-41bd-a94b-8df6a91ef747 |
 | 状态 | in-review |
 | 创建日期 | 2026-11-23 |
 | 最后更新 | 2026-11-26 |
@@ -48,7 +49,7 @@ LLM Proxy 入站当前只有 chat completions（+ responses，REQ-0039/0040）�
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0126_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0126_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
