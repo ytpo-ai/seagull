@@ -41,16 +41,21 @@
 
 ## 4. 下线清理清单（切换验证通过后再执行）
 
-| 清理项 | 位置 |
+> 以下为 2026-11-29 全量 grep `composio`/`COMPOSIO` 后的完整引用面，删除时逐项核对。
+
+| 清理项 | 位置 / 说明 |
 |--------|------|
-| `ComposioService` + `@composio/core` | `app/backend/apps/agents/src/modules/tools/composio.service.ts` |
-| slack/gmail 分支 | `builtin/communication-tool-handler.service.ts`（`sendSlackMessage` / `sendGmail`） |
-| SERP 分支 | `builtin/web-tool-handler.service.ts`（`performWebSearchSerp` / `searchWebWithDefaultProvider` 的 SERP 兜底） |
-| dispatcher case | `tool-execution-dispatcher.service.ts`（`SLACK_SEND_MESSAGE` / `GMAIL_SEND_EMAIL` / `WEB_SEARCH_SERP`） |
-| 模块装配 | `tool.module.ts`（`ComposioService` provider/export + `CommunicationToolHandler` 若不再使用） |
-| 内置工具 seed | `builtin-tool-catalog.ts` / `builtin-tool-definitions.ts` 中 3 个 composio 工具 |
-| 配置 | `COMPOSIO_API_KEY` / `COMPOSIO_USER_ID`（`config/` + `.env.example`） |
-| 依赖 | `package.json` 移除 `@composio/core`（如无其它使用） |
+| `ComposioService` + `@composio/core` | `app/backend/apps/agents/src/modules/tools/composio.service.ts`（整文件删） |
+| slack/gmail 分支 | `builtin/communication-tool-handler.service.ts`（`sendSlackMessage` / `sendGmail` + `ComposioService` 注入） |
+| SERP 分支 | `builtin/web-tool-handler.service.ts`（`performWebSearchSerp` / `searchWebWithDefaultProvider` 的 SERP 兜底 + `ComposioService` 注入） |
+| dispatcher case | `tool-execution-dispatcher.service.ts`（`TOOL_ID__SLACK_SEND_MESSAGE` / `TOOL_ID__GMAIL_SEND_EMAIL` / `TOOL_ID__WEB_SEARCH_SERP` 三个 case） |
+| 工具常量 | `builtin-tool-definitions.ts`（`TOOL_ID__SLACK_SEND_MESSAGE` / `TOOL_ID__GMAIL_SEND_EMAIL` / `TOOL_ID__WEB_SEARCH_SERP`） |
+| 工具目录 | `builtin-tool-catalog.ts`（3 个 composio 内置工具条目 + `BUILTIN_TOOLS` 引用） |
+| 模块装配 | `tool.module.ts`（`ComposioService` provider/export，`CommunicationToolHandler` 若不再使用） |
+| identity 解析 | `tool-identity.util.ts`（`parseToolIdentity` 的 `parts[0] === 'composio'` 分支、`inferToolkitAuthStrategy` 的 composio 分支可简化为仅 `builtin`/`mcp`） |
+| seed 脚本 | `scripts/seed/builtin-tool-seed.ts`（`provider === 'composio'` 解析，约 227/268 行）；`scripts/seed/role.ts`（约 61-65 行 3 个 composio 工具绑定） |
+| 配置 | `COMPOSIO_API_KEY` / `COMPOSIO_USER_ID`（`.env`、`.env.example`，及 `config/` 中引用） |
+| 依赖 | `package.json` 移除 `@composio/core`（确认无其它引用后） |
 
 ## 5. 边界
 
