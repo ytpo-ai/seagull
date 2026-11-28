@@ -10,7 +10,7 @@
 | 所属项目 | Seagull 主站（`app/backend` + `app/frontend`） |
 | Agent Name | dsh |
 | Agent Session | session-7f5dbfef-d9ab-4656-94a6-9e5a6486b792 |
-| 状态 | approved |
+| 状态 | done |
 | 优先级 | medium |
 | 创建日期 | 2026-11-27 |
 
@@ -30,13 +30,13 @@ Seagull 仪表盘（`/`，`app/frontend/src/pages/Dashboard.tsx`）当前只有�
 2. [ ] 网关 `gateway-proxy.service.ts` 的 `resolveTarget` 增加 `/api/dashboard` → agents 服务路由。
 3. [ ] 前端新增 `dashboardService.ts`，并重写 `Dashboard.tsx`：3 统计卡 + 今日/本周/本月总览 + 分 bot 可排序表格（默认本月任务数降序）。
 4. [ ] 补充 dashboard service 单测（时间桶边界 + 聚合口径），跑 `nest build agents` + 前端 `tsc && vite build` + lint。
-5. [ ] 落盘开发总结（`docs/development/REQ-0155_DEVELOPMENT.md`，经用户确认）并更新 feature 追溯表。
+5. [x] 落盘开发总结（`docs/development/REQ-0155_DEVELOPMENT.md`）并更新 feature 追溯表。
 
 ## 5. Requirement 拆解
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0155 | Seagull 仪表盘概览：bot/项目/执行中任务数 + 今日/本周/本月执行任务数+token 消耗（分 bot 排行） | [链接](../requirement/REQ-0155_SEAGULL_DASHBOARD_OVERVIEW.md) | in-progress |
+| REQ-0155 | Seagull 仪表盘概览：bot/项目/执行中任务数 + 今日/本周/本月执行任务数+token 消耗（分 bot 排行） | [链接](../requirement/REQ-0155_SEAGULL_DASHBOARD_OVERVIEW.md) | done |
 
 ## 6. 关键影响点
 

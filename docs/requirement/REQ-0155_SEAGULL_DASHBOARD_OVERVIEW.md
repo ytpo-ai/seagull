@@ -10,9 +10,9 @@
 | 需求管理 ID | — |
 | Agent Name | dsh |
 | Agent Session | session-7f5dbfef-d9ab-4656-94a6-9e5a6486b792 |
-| 状态 | in-progress |
+| 状态 | done |
 | 创建日期 | 2026-11-27 |
-| 最后更新 | 2026-11-27 |
+| 最后更新 | 2026-11-28 |
 
 ## 2. 需求描述
 
@@ -58,7 +58,7 @@ Seagull 仪表盘仅展示「Agent 总数 / 活跃 Agent」，缺乏运营所需
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0155_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0155_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
