@@ -64,6 +64,7 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/invite" element={<Register />} />
+          <Route path="/invite/:code" element={<Register />} />
           <Route path="/meetings/:meetingId" element={<ProtectedRoute><Meetings /></ProtectedRoute>} />
           
           {/* 受保护的路由 - 需要Layout */}

@@ -43,7 +43,7 @@ describe('EmployeeService onboarding', () => {
       createAgent: async () => ({ id: 'agent-1' }),
     };
 
-    const service = new EmployeeService(employeeModel, onboardingModel, agentClientService);
+    const service = new EmployeeService(employeeModel, onboardingModel, {} as any, agentClientService, {} as any);
     return { service, onboardingStore };
   }
 

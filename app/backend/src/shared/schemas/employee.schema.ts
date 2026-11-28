@@ -30,7 +30,7 @@ export enum EmployeeRole {
   INTERN = 'intern',
 }
 
-@Schema({ timestamps: true, collection: 'employees' })
+@Schema({ timestamps: true, collection: 'u_employees' })
 export class Employee {
   @Prop({ required: true, unique: true })
   id: string;
@@ -66,14 +66,17 @@ export class Employee {
   @Prop({ enum: AGENT_ROLE_TIERS, default: 'employee', index: true })
   tier: AgentRoleTier;
 
-  @Prop()
-  departmentId?: string;     // 部门ID
+  @Prop({ index: true })
+  departmentId?: string;     // 部门ID（引用 Department.id）
+
+  @Prop({ index: true })
+  positionId?: string;       // 岗位ID（引用 Position.id）
 
   @Prop()
-  title?: string;            // 职位名称
+  title?: string;            // 职位名称（历史遗留，不再写入）
 
   @Prop({ type: String, index: true })
-  position?: Position;       // 岗位（专属助理继承维度，与 role/tier 解耦）
+  position?: Position;       // 岗位（历史遗留，专属助理继承维度）
 
   @Prop()
   description?: string;      // 职位描述
@@ -85,7 +88,7 @@ export class Employee {
   @Prop()
   probationEndDate?: Date;   // 试用期结束日期
 
-  @Prop({ enum: EmployeeStatus, default: EmployeeStatus.PROBATION })
+  @Prop({ enum: EmployeeStatus, default: EmployeeStatus.ACTIVE })
   status: EmployeeStatus;
 
   // 股权和薪酬
@@ -163,5 +166,4 @@ export const EmployeeSchema = SchemaFactory.createForClass(Employee);
 // 索引
 EmployeeSchema.index({ type: 1 });
 EmployeeSchema.index({ status: 1 });
-EmployeeSchema.index({ departmentId: 1 });
 EmployeeSchema.index({ agentId: 1 });

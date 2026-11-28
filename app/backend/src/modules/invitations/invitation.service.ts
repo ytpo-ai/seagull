@@ -1,34 +1,23 @@
-import { Injectable, Logger, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { Invitation, InvitationDocument, InvitationStatus, InvitationRole } from '../../shared/schemas/invitation.schema';
-import { Employee, EmployeeDocument, EmployeeType, EmployeeStatus, EmployeeRole } from '../../shared/schemas/employee.schema';
+import { Invitation, InvitationDocument, InvitationStatus } from '../../shared/schemas/invitation.schema';
 import { v4 as uuidv4 } from 'uuid';
-import * as crypto from 'crypto';
-import {
-  hashPassword as hashPasswordValue,
-  verifyPassword as verifyPasswordValue,
-} from '../../shared/utils/password.util';
+import { AgentRoleTier, normalizeAgentRoleTier } from '../../shared/role-tier';
+import { generateInviteCode } from '../../shared/utils/random.util';
 
 export interface CreateInvitationDto {
   invitedBy: string;
   invitedByName: string;
-  role: InvitationRole;
-  departmentId?: string;
-  title?: string;
-  email?: string;
   name?: string;
+  email?: string;
+  tier?: AgentRoleTier;
+  departmentId?: string;
+  positionId?: string;
   message?: string;
   expiresInDays?: number;
   maxUses?: number;
-}
-
-export interface AcceptInvitationDto {
-  code: string;
-  linkToken: string;
-  email: string;
-  name: string;
-  password: string;
+  employeeId?: string;
 }
 
 @Injectable()
@@ -37,14 +26,13 @@ export class InvitationService {
 
   constructor(
     @InjectModel(Invitation.name) private invitationModel: Model<InvitationDocument>,
-    @InjectModel(Employee.name) private employeeModel: Model<EmployeeDocument>,
   ) {}
 
   /**
    * 创建邀请
    */
   async createInvitation(dto: CreateInvitationDto): Promise<Invitation> {
-    const code = this.generateShortCode();
+    const code = await this.generateUniqueCode();
     const linkToken = uuidv4();
 
     const expiresAt = new Date();
@@ -55,12 +43,13 @@ export class InvitationService {
       code,
       invitedBy: dto.invitedBy,
       invitedByName: dto.invitedByName,
-      role: dto.role,
-      departmentId: dto.departmentId,
-      title: dto.title,
-      email: dto.email,
       name: dto.name,
+      email: dto.email ? dto.email.toLowerCase() : undefined,
+      tier: normalizeAgentRoleTier(dto.tier) || 'employee',
+      departmentId: dto.departmentId,
+      positionId: dto.positionId,
       message: dto.message,
+      employeeId: dto.employeeId,
       linkToken,
       expiresAt,
       status: InvitationStatus.PENDING,
@@ -70,7 +59,6 @@ export class InvitationService {
 
     const saved = await invitation.save();
     this.logger.log(`Created invitation: ${code}`);
-
     return saved;
   }
 
@@ -78,7 +66,7 @@ export class InvitationService {
    * 获取组织下的所有邀请（按创建时间倒序）
    */
   async getByOrganization(): Promise<Invitation[]> {
-    return this.invitationModel.find().sort({ createdAt: -1 }).exec();
+    return this.invitationModel.find().sort({ createdAt: -1 }).lean().exec();
   }
 
   /**
@@ -109,7 +97,7 @@ export class InvitationService {
   }
 
   /**
-   * 通过链接Token获取邀请
+   * 通过链接 Token 获取邀请
    */
   async getByLinkToken(linkToken: string): Promise<Invitation | null> {
     return this.invitationModel.findOne({ linkToken }).exec();
@@ -124,7 +112,7 @@ export class InvitationService {
     error?: string;
   }> {
     const invitation = await this.getByCode(code);
-    
+
     if (!invitation) {
       return { valid: false, error: '邀请码不存在' };
     }
@@ -134,13 +122,16 @@ export class InvitationService {
     }
 
     if (invitation.status !== InvitationStatus.PENDING) {
-      return { valid: false, error: `邀请已${invitation.status === InvitationStatus.ACCEPTED ? '被使用' : '失效'}` };
+      return {
+        valid: false,
+        error: `邀请已${invitation.status === InvitationStatus.ACCEPTED ? '被使用' : '失效'}`,
+      };
     }
 
     if (new Date() > invitation.expiresAt) {
       await this.invitationModel.updateOne(
         { id: invitation.id },
-        { status: InvitationStatus.EXPIRED }
+        { status: InvitationStatus.EXPIRED },
       );
       return { valid: false, error: '邀请已过期' };
     }
@@ -153,92 +144,38 @@ export class InvitationService {
   }
 
   /**
-   * 接受邀请（注册并加入组织）
+   * 回填邀请关联的员工（独立邀请首次进入时创建员工后调用）。
    */
-  async acceptInvitation(dto: AcceptInvitationDto): Promise<Employee> {
-    // 验证邀请
-    const validation = await this.validateInvitation(dto.code, dto.linkToken);
-    if (!validation.valid || !validation.invitation) {
-      throw new BadRequestException(validation.error);
+  async linkEmployee(invitationId: string, employeeId: string): Promise<void> {
+    await this.invitationModel.updateOne({ id: invitationId }, { employeeId }).exec();
+  }
+
+  /**
+   * 标记某员工的待处理邀请为「已接受」（设置密码即接受）。
+   */
+  async markAcceptedByEmployee(employeeId: string, email?: string): Promise<void> {
+    const query: Record<string, unknown> = { status: InvitationStatus.PENDING };
+    const or: unknown[] = [];
+    if (employeeId) {
+      or.push({ employeeId });
+    }
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+    if (normalizedEmail) {
+      or.push({ email: normalizedEmail });
+    }
+    if (or.length > 0) {
+      query.$or = or;
+    } else {
+      return;
     }
 
-    const invitation = validation.invitation;
-
-    // 检查邮箱是否匹配（如果指定了邮箱）
-    if (invitation.email && invitation.email.toLowerCase() !== dto.email.toLowerCase()) {
-      throw new BadRequestException('邮箱与邀请不匹配');
-    }
-
-    // 检查是否已经接受过
-    const existingEmployee = await this.employeeModel.findOne({
-      email: dto.email.toLowerCase(),
+    await this.invitationModel.updateMany(query, {
+      status: InvitationStatus.ACCEPTED,
+      usedAt: new Date(),
+      usedBy: employeeId,
+      passwordSetAt: new Date(),
+      $inc: { usedCount: 1 },
     }).exec();
-
-    if (existingEmployee) {
-      throw new ConflictException('该邮箱已是成员');
-    }
-
-    // 将邀请角色转换为员工角色
-    const employeeRole = this.convertToEmployeeRole(invitation.role);
-
-    // 创建员工账户
-    const employee = new this.employeeModel({
-      id: uuidv4(),
-      type: EmployeeType.HUMAN,
-      email: dto.email.toLowerCase(),
-      name: dto.name,
-      role: employeeRole,
-      departmentId: invitation.departmentId,
-      title: invitation.title,
-      status: EmployeeStatus.PROBATION,
-      joinDate: new Date(),
-      passwordHash: this.hashPassword(dto.password),
-      shares: 0,
-      stockOptions: 0,
-      salary: 0,
-      capabilities: [],
-      permissions: [],
-      toolAccess: [],
-      performance: {
-        overallScore: 0,
-        taskCompletionRate: 0,
-        codeQuality: 0,
-        collaboration: 0,
-        innovation: 0,
-        efficiency: 0,
-        totalEvaluations: 0,
-      },
-      statistics: {
-        totalTasks: 0,
-        completedTasks: 0,
-        totalTokens: 0,
-        totalCost: 0,
-        meetingsAttended: 0,
-        meetingsHosted: 0,
-      },
-      meetingPreferences: {
-        autoJoin: true,
-        notifications: true,
-        preferredMeetingTypes: [],
-      },
-    });
-
-    const savedEmployee = await employee.save();
-
-    // 更新邀请状态
-    await this.invitationModel.updateOne(
-      { id: invitation.id },
-      {
-        status: InvitationStatus.ACCEPTED,
-        usedAt: new Date(),
-        usedBy: savedEmployee.id,
-        usedCount: invitation.usedCount + 1,
-      }
-    );
-
-    this.logger.log(`Employee ${savedEmployee.name} joined via invitation ${invitation.code}`);
-
-    return savedEmployee;
   }
 
   /**
@@ -254,7 +191,7 @@ export class InvitationService {
 
     await this.invitationModel.updateOne(
       { id: invitationId },
-      { status: InvitationStatus.CANCELLED }
+      { status: InvitationStatus.CANCELLED },
     );
 
     this.logger.log(`Invitation ${invitation.code} cancelled`);
@@ -272,112 +209,36 @@ export class InvitationService {
       throw new BadRequestException('只能重新发送待处理的邀请');
     }
 
-    // 重置过期时间
     invitation.expiresAt = new Date();
     invitation.expiresAt.setDate(invitation.expiresAt.getDate() + expiresInDays);
-    
-    // 生成新的链接Token
     invitation.linkToken = uuidv4();
-    
     await invitation.save();
 
     this.logger.log(`Invitation ${invitation.code} resent, expires at ${invitation.expiresAt}`);
-
     return invitation;
-  }
-
-  /**
-   * 验证员工登录
-   */
-  async validateLogin(email: string, password: string): Promise<Employee | null> {
-    const employee = await this.employeeModel.findOne({ 
-      email: email.toLowerCase(),
-      type: EmployeeType.HUMAN,
-    }).exec();
-
-    if (!employee) {
-      return null;
-    }
-
-    if (!employee.passwordHash) {
-      return null;
-    }
-
-    if (!this.verifyPassword(password, employee.passwordHash)) {
-      return null;
-    }
-
-    if (employee.status === EmployeeStatus.TERMINATED) {
-      throw new BadRequestException('账户已被终止');
-    }
-
-    return employee;
-  }
-
-  /**
-   * 更新密码
-   */
-  async updatePassword(employeeId: string, newPassword: string): Promise<void> {
-    const employee = await this.employeeModel.findOne({ id: employeeId }).exec();
-    if (!employee) {
-      throw new NotFoundException('员工不存在');
-    }
-
-    employee.passwordHash = this.hashPassword(newPassword);
-    await employee.save();
-
-    this.logger.log(`Password updated for employee ${employeeId}`);
   }
 
   /**
    * 生成邀请链接
    */
-  getInvitationLink(code: string, linkToken: string, baseUrl: string = 'http://localhost:3000'): string {
+  getInvitationLink(
+    code: string,
+    linkToken: string,
+    baseUrl: string = process.env.FRONTEND_URL || 'http://localhost:3000',
+  ): string {
     return `${baseUrl}/invite/${code}?token=${linkToken}`;
   }
 
   // ===== 私有方法 =====
 
-  /**
-   * 生成6位短邀请码
-   */
-  private generateShortCode(): string {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 排除易混淆字符
-    let code = '';
-    for (let i = 0; i < 6; i++) {
-      code += chars.charAt(Math.floor(Math.random() * chars.length));
+  private async generateUniqueCode(): Promise<string> {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const code = generateInviteCode(16);
+      const existing = await this.invitationModel.findOne({ code }).exec();
+      if (!existing) {
+        return code;
+      }
     }
-    return code;
-  }
-
-  /**
-   * 密码哈希
-   */
-  private hashPassword(password: string): string {
-    return hashPasswordValue(password);
-  }
-
-  /**
-   * 验证密码
-   */
-  private verifyPassword(password: string, storedHash: string): boolean {
-    return verifyPasswordValue(password, storedHash);
-  }
-
-  /**
-   * 转换邀请角色为员工角色
-   */
-  private convertToEmployeeRole(invitationRole: InvitationRole): EmployeeRole {
-    const mapping: Record<InvitationRole, EmployeeRole> = {
-      [InvitationRole.FOUNDER]: EmployeeRole.FOUNDER,
-      [InvitationRole.CO_FOUNDER]: EmployeeRole.CO_FOUNDER,
-      [InvitationRole.CEO]: EmployeeRole.CEO,
-      [InvitationRole.CTO]: EmployeeRole.CTO,
-      [InvitationRole.MANAGER]: EmployeeRole.MANAGER,
-      [InvitationRole.SENIOR]: EmployeeRole.SENIOR,
-      [InvitationRole.JUNIOR]: EmployeeRole.JUNIOR,
-      [InvitationRole.INTERN]: EmployeeRole.INTERN,
-    };
-    return mapping[invitationRole] || EmployeeRole.JUNIOR;
+    return generateInviteCode(24);
   }
 }

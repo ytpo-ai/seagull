@@ -3,6 +3,8 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Employee, EmployeeDocument, EmployeeType, EmployeeStatus } from '../../shared/schemas/employee.schema';
 import { InvitationService } from '../invitations/invitation.service';
+import { AgentRoleTier } from '../../shared/role-tier';
+import { v4 as uuidv4 } from 'uuid';
 import * as crypto from 'crypto';
 import { RedisService } from '@libs/infra';
 import {
@@ -170,6 +172,161 @@ export class AuthService {
       email: decoded.email,
       type: EmployeeType.HUMAN,
       role: '',
+    };
+  }
+
+  /** 从 token 解析并加载完整员工画像（含 passwordSet / tier），用于 me / verify。 */
+  async getProfileFromToken(token: string): Promise<{
+    id: string;
+    name: string;
+    email: string;
+    type: string;
+    role: string;
+    tier: string;
+    passwordSet: boolean;
+  } | null> {
+    const decoded = verifyToken(token, this.jwtSecret) as { employeeId: string; email: string } | null;
+    if (!decoded) return null;
+
+    const employee = await this.employeeModel.findOne({ id: decoded.employeeId }).lean().exec();
+    if (!employee) return null;
+
+    return this.toProfile(employee);
+  }
+
+  /** 通过邀请链接登录：校验邀请 → 找/建员工（不设密码）→ 签发 JWT。 */
+  async loginViaInvitation(code: string, linkToken: string): Promise<{
+    token: string;
+    employee: {
+      id: string;
+      name: string;
+      email: string;
+      type: string;
+      role: string;
+      tier: string;
+      passwordSet: boolean;
+    };
+    needsPassword: boolean;
+  }> {
+    const validation = await this.invitationService.validateInvitation(code, linkToken);
+    if (!validation.valid || !validation.invitation) {
+      throw new BadRequestException(validation.error || '邀请链接无效');
+    }
+    const invitation = validation.invitation;
+
+    const email = String(invitation.email || '').trim().toLowerCase();
+    let employee = email
+      ? await this.employeeModel.findOne({ email, type: EmployeeType.HUMAN }).exec()
+      : invitation.employeeId
+        ? await this.employeeModel.findOne({ id: invitation.employeeId, type: EmployeeType.HUMAN }).exec()
+        : null;
+
+    if (!employee) {
+      // 独立邀请：首次进入时创建员工（未设密码），接受邀请 = 设置密码。
+      employee = await this.employeeModel.create({
+        id: uuidv4(),
+        type: EmployeeType.HUMAN,
+        name: invitation.name || email,
+        email: email || undefined,
+        tier: (invitation.tier as AgentRoleTier) || 'employee',
+        departmentId: invitation.departmentId,
+        positionId: invitation.positionId,
+        joinDate: new Date(),
+        status: EmployeeStatus.ACTIVE,
+        shares: 0,
+        stockOptions: 0,
+        salary: 0,
+        capabilities: [],
+        permissions: [],
+        toolAccess: [],
+        performance: {
+          overallScore: 0,
+          taskCompletionRate: 0,
+          codeQuality: 0,
+          collaboration: 0,
+          innovation: 0,
+          efficiency: 0,
+          totalEvaluations: 0,
+        },
+        statistics: {
+          totalTasks: 0,
+          completedTasks: 0,
+          totalTokens: 0,
+          totalCost: 0,
+          meetingsAttended: 0,
+          meetingsHosted: 0,
+        },
+        meetingPreferences: { autoJoin: true, notifications: true, preferredMeetingTypes: [] },
+      });
+
+      await this.invitationService.linkEmployee(invitation.id, employee.id);
+    }
+
+    const token = this.generateToken(employee as EmployeeDocument);
+    return {
+      token,
+      employee: this.toProfile(employee),
+      needsPassword: !employee.passwordHash,
+    };
+  }
+
+  /** 首次设置密码（邀请接受 = 设置密码），设置成功后标记邀请 accepted。 */
+  async setInitialPassword(employeeId: string, password: string): Promise<{
+    id: string;
+    name: string;
+    email: string;
+    type: string;
+    role: string;
+    tier: string;
+    passwordSet: boolean;
+  }> {
+    const employee = await this.employeeModel.findOne({ id: employeeId }).exec();
+    if (!employee) {
+      throw new NotFoundException('员工不存在');
+    }
+    if (employee.passwordHash) {
+      throw new BadRequestException('密码已设置，请使用修改密码');
+    }
+
+    const normalizedPassword = String(password || '');
+    if (normalizedPassword.length < 6) {
+      throw new BadRequestException('密码长度至少 6 位');
+    }
+
+    employee.passwordHash = await this.hashPassword(normalizedPassword);
+    await employee.save();
+
+    await this.invitationService.markAcceptedByEmployee(employeeId, employee.email);
+
+    this.logger.log(`Initial password set for employee ${employeeId}`);
+    return this.toProfile(employee);
+  }
+
+  private toProfile(employee: {
+    id: string;
+    name?: string;
+    email?: string;
+    type: EmployeeType;
+    role?: string;
+    tier?: string;
+    passwordHash?: string;
+  }): {
+    id: string;
+    name: string;
+    email: string;
+    type: string;
+    role: string;
+    tier: string;
+    passwordSet: boolean;
+  } {
+    return {
+      id: employee.id,
+      name: employee.name || '',
+      email: employee.email || '',
+      type: employee.type,
+      role: String(employee.role || ''),
+      tier: employee.tier || 'employee',
+      passwordSet: !!employee.passwordHash,
     };
   }
 

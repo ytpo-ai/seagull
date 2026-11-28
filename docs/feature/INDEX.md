@@ -26,8 +26,8 @@
 
 | 2级功能 | 说明 | 功能文档 |
 |---------|------|----------|
-| `foundation/employee` | 员工档案（类型/状态/层级） | (待完善) |
-| `foundation/invitation` | 员工邀请 | (待完善) |
+| `foundation/employee` | 员工档案（类型/状态/层级 + 部门/岗位） | `docs/feature/FOUNDATION_EMPLOYEE.md` |
+| `foundation/invitation` | 员工邀请 | `docs/feature/FOUNDATION_EMPLOYEE.md` |
 | `foundation/project` | 项目 | (待完善) |
 
 ### 1. Agent 模块 (agent)
@@ -132,6 +132,7 @@
 | `docs/feature/MESSAGE_CENTER.md` | message-center/system_notifications |
 | `docs/feature/CHANNEL.md` | channel/feishu |
 | `docs/feature/USAGE_BILLING.md` | system/usage_billing |
+| `docs/feature/FOUNDATION_EMPLOYEE.md` | foundation/employee, foundation/invitation |
 | `docs/feature/LIFE_SCRIPT.md` | life-script/submission, life-script/invite-code, life-script/admin, life-script/auth, life-script/report |
 
 ### 待完善的功能文档

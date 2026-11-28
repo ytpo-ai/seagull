@@ -1,5 +1,5 @@
-import { Controller, Get, Post, Delete, Body, Param, Query } from '@nestjs/common';
-import { InvitationService, CreateInvitationDto, AcceptInvitationDto } from './invitation.service';
+import { Controller, Get, Post, Delete, Body, Param } from '@nestjs/common';
+import { InvitationService, CreateInvitationDto } from './invitation.service';
 
 @Controller('invitations')
 export class InvitationController {
@@ -12,13 +12,10 @@ export class InvitationController {
   async createInvitation(@Body() dto: CreateInvitationDto) {
     const invitation = await this.invitationService.createInvitation(dto);
     const link = this.invitationService.getInvitationLink(invitation.code, invitation.linkToken);
-    
+
     return {
       success: true,
-      data: {
-        ...invitation,
-        link,
-      },
+      data: { ...invitation, link },
       message: '邀请创建成功',
     };
   }
@@ -29,10 +26,7 @@ export class InvitationController {
   @Get('organization')
   async getByOrganization() {
     const invitations = await this.invitationService.getByOrganization();
-    return {
-      success: true,
-      data: invitations,
-    };
+    return { success: true, data: invitations };
   }
 
   /**
@@ -41,49 +35,29 @@ export class InvitationController {
   @Get('stats')
   async getStats() {
     const stats = await this.invitationService.getStats();
-    return {
-      success: true,
-      data: stats,
-    };
+    return { success: true, data: stats };
   }
 
   /**
    * 验证邀请
    */
   @Post('validate')
-  async validateInvitation(
-    @Body() body: { code: string; linkToken: string }
-  ) {
+  async validateInvitation(@Body() body: { code: string; linkToken: string }) {
     const result = await this.invitationService.validateInvitation(body.code, body.linkToken);
     return {
       valid: result.valid,
       error: result.error,
-      data: result.invitation ? {
-        id: result.invitation.id,
-        role: result.invitation.role,
-        title: result.invitation.title,
-        invitedByName: result.invitation.invitedByName,
-        message: result.invitation.message,
-        expiresAt: result.invitation.expiresAt,
-      } : undefined,
-    };
-  }
-
-  /**
-   * 接受邀请（注册）
-   */
-  @Post('accept')
-  async acceptInvitation(@Body() dto: AcceptInvitationDto) {
-    const employee = await this.invitationService.acceptInvitation(dto);
-    return {
-      success: true,
-      data: {
-        id: employee.id,
-        name: employee.name,
-        email: employee.email,
-        role: employee.role,
-      },
-      message: '加入组织成功',
+      data: result.invitation
+        ? {
+            id: result.invitation.id,
+            name: result.invitation.name,
+            email: result.invitation.email,
+            tier: result.invitation.tier,
+            invitedByName: result.invitation.invitedByName,
+            message: result.invitation.message,
+            expiresAt: result.invitation.expiresAt,
+          }
+        : undefined,
     };
   }
 
@@ -105,20 +79,17 @@ export class InvitationController {
   @Post(':id/resend')
   async resendInvitation(
     @Param('id') id: string,
-    @Body() body: { expiresInDays?: number }
+    @Body() body: { expiresInDays?: number },
   ) {
     const invitation = await this.invitationService.resendInvitation(id, body.expiresInDays);
     if (!invitation) {
       return { success: false, message: '邀请不存在' };
     }
-    
+
     const link = this.invitationService.getInvitationLink(invitation.code, invitation.linkToken);
     return {
       success: true,
-      data: {
-        ...invitation,
-        link,
-      },
+      data: { ...invitation, link },
       message: '邀请已重新发送',
     };
   }

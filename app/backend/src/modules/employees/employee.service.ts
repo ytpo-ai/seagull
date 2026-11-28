@@ -3,11 +3,13 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Employee, EmployeeDocument, EmployeeType, EmployeeStatus, EmployeeRole } from '../../shared/schemas/employee.schema';
 import { EmployeeOnboarding, EmployeeOnboardingDocument, OnboardingStatus } from '../../shared/schemas/employee-onboarding.schema';
+import { Position as PositionEntity, PositionDocument } from '../../shared/schemas/position.schema';
 import { AgentClientService } from '../agents-client/agent-client.service';
+import { InvitationService } from '../invitations/invitation.service';
 import { v4 as uuidv4 } from 'uuid';
 import { AVAILABLE_MODELS } from '../../config/models';
 import type { AIModel, Agent } from '../../shared/types';
-import { AgentRoleTier, getTierByEmployeeRole, normalizeAgentRoleTier } from '../../shared/role-tier';
+import { AgentRoleTier, normalizeAgentRoleTier } from '../../shared/role-tier';
 import { Position, normalizePosition } from '../../shared/position';
 
 export interface CreateEmployeeDto {
@@ -21,6 +23,7 @@ export interface CreateEmployeeDto {
   role?: EmployeeRole;
   tier?: AgentRoleTier;
   departmentId?: string;
+  positionId?: string;
   title?: string;
   description?: string;
   position?: Position;
@@ -40,6 +43,7 @@ export interface UpdateEmployeeDto {
   role?: EmployeeRole;
   tier?: AgentRoleTier;
   departmentId?: string;
+  positionId?: string;
   title?: string;
   description?: string;
   position?: Position;
@@ -72,7 +76,9 @@ export class EmployeeService implements OnModuleInit {
   constructor(
     @InjectModel(Employee.name) private employeeModel: Model<EmployeeDocument>,
     @InjectModel(EmployeeOnboarding.name) private onboardingModel: Model<EmployeeOnboardingDocument>,
+    @InjectModel(PositionEntity.name) private positionModel: Model<PositionDocument>,
     private readonly agentClientService: AgentClientService,
+    private readonly invitationService: InvitationService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -135,7 +141,7 @@ export class EmployeeService implements OnModuleInit {
     );
   }
 
-  private async attachAssistantNames(employees: EmployeeDocument[]): Promise<Array<Employee & { exclusiveAssistantName?: string }>> {
+  private async attachAssistantNames(employees: EmployeeDocument[]): Promise<Array<Employee & { exclusiveAssistantName?: string; passwordSet: boolean }>> {
     const assistantIds = Array.from(
       new Set(
         employees
@@ -145,7 +151,10 @@ export class EmployeeService implements OnModuleInit {
     );
 
     if (assistantIds.length === 0) {
-      return employees.map((employee) => employee.toObject());
+      return employees.map((employee) => ({
+        ...employee.toObject(),
+        passwordSet: !!employee.passwordHash,
+      }));
     }
 
     const nameById = new Map<string, string>();
@@ -169,6 +178,7 @@ export class EmployeeService implements OnModuleInit {
       return {
         ...employee.toObject(),
         exclusiveAssistantName: assistantName || undefined,
+        passwordSet: !!employee.passwordHash,
       };
     });
   }
@@ -214,29 +224,21 @@ export class EmployeeService implements OnModuleInit {
       }
     }
 
-    const effectiveRole = dto.role || EmployeeRole.JUNIOR;
-    const roleTier = this.resolveEmployeeTierOrThrow(dto.tier, effectiveRole);
+    const tier = normalizeAgentRoleTier(dto.tier) || 'employee';
 
     const employee = new this.employeeModel({
       id: uuidv4(),
       type: dto.type,
       userId: dto.userId,
       name: dto.name,
-      email: dto.email,
+      email: dto.email ? dto.email.toLowerCase() : undefined,
       avatar: dto.avatar,
-      role: effectiveRole,
-      tier: roleTier,
+      tier,
       departmentId: dto.departmentId,
-      title: dto.title || this.getDefaultTitle(effectiveRole),
+      positionId: dto.positionId,
       description: dto.description,
-      position: normalizePosition(dto.position),
       joinDate: new Date(),
-      status: effectiveRole === EmployeeRole.FOUNDER || effectiveRole === EmployeeRole.CO_FOUNDER 
-        ? EmployeeStatus.ACTIVE 
-        : EmployeeStatus.PROBATION,
-      probationEndDate: effectiveRole === EmployeeRole.FOUNDER || effectiveRole === EmployeeRole.CO_FOUNDER
-        ? undefined
-        : new Date(Date.now() + 90 * 24 * 60 * 60 * 1000), // 90天试用期
+      status: EmployeeStatus.ACTIVE,
       salary: dto.salary || 0,
       shares: dto.shares || 0,
       stockOptions: dto.stockOptions || 0,
@@ -271,6 +273,11 @@ export class EmployeeService implements OnModuleInit {
     const saved = await employee.save();
     this.logger.log(`Created ${dto.type} employee: ${saved.name || saved.id}`);
 
+    // 创建员工后自动生成一条邀请记录（best-effort，不阻断开户）。
+    await this.createInvitationForEmployee(saved).catch((error) => {
+      this.logger.warn(`Auto-create invitation failed for ${saved.id}: ${error instanceof Error ? error.message : 'unknown error'}`);
+    });
+
     // REQ-012: 加账号即分配专属助理 + 落 onboarding(pending)，best-effort 不阻断开户。
     await this.provisionOnboarding(saved.id).catch((error) => {
       this.logger.warn(`Onboarding provisioning failed for ${saved.id}: ${error instanceof Error ? error.message : 'unknown error'}`);
@@ -279,12 +286,29 @@ export class EmployeeService implements OnModuleInit {
     return saved;
   }
 
+  /** 为员工自动生成一条待处理邀请记录。 */
+  private async createInvitationForEmployee(employee: Employee): Promise<void> {
+    if (!employee.email) {
+      return;
+    }
+    await this.invitationService.createInvitation({
+      invitedBy: employee.id,
+      invitedByName: '系统',
+      name: employee.name,
+      email: employee.email,
+      tier: normalizeAgentRoleTier(employee.tier) || 'employee',
+      departmentId: employee.departmentId,
+      positionId: employee.positionId,
+      employeeId: employee.id,
+    });
+  }
+
   /**
    * 获取组织下的所有员工
    */
   async getEmployeesByOrganization(
     filters?: { type?: EmployeeType; status?: EmployeeStatus; departmentId?: string }
-  ): Promise<Array<Employee & { exclusiveAssistantName?: string }>> {
+  ): Promise<Array<Employee & { exclusiveAssistantName?: string; passwordSet: boolean }>> {
     if (filters?.type && filters.type !== EmployeeType.HUMAN) {
       return [];
     }
@@ -328,9 +352,11 @@ export class EmployeeService implements OnModuleInit {
     }
 
     const normalizedUpdate: UpdateEmployeeDto = { ...dto };
-    const nextRole = dto.role || existing.role;
-    if (dto.role !== undefined || dto.tier !== undefined) {
-      normalizedUpdate.tier = this.resolveEmployeeTierOrThrow(dto.tier, nextRole);
+    if (dto.tier !== undefined) {
+      normalizedUpdate.tier = normalizeAgentRoleTier(dto.tier) || 'employee';
+    }
+    if (dto.email !== undefined) {
+      normalizedUpdate.email = dto.email ? dto.email.toLowerCase() : undefined;
     }
     if (dto.position !== undefined) {
       normalizedUpdate.position = normalizePosition(dto.position);
@@ -580,7 +606,12 @@ export class EmployeeService implements OnModuleInit {
     const assistantRoleId = process.env.DEFAULT_EXCLUSIVE_ASSISTANT_ROLE_ID || 'role-human-exclusive-assistant';
 
     // 按岗位继承：优先复用该岗位的助理模版 Bot（每岗位至多一个）。
-    const position = normalizePosition(employee.position);
+    // 岗位由「枚举」改为「DB 实体」后，从 positionId 解析出岗位 code 再映射到历史枚举。
+    let position = normalizePosition(employee.position);
+    if (employee.positionId) {
+      const positionDoc = await this.positionModel.findOne({ id: employee.positionId }).lean().exec();
+      position = positionDoc ? normalizePosition(positionDoc.code) : position;
+    }
     const templateAgent = position
       ? await this.findAssistantTemplate(position)
       : null;
@@ -735,31 +766,5 @@ export class EmployeeService implements OnModuleInit {
       id: employeeId,
       name: employee.name || 'Unknown',
     };
-  }
-
-  /**
-   * 获取默认职位名称
-   */
-  private getDefaultTitle(role: EmployeeRole): string {
-    const titles: Record<EmployeeRole, string> = {
-      [EmployeeRole.FOUNDER]: '创始人',
-      [EmployeeRole.CO_FOUNDER]: '联合创始人',
-      [EmployeeRole.CEO]: '首席执行官',
-      [EmployeeRole.CTO]: '首席技术官',
-      [EmployeeRole.MANAGER]: '经理',
-      [EmployeeRole.SENIOR]: '高级工程师',
-      [EmployeeRole.JUNIOR]: '工程师',
-      [EmployeeRole.INTERN]: '实习生',
-    };
-    return titles[role] || '员工';
-  }
-
-  private resolveEmployeeTierOrThrow(requestedTier: unknown, role?: EmployeeRole): AgentRoleTier {
-    const normalizedRequestedTier = normalizeAgentRoleTier(requestedTier);
-    if (requestedTier !== undefined && !normalizedRequestedTier) {
-      throw new ConflictException('tier must be one of admin, employee');
-    }
-    // role 已废弃，tier 为权威字段：显式传入 tier 时直接采用，未传时才从 role 推导。
-    return normalizedRequestedTier || getTierByEmployeeRole(role);
   }
 }

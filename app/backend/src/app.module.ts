@@ -7,6 +7,8 @@ import { ApiKeysModule } from './modules/api-keys/api-keys.module';
 import { MeetingModule } from './modules/meetings/meeting.module';
 import { EmployeeModule } from './modules/employees/employee.module';
 import { InvitationModule } from './modules/invitations/invitation.module';
+import { DepartmentModule } from './modules/departments/department.module';
+import { PositionModule } from './modules/positions/position.module';
 import { AuthModule } from './modules/auth/auth.module';
 // import { OrchestrationModule } from './modules/orchestration/orchestration.module';
 import { SchedulerModule } from './modules/scheduler/scheduler.module';
@@ -56,6 +58,8 @@ import jwtConfig from './config/jwt.config';
     MeetingModule,
     EmployeeModule,
     InvitationModule,
+    DepartmentModule,
+    PositionModule,
     AuthModule,
     // OrchestrationModule,
     SchedulerModule,

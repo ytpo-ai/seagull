@@ -93,7 +93,7 @@ const groupedNavigation: NavigationGroup[] = [
       { name: '消息中心', href: '/message-center', icon: BellIcon },
       { name: '定时服务', href: '/scheduler', icon: ClockIcon },
       { name: 'API密钥', href: '/api-keys', icon: KeyIcon },
-      { name: '人力资源', href: '/hr', icon: UserGroupIcon },
+      { name: '团队管理', href: '/hr', icon: UserGroupIcon },
       { name: '绩效统计', href: '/hr-evaluations', icon: ChartBarIcon },
     ],
   },
@@ -135,6 +135,36 @@ const Layout: React.FC = () => {
   const [changePasswordLoading, setChangePasswordLoading] = useState(false);
   const [changePasswordError, setChangePasswordError] = useState('');
   const [changePasswordSuccess, setChangePasswordSuccess] = useState(false);
+  const [initialPasswordForm, setInitialPasswordForm] = useState({ password: '', confirmPassword: '' });
+  const [initialPasswordLoading, setInitialPasswordLoading] = useState(false);
+  const [initialPasswordError, setInitialPasswordError] = useState('');
+
+  const handleInitialPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setInitialPasswordError('');
+
+    if (initialPasswordForm.password !== initialPasswordForm.confirmPassword) {
+      setInitialPasswordError('两次输入的密码不一致');
+      return;
+    }
+    if (initialPasswordForm.password.length < 6) {
+      setInitialPasswordError('密码长度至少 6 位');
+      return;
+    }
+
+    setInitialPasswordLoading(true);
+    try {
+      await authService.setInitialPassword(initialPasswordForm.password);
+      setInitialPasswordForm({ password: '', confirmPassword: '' });
+      // 刷新当前用户画像，解除阻塞（passwordSet 变为 true）。
+      const user = await authService.getCurrentUser();
+      setCurrentUser(user);
+    } catch (err: any) {
+      setInitialPasswordError(err?.response?.data?.message || '设置密码失败，请稍后重试');
+    } finally {
+      setInitialPasswordLoading(false);
+    }
+  };
 
   useEffect(() => {
     const loadCurrentUserAndEmployee = async () => {
@@ -519,6 +549,55 @@ const Layout: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {/* 首次登录设置密码（阻塞式，接受邀请 = 设置密码） */}
+      {currentUser && currentUser.passwordSet === false && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-xl bg-card border border-border p-6 shadow-xl">
+            <h3 className="text-lg font-semibold text-foreground">设置密码</h3>
+            <p className="mt-1 text-sm text-muted-foreground">为完成账号开通，请先设置登录密码。</p>
+            <form onSubmit={handleInitialPasswordSubmit} className="mt-4 space-y-4">
+              {initialPasswordError && (
+                <div className="rounded-lg bg-destructive/10 border border-destructive/30 text-destructive px-3 py-2 text-sm">
+                  {initialPasswordError}
+                </div>
+              )}
+              <label className="block text-sm">
+                <span className="mb-1 block font-medium text-foreground">新密码</span>
+                <input
+                  type="password"
+                  value={initialPasswordForm.password}
+                  onChange={(e) => setInitialPasswordForm({ ...initialPasswordForm, password: e.target.value })}
+                  className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
+                  placeholder="至少 6 位"
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                />
+              </label>
+              <label className="block text-sm">
+                <span className="mb-1 block font-medium text-foreground">确认密码</span>
+                <input
+                  type="password"
+                  value={initialPasswordForm.confirmPassword}
+                  onChange={(e) => setInitialPasswordForm({ ...initialPasswordForm, confirmPassword: e.target.value })}
+                  className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
+                  placeholder="再次输入"
+                  required
+                  autoComplete="new-password"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={initialPasswordLoading}
+                className="inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
+              >
+                {initialPasswordLoading ? '设置中…' : '设置密码'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* 侧边栏 */}
       <div
         className={`fixed inset-y-0 left-0 z-50 bg-white shadow-lg transition-all duration-200 ${

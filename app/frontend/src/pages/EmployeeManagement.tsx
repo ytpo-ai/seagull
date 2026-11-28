@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
 import {
   employeeService,
@@ -9,85 +9,85 @@ import {
   CreateEmployeeDto,
   UpdateEmployeeDto,
 } from '../services/employeeService';
-import { invitationService, Invitation, InvitationRole, CreateInvitationDto } from '../services/invitationService';
+import {
+  invitationService,
+  Invitation,
+  InvitationStatus,
+  CreateInvitationDto,
+  buildInvitationLink,
+} from '../services/invitationService';
+import { departmentService, Department } from '../services/departmentService';
+import { positionService, Position } from '../services/positionService';
 import { authService } from '../services/authService';
-import { POSITION_OPTIONS } from '../components/agents/constants';
-import { 
+import { Button, Input, Select, Badge, Sheet, ConfirmDialog } from '../components/ui';
+import { useToast } from '../hooks/useToast';
+import Toast from '../components/Toast';
+import {
   UserGroupIcon,
   UserPlusIcon,
-  CheckCircleIcon,
-  EnvelopeIcon,
+  ClipboardIcon,
   ArrowPathIcon,
   TrashIcon,
-  ClipboardIcon,
   PencilSquareIcon,
+  BuildingOfficeIcon,
+  BriefcaseIcon,
+  EnvelopeIcon,
 } from '@heroicons/react/24/outline';
 
-const TIER_LABEL_MAP: Record<EmployeeTier, string> = {
-  admin: '管理员',
-  employee: '普通员工',
-};
-
-const TIER_BADGE_CLASS_MAP: Record<EmployeeTier, string> = {
-  admin: 'bg-indigo-100 text-indigo-800',
-  employee: 'bg-slate-100 text-slate-800',
-};
-
-const normalizeTier = (tier?: string): EmployeeTier => {
-  return tier === 'admin' ? 'admin' : 'employee';
-};
-
-// 邀请表单仍在用的历史角色列表（员工层级已改为 admin/employee，邀请角色迁移另行处理）
-const EMPLOYEE_ROLES = [
-  { id: 'founder', name: '创始人', label: '创始人' },
-  { id: 'co_founder', name: '联合创始人', label: '联合创始人' },
-  { id: 'ceo', name: '首席执行官', label: 'CEO' },
-  { id: 'cto', name: '首席技术官', label: 'CTO' },
-  { id: 'manager', name: '经理', label: '经理' },
-  { id: 'senior', name: '高级工程师', label: '高级工程师' },
-  { id: 'junior', name: '工程师', label: '工程师' },
-  { id: 'intern', name: '实习生', label: '实习生' },
+const TIER_OPTIONS: Array<{ value: EmployeeTier; label: string }> = [
+  { value: 'employee', label: '普通成员' },
+  { value: 'admin', label: '管理员' },
 ];
 
-const EmployeeManagement: React.FC = () => {
+const TIER_LABEL: Record<EmployeeTier, string> = {
+  admin: '管理员',
+  employee: '普通成员',
+};
+
+const STATUS_LABEL: Record<EmployeeStatus, string> = {
+  [EmployeeStatus.ACTIVE]: '活跃',
+  [EmployeeStatus.PROBATION]: '试用期',
+  [EmployeeStatus.TERMINATED]: '已离职',
+  [EmployeeStatus.ON_LEAVE]: '休假',
+  [EmployeeStatus.SUSPENDED]: '已暂停',
+};
+
+const normalizeTier = (tier?: string): EmployeeTier => (tier === 'admin' ? 'admin' : 'employee');
+
+type TabKey = 'employees' | 'departments' | 'positions' | 'invitations';
+
+const TeamManagement: React.FC = () => {
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<'employees' | 'invitations'>('employees');
+  const { toast, showToast, clearToast } = useToast();
+  const [activeTab, setActiveTab] = useState<TabKey>('employees');
   const [currentUser, setCurrentUser] = useState<any>(null);
 
-  useEffect(() => {
-    authService.getCurrentUser().then((user) => {
-      setCurrentUser(user);
-    });
+  React.useEffect(() => {
+    void authService.getCurrentUser().then((user) => setCurrentUser(user));
   }, []);
 
-  const { data: employees } = useQuery(
-    ['employees'],
-    () => employeeService.getEmployeesByOrganization()
-  );
+  const employeesQuery = useQuery(['employees'], () => employeeService.getEmployeesByOrganization());
+  const departmentsQuery = useQuery(['departments'], () => departmentService.list());
+  const positionsQuery = useQuery(['positions'], () => positionService.list());
+  const invitationsQuery = useQuery(['invitations'], () => invitationService.getByOrganization());
+  const invitationStatsQuery = useQuery(['invitation-stats'], () => invitationService.getStats());
 
-  const { data: stats } = useQuery(
-    ['employee-stats'],
-    () => employeeService.getEmployeeStats()
-  );
-
-  const { data: invitations } = useQuery(
-    ['invitations'],
-    () => invitationService.getByOrganization()
-  );
-
-  const { data: invitationStats } = useQuery(
-    ['invitation-stats'],
-    () => invitationService.getStats()
-  );
+  const employees = employeesQuery.data || [];
+  const departments = departmentsQuery.data || [];
+  const positions = positionsQuery.data || [];
+  const invitations = invitationsQuery.data || [];
 
   const createEmployeeMutation = useMutation(
     (data: CreateEmployeeDto) => employeeService.createEmployee(data),
     {
       onSuccess: () => {
         queryClient.invalidateQueries(['employees']);
-        queryClient.invalidateQueries(['employee-stats']);
+        queryClient.invalidateQueries(['invitations']);
+        queryClient.invalidateQueries(['invitation-stats']);
+        showToast('success', '员工已创建，邀请记录已生成');
       },
-    }
+      onError: (error: any) => showToast('error', error?.response?.data?.message || '创建员工失败，请稍后重试'),
+    },
   );
 
   const updateEmployeeMutation = useMutation(
@@ -95,22 +95,10 @@ const EmployeeManagement: React.FC = () => {
     {
       onSuccess: () => {
         queryClient.invalidateQueries(['employees']);
-        queryClient.invalidateQueries(['employee-stats']);
+        showToast('success', '员工信息已更新');
       },
-    }
-  );
-
-  const generateAssistantMutation = useMutation(
-    (id: string) => employeeService.createAndBindExclusiveAssistant(id),
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries(['employees']);
-      },
-      onError: (error: any) => {
-        const message = error?.response?.data?.message;
-        alert(typeof message === 'string' && message ? message : '生成专属助理失败，请稍后重试');
-      },
-    }
+      onError: (error: any) => showToast('error', error?.response?.data?.message || '更新员工失败，请稍后重试'),
+    },
   );
 
   const createInvitationMutation = useMutation(
@@ -119,8 +107,10 @@ const EmployeeManagement: React.FC = () => {
       onSuccess: () => {
         queryClient.invalidateQueries(['invitations']);
         queryClient.invalidateQueries(['invitation-stats']);
+        showToast('success', '邀请已创建');
       },
-    }
+      onError: (error: any) => showToast('error', error?.response?.data?.message || '创建邀请失败，请稍后重试'),
+    },
   );
 
   const cancelInvitationMutation = useMutation(
@@ -129,8 +119,10 @@ const EmployeeManagement: React.FC = () => {
       onSuccess: () => {
         queryClient.invalidateQueries(['invitations']);
         queryClient.invalidateQueries(['invitation-stats']);
+        showToast('success', '邀请已取消');
       },
-    }
+      onError: (error: any) => showToast('error', error?.response?.data?.message || '取消失败，请稍后重试'),
+    },
   );
 
   const resendInvitationMutation = useMutation(
@@ -138,691 +130,1000 @@ const EmployeeManagement: React.FC = () => {
     {
       onSuccess: () => {
         queryClient.invalidateQueries(['invitations']);
+        showToast('success', '邀请已重新发送');
       },
-    }
+      onError: (error: any) => showToast('error', error?.response?.data?.message || '重发失败，请稍后重试'),
+    },
   );
 
-  const humanEmployees = employees?.filter(e => e.type === EmployeeType.HUMAN) || [];
-  const boundAssistantCount = humanEmployees.filter((employee) => !!employee.exclusiveAssistantAgentId).length;
+  const departmentMutations = useDepartmentMutations(showToast);
+  const positionMutations = usePositionMutations(showToast);
+
+  const tabs: Array<{ key: TabKey; label: string; icon: React.ComponentType<any>; badge?: number }> = [
+    { key: 'employees', label: '员工列表', icon: UserGroupIcon },
+    { key: 'departments', label: '部门编辑', icon: BuildingOfficeIcon },
+    { key: 'positions', label: '岗位编辑', icon: BriefcaseIcon },
+    {
+      key: 'invitations',
+      label: '邀请加入',
+      icon: EnvelopeIcon,
+      badge: invitationStatsQuery.data?.pending,
+    },
+  ];
 
   return (
     <div className="space-y-6">
-      {/* 页面标题 */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-semibold text-gray-900">员工管理</h1>
-          <p className="mt-1 text-sm text-gray-500">管理组织人类员工与专属助理绑定</p>
-        </div>
+      <div>
+        <h1 className="text-xl font-semibold text-foreground">团队管理</h1>
+        <p className="text-sm text-muted-foreground">维护部门、岗位与成员档案，通过邀请链接完成新成员开通。</p>
       </div>
 
-      {/* Tab导航 */}
-      <div className="flex gap-2">
-        <button
-          onClick={() => setActiveTab('employees')}
-          className={`px-4 py-2 rounded-md text-sm font-medium ${
-            activeTab === 'employees'
-              ? 'bg-primary-600 text-white'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-          }`}
-        >
-          员工列表
-        </button>
-        <button
-          onClick={() => setActiveTab('invitations')}
-          className={`px-4 py-2 rounded-md text-sm font-medium flex items-center gap-1 ${
-            activeTab === 'invitations'
-              ? 'bg-primary-600 text-white'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-          }`}
-        >
-          <EnvelopeIcon className="h-4 w-4" />
-          邀请管理
-          {invitationStats?.pending ? (
-            <span className="ml-1 bg-red-500 text-white text-xs px-1.5 py-0.5 rounded-full">
-              {invitationStats.pending}
-            </span>
-          ) : null}
-        </button>
+      <div className="flex flex-wrap gap-2 border-b border-border pb-px">
+        {tabs.map((tab) => (
+          <button
+            key={tab.key}
+            onClick={() => setActiveTab(tab.key)}
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap px-4 py-2 text-sm font-medium border-b-2 ${
+              activeTab === tab.key
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <tab.icon className="h-4 w-4" />
+            {tab.label}
+            {typeof tab.badge === 'number' && tab.badge > 0 && (
+              <span className="ml-1 rounded-full bg-destructive px-1.5 py-0.5 text-xs text-destructive-foreground">
+                {tab.badge}
+              </span>
+            )}
+          </button>
+        ))}
       </div>
 
-      {/* 统计卡片 */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">总员工</p>
-              <p className="text-2xl font-semibold">{stats?.total || 0}</p>
-            </div>
-            <UserGroupIcon className="h-8 w-8 text-gray-400" />
-          </div>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">人类员工</p>
-              <p className="text-2xl font-semibold text-blue-600">{stats?.humans || 0}</p>
-            </div>
-            <UserGroupIcon className="h-8 w-8 text-blue-400" />
-          </div>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">已绑定专属助理</p>
-              <p className="text-2xl font-semibold text-purple-600">{boundAssistantCount}</p>
-            </div>
-            <UserGroupIcon className="h-8 w-8 text-purple-400" />
-          </div>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">活跃</p>
-              <p className="text-2xl font-semibold text-green-600">
-                {stats?.byStatus?.find(s => s._id === 'active')?.count || 0}
-              </p>
-            </div>
-            <CheckCircleIcon className="h-8 w-8 text-green-400" />
-          </div>
-        </div>
-      </div>
-
-      {/* 内容区域 */}
-      {activeTab === 'employees' ? (
-        <EmployeeList
-          humanEmployees={humanEmployees}
-          onAdd={(data) => createEmployeeMutation.mutate(data)}
+      {activeTab === 'employees' && (
+        <EmployeeTab
+          employees={employees}
+          departments={departments}
+          positions={positions}
+          invitations={invitations}
+          isLoading={employeesQuery.isLoading}
+          isError={employeesQuery.isError}
+          onRetry={() => employeesQuery.refetch()}
+          onCreate={(data) => createEmployeeMutation.mutate(data)}
           onUpdate={(id, data) => updateEmployeeMutation.mutate({ id, data })}
-          isAdding={createEmployeeMutation.isLoading}
+          isCreating={createEmployeeMutation.isLoading}
           isUpdating={updateEmployeeMutation.isLoading}
-          updatingEmployeeId={updateEmployeeMutation.variables?.id}
-          onGenerateAssistant={(id) => generateAssistantMutation.mutate(id)}
-          isGenerating={generateAssistantMutation.isLoading}
-          generatingEmployeeId={generateAssistantMutation.variables}
+          showToast={showToast}
         />
-      ) : (
-        <InvitationManagement
-          invitations={invitations || []}
-          stats={invitationStats}
+      )}
+
+      {activeTab === 'departments' && (
+        <DepartmentTab
+          departments={departments}
+          isLoading={departmentsQuery.isLoading}
+          isError={departmentsQuery.isError}
+          onRetry={() => departmentsQuery.refetch()}
+          mutations={departmentMutations}
+        />
+      )}
+
+      {activeTab === 'positions' && (
+        <PositionTab
+          positions={positions}
+          isLoading={positionsQuery.isLoading}
+          isError={positionsQuery.isError}
+          onRetry={() => positionsQuery.refetch()}
+          mutations={positionMutations}
+        />
+      )}
+
+      {activeTab === 'invitations' && (
+        <InvitationTab
+          invitations={invitations}
+          departments={departments}
+          positions={positions}
+          stats={invitationStatsQuery.data}
           currentUser={currentUser}
+          isLoading={invitationsQuery.isLoading}
+          isError={invitationsQuery.isError}
+          onRetry={() => invitationsQuery.refetch()}
           onCreate={(data) => createInvitationMutation.mutate(data)}
           onCancel={(id) => cancelInvitationMutation.mutate(id)}
           onResend={(id) => resendInvitationMutation.mutate(id)}
           isCreating={createInvitationMutation.isLoading}
+          showToast={showToast}
+        />
+      )}
+
+      {toast && <Toast toast={toast} onClose={clearToast} />}
+    </div>
+  );
+};
+
+// ===== 员工 tab =====
+
+const EmployeeTab: React.FC<{
+  employees: Employee[];
+  departments: Department[];
+  positions: Position[];
+  invitations: Invitation[];
+  isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
+  onCreate: (data: CreateEmployeeDto) => void;
+  onUpdate: (id: string, data: UpdateEmployeeDto) => void;
+  isCreating: boolean;
+  isUpdating: boolean;
+  showToast: (type: 'success' | 'error', message: string) => void;
+}> = ({
+  employees,
+  departments,
+  positions,
+  invitations,
+  isLoading,
+  isError,
+  onRetry,
+  onCreate,
+  onUpdate,
+  isCreating,
+  isUpdating,
+  showToast,
+}) => {
+  const [showCreate, setShowCreate] = useState(false);
+  const [editing, setEditing] = useState<Employee | null>(null);
+
+  const departmentNameById = useMemo(() => {
+    const map: Record<string, string> = {};
+    departments.forEach((d) => { map[d.id] = d.name; });
+    return map;
+  }, [departments]);
+  const positionNameById = useMemo(() => {
+    const map: Record<string, string> = {};
+    positions.forEach((p) => { map[p.id] = p.name; });
+    return map;
+  }, [positions]);
+
+  if (isLoading) {
+    return <div className="text-sm text-muted-foreground py-10 text-center">加载中…</div>;
+  }
+  if (isError) {
+    return (
+      <div className="py-10 text-center text-sm text-muted-foreground">
+        加载失败
+        <Button variant="ghost" size="sm" className="ml-2" onClick={onRetry}>重试</Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <Button variant="primary" onClick={() => setShowCreate(true)}>
+          <UserPlusIcon className="h-4 w-4" />
+          添加员工
+        </Button>
+      </div>
+
+      {employees.length === 0 ? (
+        <div className="rounded-lg border border-border py-16 text-center text-sm text-muted-foreground">
+          暂无员工，点击右上角「添加员工」创建第一位成员。
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {employees.map((employee) => (
+            <EmployeeCard
+              key={employee.id}
+              employee={employee}
+              departmentName={employee.departmentId ? departmentNameById[employee.departmentId] : undefined}
+              positionName={employee.positionId ? positionNameById[employee.positionId] : undefined}
+              invitations={invitations}
+              onEdit={() => setEditing(employee)}
+              onCopyLink={() => {
+                const link = findPendingInvitationLink(employee, invitations);
+                if (link) {
+                  void navigator.clipboard.writeText(link);
+                  showToast('success', '邀请链接已复制');
+                }
+              }}
+            />
+          ))}
+        </div>
+      )}
+
+      <EmployeeFormSheet
+        open={showCreate}
+        onClose={() => setShowCreate(false)}
+        title="添加员工"
+        departments={departments}
+        positions={positions}
+        loading={isCreating}
+        onSubmit={(data) => {
+          onCreate({ type: EmployeeType.HUMAN, ...data });
+          setShowCreate(false);
+        }}
+      />
+
+      {editing && (
+        <EmployeeFormSheet
+          open
+          onClose={() => setEditing(null)}
+          title="编辑员工"
+          departments={departments}
+          positions={positions}
+          loading={isUpdating}
+          employee={editing}
+          onSubmit={(data) => {
+            onUpdate(editing.id, data);
+            setEditing(null);
+          }}
         />
       )}
     </div>
   );
 };
 
-// 员工列表
-const EmployeeList: React.FC<{
-  humanEmployees: Employee[];
-  onAdd: (data: CreateEmployeeDto) => void;
-  onUpdate: (id: string, data: UpdateEmployeeDto) => void;
-  isAdding: boolean;
-  isUpdating: boolean;
-  updatingEmployeeId?: string;
-  onGenerateAssistant: (id: string) => void;
-  isGenerating: boolean;
-  generatingEmployeeId?: string;
-}> = ({
-  humanEmployees,
-  onAdd,
-  onUpdate,
-  isAdding,
-  isUpdating,
-  updatingEmployeeId,
-  onGenerateAssistant,
-  isGenerating,
-  generatingEmployeeId,
-}) => {
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [formData, setFormData] = useState<Partial<CreateEmployeeDto>>({
-    type: EmployeeType.HUMAN,
-    tier: 'employee',
-    position: '',
-  });
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onAdd(formData as CreateEmployeeDto);
-    setShowAddModal(false);
-    setFormData({ type: EmployeeType.HUMAN, tier: 'employee', position: '' });
-  };
-
-  return (
-    <div className="space-y-6">
-      {/* 人类员工 */}
-      <div className="bg-white rounded-lg shadow">
-        <div className="px-4 py-3 border-b border-gray-200 flex justify-between items-center">
-          <h3 className="text-lg font-medium text-gray-900 flex items-center gap-2">
-            <span className="text-xl">👤</span>
-            人类员工 ({humanEmployees.length})
-          </h3>
-          <button
-            onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center px-3 py-1.5 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700"
-          >
-            <UserPlusIcon className="h-4 w-4 mr-1" />
-            添加员工
-          </button>
-        </div>
-        <div className="divide-y divide-gray-200">
-          {humanEmployees.length === 0 ? (
-            <div className="p-8 text-center text-gray-500">暂无人类员工</div>
-          ) : (
-            humanEmployees.map((employee) => (
-              <EmployeeRow
-                key={employee.id}
-                employee={employee}
-                onUpdate={onUpdate}
-                isUpdating={isUpdating && updatingEmployeeId === employee.id}
-                onGenerateAssistant={onGenerateAssistant}
-                isGenerating={isGenerating && generatingEmployeeId === employee.id}
-              />
-            ))
-          )}
-        </div>
-      </div>
-
-      {/* 添加模态框 */}
-      {showAddModal && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-xl w-[450px] p-6">
-            <h3 className="text-lg font-semibold mb-4">添加人类员工</h3>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">姓名 *</label>
-                <input
-                  type="text"
-                  required
-                  value={formData.name || ''}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full border border-gray-300 rounded-md px-3 py-2"
-                  placeholder="员工姓名"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">邮箱 *</label>
-                <input
-                  type="email"
-                  required
-                  value={formData.email || ''}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full border border-gray-300 rounded-md px-3 py-2"
-                  placeholder="employee@company.com"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">层级 *</label>
-                <select
-                  required
-                  value={formData.tier || 'employee'}
-                  onChange={(e) => setFormData({ ...formData, tier: normalizeTier(e.target.value) })}
-                  className="w-full border border-gray-300 rounded-md px-3 py-2"
-                >
-                  <option value="employee">普通员工</option>
-                  <option value="admin">管理员</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">岗位</label>
-                <select
-                  value={formData.position || ''}
-                  onChange={(e) => setFormData({ ...formData, position: e.target.value })}
-                  className="w-full border border-gray-300 rounded-md px-3 py-2"
-                >
-                  <option value="">未设置</option>
-                  {POSITION_OPTIONS.map((p) => (
-                    <option key={p.value} value={p.value}>{p.label}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
-                >
-                  取消
-                </button>
-                <button
-                  type="submit"
-                  disabled={isAdding}
-                  className="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50"
-                >
-                  {isAdding ? '添加中...' : '添加'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
+function findPendingInvitationLink(employee: Employee, invitations: Invitation[]): string | null {
+  const pending = invitations.find(
+    (i) =>
+      i.status === InvitationStatus.PENDING &&
+      (i.employeeId === employee.id || (employee.email && i.email === employee.email)),
   );
-};
+  return pending ? buildInvitationLink(pending.code, pending.linkToken) : null;
+}
 
-// 员工行
-const EmployeeRow: React.FC<{
+const EmployeeCard: React.FC<{
   employee: Employee;
-  onUpdate: (id: string, data: UpdateEmployeeDto) => void;
-  isUpdating: boolean;
-  onGenerateAssistant: (id: string) => void;
-  isGenerating: boolean;
-}> = ({ employee, onUpdate, isUpdating, onGenerateAssistant, isGenerating }) => {
-  const [showEditModal, setShowEditModal] = useState(false);
-  const [formData, setFormData] = useState<UpdateEmployeeDto>({});
+  departmentName?: string;
+  positionName?: string;
+  invitations: Invitation[];
+  onEdit: () => void;
+  onCopyLink: () => void;
+}> = ({ employee, departmentName, positionName, invitations, onEdit, onCopyLink }) => {
+  const isAccepted = employee.passwordSet !== false;
+  const pendingLink = findPendingInvitationLink(employee, invitations);
 
-  const openEditModal = () => {
-    setFormData({
-      name: employee.name || '',
-      email: employee.email || '',
-      tier: normalizeTier(employee.tier),
-      departmentId: employee.departmentId || '',
-      position: employee.position || '',
-      status: employee.status,
-    });
-    setShowEditModal(true);
-  };
-
-  const handleEditSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    const trimmedName = (formData.name || '').trim();
-    const trimmedEmail = (formData.email || '').trim();
-    const trimmedDepartmentId = (formData.departmentId || '').trim();
-
-    const payload: UpdateEmployeeDto = {
-      name: trimmedName || undefined,
-      email: trimmedEmail || undefined,
-      tier: formData.tier,
-      departmentId: trimmedDepartmentId || undefined,
-      position: formData.position || undefined,
-      status: formData.status,
-    };
-
-    onUpdate(employee.id, payload);
-    setShowEditModal(false);
-  };
-
-  const getStatusBadge = (status: EmployeeStatus) => {
-    const styles = {
-      [EmployeeStatus.ACTIVE]: 'bg-green-100 text-green-800',
-      [EmployeeStatus.PROBATION]: 'bg-yellow-100 text-yellow-800',
-      [EmployeeStatus.TERMINATED]: 'bg-red-100 text-red-800',
-      [EmployeeStatus.ON_LEAVE]: 'bg-gray-100 text-gray-800',
-      [EmployeeStatus.SUSPENDED]: 'bg-orange-100 text-orange-800',
-    };
-    const labels = {
-      [EmployeeStatus.ACTIVE]: '活跃',
-      [EmployeeStatus.PROBATION]: '试用期',
-      [EmployeeStatus.TERMINATED]: '已离职',
-      [EmployeeStatus.ON_LEAVE]: '休假',
-      [EmployeeStatus.SUSPENDED]: '已暂停',
-    };
-    return (
-      <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${styles[status]}`}>
-        {labels[status]}
-      </span>
-    );
-  };
+  const statusBadge = !isAccepted ? (
+    <Badge variant="warning">未接受邀请</Badge>
+  ) : (
+    <Badge variant={employee.status === EmployeeStatus.ACTIVE ? 'success' : employee.status === EmployeeStatus.TERMINATED ? 'error' : 'warning'}>
+      {STATUS_LABEL[employee.status] || employee.status}
+    </Badge>
+  );
 
   return (
-    <div className="p-4 flex items-center justify-between">
+    <div className="flex items-center justify-between rounded-lg border border-border bg-card p-4">
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-medium bg-blue-500">
-          {(employee.name || '?').substring(0, 1).toUpperCase()}
+        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-sm font-medium text-primary-foreground">
+          {(employee.name || employee.email || '?').substring(0, 1).toUpperCase()}
         </div>
         <div>
           <div className="flex items-center gap-2">
-            <p className="font-medium text-gray-900">{employee.name || '-'}</p>
-            <span className="text-xs">👤</span>
+            <span className="font-medium text-foreground">{employee.name || '-'}</span>
+            <Badge variant={normalizeTier(employee.tier) === 'admin' ? 'info' : 'neutral'}>
+              {TIER_LABEL[normalizeTier(employee.tier)]}
+            </Badge>
           </div>
-          <div className="flex items-center gap-2 text-sm text-gray-500">
-            <span>{POSITION_OPTIONS.find(p => p.value === employee.position)?.label || '未设岗位'}</span>
-            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${TIER_BADGE_CLASS_MAP[normalizeTier(employee.tier)]}`}>
-              {TIER_LABEL_MAP[normalizeTier(employee.tier)]}
-            </span>
-            {employee.email && <span>• {employee.email}</span>}
-          </div>
-          <div className="text-sm text-gray-500">
-            专属助理: {employee.exclusiveAssistantAgentId ? (employee.exclusiveAssistantName || '已绑定（名称待同步）') : '未绑定'}
+          <div className="text-sm text-muted-foreground">
+            {[employee.email, departmentName ? `部门：${departmentName}` : undefined, positionName ? `岗位：${positionName}` : undefined]
+              .filter(Boolean)
+              .join(' · ')}
           </div>
         </div>
       </div>
-      <div className="flex items-center gap-4">
-        {getStatusBadge(employee.status)}
-        <span className="text-sm text-gray-500">
-          加入于 {new Date(employee.joinDate).toLocaleDateString()}
-        </span>
-        <button
-          onClick={openEditModal}
-          className="inline-flex items-center px-2 py-1 text-sm text-blue-600 hover:text-blue-800"
-          title="编辑员工"
-        >
-          <PencilSquareIcon className="h-4 w-4 mr-1" />
-          编辑
-        </button>
-        {!employee.exclusiveAssistantAgentId && !employee.aiProxyAgentId && (
+
+      <div className="flex items-center gap-3">
+        {statusBadge}
+        {!isAccepted && pendingLink && (
           <button
-            onClick={() => onGenerateAssistant(employee.id)}
-            disabled={isGenerating}
-            className="inline-flex items-center px-2 py-1 text-sm text-purple-600 hover:text-purple-800 disabled:opacity-50"
-            title="按岗位生成专属助理"
+            type="button"
+            onClick={onCopyLink}
+            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            title="复制邀请链接"
           >
-            <ArrowPathIcon className="h-4 w-4 mr-1" />
-            {isGenerating ? '生成中...' : '生成助理'}
+            <ClipboardIcon className="h-4 w-4" />
           </button>
         )}
+        <button
+          type="button"
+          onClick={onEdit}
+          className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+          title="编辑员工"
+        >
+          <PencilSquareIcon className="h-4 w-4" />
+        </button>
       </div>
-
-      {showEditModal && (
-        <div className="fixed inset-0 z-50 bg-gray-900/45 p-4 flex items-center justify-center">
-          <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-xl bg-white shadow-2xl">
-            <div className="border-b border-gray-100 px-6 py-4">
-              <h3 className="text-lg font-semibold text-gray-900">编辑员工信息</h3>
-              <p className="mt-1 text-sm text-gray-500">更新基础资料与组织信息，保存后即时生效。</p>
-            </div>
-            <form onSubmit={handleEditSubmit} className="space-y-5 px-6 py-5">
-              <div className="rounded-lg border border-gray-100 bg-gray-50/50 p-4">
-                <h4 className="text-sm font-medium text-gray-800 mb-3">基础信息</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">姓名</label>
-                  <input
-                    type="text"
-                    value={formData.name || ''}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100"
-                    placeholder="请输入员工姓名"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">邮箱</label>
-                  <input
-                    type="email"
-                    value={formData.email || ''}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100"
-                    placeholder="name@company.com"
-                  />
-                </div>
-              </div>
-              </div>
-
-              <div className="rounded-lg border border-gray-100 bg-gray-50/50 p-4">
-                <h4 className="text-sm font-medium text-gray-800 mb-3">组织信息</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">层级</label>
-                  <select
-                    value={formData.tier || 'employee'}
-                    onChange={(e) => setFormData({ ...formData, tier: normalizeTier(e.target.value) })}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100"
-                  >
-                    <option value="employee">普通员工</option>
-                    <option value="admin">管理员</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">状态</label>
-                  <select
-                    value={formData.status || EmployeeStatus.ACTIVE}
-                    onChange={(e) => setFormData({ ...formData, status: e.target.value as EmployeeStatus })}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100"
-                  >
-                    <option value={EmployeeStatus.ACTIVE}>活跃</option>
-                    <option value={EmployeeStatus.PROBATION}>试用期</option>
-                    <option value={EmployeeStatus.ON_LEAVE}>休假</option>
-                    <option value={EmployeeStatus.SUSPENDED}>已暂停</option>
-                    <option value={EmployeeStatus.TERMINATED}>已离职</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">部门</label>
-                  <input
-                    type="text"
-                    value={formData.departmentId || ''}
-                    onChange={(e) => setFormData({ ...formData, departmentId: e.target.value })}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100"
-                    placeholder="请输入部门"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">岗位（专属助理继承）</label>
-                  <select
-                    value={formData.position || ''}
-                    onChange={(e) => setFormData({ ...formData, position: e.target.value })}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100"
-                  >
-                    <option value="">未设置</option>
-                    {POSITION_OPTIONS.map((p) => (
-                      <option key={p.value} value={p.value}>{p.label}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              </div>
-
-              <div className="sticky bottom-0 -mx-6 border-t border-gray-100 bg-white/95 px-6 py-4 backdrop-blur">
-                <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowEditModal(false)}
-                  disabled={isUpdating}
-                  className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  取消
-                </button>
-                <button
-                  type="submit"
-                  disabled={isUpdating}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {isUpdating && <ArrowPathIcon className="h-4 w-4 animate-spin" />}
-                  {isUpdating ? '保存中...' : '保存修改'}
-                </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
 
-// 邀请管理
-const InvitationManagement: React.FC<{
-  invitations: Invitation[];
-  stats: any;
-  currentUser: any;
-  onCreate: (data: CreateInvitationDto) => void;
-  onCancel: (id: string) => void;
-  onResend: (id: string) => void;
-  isCreating: boolean;
-}> = ({ invitations, stats, currentUser, onCreate, onCancel, onResend, isCreating }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [formData, setFormData] = useState<Partial<CreateInvitationDto>>({
-    invitedByName: '',
-    role: InvitationRole.JUNIOR,
-    expiresInDays: 7,
+const EmployeeFormSheet: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  departments: Department[];
+  positions: Position[];
+  loading: boolean;
+  employee?: Employee;
+  onSubmit: (data: {
+    name: string;
+    email: string;
+    tier: EmployeeTier;
+    departmentId?: string;
+    positionId?: string;
+    status?: EmployeeStatus;
+  }) => void;
+}> = ({ open, onClose, title, departments, positions, loading, employee, onSubmit }) => {
+  const [form, setForm] = useState({
+    name: employee?.name || '',
+    email: employee?.email || '',
+    tier: normalizeTier(employee?.tier),
+    departmentId: employee?.departmentId || '',
+    positionId: employee?.positionId || '',
+    status: employee?.status || EmployeeStatus.ACTIVE,
   });
 
-  const openCreateModal = () => {
-    setFormData({
-      invitedByName: currentUser?.name || currentUser?.email || '',
-      role: InvitationRole.JUNIOR,
-      expiresInDays: 7,
+  React.useEffect(() => {
+    setForm({
+      name: employee?.name || '',
+      email: employee?.email || '',
+      tier: normalizeTier(employee?.tier),
+      departmentId: employee?.departmentId || '',
+      positionId: employee?.positionId || '',
+      status: employee?.status || EmployeeStatus.ACTIVE,
     });
-    setIsOpen(true);
-  };
+  }, [employee, open]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onCreate({
-      ...formData,
-      invitedBy: currentUser?.id || '',
-    } as CreateInvitationDto);
-    setIsOpen(false);
+    onSubmit({
+      name: form.name.trim(),
+      email: form.email.trim(),
+      tier: form.tier,
+      departmentId: form.departmentId || undefined,
+      positionId: form.positionId || undefined,
+      ...(employee ? { status: form.status } : {}),
+    });
   };
 
   return (
+    <Sheet open={open} onClose={onClose} title={title} width="max-w-lg">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <Field label="用户名" required>
+          <Input
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            placeholder="成员姓名 / 用户名"
+            required
+          />
+        </Field>
+        <Field label="邮箱" required>
+          <Input
+            type="email"
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            placeholder="name@company.com"
+            required
+          />
+        </Field>
+        <Field label="身份">
+          <Select value={form.tier} onChange={(e) => setForm({ ...form, tier: e.target.value as EmployeeTier })}>
+            {TIER_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </Select>
+        </Field>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="部门">
+            <Select value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })}>
+              <option value="">未设置</option>
+              {departments.map((d) => (
+                <option key={d.id} value={d.id}>{d.name}</option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="岗位">
+            <Select value={form.positionId} onChange={(e) => setForm({ ...form, positionId: e.target.value })}>
+              <option value="">未设置</option>
+              {positions.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+        {employee && (
+          <Field label="状态">
+            <Select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as EmployeeStatus })}>
+              {Object.values(EmployeeStatus).map((s) => (
+                <option key={s} value={s}>{STATUS_LABEL[s]}</option>
+              ))}
+            </Select>
+          </Field>
+        )}
+        <div className="flex justify-end gap-2 pt-2">
+          <Button type="button" variant="secondary" onClick={onClose} disabled={loading}>取消</Button>
+          <Button type="submit" variant="primary" loading={loading}>{employee ? '保存修改' : '添加'}</Button>
+        </div>
+      </form>
+    </Sheet>
+  );
+};
+
+// ===== 部门 tab =====
+
+function useDepartmentMutations(showToast: (type: 'success' | 'error', message: string) => void) {
+  const queryClient = useQueryClient();
+  const create = useMutation((data: { name: string; description?: string }) => departmentService.create(data), {
+    onSuccess: () => { queryClient.invalidateQueries(['departments']); showToast('success', '部门已创建'); },
+    onError: (e: any) => showToast('error', e?.response?.data?.message || '创建部门失败'),
+  });
+  const update = useMutation(({ id, data }: { id: string; data: { name: string; description?: string } }) => departmentService.update(id, data), {
+    onSuccess: () => { queryClient.invalidateQueries(['departments']); showToast('success', '部门已更新'); },
+    onError: (e: any) => showToast('error', e?.response?.data?.message || '更新部门失败'),
+  });
+  const remove = useMutation((id: string) => departmentService.remove(id), {
+    onSuccess: () => { queryClient.invalidateQueries(['departments']); showToast('success', '部门已删除'); },
+    onError: (e: any) => showToast('error', e?.response?.data?.message || '删除部门失败'),
+  });
+  return { create, update, remove };
+}
+
+const DepartmentTab: React.FC<{
+  departments: Department[];
+  isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
+  mutations: ReturnType<typeof useDepartmentMutations>;
+}> = ({ departments, isLoading, isError, onRetry, mutations }) => {
+  const [showForm, setShowForm] = useState(false);
+  const [editing, setEditing] = useState<Department | null>(null);
+  const [deleting, setDeleting] = useState<Department | null>(null);
+
+  if (isLoading) return <div className="py-10 text-center text-sm text-muted-foreground">加载中…</div>;
+  if (isError) {
+    return (
+      <div className="py-10 text-center text-sm text-muted-foreground">
+        加载失败 <Button variant="ghost" size="sm" onClick={onRetry}>重试</Button>
+      </div>
+    );
+  }
+
+  return (
     <div className="space-y-4">
-      {/* 统计 */}
-      <div className="grid grid-cols-4 gap-4">
-        <div className="bg-white rounded-lg shadow p-4 text-center">
-          <p className="text-2xl font-semibold">{stats?.total || 0}</p>
-          <p className="text-sm text-gray-500">总邀请</p>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4 text-center">
-          <p className="text-2xl font-semibold text-yellow-600">{stats?.pending || 0}</p>
-          <p className="text-sm text-gray-500">待处理</p>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4 text-center">
-          <p className="text-2xl font-semibold text-green-600">{stats?.accepted || 0}</p>
-          <p className="text-sm text-gray-500">已接受</p>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4 text-center">
-          <p className="text-2xl font-semibold text-red-600">{stats?.expired || 0}</p>
-          <p className="text-sm text-gray-500">已过期</p>
-        </div>
-      </div>
-
-      {/* 创建按钮 */}
       <div className="flex justify-end">
-        <button
-          onClick={openCreateModal}
-          className="inline-flex items-center px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700"
-        >
-          <UserPlusIcon className="h-4 w-4 mr-2" />
-          创建邀请
-        </button>
+        <Button variant="primary" onClick={() => { setEditing(null); setShowForm(true); }}>
+          <BuildingOfficeIcon className="h-4 w-4" />
+          添加部门
+        </Button>
       </div>
 
-      {/* 邀请列表 */}
-      <div className="bg-white rounded-lg shadow overflow-hidden">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">邀请码</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">邀请人</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">角色</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">状态</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">过期时间</th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">操作</th>
+      {departments.length === 0 ? (
+        <div className="rounded-lg border border-border py-16 text-center text-sm text-muted-foreground">
+          暂无部门，点击右上角「添加部门」创建。
+        </div>
+      ) : (
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b text-left text-muted-foreground">
+              <th className="py-2 font-medium">部门名称</th>
+              <th className="py-2 font-medium">描述</th>
+              <th className="py-2 text-right font-medium">操作</th>
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
-            {invitations.map((invitation) => (
-              <tr key={invitation.id}>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="flex items-center gap-2">
-                    <code className="bg-gray-100 px-2 py-1 rounded text-sm font-mono">{invitation.code}</code>
-                    <button
-                      onClick={() => navigator.clipboard.writeText(invitation.code)}
-                      className="text-gray-400 hover:text-gray-600"
-                    >
-                      <ClipboardIcon className="h-4 w-4" />
-                    </button>
+          <tbody>
+            {departments.map((d) => (
+              <tr key={d.id} className="border-b last:border-0">
+                <td className="py-3 text-foreground">{d.name}</td>
+                <td className="py-3 text-muted-foreground">{d.description || '-'}</td>
+                <td className="py-3">
+                  <div className="flex justify-end gap-1">
+                    <IconButton title="编辑" onClick={() => { setEditing(d); setShowForm(true); }}>
+                      <PencilSquareIcon className="h-4 w-4" />
+                    </IconButton>
+                    <IconButton title="删除" onClick={() => setDeleting(d)}>
+                      <TrashIcon className="h-4 w-4" />
+                    </IconButton>
                   </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{invitation.invitedByName}</td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {EMPLOYEE_ROLES.find(r => r.id === invitation.role)?.name || invitation.role}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
-                    invitation.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                    invitation.status === 'accepted' ? 'bg-green-100 text-green-800' :
-                    'bg-gray-100 text-gray-800'
-                  }`}>
-                    {invitation.status === 'pending' ? '待处理' :
-                     invitation.status === 'accepted' ? '已接受' : '已失效'}
-                  </span>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {new Date(invitation.expiresAt).toLocaleDateString()}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-right text-sm">
-                  {invitation.status === 'pending' && (
-                    <div className="flex justify-end gap-2">
-                      <button onClick={() => onResend(invitation.id)} className="text-blue-600 hover:text-blue-800">
-                        <ArrowPathIcon className="h-4 w-4" />
-                      </button>
-                      <button onClick={() => onCancel(invitation.id)} className="text-red-600 hover:text-red-800">
-                        <TrashIcon className="h-4 w-4" />
-                      </button>
-                    </div>
-                  )}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-        {invitations.length === 0 && (
-          <div className="p-8 text-center text-gray-500">暂无邀请记录</div>
-        )}
-      </div>
-
-      {/* 创建模态框 */}
-      {isOpen && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-xl w-[450px] p-6">
-            <h3 className="text-lg font-semibold mb-4">创建邀请</h3>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">邀请人 *</label>
-                <input
-                  type="text"
-                  required
-                  value={formData.invitedByName || ''}
-                  onChange={(e) => setFormData({ ...formData, invitedByName: e.target.value })}
-                  className="w-full border border-gray-300 rounded-md px-3 py-2"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">角色 *</label>
-                <select
-                  required
-                  value={formData.role}
-                  onChange={(e) => setFormData({ ...formData, role: e.target.value as InvitationRole })}
-                  className="w-full border border-gray-300 rounded-md px-3 py-2"
-                >
-                  {EMPLOYEE_ROLES.map((role) => (
-                    <option key={role.id} value={role.id}>{role.name}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">过期天数</label>
-                <select
-                  value={formData.expiresInDays}
-                  onChange={(e) => setFormData({ ...formData, expiresInDays: parseInt(e.target.value) })}
-                  className="w-full border border-gray-300 rounded-md px-3 py-2"
-                >
-                  <option value={3}>3天</option>
-                  <option value={7}>7天</option>
-                  <option value={14}>14天</option>
-                  <option value={30}>30天</option>
-                </select>
-              </div>
-              <div className="flex justify-end gap-2 pt-4">
-                <button type="button" onClick={() => setIsOpen(false)} className="px-4 py-2 border border-gray-300 rounded-md">取消</button>
-                <button type="submit" disabled={isCreating} className="px-4 py-2 bg-primary-600 text-white rounded-md disabled:opacity-50">
-                  {isCreating ? '创建中...' : '创建邀请'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
       )}
+
+      <DepartmentFormSheet
+        open={showForm}
+        onClose={() => setShowForm(false)}
+        department={editing || undefined}
+        loading={editing ? mutations.update.isLoading : mutations.create.isLoading}
+        onSubmit={(data) => {
+          if (editing) mutations.update.mutate({ id: editing.id, data });
+          else mutations.create.mutate(data);
+          setShowForm(false);
+        }}
+      />
+
+      <ConfirmDialog
+        open={!!deleting}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => { if (deleting) mutations.remove.mutate(deleting.id); setDeleting(null); }}
+        title="删除部门"
+        description={`确认删除部门「${deleting?.name}」？删除后不可恢复。`}
+        variant="danger"
+        loading={mutations.remove.isLoading}
+      />
     </div>
   );
 };
 
-export default EmployeeManagement;
+const DepartmentFormSheet: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  department?: Department;
+  loading: boolean;
+  onSubmit: (data: { name: string; description?: string }) => void;
+}> = ({ open, onClose, department, loading, onSubmit }) => {
+  const [name, setName] = useState(department?.name || '');
+  const [description, setDescription] = useState(department?.description || '');
+
+  React.useEffect(() => {
+    setName(department?.name || '');
+    setDescription(department?.description || '');
+  }, [department, open]);
+
+  return (
+    <Sheet open={open} onClose={onClose} title={department ? '编辑部门' : '添加部门'} width="max-w-md">
+      <form
+        onSubmit={(e) => { e.preventDefault(); onSubmit({ name: name.trim(), description: description.trim() || undefined }); }}
+        className="space-y-4"
+      >
+        <Field label="部门名称" required>
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="如：研发部" required />
+        </Field>
+        <Field label="描述">
+          <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="部门职责说明（可选）" />
+        </Field>
+        <div className="flex justify-end gap-2 pt-2">
+          <Button type="button" variant="secondary" onClick={onClose} disabled={loading}>取消</Button>
+          <Button type="submit" variant="primary" loading={loading}>{department ? '保存' : '添加'}</Button>
+        </div>
+      </form>
+    </Sheet>
+  );
+};
+
+// ===== 岗位 tab =====
+
+function usePositionMutations(showToast: (type: 'success' | 'error', message: string) => void) {
+  const queryClient = useQueryClient();
+  const create = useMutation((data: { name: string; code?: string; description?: string }) => positionService.create(data), {
+    onSuccess: () => { queryClient.invalidateQueries(['positions']); showToast('success', '岗位已创建'); },
+    onError: (e: any) => showToast('error', e?.response?.data?.message || '创建岗位失败'),
+  });
+  const update = useMutation(({ id, data }: { id: string; data: { name: string; code?: string; description?: string } }) => positionService.update(id, data), {
+    onSuccess: () => { queryClient.invalidateQueries(['positions']); showToast('success', '岗位已更新'); },
+    onError: (e: any) => showToast('error', e?.response?.data?.message || '更新岗位失败'),
+  });
+  const remove = useMutation((id: string) => positionService.remove(id), {
+    onSuccess: () => { queryClient.invalidateQueries(['positions']); showToast('success', '岗位已删除'); },
+    onError: (e: any) => showToast('error', e?.response?.data?.message || '删除岗位失败'),
+  });
+  return { create, update, remove };
+}
+
+const PositionTab: React.FC<{
+  positions: Position[];
+  isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
+  mutations: ReturnType<typeof usePositionMutations>;
+}> = ({ positions, isLoading, isError, onRetry, mutations }) => {
+  const [showForm, setShowForm] = useState(false);
+  const [editing, setEditing] = useState<Position | null>(null);
+  const [deleting, setDeleting] = useState<Position | null>(null);
+
+  if (isLoading) return <div className="py-10 text-center text-sm text-muted-foreground">加载中…</div>;
+  if (isError) {
+    return (
+      <div className="py-10 text-center text-sm text-muted-foreground">
+        加载失败 <Button variant="ghost" size="sm" onClick={onRetry}>重试</Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <Button variant="primary" onClick={() => { setEditing(null); setShowForm(true); }}>
+          <BriefcaseIcon className="h-4 w-4" />
+          添加岗位
+        </Button>
+      </div>
+
+      {positions.length === 0 ? (
+        <div className="rounded-lg border border-border py-16 text-center text-sm text-muted-foreground">
+          暂无岗位，点击右上角「添加岗位」创建。
+        </div>
+      ) : (
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b text-left text-muted-foreground">
+              <th className="py-2 font-medium">岗位名称</th>
+              <th className="py-2 font-medium">编码</th>
+              <th className="py-2 font-medium">描述</th>
+              <th className="py-2 text-right font-medium">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {positions.map((p) => (
+              <tr key={p.id} className="border-b last:border-0">
+                <td className="py-3 text-foreground">{p.name}</td>
+                <td className="py-3 font-mono text-xs text-muted-foreground">{p.code}</td>
+                <td className="py-3 text-muted-foreground">{p.description || '-'}</td>
+                <td className="py-3">
+                  <div className="flex justify-end gap-1">
+                    <IconButton title="编辑" onClick={() => { setEditing(p); setShowForm(true); }}>
+                      <PencilSquareIcon className="h-4 w-4" />
+                    </IconButton>
+                    <IconButton title="删除" onClick={() => setDeleting(p)}>
+                      <TrashIcon className="h-4 w-4" />
+                    </IconButton>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      <PositionFormSheet
+        open={showForm}
+        onClose={() => setShowForm(false)}
+        position={editing || undefined}
+        loading={editing ? mutations.update.isLoading : mutations.create.isLoading}
+        onSubmit={(data) => {
+          if (editing) mutations.update.mutate({ id: editing.id, data });
+          else mutations.create.mutate(data);
+          setShowForm(false);
+        }}
+      />
+
+      <ConfirmDialog
+        open={!!deleting}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => { if (deleting) mutations.remove.mutate(deleting.id); setDeleting(null); }}
+        title="删除岗位"
+        description={`确认删除岗位「${deleting?.name}」？删除后不可恢复。`}
+        variant="danger"
+        loading={mutations.remove.isLoading}
+      />
+    </div>
+  );
+};
+
+const PositionFormSheet: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  position?: Position;
+  loading: boolean;
+  onSubmit: (data: { name: string; code?: string; description?: string }) => void;
+}> = ({ open, onClose, position, loading, onSubmit }) => {
+  const [name, setName] = useState(position?.name || '');
+  const [code, setCode] = useState(position?.code || '');
+  const [description, setDescription] = useState(position?.description || '');
+
+  React.useEffect(() => {
+    setName(position?.name || '');
+    setCode(position?.code || '');
+    setDescription(position?.description || '');
+  }, [position, open]);
+
+  return (
+    <Sheet open={open} onClose={onClose} title={position ? '编辑岗位' : '添加岗位'} width="max-w-md">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSubmit({ name: name.trim(), code: code.trim() || undefined, description: description.trim() || undefined });
+        }}
+        className="space-y-4"
+      >
+        <Field label="岗位名称" required>
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="如：研发" required />
+        </Field>
+        <Field label="编码">
+          <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="唯一编码，留空自动生成" />
+        </Field>
+        <Field label="描述">
+          <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="岗位职责说明（可选）" />
+        </Field>
+        <div className="flex justify-end gap-2 pt-2">
+          <Button type="button" variant="secondary" onClick={onClose} disabled={loading}>取消</Button>
+          <Button type="submit" variant="primary" loading={loading}>{position ? '保存' : '添加'}</Button>
+        </div>
+      </form>
+    </Sheet>
+  );
+};
+
+// ===== 邀请 tab =====
+
+const InvitationTab: React.FC<{
+  invitations: Invitation[];
+  departments: Department[];
+  positions: Position[];
+  stats: any;
+  currentUser: any;
+  isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
+  onCreate: (data: CreateInvitationDto) => void;
+  onCancel: (id: string) => void;
+  onResend: (id: string) => void;
+  isCreating: boolean;
+  showToast: (type: 'success' | 'error', message: string) => void;
+}> = ({ invitations, departments, positions, stats, currentUser, isLoading, isError, onRetry, onCreate, onCancel, onResend, isCreating, showToast }) => {
+  const [showForm, setShowForm] = useState(false);
+  const [cancelling, setCancelling] = useState<Invitation | null>(null);
+
+  const departmentNameById = useMemo(() => {
+    const map: Record<string, string> = {};
+    departments.forEach((d) => { map[d.id] = d.name; });
+    return map;
+  }, [departments]);
+  const positionNameById = useMemo(() => {
+    const map: Record<string, string> = {};
+    positions.forEach((p) => { map[p.id] = p.name; });
+    return map;
+  }, [positions]);
+
+  if (isLoading) return <div className="py-10 text-center text-sm text-muted-foreground">加载中…</div>;
+  if (isError) {
+    return (
+      <div className="py-10 text-center text-sm text-muted-foreground">
+        加载失败 <Button variant="ghost" size="sm" onClick={onRetry}>重试</Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-4 gap-4">
+        <StatCard label="总邀请" value={stats?.total || 0} />
+        <StatCard label="待处理" value={stats?.pending || 0} tone="warning" />
+        <StatCard label="已接受" value={stats?.accepted || 0} tone="success" />
+        <StatCard label="已失效" value={stats?.expired || 0} tone="error" />
+      </div>
+
+      <div className="flex justify-end">
+        <Button variant="primary" onClick={() => setShowForm(true)}>
+          <UserPlusIcon className="h-4 w-4" />
+          创建邀请
+        </Button>
+      </div>
+
+      {invitations.length === 0 ? (
+        <div className="rounded-lg border border-border py-16 text-center text-sm text-muted-foreground">
+          暂无邀请，点击右上角「创建邀请」。
+        </div>
+      ) : (
+        <div className="overflow-hidden rounded-lg border border-border">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b bg-muted text-left text-muted-foreground">
+                <th className="px-4 py-3 font-medium">被邀请人</th>
+                <th className="px-4 py-3 font-medium">身份</th>
+                <th className="px-4 py-3 font-medium">邀请链接</th>
+                <th className="px-4 py-3 font-medium">状态</th>
+                <th className="px-4 py-3 font-medium">过期时间</th>
+                <th className="px-4 py-3 text-right font-medium">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {invitations.map((inv) => {
+                const link = buildInvitationLink(inv.code, inv.linkToken);
+                return (
+                  <tr key={inv.id} className="border-b last:border-0">
+                    <td className="px-4 py-3">
+                      <div className="text-foreground">{inv.name || inv.email || '-'}</div>
+                      {inv.email && <div className="text-xs text-muted-foreground">{inv.email}</div>}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge variant={normalizeTier(inv.tier) === 'admin' ? 'info' : 'neutral'}>
+                        {TIER_LABEL[normalizeTier(inv.tier)]}
+                      </Badge>
+                      {(inv.departmentId || inv.positionId) && (
+                        <div className="mt-1 text-xs text-muted-foreground">
+                          {[inv.departmentId ? departmentNameById[inv.departmentId] : undefined, inv.positionId ? positionNameById[inv.positionId] : undefined]
+                            .filter(Boolean)
+                            .join(' / ')}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex max-w-xs items-center gap-2">
+                        <code className="truncate rounded bg-muted px-2 py-1 text-xs">{link}</code>
+                        <button
+                          type="button"
+                          onClick={() => { void navigator.clipboard.writeText(link); showToast('success', '邀请链接已复制'); }}
+                          className="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                          title="复制邀请链接"
+                        >
+                          <ClipboardIcon className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <InvitationStatusBadge status={inv.status} />
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {new Date(inv.expiresAt).toLocaleDateString()}
+                    </td>
+                    <td className="px-4 py-3">
+                      {inv.status === InvitationStatus.PENDING && (
+                        <div className="flex justify-end gap-1">
+                          <IconButton title="重新发送" onClick={() => onResend(inv.id)}>
+                            <ArrowPathIcon className="h-4 w-4" />
+                          </IconButton>
+                          <IconButton title="取消" onClick={() => setCancelling(inv)}>
+                            <TrashIcon className="h-4 w-4" />
+                          </IconButton>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <InvitationFormSheet
+        open={showForm}
+        onClose={() => setShowForm(false)}
+        departments={departments}
+        positions={positions}
+        currentUser={currentUser}
+        loading={isCreating}
+        onSubmit={(data) => { onCreate(data); setShowForm(false); }}
+      />
+
+      <ConfirmDialog
+        open={!!cancelling}
+        onClose={() => setCancelling(null)}
+        onConfirm={() => { if (cancelling) onCancel(cancelling.id); setCancelling(null); }}
+        title="取消邀请"
+        description={`确认取消对「${cancelling?.name || cancelling?.email || '-'}」的邀请？`}
+        variant="danger"
+      />
+    </div>
+  );
+};
+
+const InvitationFormSheet: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  departments: Department[];
+  positions: Position[];
+  currentUser: any;
+  loading: boolean;
+  onSubmit: (data: CreateInvitationDto) => void;
+}> = ({ open, onClose, departments, positions, currentUser, loading, onSubmit }) => {
+  const [form, setForm] = useState({
+    name: '',
+    email: '',
+    tier: 'employee' as EmployeeTier,
+    departmentId: '',
+    positionId: '',
+    expiresInDays: 7,
+  });
+
+  React.useEffect(() => {
+    setForm({ name: '', email: '', tier: 'employee', departmentId: '', positionId: '', expiresInDays: 7 });
+  }, [open]);
+
+  return (
+    <Sheet open={open} onClose={onClose} title="创建邀请" width="max-w-lg">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSubmit({
+            invitedBy: currentUser?.id || '',
+            invitedByName: currentUser?.name || currentUser?.email || '',
+            name: form.name.trim(),
+            email: form.email.trim(),
+            tier: form.tier,
+            departmentId: form.departmentId || undefined,
+            positionId: form.positionId || undefined,
+            expiresInDays: form.expiresInDays,
+          });
+        }}
+        className="space-y-4"
+      >
+        <Field label="用户名" required>
+          <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="被邀请人姓名 / 用户名" required />
+        </Field>
+        <Field label="邮箱" required>
+          <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="name@company.com" required />
+        </Field>
+        <Field label="身份">
+          <Select value={form.tier} onChange={(e) => setForm({ ...form, tier: e.target.value as EmployeeTier })}>
+            {TIER_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </Select>
+        </Field>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="部门">
+            <Select value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })}>
+              <option value="">未设置</option>
+              {departments.map((d) => (
+                <option key={d.id} value={d.id}>{d.name}</option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="岗位">
+            <Select value={form.positionId} onChange={(e) => setForm({ ...form, positionId: e.target.value })}>
+              <option value="">未设置</option>
+              {positions.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+        <Field label="有效期">
+          <Select value={form.expiresInDays} onChange={(e) => setForm({ ...form, expiresInDays: Number(e.target.value) })}>
+            <option value={3}>3 天</option>
+            <option value={7}>7 天</option>
+            <option value={14}>14 天</option>
+            <option value={30}>30 天</option>
+          </Select>
+        </Field>
+        <div className="flex justify-end gap-2 pt-2">
+          <Button type="button" variant="secondary" onClick={onClose} disabled={loading}>取消</Button>
+          <Button type="submit" variant="primary" loading={loading}>创建邀请</Button>
+        </div>
+      </form>
+    </Sheet>
+  );
+};
+
+// ===== 通用小组件 =====
+
+const Field: React.FC<{ label: string; required?: boolean; children: React.ReactNode }> = ({ label, required, children }) => (
+  <label className="block text-sm">
+    <span className="mb-1 block font-medium text-foreground">
+      {label}
+      {required && <span className="ml-0.5 text-destructive">*</span>}
+    </span>
+    {children}
+  </label>
+);
+
+const IconButton: React.FC<{ title: string; onClick: () => void; children: React.ReactNode }> = ({ title, onClick, children }) => (
+  <button type="button" onClick={onClick} className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground" title={title}>
+    {children}
+  </button>
+);
+
+const StatCard: React.FC<{ label: string; value: number; tone?: 'success' | 'warning' | 'error' }> = ({ label, value, tone }) => {
+  const toneClass = tone === 'success' ? 'text-success' : tone === 'warning' ? 'text-warning' : tone === 'error' ? 'text-destructive' : 'text-foreground';
+  return (
+    <div className="rounded-lg border border-border bg-card p-4">
+      <div className={`text-2xl font-semibold ${toneClass}`}>{value}</div>
+      <div className="text-sm text-muted-foreground">{label}</div>
+    </div>
+  );
+};
+
+const InvitationStatusBadge: React.FC<{ status: InvitationStatus }> = ({ status }) => {
+  const map: Record<InvitationStatus, { variant: 'warning' | 'success' | 'muted'; label: string }> = {
+    [InvitationStatus.PENDING]: { variant: 'warning', label: '待处理' },
+    [InvitationStatus.ACCEPTED]: { variant: 'success', label: '已接受' },
+    [InvitationStatus.EXPIRED]: { variant: 'muted', label: '已过期' },
+    [InvitationStatus.CANCELLED]: { variant: 'muted', label: '已取消' },
+  };
+  const cfg = map[status];
+  return <Badge variant={cfg.variant}>{cfg.label}</Badge>;
+};
+
+export default TeamManagement;

@@ -37,6 +37,7 @@ export interface Employee {
   role: EmployeeRole;
   tier: EmployeeTier;
   departmentId?: string;
+  positionId?: string;
   title?: string;
   description?: string;
   position?: string;
@@ -71,6 +72,7 @@ export interface Employee {
   aiProxyAgentId?: string;
   exclusiveAssistantAgentId?: string;
   exclusiveAssistantName?: string;
+  passwordSet?: boolean;
   meetingPreferences?: {
     autoJoin: boolean;
     notifications: boolean;
@@ -89,6 +91,7 @@ export interface CreateEmployeeDto {
   role?: EmployeeRole;
   tier?: EmployeeTier;
   departmentId?: string;
+  positionId?: string;
   title?: string;
   description?: string;
   position?: string;
@@ -108,6 +111,7 @@ export interface UpdateEmployeeDto {
   role?: EmployeeRole;
   tier?: EmployeeTier;
   departmentId?: string;
+  positionId?: string;
   title?: string;
   description?: string;
   position?: string;

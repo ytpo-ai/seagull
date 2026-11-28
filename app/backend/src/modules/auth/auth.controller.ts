@@ -29,7 +29,7 @@ export class AuthController {
     }
 
     const token = authHeader.replace('Bearer ', '');
-    const employee = await this.authService.getEmployeeFromToken(token);
+    const employee = await this.authService.getProfileFromToken(token);
 
     if (!employee) {
       throw new UnauthorizedException('Token已过期或无效');
@@ -97,13 +97,48 @@ export class AuthController {
     }
 
     const token = authHeader.replace('Bearer ', '');
-    const employee = await this.authService.getEmployeeFromToken(token);
+    const employee = await this.authService.getProfileFromToken(token);
 
     if (!employee) {
       throw new UnauthorizedException('Token已过期或无效');
     }
 
     return employee;
+  }
+
+  /**
+   * 通过邀请链接登录（校验邀请 + 找/建员工 + 签发 JWT）
+   */
+  @Post('invite-login')
+  async inviteLogin(@Body() body: { code: string; linkToken: string }): Promise<any> {
+    return this.authService.loginViaInvitation(body.code, body.linkToken);
+  }
+
+  /**
+   * 首次设置密码（接受邀请 = 设置密码）
+   */
+  @Post('set-initial-password')
+  async setInitialPassword(
+    @Headers('authorization') authHeader: string,
+    @Body() body: { password: string },
+  ): Promise<any> {
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      throw new UnauthorizedException('无效的Token');
+    }
+
+    const token = authHeader.replace('Bearer ', '');
+    const employee = await this.authService.getEmployeeFromToken(token);
+
+    if (!employee) {
+      throw new UnauthorizedException('Token已过期或无效');
+    }
+
+    const profile = await this.authService.setInitialPassword(employee.id, body.password);
+    return {
+      success: true,
+      data: profile,
+      message: '密码设置成功',
+    };
   }
 
   /**

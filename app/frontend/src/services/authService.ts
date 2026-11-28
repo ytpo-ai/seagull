@@ -22,6 +22,8 @@ export interface CurrentUser {
   email: string;
   type: string;
   role: string;
+  tier?: string;
+  passwordSet?: boolean;
 }
 
 export interface FeishuBindTokenResponse {
@@ -64,6 +66,24 @@ class AuthService {
     localStorage.setItem(this.userKey, JSON.stringify(employee));
     
     return authData;
+  }
+
+  /** 通过邀请链接登录（校验邀请 + 找/建员工 + 签发 JWT）。 */
+  async loginViaInvitation(code: string, linkToken: string): Promise<{
+    token: string;
+    employee: CurrentUser;
+    needsPassword: boolean;
+  }> {
+    const response = await api.post('/auth/invite-login', { code, linkToken });
+    const data = response.data as { token: string; employee: CurrentUser; needsPassword: boolean };
+    localStorage.setItem(this.tokenKey, data.token);
+    localStorage.setItem(this.userKey, JSON.stringify(data.employee));
+    return data;
+  }
+
+  /** 首次设置密码（接受邀请 = 设置密码）。 */
+  async setInitialPassword(password: string): Promise<void> {
+    await api.post('/auth/set-initial-password', { password });
   }
 
   async verify(): Promise<CurrentUser | null> {
