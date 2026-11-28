@@ -67,8 +67,8 @@ docs/product/
 
 | 1级 | 2级功能 | 产品文档 | 状态 |
 |---|---|---|---|
-| foundation | employee | `EMPLOYEE.md` | ⚠️ 待建 |
-| foundation | invitation | `INVITATION.md` | ⚠️ 待建 |
+| foundation | employee | [`EMPLOYEE.md`](EMPLOYEE.md) | ✅ 已建（含部门/岗位/邀请闭环） |
+| foundation | invitation | [`EMPLOYEE.md`](EMPLOYEE.md)（邀请闭环并入员工/团队管理） | ✅ 已建（并入） |
 | foundation | project | `PROJECT.md` | ⚠️ 待建 |
 | agent | agent_bot | `AGENT_BOT.md` | ⚠️ 待建 |
 | agent | agent_runtime | `AGENT_RUNTIME.md` | ⚠️ 待建 |
@@ -110,5 +110,5 @@ docs/product/
 - [x] 确定性事实真相源 `ENUMS_AND_STATES.md` 已建立（按功能模块盘点）
 - [x] 产品-UI 一致性审计 skill 已落盘（`docs/skill/product-ui-consistency.md`）
 - [x] 工作队列（任务列表 / 看板）产品设计已落盘（`TASK_LIST.md`）
-- [ ] 基础模块产品定义确认中（员工 ✅ / 邀请 / 项目 / 账户 / HR 待过）
+- [ ] 基础模块产品定义确认中（员工 ✅ / 邀请 ✅（并入 EMPLOYEE.md）/ 项目 / 账户 / HR 待过）
 - [ ] 各 2级功能产品文档逐步补建（按基础 → Agent → 其他 顺序）

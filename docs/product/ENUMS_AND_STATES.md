@@ -25,14 +25,15 @@
 | EmployeeType | `human` | ✅ | 仅 `human` 一种（2026-11-15 确认） |
 | EmployeeStatus | `active / probation / terminated / on_leave / suspended` | ✅ | 5 态都要（2026-11-15 确认） |
 | EmployeeRole（人类岗位） | `founder/co_founder/ceo/cto/manager/senior/junior/intern` | ⏹️ | 不重要，不纳入产品定义（2026-11-15 确认） |
-| EmployeeTier（员工层级） | `leadership / operations / temporary` | 🔶 | `admin（管理员）/ employee（普通员工）` 2 级，**与 agent bot 职级无关**（2026-11-15 确认） |
+| EmployeeTier（员工层级） | `admin / employee` | ✅ | `admin（管理员）/ employee（普通员工）` 2 级，**与 agent bot 职级无关**（2026-11-15 确认，代码已迁移） |
 
 ## 2. 邀请（invitation）
 
 | 事实 | 代码现状取值 | 状态 | 产品权威取值 / 来源 |
 |---|---|---|---|
 | InvitationStatus | `pending / accepted / expired / cancelled` | ✅ | 4 态（2026-11-15 确认） |
-| InvitationRole | `founder/co_founder/manager/senior/junior/intern` | 🔶 | `admin（管理员）/ employee（普通员工）` 2 级（2026-11-15 确认） |
+| InvitationTier（邀请身份） | `admin / employee` | ✅ | `admin（管理员）/ employee（普通员工）` 2 级（2026-11-28 确认，替代历史 InvitationRole） |
+| InvitationRole | 已移除（并入 tier） | ⏹️ | 废弃，不再写入（2026-11-28） |
 
 ## 3. 项目（project）
 
