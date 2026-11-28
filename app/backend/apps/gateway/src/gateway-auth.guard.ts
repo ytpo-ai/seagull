@@ -1,6 +1,7 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   Logger,
   UnauthorizedException,
@@ -71,7 +72,7 @@ export class GatewayAuthGuard implements CanActivate {
     }
 
     // 员工 JWT 认证
-    return this.authenticateByEmployeeJwt(req, token);
+    return this.authenticateByEmployeeJwt(req, token, path, method);
   }
 
   // ==================== Project API Key 认证 ====================
@@ -125,7 +126,12 @@ export class GatewayAuthGuard implements CanActivate {
 
   // ==================== 员工 JWT 认证 ====================
 
-  private async authenticateByEmployeeJwt(req: any, token: string): Promise<boolean> {
+  private async authenticateByEmployeeJwt(
+    req: any,
+    token: string,
+    path: string,
+    method: string,
+  ): Promise<boolean> {
     const secret = process.env.JWT_SECRET || 'your-secret-key';
     const payload = verifyEmployeeToken(token, secret);
     if (!payload) {
@@ -134,9 +140,13 @@ export class GatewayAuthGuard implements CanActivate {
 
     const employee = await this.employeeModel
       .findOne({ id: payload.employeeId })
-      .select({ role: 1 })
+      .select({ role: 1, tier: 1 })
       .lean()
       .exec();
+
+    if (this.isAdminMutation(path, method) && !this.isAdminEmployee(employee)) {
+      throw new ForbiddenException('仅管理员可执行此操作');
+    }
 
     const userContext: GatewayUserContext = {
       employeeId: payload.employeeId,
@@ -148,6 +158,33 @@ export class GatewayAuthGuard implements CanActivate {
 
     req.userContext = userContext;
     return true;
+  }
+
+  private isAdminEmployee(employee: { role?: string; tier?: string } | null): boolean {
+    if (!employee) {
+      return false;
+    }
+    if (employee.tier === 'admin') {
+      return true;
+    }
+    return ['founder', 'co_founder', 'ceo', 'cto'].includes(String(employee.role || ''));
+  }
+
+  /** 团队管理相关写操作（增删改）需管理员权限；GET 与其它只读接口不受限。 */
+  private isAdminMutation(path: string, method: string): boolean {
+    if (method === 'GET') {
+      return false;
+    }
+    if (path === '/api/employees' && method === 'POST') return true;
+    if (/^\/api\/employees\/[^/]+$/.test(path) && ['PUT', 'DELETE'].includes(method)) return true;
+    if (path === '/api/departments' && method === 'POST') return true;
+    if (/^\/api\/departments\/[^/]+$/.test(path) && ['PUT', 'DELETE'].includes(method)) return true;
+    if (path === '/api/positions' && method === 'POST') return true;
+    if (/^\/api\/positions\/[^/]+$/.test(path) && ['PUT', 'DELETE'].includes(method)) return true;
+    if (path === '/api/invitations' && method === 'POST') return true;
+    if (/^\/api\/invitations\/[^/]+\/(cancel|resend)$/.test(path) && method === 'POST') return true;
+    if (path === '/api/auth/reset-password/request' && method === 'POST') return true;
+    return false;
   }
 
   // ==================== 辅助方法 ====================

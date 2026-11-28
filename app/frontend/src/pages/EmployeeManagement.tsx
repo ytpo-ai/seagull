@@ -67,6 +67,8 @@ const TeamManagement: React.FC = () => {
     void authService.getCurrentUser().then((user) => setCurrentUser(user));
   }, []);
 
+  const isAdmin = currentUser?.tier === 'admin';
+
   const employeesQuery = useQuery(['employees'], () => employeeService.getEmployeesByOrganization());
   const departmentsQuery = useQuery(['departments'], () => departmentService.list());
   const positionsQuery = useQuery(['positions'], () => positionService.list());
@@ -209,6 +211,7 @@ const TeamManagement: React.FC = () => {
           isCreating={createEmployeeMutation.isLoading}
           isUpdating={updateEmployeeMutation.isLoading}
           isDeleting={deleteEmployeeMutation.isLoading}
+          canEdit={isAdmin}
           showToast={showToast}
         />
       )}
@@ -219,6 +222,7 @@ const TeamManagement: React.FC = () => {
           isLoading={departmentsQuery.isLoading}
           isError={departmentsQuery.isError}
           onRetry={() => departmentsQuery.refetch()}
+          canEdit={isAdmin}
           mutations={departmentMutations}
         />
       )}
@@ -229,6 +233,7 @@ const TeamManagement: React.FC = () => {
           isLoading={positionsQuery.isLoading}
           isError={positionsQuery.isError}
           onRetry={() => positionsQuery.refetch()}
+          canEdit={isAdmin}
           mutations={positionMutations}
         />
       )}
@@ -247,6 +252,7 @@ const TeamManagement: React.FC = () => {
           onCancel={(id) => cancelInvitationMutation.mutate(id)}
           onResend={(id) => resendInvitationMutation.mutate(id)}
           isCreating={createInvitationMutation.isLoading}
+          canEdit={isAdmin}
           showToast={showToast}
         />
       )}
@@ -272,6 +278,7 @@ const EmployeeTab: React.FC<{
   isCreating: boolean;
   isUpdating: boolean;
   isDeleting: boolean;
+  canEdit: boolean;
   showToast: (type: 'success' | 'error', message: string) => void;
 }> = ({
   employees,
@@ -287,6 +294,7 @@ const EmployeeTab: React.FC<{
   isCreating,
   isUpdating,
   isDeleting,
+  canEdit,
   showToast,
 }) => {
   const [showCreate, setShowCreate] = useState(false);
@@ -367,12 +375,14 @@ const EmployeeTab: React.FC<{
             <option key={p.id} value={p.id}>{p.name}</option>
           ))}
         </Select>
-        <div className="ml-auto">
-          <Button variant="primary" onClick={() => setShowCreate(true)}>
-            <UserPlusIcon className="h-4 w-4" />
-            添加员工
-          </Button>
-        </div>
+        {canEdit && (
+          <div className="ml-auto">
+            <Button variant="primary" onClick={() => setShowCreate(true)}>
+              <UserPlusIcon className="h-4 w-4" />
+              添加员工
+            </Button>
+          </div>
+        )}
       </div>
 
       {employees.length === 0 ? (
@@ -430,15 +440,17 @@ const EmployeeTab: React.FC<{
                             <ClipboardIcon className="h-4 w-4" />
                           </IconButton>
                         )}
-                        {isAccepted && (
+                        {canEdit && isAccepted && (
                           <IconButton title="重置密码" onClick={() => handleResetPassword(employee)}>
                             <KeyIcon className="h-4 w-4" />
                           </IconButton>
                         )}
-                        <IconButton title="编辑" onClick={() => setEditing(employee)}>
-                          <PencilSquareIcon className="h-4 w-4" />
-                        </IconButton>
-                        {!isAccepted && (
+                        {canEdit && (
+                          <IconButton title="编辑" onClick={() => setEditing(employee)}>
+                            <PencilSquareIcon className="h-4 w-4" />
+                          </IconButton>
+                        )}
+                        {canEdit && !isAccepted && (
                           <IconButton title="删除" onClick={() => setDeleting(employee)}>
                             <TrashIcon className="h-4 w-4" />
                           </IconButton>
@@ -664,8 +676,9 @@ const DepartmentTab: React.FC<{
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
+  canEdit: boolean;
   mutations: ReturnType<typeof useDepartmentMutations>;
-}> = ({ departments, isLoading, isError, onRetry, mutations }) => {
+}> = ({ departments, isLoading, isError, onRetry, canEdit, mutations }) => {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Department | null>(null);
   const [deleting, setDeleting] = useState<Department | null>(null);
@@ -681,12 +694,14 @@ const DepartmentTab: React.FC<{
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <Button variant="primary" onClick={() => { setEditing(null); setShowForm(true); }}>
-          <BuildingOfficeIcon className="h-4 w-4" />
-          添加部门
-        </Button>
-      </div>
+      {canEdit && (
+        <div className="flex justify-end">
+          <Button variant="primary" onClick={() => { setEditing(null); setShowForm(true); }}>
+            <BuildingOfficeIcon className="h-4 w-4" />
+            添加部门
+          </Button>
+        </div>
+      )}
 
       {departments.length === 0 ? (
         <div className="rounded-lg border border-border py-16 text-center text-sm text-muted-foreground">
@@ -707,14 +722,16 @@ const DepartmentTab: React.FC<{
                 <td className="py-3 text-foreground">{d.name}</td>
                 <td className="py-3 text-muted-foreground">{d.description || '-'}</td>
                 <td className="py-3">
-                  <div className="flex justify-end gap-1">
-                    <IconButton title="编辑" onClick={() => { setEditing(d); setShowForm(true); }}>
-                      <PencilSquareIcon className="h-4 w-4" />
-                    </IconButton>
-                    <IconButton title="删除" onClick={() => setDeleting(d)}>
-                      <TrashIcon className="h-4 w-4" />
-                    </IconButton>
-                  </div>
+                  {canEdit && (
+                    <div className="flex justify-end gap-1">
+                      <IconButton title="编辑" onClick={() => { setEditing(d); setShowForm(true); }}>
+                        <PencilSquareIcon className="h-4 w-4" />
+                      </IconButton>
+                      <IconButton title="删除" onClick={() => setDeleting(d)}>
+                        <TrashIcon className="h-4 w-4" />
+                      </IconButton>
+                    </div>
+                  )}
                 </td>
               </tr>
             ))}
@@ -807,8 +824,9 @@ const PositionTab: React.FC<{
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
+  canEdit: boolean;
   mutations: ReturnType<typeof usePositionMutations>;
-}> = ({ positions, isLoading, isError, onRetry, mutations }) => {
+}> = ({ positions, isLoading, isError, onRetry, canEdit, mutations }) => {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Position | null>(null);
   const [deleting, setDeleting] = useState<Position | null>(null);
@@ -824,12 +842,14 @@ const PositionTab: React.FC<{
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <Button variant="primary" onClick={() => { setEditing(null); setShowForm(true); }}>
-          <BriefcaseIcon className="h-4 w-4" />
-          添加岗位
-        </Button>
-      </div>
+      {canEdit && (
+        <div className="flex justify-end">
+          <Button variant="primary" onClick={() => { setEditing(null); setShowForm(true); }}>
+            <BriefcaseIcon className="h-4 w-4" />
+            添加岗位
+          </Button>
+        </div>
+      )}
 
       {positions.length === 0 ? (
         <div className="rounded-lg border border-border py-16 text-center text-sm text-muted-foreground">
@@ -852,14 +872,16 @@ const PositionTab: React.FC<{
                 <td className="py-3 font-mono text-xs text-muted-foreground">{p.code}</td>
                 <td className="py-3 text-muted-foreground">{p.description || '-'}</td>
                 <td className="py-3">
-                  <div className="flex justify-end gap-1">
-                    <IconButton title="编辑" onClick={() => { setEditing(p); setShowForm(true); }}>
-                      <PencilSquareIcon className="h-4 w-4" />
-                    </IconButton>
-                    <IconButton title="删除" onClick={() => setDeleting(p)}>
-                      <TrashIcon className="h-4 w-4" />
-                    </IconButton>
-                  </div>
+                  {canEdit && (
+                    <div className="flex justify-end gap-1">
+                      <IconButton title="编辑" onClick={() => { setEditing(p); setShowForm(true); }}>
+                        <PencilSquareIcon className="h-4 w-4" />
+                      </IconButton>
+                      <IconButton title="删除" onClick={() => setDeleting(p)}>
+                        <TrashIcon className="h-4 w-4" />
+                      </IconButton>
+                    </div>
+                  )}
                 </td>
               </tr>
             ))}
@@ -951,8 +973,9 @@ const InvitationTab: React.FC<{
   onCancel: (id: string) => void;
   onResend: (id: string) => void;
   isCreating: boolean;
+  canEdit: boolean;
   showToast: (type: 'success' | 'error', message: string) => void;
-}> = ({ invitations, departments, positions, stats, currentUser, isLoading, isError, onRetry, onCreate, onCancel, onResend, isCreating, showToast }) => {
+}> = ({ invitations, departments, positions, stats, currentUser, isLoading, isError, onRetry, onCreate, onCancel, onResend, isCreating, canEdit, showToast }) => {
   const [showForm, setShowForm] = useState(false);
   const [cancelling, setCancelling] = useState<Invitation | null>(null);
 
@@ -985,12 +1008,14 @@ const InvitationTab: React.FC<{
         <StatCard label="已失效" value={stats?.expired || 0} tone="error" />
       </div>
 
-      <div className="flex justify-end">
-        <Button variant="primary" onClick={() => setShowForm(true)}>
-          <UserPlusIcon className="h-4 w-4" />
-          创建邀请
-        </Button>
-      </div>
+      {canEdit && (
+        <div className="flex justify-end">
+          <Button variant="primary" onClick={() => setShowForm(true)}>
+            <UserPlusIcon className="h-4 w-4" />
+            创建邀请
+          </Button>
+        </div>
+      )}
 
       {invitations.length === 0 ? (
         <div className="rounded-lg border border-border py-16 text-center text-sm text-muted-foreground">
@@ -1050,7 +1075,7 @@ const InvitationTab: React.FC<{
                       {new Date(inv.expiresAt).toLocaleDateString()}
                     </td>
                     <td className="px-4 py-3">
-                      {inv.status === InvitationStatus.PENDING && (
+                      {canEdit && inv.status === InvitationStatus.PENDING && (
                         <div className="flex justify-end gap-1">
                           <IconButton title="重新发送" onClick={() => onResend(inv.id)}>
                             <ArrowPathIcon className="h-4 w-4" />
