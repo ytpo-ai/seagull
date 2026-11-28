@@ -18,3 +18,7 @@ export const TOOL_ID__GET_TOOL_SCHEMA = 'builtin.sys-mg.mcp.tool-schema.get';
 export const TOOL_ID__GMAIL_SEND_EMAIL = 'composio.communication.mcp.gmail.send-email';
 export const TOOL_ID__SLACK_SEND_MESSAGE = 'composio.communication.mcp.slack.send-message';
 export const TOOL_ID__WEB_SEARCH_SERP = 'composio.web-retrieval.mcp.web-search.serp';
+export const TOOL_ID__TASK_CREATE = 'builtin.sys-mg.mcp.task.create';
+export const TOOL_ID__TASK_LIST = 'builtin.sys-mg.mcp.task.list';
+export const TOOL_ID__TASK_GET = 'builtin.sys-mg.mcp.task.get';
+export const TOOL_ID__TASK_UPDATE_STATUS = 'builtin.sys-mg.mcp.task.update-status';

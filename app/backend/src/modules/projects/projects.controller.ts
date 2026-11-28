@@ -17,6 +17,7 @@ import {
   UpdateProjectDto,
   CreateApiKeyDto,
   AssignAgentDto,
+  AddMemberDto,
 } from './dto/project.dto';
 
 const INTERNAL_CONTEXT_SECRET = process.env.INTERNAL_CONTEXT_SECRET || 'internal-context-secret';
@@ -114,6 +115,45 @@ export class ProjectsController {
   ) {
     const userContext = this.tryGetUserContext(req);
     return this.projectsService.removeAgent(projectId, agentId, userContext);
+  }
+
+  @Put(':id/agents/:agentId/role')
+  async setAgentProjectRole(
+    @Param('id') projectId: string,
+    @Param('agentId') agentId: string,
+    @Body() body: { projectRole: 'manager' | 'member' },
+    @Req() req: any,
+  ) {
+    const userContext = this.tryGetUserContext(req);
+    return this.projectsService.setAgentProjectRole(projectId, agentId, body.projectRole, userContext);
+  }
+
+  // ==================== 项目成员管理（REQ-0165） ====================
+
+  @Get(':id/members')
+  async listMembers(@Param('id') projectId: string, @Req() req: any) {
+    const userContext = this.tryGetUserContext(req);
+    return this.projectsService.listMembers(projectId, userContext);
+  }
+
+  @Post(':id/members')
+  async addMember(
+    @Param('id') projectId: string,
+    @Body() dto: AddMemberDto,
+    @Req() req: any,
+  ) {
+    const userContext = this.tryGetUserContext(req);
+    return this.projectsService.addMember(projectId, dto, userContext);
+  }
+
+  @Delete(':id/members/:employeeId')
+  async removeMember(
+    @Param('id') projectId: string,
+    @Param('employeeId') employeeId: string,
+    @Req() req: any,
+  ) {
+    const userContext = this.tryGetUserContext(req);
+    return this.projectsService.removeMember(projectId, employeeId, userContext);
   }
 
   // ==================== API Key 管理 ====================

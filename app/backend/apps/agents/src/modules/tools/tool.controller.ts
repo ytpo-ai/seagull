@@ -1,7 +1,6 @@
 import { Controller, Get, Post, Body, Param, Delete, Put, Query, Req, UseGuards, UnauthorizedException } from '@nestjs/common';
 import { ToolService } from './tool.service';
 import { Tool } from '../../../../../src/shared/types';
-import { AgentToolAuthService } from './agent-tool-auth.service';
 import { AgentToolAuthGuard } from './agent-tool-auth.guard';
 import { AgentActionLogService } from '../action-logs/agent-action-log.service';
 import { AgentActionContextType } from '../../schemas/agent-action-log.schema';
@@ -10,7 +9,6 @@ import { AgentActionContextType } from '../../schemas/agent-action-log.schema';
 export class ToolController {
   constructor(
     private readonly toolService: ToolService,
-    private readonly agentToolAuthService: AgentToolAuthService,
     private readonly agentActionLogService: AgentActionLogService,
   ) {}
 
@@ -163,12 +161,13 @@ export class ToolController {
     const startedAt = Date.now();
     const authContext = req.agentToolAuth as
       | {
-          mode?: 'jwt' | 'internal-context' | 'legacy';
+          mode?: 'agent-api-key' | 'project-api-key' | 'internal-context';
           agentId?: string;
+          keyId?: string;
+          projectId?: string;
+          allowedAgentIds?: string[];
           scopes?: string[];
           permissions?: string[];
-          jti?: string;
-          originSessionId?: string;
         }
       | undefined;
     const resolvedAgentId = String(authContext?.agentId || body.agentId || '').trim();
@@ -182,13 +181,21 @@ export class ToolController {
         mode: authContext?.mode || body.executionContext?.auth?.mode,
         scopes: authContext?.scopes || body.executionContext?.auth?.scopes || [],
         permissions: authContext?.permissions || body.executionContext?.auth?.permissions || [],
-        jti: authContext?.jti || body.executionContext?.auth?.jti,
+        keyId: authContext?.keyId || body.executionContext?.auth?.keyId,
+        projectId: authContext?.projectId || body.executionContext?.auth?.projectId,
+        allowedAgentIds: authContext?.allowedAgentIds || body.executionContext?.auth?.allowedAgentIds,
       },
-      originSessionId: authContext?.originSessionId || body.executionContext?.originSessionId,
+      originSessionId: body.executionContext?.originSessionId,
       actor: {
         ...(body.executionContext?.actor || {}),
         employeeId: body.executionContext?.actor?.employeeId || authContext?.agentId,
-        role: body.executionContext?.actor?.role || (authContext?.mode === 'jwt' ? 'agent-token' : 'system'),
+        role:
+          body.executionContext?.actor?.role ||
+          (authContext?.mode === 'agent-api-key'
+            ? 'agent-api-key'
+            : authContext?.mode === 'project-api-key'
+              ? 'project-api-key'
+              : 'system'),
       },
     };
     const shouldRecordAction = this.shouldRecordChatToolAction(executionContext);
@@ -265,77 +272,6 @@ export class ToolController {
       }
       throw error;
     }
-  }
-
-  @Post('auth/credentials')
-  async createAgentCredential(
-    @Req() req: any,
-    @Body()
-    body: {
-      agentId: string;
-      label?: string;
-      scopeTemplate?: string[];
-      expiresAt?: string;
-    },
-  ) {
-    const createdBy = String(req?.userContext?.employeeId || '').trim() || undefined;
-    return this.agentToolAuthService.createCredential({
-      agentId: body.agentId,
-      label: body.label,
-      scopeTemplate: body.scopeTemplate,
-      expiresAt: body.expiresAt,
-      createdBy,
-    });
-  }
-
-  @Post('auth/credentials/revoke')
-  async revokeAgentCredential(
-    @Body()
-    body: {
-      credentialId?: string;
-      keyId?: string;
-    },
-  ) {
-    return this.agentToolAuthService.revokeCredential(body);
-  }
-
-  @Post('auth/credentials/rotate')
-  async rotateAgentCredential(
-    @Body()
-    body: {
-      credentialId?: string;
-      keyId?: string;
-      expiresAt?: string;
-    },
-  ) {
-    return this.agentToolAuthService.rotateCredential(body);
-  }
-
-  @Post('auth/agent-token')
-  async issueAgentToken(
-    @Body()
-    body: {
-      agentKeyId: string;
-      agentSecret: string;
-      requestedScopes?: string[];
-      originSessionId?: string;
-    },
-  ) {
-    return this.agentToolAuthService.issueToken(body);
-  }
-
-  @Post('auth/tokens/revoke')
-  async revokeToken(
-    @Body()
-    body: {
-      token?: string;
-      jti?: string;
-      agentId?: string;
-      reason?: string;
-      expiresAt?: string;
-    },
-  ) {
-    return this.agentToolAuthService.revokeToken(body);
   }
 
   @Get('executions/history')

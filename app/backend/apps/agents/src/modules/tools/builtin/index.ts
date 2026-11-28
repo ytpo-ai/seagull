@@ -5,3 +5,4 @@ export { MeetingToolHandler } from './meeting-tool-handler.service';
 export { WebToolsService } from './web-tool-handler.service';
 export { AgentMasterToolHandler } from './agent-tool-handler.service';
 export { CommunicationToolHandler } from './communication-tool-handler.service';
+export { TaskToolHandler } from './task-tool-handler.service';

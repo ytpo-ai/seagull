@@ -276,6 +276,13 @@ export class GatewayProxyService {
       ).toString('base64url');
     }
 
+    // 转发 Agent（bot）API Key 透传标记到下游服务（REQ-0167）
+    if (req.agentApiKeyContext) {
+      headers['x-agent-api-key-context'] = Buffer.from(
+        JSON.stringify(req.agentApiKeyContext),
+      ).toString('base64url');
+    }
+
     const timeoutMs = this.resolveTimeoutMs(pathOnly);
     const isResponsesPath = pathOnly === '/v1/responses' || /^\/v1\/bots\/[^/]+\/responses$/.test(pathOnly);
     const wantsSse =

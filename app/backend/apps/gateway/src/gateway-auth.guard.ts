@@ -25,6 +25,9 @@ type PublicRouteRule = {
 /** Project API Key 前缀标识 */
 const PROJECT_API_KEY_PREFIX = 'sk-proj-';
 
+/** Agent（bot）API Key 前缀标识（REQ-0167：透传给 agents 解析，网关不挂 DB 模型） */
+const AGENT_API_KEY_PREFIX = 'sk-agent-';
+
 const PUBLIC_PATHS = new Set([
   '/api/auth/login',
   '/api/auth/invite-login',
@@ -71,8 +74,35 @@ export class GatewayAuthGuard implements CanActivate {
       return this.authenticateByProjectApiKey(req, token);
     }
 
+    // Agent（bot）API Key 透传（sk-agent- 前缀，REQ-0167）
+    if (token.startsWith(AGENT_API_KEY_PREFIX)) {
+      return this.authenticateByAgentApiKeyPassthrough(req);
+    }
+
     // 员工 JWT 认证
     return this.authenticateByEmployeeJwt(req, token, path, method);
+  }
+
+  // ==================== Agent（bot）API Key 透传 ====================
+
+  /**
+   * 网关不解析 bot key（避免网关挂 agent_api_keys DB 模型），
+   * 仅透传 Bearer 给下游 agents 服务，由 `resolveAgentByKey` 解析。
+   */
+  private authenticateByAgentApiKeyPassthrough(req: any): boolean {
+    (req as any).agentApiKeyContext = {
+      authMode: 'agent-api-key',
+    };
+
+    req.userContext = {
+      employeeId: 'agent-key:passthrough',
+      role: 'agent-api-key',
+      issuedAt: Date.now(),
+      expiresAt: Date.now() + 3600 * 1000, // 1 小时有效
+    } as GatewayUserContext;
+
+    this.logger.log('Agent API Key passthrough to agents service');
+    return true;
   }
 
   // ==================== Project API Key 认证 ====================

@@ -79,6 +79,9 @@ export class SeatClaimService {
 
   /** 认领（排他）：同一员工重复认领幂等；不同员工认领已被占的 bot 抛冲突。 */
   async claim(agentBotId: string, employeeId: string): Promise<SeatClaimInfo> {
+    // REQ-0165：属于项目 P 的 bot 只能被 P 的成员认领，非项目成员拒绝。
+    await this.assertEmployeeCanClaim(agentBotId, employeeId);
+
     const existing = await this.seatClaimModel.findOne({ agentBotId }).exec();
     if (existing) {
       if (existing.employeeId === employeeId) {
@@ -267,6 +270,26 @@ export class SeatClaimService {
   }
 
   // ---- helpers ----
+
+  /**
+   * REQ-0165 绑定约束：项目专属 bot 只能被该项目成员认领。
+   * 全局 bot（无 projectId）跳过校验。
+   */
+  private async assertEmployeeCanClaim(agentBotId: string, employeeId: string): Promise<void> {
+    if (!employeeId) return;
+
+    const agent = await this.findAgentByBotId(agentBotId);
+    const projectId = agent?.projectId;
+    if (!projectId) return;
+
+    const projects = await this.internalApiClient.listProjects(employeeId);
+    const isMember = projects.some((p) => p.id === projectId);
+    if (!isMember) {
+      throw new ForbiddenException(
+        `Employee '${employeeId}' is not a member of project '${projectId}', cannot claim bot '${agentBotId}'`,
+      );
+    }
+  }
 
   /**
    * Attach each claimed bot's display name and role name to the claim list.

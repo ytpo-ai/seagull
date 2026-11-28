@@ -1820,7 +1820,7 @@ export class AgentExecutorService {
                 assignedToolIds: Array.from(assignedToolIds),
               }
               : executionContext;
-          const execution = await this.toolService.executeTool(
+          const execution = await this.toolService.executeToolViaGateway(
             normalizedToolCallId,
             agentRuntimeId,
             toolCall.parameters,

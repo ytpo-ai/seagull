@@ -142,6 +142,7 @@ export interface Agent {
   performanceScore?: number;
   apiKeyId?: string; // 关联的API密钥ID
   projectId?: string; // 所属孵化项目ID，为空表示全局 Agent
+  projectRole?: 'manager' | 'member'; // 项目内角色（管理/非管理）
   position?: string; // 岗位（专属助理继承维度）
   assistantTemplatePosition?: string; // 助理模版岗位 code（仅专属助理角色）
   createdAt: Date;
@@ -323,6 +324,7 @@ export interface Project {
   description?: string;
   localDirectory?: string;
   adminIds: string[];
+  memberIds: string[];
   isActive: boolean;
   externalLink?: string;
   createdAt?: string;
@@ -347,6 +349,7 @@ export interface CreateProjectDto {
   description?: string;
   localDirectory?: string;
   adminIds?: string[];
+  memberIds?: string[];
   externalLink?: string;
 }
 
@@ -356,6 +359,7 @@ export interface UpdateProjectDto {
   description?: string;
   localDirectory?: string;
   adminIds?: string[];
+  memberIds?: string[];
   isActive?: boolean;
   externalLink?: string;
 }

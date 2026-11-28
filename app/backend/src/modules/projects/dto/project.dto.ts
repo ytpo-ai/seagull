@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsArray, IsBoolean } from 'class-validator';
+import { IsString, IsOptional, IsArray, IsBoolean, IsIn } from 'class-validator';
 
 export class CreateProjectDto {
   @IsString()
@@ -20,6 +20,11 @@ export class CreateProjectDto {
   @IsArray()
   @IsString({ each: true })
   adminIds?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  memberIds?: string[];
 
   @IsOptional()
   @IsString()
@@ -49,6 +54,11 @@ export class UpdateProjectDto {
   adminIds?: string[];
 
   @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  memberIds?: string[];
+
+  @IsOptional()
   @IsBoolean()
   isActive?: boolean;
 
@@ -70,4 +80,14 @@ export class CreateApiKeyDto {
 export class AssignAgentDto {
   @IsString()
   agentId: string;
+
+  /** 项目内角色（manager=管理 / member=非管理）；缺省 member（REQ-0165）。 */
+  @IsOptional()
+  @IsIn(['manager', 'member'])
+  projectRole?: 'manager' | 'member';
+}
+
+export class AddMemberDto {
+  @IsString()
+  employeeId: string;
 }

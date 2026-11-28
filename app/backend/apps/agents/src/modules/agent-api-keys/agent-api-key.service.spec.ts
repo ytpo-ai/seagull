@@ -4,6 +4,10 @@ import { AgentApiKeyService } from './agent-api-key.service';
 const AGENT_API_KEY_PREFIX = 'sk-agent-';
 
 describe('AgentApiKeyService', () => {
+  beforeAll(() => {
+    process.env.ENCRYPTION_KEY = 'test-encryption-key';
+  });
+
   function buildService(overrides: { apiKeyModel?: any; agentModel?: any } = {}) {
     const agentModel = overrides.agentModel || {
       findOne: () => ({ select: () => ({ lean: () => ({ exec: async () => ({ _id: 'agent-1' }) }) }) }),
@@ -12,7 +16,7 @@ describe('AgentApiKeyService', () => {
     return new AgentApiKeyService(apiKeyModel as any, agentModel as any);
   }
 
-  it('generate: 存储为 sha256 哈希，明文仅返回一次', async () => {
+  it('generate: 存储为 AES 密文 + sha256 指纹，明文仅返回一次', async () => {
     let stored: any;
     const apiKeyModel = {
       create: async (doc: any) => {
@@ -24,7 +28,9 @@ describe('AgentApiKeyService', () => {
     const result = await service.generate('agent-1', { name: 'prod' });
 
     expect(result.key).toMatch(new RegExp(`^${AGENT_API_KEY_PREFIX}[0-9a-f]+$`));
-    expect(stored.keyHash).toBe(createHash('sha256').update(result.key).digest('hex'));
+    expect(stored.keyFingerprint).toBe(createHash('sha256').update(result.key).digest('hex'));
+    expect(typeof stored.keyCiphertext).toBe('string');
+    expect(stored.keyCiphertext.length).toBeGreaterThan(0);
     expect(JSON.stringify(stored)).not.toContain(result.key.slice(AGENT_API_KEY_PREFIX.length));
     expect(stored.isActive).toBe(true);
     expect(stored.agentId).toBe('agent-1');
@@ -32,7 +38,7 @@ describe('AgentApiKeyService', () => {
 
   it('resolveAgentByKey: 有效 key 返回 agentId；无效/失效/过期返回 null', async () => {
     const rawKey = `${AGENT_API_KEY_PREFIX}deadbeef`;
-    const keyHash = createHash('sha256').update(rawKey).digest('hex');
+    const keyFingerprint = createHash('sha256').update(rawKey).digest('hex');
     const past = new Date(Date.now() - 1000);
 
     const makeFindOne = (doc: any) => ({ exec: async () => doc });
@@ -60,7 +66,28 @@ describe('AgentApiKeyService', () => {
     service = buildService({ apiKeyModel });
     await expect(service.resolveAgentByKey(rawKey)).resolves.toBeNull();
 
-    expect(apiKeyModel.findOne).toHaveBeenCalledWith({ keyHash, isActive: true });
+    expect(apiKeyModel.findOne).toHaveBeenCalledWith({ keyFingerprint, isActive: true });
+  });
+
+  it('getKeyPlaintext: 解密返回明文；存量无密文返回 null', async () => {
+    const service = buildService();
+    const rawKey = `${AGENT_API_KEY_PREFIX}plaintextkey`;
+    const ciphertext = require('../../../../../src/shared/utils/encryption.util').EncryptionUtil.encrypt(rawKey);
+
+    const makeFindById = (doc: any) => ({ exec: async () => doc });
+    const apiKeyModel = { findById: jest.fn() };
+    (apiKeyModel.findById as jest.Mock).mockReturnValueOnce(
+      makeFindById({ _id: { toString: () => 'k1' }, agentId: 'agent-1', keyCiphertext: ciphertext }),
+    );
+    let svc = new AgentApiKeyService(apiKeyModel as any, { findOne: () => ({}) } as any);
+    await expect(svc.getKeyPlaintext('agent-1', 'k1')).resolves.toBe(rawKey);
+
+    // 无密文（存量 sha256 旧 key）
+    (apiKeyModel.findById as jest.Mock).mockReturnValueOnce(
+      makeFindById({ _id: { toString: () => 'k2' }, agentId: 'agent-1' }),
+    );
+    svc = new AgentApiKeyService(apiKeyModel as any, { findOne: () => ({}) } as any);
+    await expect(svc.getKeyPlaintext('agent-1', 'k2')).resolves.toBeNull();
   });
 
   it('revoke: 将 isActive 置为 false', async () => {

@@ -10,14 +10,6 @@ import { OperationLog, OperationLogSchema } from '../../../../../src/shared/sche
 import { ApiKey, ApiKeySchema } from '../../../../../src/shared/schemas/api-key.schema';
 import { Skill, SkillSchema } from '../../schemas/agent-skill.schema';
 import { AgentRole, AgentRoleSchema } from '../../schemas/agent-role.schema';
-import {
-  AgentToolCredential,
-  AgentToolCredentialSchema,
-} from '../../schemas/agent-tool-credential.schema';
-import {
-  AgentToolTokenRevocation,
-  AgentToolTokenRevocationSchema,
-} from '../../schemas/agent-tool-token-revocation.schema';
 import { ToolService } from './tool.service';
 import { ToolController } from './tool.controller';
 import { ComposioService } from './composio.service';
@@ -35,15 +27,18 @@ import {
   ModelToolHandler,
   SkillToolHandler,
   WebToolsService,
+  TaskToolHandler,
 } from './builtin';
 import { PromptRegistryAdminModule } from '../prompt-registry/prompt-registry-admin.module';
-import { AgentToolAuthService } from './agent-tool-auth.service';
 import { AgentToolAuthGuard } from './agent-tool-auth.guard';
 import { AgentActionLogModule } from '../action-logs/agent-action-log.module';
 import { InfraModule } from '@libs/infra';
 import { ToolRegistryService } from './tool-registry.service';
 import { ToolExecutionService } from './tool-execution.service';
 import { ToolExecutionDispatcherService } from './tool-execution-dispatcher.service';
+import { ToolHttpClient } from './tool-http-client.service';
+import { AgentApiKeyModule } from '../agent-api-keys/agent-api-key.module';
+import { WorkQueueModule } from '../work-queue/work-queue.module';
 
 @Module({
   imports: [
@@ -54,6 +49,8 @@ import { ToolExecutionDispatcherService } from './tool-execution-dispatcher.serv
     SkillModule,
     AgentActionLogModule,
     PromptRegistryAdminModule,
+    AgentApiKeyModule,
+    WorkQueueModule,
     MongooseModule.forFeature([
       { name: Tool.name, schema: ToolSchema },
       { name: Toolkit.name, schema: ToolkitSchema },
@@ -64,8 +61,6 @@ import { ToolExecutionDispatcherService } from './tool-execution-dispatcher.serv
       { name: ApiKey.name, schema: ApiKeySchema },
       { name: Skill.name, schema: SkillSchema },
       { name: AgentRole.name, schema: AgentRoleSchema },
-      { name: AgentToolCredential.name, schema: AgentToolCredentialSchema },
-      { name: AgentToolTokenRevocation.name, schema: AgentToolTokenRevocationSchema },
     ]),
   ],
   controllers: [ToolController],
@@ -74,6 +69,7 @@ import { ToolExecutionDispatcherService } from './tool-execution-dispatcher.serv
     ToolRegistryService,
     ToolExecutionService,
     ToolExecutionDispatcherService,
+    ToolHttpClient,
     ComposioService,
     ExaService,
     WebToolsService,
@@ -85,13 +81,14 @@ import { ToolExecutionDispatcherService } from './tool-execution-dispatcher.serv
     MeetingToolHandler,
     AgentMasterToolHandler,
     CommunicationToolHandler,
-    AgentToolAuthService,
+    TaskToolHandler,
     AgentToolAuthGuard,
   ],
   exports: [
     ToolService,
     ToolRegistryService,
     ToolExecutionService,
+    ToolHttpClient,
     ComposioService,
     ExaService,
     WebToolsService,
@@ -103,7 +100,7 @@ import { ToolExecutionDispatcherService } from './tool-execution-dispatcher.serv
     MeetingToolHandler,
     AgentMasterToolHandler,
     CommunicationToolHandler,
-    AgentToolAuthService,
+    TaskToolHandler,
     AgentToolAuthGuard,
   ],
 })

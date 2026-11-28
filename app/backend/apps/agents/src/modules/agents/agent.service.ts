@@ -98,6 +98,16 @@ export class AgentService {
       isActive: agentData.isActive ?? true,
     };
 
+    // REQ-0165：projectRole 归一（设项目才有角色；全局 bot 不存角色）。
+    const rawProjectId = typeof normalizedData.projectId === 'string' ? normalizedData.projectId.trim() : '';
+    if (rawProjectId) {
+      normalizedData.projectId = rawProjectId;
+      normalizedData.projectRole = normalizedData.projectRole === 'manager' ? 'manager' : 'member';
+    } else {
+      delete normalizedData.projectId;
+      delete normalizedData.projectRole;
+    }
+
     if (normalizedPromptTemplateRef) {
       normalizedData.promptTemplateRef = normalizedPromptTemplateRef;
     }
@@ -358,6 +368,47 @@ export class AgentService {
           ...(normalizedUpdates.$unset || {}),
           promptTemplateRef: 1,
         };
+      }
+    }
+
+    // REQ-0165：projectId 独占（设项目后不可再分配给其他项目，除非显式解绑）+ projectRole 归一。
+    const hasProjectIdField = Object.prototype.hasOwnProperty.call(updates, 'projectId');
+    const hasProjectRoleField = Object.prototype.hasOwnProperty.call(updates, 'projectRole');
+    if (hasProjectIdField) {
+      const nextProjectId = typeof updates.projectId === 'string' ? updates.projectId.trim() : '';
+      const currentProjectId = typeof existingAgent.projectId === 'string' ? existingAgent.projectId.trim() : '';
+      if (nextProjectId && currentProjectId && nextProjectId !== currentProjectId) {
+        throw new BadRequestException(
+          `Agent is already bound to project '${currentProjectId}'; unbind it before assigning to another project`,
+        );
+      }
+      if (nextProjectId) {
+        normalizedUpdates.projectId = nextProjectId;
+        if (!hasProjectRoleField && existingAgent.projectRole !== 'manager' && existingAgent.projectRole !== 'member') {
+          normalizedUpdates.projectRole = 'member';
+        }
+      } else {
+        // 显式解绑：清空 projectId 与 projectRole。
+        delete normalizedUpdates.projectId;
+        normalizedUpdates.$unset = {
+          ...(normalizedUpdates.$unset || {}),
+          projectId: 1,
+          projectRole: 1,
+        };
+      }
+    }
+    if (hasProjectRoleField) {
+      const role = (updates as any).projectRole;
+      if (role === undefined || role === null || role === '') {
+        delete normalizedUpdates.projectRole;
+        normalizedUpdates.$unset = {
+          ...(normalizedUpdates.$unset || {}),
+          projectRole: 1,
+        };
+      } else if (role === 'manager' || role === 'member') {
+        normalizedUpdates.projectRole = role;
+      } else {
+        throw new BadRequestException(`Invalid projectRole: ${role}`);
       }
     }
 

@@ -175,7 +175,7 @@ export class ToolExecutionService {
     }
     const agent = await this.agentModel
       .findOne(agentLookup)
-      .select({ id: 1, roleId: 1, tier: 1, tools: 1, permissions: 1, isActive: 1 })
+      .select({ id: 1, roleId: 1, tier: 1, tools: 1, permissions: 1, isActive: 1, projectId: 1 })
       .lean()
       .exec();
 
@@ -183,9 +183,34 @@ export class ToolExecutionService {
       throw new Error(`Agent not found or inactive: ${agentId}`);
     }
 
-    const requireActiveAgent = authMode === 'jwt';
+    // bot key（agent-api-key）要求 agent 活跃；project key / 内部上下文不强制活跃（REQ-0168）。
+    const requireActiveAgent = authMode === 'agent-api-key';
     if (agent.isActive !== true && requireActiveAgent) {
       throw new Error(`Agent not found or inactive: ${agentId}`);
+    }
+
+    // project key 授权：agentId 必须属于该 projectId（且非空白名单时须在白名单内）（REQ-0168）。
+    if (authMode === 'project-api-key') {
+      const projectId = String(executionContext?.auth?.projectId || '').trim();
+      if (!projectId) {
+        throw new Error('Missing project context for project key auth');
+      }
+      if (String(agent.projectId || '').trim() !== projectId) {
+        throw new Error(`Agent ${agentId} does not belong to project ${projectId}`);
+      }
+      const allowedAgentIds = (executionContext?.auth?.allowedAgentIds || [])
+        .map((item) => String(item || '').trim())
+        .filter(Boolean);
+      if (allowedAgentIds.length > 0) {
+        const agentObjectId = String((agent as any)?._id || '').trim();
+        const matches =
+          allowedAgentIds.includes(normalizedAgentId) ||
+          allowedAgentIds.includes(String((agent as any)?.id || '').trim()) ||
+          (agentObjectId && allowedAgentIds.includes(agentObjectId));
+        if (!matches) {
+          throw new Error(`Agent ${agentId} is not in the project key whitelist`);
+        }
+      }
     }
 
     const resolvedToolId = String(tool.canonicalId || tool.id || '').trim() || String(tool.id || '').trim();
@@ -202,7 +227,7 @@ export class ToolExecutionService {
     const strict = strictPermissions === 'true' || strictPermissions === '1' || strictPermissions === 'yes' || strictPermissions === 'on';
     const assignedToolIds = new Set((agent.tools || []).map((item) => String(item || '').trim()).filter(Boolean));
     const authFree = tool.authFree === true;
-    const enforceAssignment = strict || authMode === 'jwt' || assignedToolIds.size > 0;
+    const enforceAssignment = strict || authMode === 'agent-api-key' || assignedToolIds.size > 0;
     if (
       enforceAssignment
       && !authFree

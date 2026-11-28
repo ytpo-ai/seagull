@@ -19,9 +19,13 @@ export class Project {
   @Prop()
   localDirectory?: string;
 
-  /** 项目管理员 Employee ID 列表 */
+  /** 项目管理员 Employee ID 列表（成员内管理员子集）。 */
   @Prop({ type: [String], default: [] })
   adminIds: string[];
+
+  /** 项目成员 Employee ID 列表（含管理员，REQ-0165）。 */
+  @Prop({ type: [String], default: [] })
+  memberIds: string[];
 
   @Prop({ default: true })
   isActive: boolean;
@@ -43,5 +47,7 @@ export const ProjectSchema = SchemaFactory.createForClass(Project);
 ProjectSchema.index({ name: 1 });
 ProjectSchema.index({ slug: 1 }, { unique: true, sparse: true });
 ProjectSchema.index({ adminIds: 1 });
+ProjectSchema.index({ memberIds: 1 });
 ProjectSchema.index({ isActive: 1 });
 ProjectSchema.index({ adminIds: 1, isActive: 1 });
+ProjectSchema.index({ memberIds: 1, isActive: 1 });

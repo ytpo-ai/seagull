@@ -272,5 +272,6 @@
 | PLAN-0273 | [ROCK_CLIENT_OPTIMIZATION_PLAN.md](./ROCK_CLIENT_OPTIMIZATION_PLAN.md) | Plan: Rock 端三项优化（归档目录 / connector key 设置 / deepseek listing） | done |
 | PLAN-0274 | [TEAM_MANAGEMENT_PAGE_OPTIMIZATION_PLAN.md](./TEAM_MANAGEMENT_PAGE_OPTIMIZATION_PLAN.md) | 团队管理（人力资源）页优化：部门/岗位实体+CRUD、邀请闭环、u_ 前缀数据表 | done |
 | PLAN-0275 | [AGENT_DESCRIPTION_REMOVAL_PLAN.md](./AGENT_DESCRIPTION_REMOVAL_PLAN.md) | 删除 Agent.description 并统一身份注入为 systemPrompt（含删除 CTO 自动化） | done |
+| PLAN-0276 | [TOOL_AUTH_UNIFY_BOT_PROJECT_KEY_PLAN.md](./TOOL_AUTH_UNIFY_BOT_PROJECT_KEY_PLAN.md) | 工具鉴权统一（bot key + project key 双凭证）与项目权限模型 | approved |
 
-**合计**： 252 个计划文档。
+**合计**： 253 个计划文档。

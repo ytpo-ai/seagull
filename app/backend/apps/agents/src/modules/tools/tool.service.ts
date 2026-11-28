@@ -2,12 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { ToolExecutionContext } from './tool-execution-context.type';
 import { ToolExecutionService } from './tool-execution.service';
 import { ToolRegistryService } from './tool-registry.service';
+import { ToolHttpClient } from './tool-http-client.service';
 
 @Injectable()
 export class ToolService {
   constructor(
     private readonly registry: ToolRegistryService,
     private readonly execution: ToolExecutionService,
+    private readonly toolHttpClient: ToolHttpClient,
   ) {}
 
   async seedBuiltinTools(mode: 'sync' | 'append' = 'sync'): Promise<void> {
@@ -68,6 +70,20 @@ export class ToolService {
 
   async executeTool(toolId: string, agentId: string, params: any, taskId?: string, executionContext?: ToolExecutionContext) {
     return this.execution.executeTool(toolId, agentId, params, taskId, executionContext);
+  }
+
+  /**
+   * 内部 runtime 工具调用：物理走 HTTP 网关 + bot key（REQ-0169）。
+   * 供 agent-executor 等内部调用点替换进程内直调。
+   */
+  async executeToolViaGateway(
+    toolId: string,
+    agentId: string,
+    params: any,
+    taskId?: string,
+    executionContext?: ToolExecutionContext,
+  ) {
+    return this.toolHttpClient.executeTool(toolId, agentId, params, taskId, executionContext);
   }
 
   async getToolExecutions(agentId?: string, toolId?: string) {

@@ -53,6 +53,7 @@ export interface ListWorkItemsFilter {
   type?: WorkItemType;
   status?: WorkItemStatus;
   executorId?: string;
+  assignee?: string;
   projectId?: string;
   parentId?: string;
   /** 是否未分配（任务池）：true=仅未分配任务（type=task 且 assignee/executorId 均空）；false=排除未分配任务 */

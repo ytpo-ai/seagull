@@ -27,7 +27,7 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import Toast from '../components/Toast';
 import { useToast } from '../hooks/useToast';
 
-type TabType = 'info' | 'agents' | 'api-keys';
+type TabType = 'info' | 'agents' | 'members' | 'api-keys';
 
 const ProjectDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -45,6 +45,9 @@ const ProjectDetail: React.FC = () => {
   const [confirmDeleteProject, setConfirmDeleteProject] = useState(false);
   const [pendingRemoveAgent, setPendingRemoveAgent] = useState<Agent | null>(null);
   const [pendingRevokeKey, setPendingRevokeKey] = useState<ProjectApiKey | null>(null);
+  const [showAddMember, setShowAddMember] = useState(false);
+  const [memberSearch, setMemberSearch] = useState('');
+  const [pendingRemoveMember, setPendingRemoveMember] = useState<{ id: string; name: string } | null>(null);
 
   const {
     data: project,
@@ -77,6 +80,12 @@ const ProjectDetail: React.FC = () => {
     employeeService.getEmployees(),
   );
 
+  const { data: members, refetch: refetchMembers } = useQuery(
+    ['project-members', id],
+    () => projectService.listMembers(id!),
+    { enabled: !!id },
+  );
+
   const roleMap = useMemo(() => {
     const map = new Map<string, AgentBusinessRole>();
     for (const role of businessRoles || []) {
@@ -92,6 +101,21 @@ const ProjectDetail: React.FC = () => {
     }
     return map;
   }, [employees]);
+
+  const memberIds = useMemo(() => new Set(members?.memberIds || []), [members]);
+  const adminIdSet = useMemo(() => new Set(members?.adminIds || []), [members]);
+  const availableMembers = useMemo(
+    () =>
+      employees
+        .filter((emp: any) => !memberIds.has(emp.id))
+        .filter(
+          (emp: any) =>
+            !memberSearch ||
+            (emp.name || '').toLowerCase().includes(memberSearch.toLowerCase()) ||
+            (emp.email || '').toLowerCase().includes(memberSearch.toLowerCase()),
+        ),
+    [employees, memberIds, memberSearch],
+  );
 
   const deleteMutation = useMutation((pid: string) => projectService.deleteProject(pid), {
     onSuccess: () => {
@@ -155,6 +179,51 @@ const ProjectDetail: React.FC = () => {
       },
       onError: (err: any) => {
         showToast('error', err?.response?.data?.message || '移除失败，请稍后重试');
+      },
+    },
+  );
+
+  const setRoleMutation = useMutation(
+    ({ agentId, projectRole }: { agentId: string; projectRole: 'manager' | 'member' }) =>
+      projectService.setAgentProjectRole(id!, agentId, projectRole),
+    {
+      onSuccess: () => {
+        refetchAgents();
+        showToast('success', '已更新 Agent 项目角色');
+      },
+      onError: (err: any) => {
+        showToast('error', err?.response?.data?.message || '更新角色失败，请稍后重试');
+      },
+    },
+  );
+
+  const addMemberMutation = useMutation(
+    (employeeId: string) => projectService.addMember(id!, employeeId),
+    {
+      onSuccess: () => {
+        queryClient.invalidateQueries(['project', id]);
+        refetchMembers();
+        setShowAddMember(false);
+        setMemberSearch('');
+        showToast('success', '已添加项目成员');
+      },
+      onError: (err: any) => {
+        showToast('error', err?.response?.data?.message || '添加成员失败，请稍后重试');
+      },
+    },
+  );
+
+  const removeMemberMutation = useMutation(
+    (employeeId: string) => projectService.removeMember(id!, employeeId),
+    {
+      onSuccess: () => {
+        queryClient.invalidateQueries(['project', id]);
+        refetchMembers();
+        setPendingRemoveMember(null);
+        showToast('success', '已移除项目成员');
+      },
+      onError: (err: any) => {
+        showToast('error', err?.response?.data?.message || '移除成员失败，请稍后重试');
       },
     },
   );
@@ -301,7 +370,7 @@ const ProjectDetail: React.FC = () => {
           )}
           <div className="flex items-center space-x-1">
             <UserGroupIcon className="w-4 h-4" />
-            <span>{project.adminIds?.length || 0} 位管理员</span>
+            <span>{members?.memberIds?.length ?? project.memberIds?.length ?? 0} 位成员</span>
           </div>
           <div className="flex items-center space-x-1">
             <CommandLineIcon className="w-4 h-4" />
@@ -324,6 +393,7 @@ const ProjectDetail: React.FC = () => {
         {([
           ['info', '基本信息'],
           ['agents', `Agents (${projectAgents?.length || 0})`],
+          ['members', `成员 (${members?.memberIds?.length ?? 0})`],
           ['api-keys', `API Keys (${apiKeys?.length || 0})`],
         ] as const).map(([tab, label]) => (
           <button
@@ -448,6 +518,23 @@ const ProjectDetail: React.FC = () => {
                       <p className="text-xs text-muted-foreground mt-0.5">
                         {resolveAgentRoleDisplayName(agent.roleId, roleMap)} · {agent.model?.name || '—'}
                       </p>
+                      <div className="flex items-center space-x-2 mt-1">
+                        <Badge variant={agent.projectRole === 'manager' ? 'warning' : 'neutral'}>
+                          {agent.projectRole === 'manager' ? '管理' : '成员'}
+                        </Badge>
+                        <button
+                          onClick={() =>
+                            setRoleMutation.mutate({
+                              agentId: agent.id,
+                              projectRole: agent.projectRole === 'manager' ? 'member' : 'manager',
+                            })
+                          }
+                          disabled={setRoleMutation.isLoading}
+                          className="text-xs text-primary hover:underline disabled:opacity-50"
+                        >
+                          {agent.projectRole === 'manager' ? '设为成员' : '设为管理'}
+                        </button>
+                      </div>
                     </div>
                   </div>
                   <button
@@ -460,6 +547,72 @@ const ProjectDetail: React.FC = () => {
                   </button>
                 </div>
               ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Tab: Members */}
+      {activeTab === 'members' && (
+        <div className="bg-card rounded-xl border border-border p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-foreground">项目成员</h3>
+            <Button variant="primary" onClick={() => setShowAddMember(true)}>
+              <PlusIcon className="w-4 h-4 mr-1" />
+              添加成员
+            </Button>
+          </div>
+
+          <p className="text-sm text-muted-foreground mb-4">
+            管理员是成员中的管理子集；项目专属 bot 只能被本项目成员认领。
+          </p>
+
+          {!members || members.memberIds.length === 0 ? (
+            <div className="text-center py-8">
+              <UserGroupIcon className="w-12 h-12 mx-auto text-muted-foreground/40" />
+              <p className="mt-2 text-sm text-muted-foreground">暂无成员，点击右上角「添加成员」</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {members.memberIds.map((memberId: string) => {
+                const isAdmin = adminIdSet.has(memberId);
+                return (
+                  <div
+                    key={memberId}
+                    className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/50"
+                  >
+                    <div className="flex items-center space-x-3 min-w-0">
+                      <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center shrink-0">
+                        <UserGroupIcon className="w-4 h-4 text-muted-foreground" />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="font-medium text-sm text-foreground truncate">
+                          {employeeNameMap.get(memberId) || memberId}
+                        </span>
+                        <span className="ml-2 text-xs text-muted-foreground font-mono">{memberId}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center space-x-2 shrink-0">
+                      <Badge variant={isAdmin ? 'warning' : 'neutral'}>
+                        {isAdmin ? '管理员' : '成员'}
+                      </Badge>
+                      <button
+                        onClick={() =>
+                          setPendingRemoveMember({
+                            id: memberId,
+                            name: employeeNameMap.get(memberId) || memberId,
+                          })
+                        }
+                        className="p-1.5 text-muted-foreground hover:text-destructive rounded-lg hover:bg-destructive/10"
+                        title="移除成员"
+                        aria-label={`移除成员 ${memberId}`}
+                      >
+                        <TrashIcon className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
@@ -611,6 +764,67 @@ const ProjectDetail: React.FC = () => {
         </div>
       )}
 
+      {/* Add Member Modal */}
+      {showAddMember && (
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+          onClick={() => setShowAddMember(false)}
+        >
+          <div
+            className="bg-card rounded-xl shadow-xl w-full max-w-md p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-lg font-semibold text-foreground mb-4">添加项目成员</h3>
+
+            <div className="mb-4">
+              <Input
+                type="text"
+                value={memberSearch}
+                onChange={(e) => setMemberSearch(e.target.value)}
+                placeholder="搜索员工（姓名/邮箱）..."
+                autoFocus
+              />
+            </div>
+
+            <div className="max-h-64 overflow-y-auto space-y-2">
+              {availableMembers.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-4">
+                  {memberSearch ? '未找到匹配的员工' : '没有可添加的员工'}
+                </p>
+              ) : (
+                availableMembers.map((emp: any) => (
+                  <button
+                    key={emp.id}
+                    onClick={() => addMemberMutation.mutate(emp.id)}
+                    disabled={addMemberMutation.isLoading}
+                    className="w-full flex items-center space-x-3 p-3 rounded-lg hover:bg-muted transition-colors text-left disabled:opacity-50"
+                  >
+                    <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center flex-shrink-0">
+                      <UserGroupIcon className="w-4 h-4 text-muted-foreground" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-foreground truncate">
+                        {emp.name || emp.email || emp.id}
+                      </p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {emp.email || emp.id}
+                      </p>
+                    </div>
+                    <PlusIcon className="w-4 h-4 text-muted-foreground" />
+                  </button>
+                ))
+              )}
+            </div>
+
+            <div className="flex justify-end mt-4">
+              <Button variant="secondary" onClick={() => setShowAddMember(false)}>
+                取消
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Create API Key Modal */}
       {showCreateKey && (
         <div
@@ -718,6 +932,21 @@ const ProjectDetail: React.FC = () => {
         confirmText="移除"
         variant="danger"
         loading={removeAgentMutation.isLoading}
+      />
+
+      <ConfirmDialog
+        open={!!pendingRemoveMember}
+        onClose={() => setPendingRemoveMember(null)}
+        onConfirm={() => pendingRemoveMember && removeMemberMutation.mutate(pendingRemoveMember.id)}
+        title="移除成员"
+        description={
+          <>
+            确定要从项目中移除成员 <span className="font-medium text-foreground">「{pendingRemoveMember?.name}」</span> 吗？
+          </>
+        }
+        confirmText="移除"
+        variant="danger"
+        loading={removeMemberMutation.isLoading}
       />
 
       <ConfirmDialog

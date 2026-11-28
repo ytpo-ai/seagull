@@ -1,5 +1,7 @@
 # Agent Tool 鉴权升级技术设计（Agent Credential + JWT）
 
+> ⚠️ **已弃用（deprecated）**：本文描述的 `ak_live/as_live` → JWT 工具执行鉴权机制，已被 [PLAN-0276 工具鉴权统一](../plan/TOOL_AUTH_UNIFY_BOT_PROJECT_KEY_PLAN.md) 取代——工具调用统一改为网关 **bot key（`sk-agent-*`）/ project key（`sk-proj-*`）** 双凭证，本文所述 JWT 全链路将删除（[REQ-0170](../requirement/REQ-0170_REMOVE_AGENT_TOOL_JWT.md)）。仅作历史参考，**不要据以实现**。
+
 ## 1. 背景与问题
 
 当前 tools 调用链以内部签名头为主，主体身份固定为 system。该模式在“内部服务互调”场景可用，但存在以下问题：

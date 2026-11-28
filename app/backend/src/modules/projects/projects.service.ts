@@ -15,7 +15,7 @@ import {
   ProjectApiKeyDocument,
 } from '../../shared/schemas/project-api-key.schema';
 import { Employee, EmployeeDocument } from '../../shared/schemas/employee.schema';
-import { CreateProjectDto, UpdateProjectDto, CreateApiKeyDto, AssignAgentDto } from './dto/project.dto';
+import { CreateProjectDto, UpdateProjectDto, CreateApiKeyDto, AssignAgentDto, AddMemberDto } from './dto/project.dto';
 import { getTierByEmployeeRole, normalizeAgentRoleTier } from '../../shared/role-tier';
 import { GatewayUserContext } from '@libs/contracts';
 import { AgentClientService } from '../agents-client/agent-client.service';
@@ -29,6 +29,7 @@ export interface ProjectResponse {
   localDirectory?: string;
   externalLink?: string;
   adminIds: string[];
+  memberIds: string[];
   isActive: boolean;
   createdAt?: Date;
   updatedAt?: Date;
@@ -83,7 +84,12 @@ export class ProjectsService {
     }
 
     const projects = await this.projectModel
-      .find({ adminIds: userContext.employeeId })
+      .find({
+        $or: [
+          { adminIds: userContext.employeeId },
+          { memberIds: userContext.employeeId },
+        ],
+      })
       .select({ _id: 1 })
       .exec();
     return projects.map((p) => p._id.toString());
@@ -105,6 +111,23 @@ export class ProjectsService {
     }
   }
 
+  /** 校验用户是否为项目成员（读权限）；null 视为内部调用跳过 */
+  private async assertProjectMemberAccess(projectId: string, userContext: GatewayUserContext | null): Promise<void> {
+    if (!userContext) return;
+
+    if (await this.isSystemAdmin(userContext)) return;
+
+    const project = await this.projectModel.findById(projectId).exec();
+    if (!project) {
+      throw new NotFoundException('项目不存在');
+    }
+
+    const memberIds = project.memberIds || [];
+    if (!memberIds.includes(userContext.employeeId) && !project.adminIds.includes(userContext.employeeId)) {
+      throw new ForbiddenException('无权限访问该项目');
+    }
+  }
+
   // ==================== Project CRUD ====================
 
   async createProject(dto: CreateProjectDto): Promise<ProjectResponse> {
@@ -121,13 +144,18 @@ export class ProjectsService {
       }
     }
 
+    const adminIds = dto.adminIds || [];
+    // 成员 = 显式成员 ∪ 管理员（保证 adminIds ⊆ memberIds）。
+    const memberIds = Array.from(new Set([...(dto.memberIds || []), ...adminIds]));
+
     const project = new this.projectModel({
       name: dto.name,
       ...(slug ? { slug } : {}),
       description: dto.description,
       localDirectory: dto.localDirectory,
       externalLink: dto.externalLink,
-      adminIds: dto.adminIds || [],
+      adminIds,
+      memberIds,
       isActive: true,
     });
 
@@ -146,7 +174,7 @@ export class ProjectsService {
   }
 
   async getProject(projectId: string, userContext: GatewayUserContext | null): Promise<ProjectResponse> {
-    await this.assertProjectAccess(projectId, userContext);
+    await this.assertProjectMemberAccess(projectId, userContext);
     const project = await this.projectModel.findById(projectId).exec();
     if (!project) {
       throw new NotFoundException('项目不存在');
@@ -177,6 +205,13 @@ export class ProjectsService {
     if (dto.localDirectory !== undefined) update.localDirectory = dto.localDirectory;
     if (dto.externalLink !== undefined) update.externalLink = dto.externalLink;
     if (dto.adminIds !== undefined) update.adminIds = dto.adminIds;
+    if (dto.memberIds !== undefined) {
+      // 成员必须包含全部管理员（adminIds ⊆ memberIds）。
+      const adminIds = dto.adminIds !== undefined
+        ? dto.adminIds
+        : ((await this.projectModel.findById(projectId).select({ adminIds: 1 }).lean().exec())?.adminIds || []);
+      update.memberIds = Array.from(new Set([...dto.memberIds, ...adminIds]));
+    }
     if (dto.isActive !== undefined) update.isActive = dto.isActive;
 
     // slug 仅在显式提供时变更：非空则规范化并校验唯一，空则清空（回退 ObjectId 目录名）。
@@ -242,14 +277,25 @@ export class ProjectsService {
       throw new NotFoundException(`Agent ${dto.agentId} 不存在`);
     }
 
-    const updatedAgent = await this.agentClientService.updateAgent(dto.agentId, { projectId } as any);
+    // REQ-0165：bot 项目独占——已归属其他项目的 bot 不可再分配，除非显式解绑。
+    if (agent.projectId && agent.projectId !== projectId) {
+      throw new BadRequestException(
+        `Agent ${dto.agentId} 已归属项目 ${agent.projectId}，需先解除绑定后再分配`,
+      );
+    }
+
+    const projectRole = dto.projectRole || agent.projectRole || 'member';
+    const updatedAgent = await this.agentClientService.updateAgent(dto.agentId, {
+      projectId,
+      projectRole,
+    } as any);
 
     const project = await this.projectModel.findById(projectId).exec();
     if (!project) {
       throw new NotFoundException('项目不存在');
     }
 
-    this.logger.log(`Agent ${dto.agentId} assigned to project ${projectId}`);
+    this.logger.log(`Agent ${dto.agentId} assigned to project ${projectId} (role=${projectRole})`);
     return {
       project: this.toProjectResponse(project),
       agent: updatedAgent,
@@ -271,7 +317,11 @@ export class ProjectsService {
       throw new BadRequestException(`Agent ${agentId} 不属于项目 ${projectId}`);
     }
 
-    const updatedAgent = await this.agentClientService.updateAgent(agentId, { projectId: null } as any);
+    // 解绑：清空 projectId 与 projectRole，回到全局 Agent。
+    const updatedAgent = await this.agentClientService.updateAgent(agentId, {
+      projectId: null,
+      projectRole: undefined,
+    } as any);
 
     const project = await this.projectModel.findById(projectId).exec();
     if (!project) {
@@ -286,8 +336,103 @@ export class ProjectsService {
   }
 
   async getProjectAgents(projectId: string, userContext: GatewayUserContext | null): Promise<Agent[]> {
-    await this.assertProjectAccess(projectId, userContext);
+    await this.assertProjectMemberAccess(projectId, userContext);
     return this.agentClientService.getAllAgents({ projectId });
+  }
+
+  /** 设置项目内 bot 角色（manager/member）。 */
+  async setAgentProjectRole(
+    projectId: string,
+    agentId: string,
+    projectRole: 'manager' | 'member',
+    userContext: GatewayUserContext | null,
+  ): Promise<{ project: ProjectResponse; agent: any }> {
+    await this.assertProjectAccess(projectId, userContext);
+
+    const agent = await this.agentClientService.getAgent(agentId);
+    if (!agent) {
+      throw new NotFoundException(`Agent ${agentId} 不存在`);
+    }
+    if (agent.projectId !== projectId) {
+      throw new BadRequestException(`Agent ${agentId} 不属于项目 ${projectId}`);
+    }
+
+    const updatedAgent = await this.agentClientService.updateAgent(agentId, { projectRole } as any);
+
+    const project = await this.projectModel.findById(projectId).exec();
+    if (!project) {
+      throw new NotFoundException('项目不存在');
+    }
+
+    this.logger.log(`Agent ${agentId} projectRole set to ${projectRole} in project ${projectId}`);
+    return {
+      project: this.toProjectResponse(project),
+      agent: updatedAgent,
+    };
+  }
+
+  // ==================== 项目成员管理（REQ-0165） ====================
+
+  async listMembers(projectId: string, userContext: GatewayUserContext | null): Promise<{
+    adminIds: string[];
+    memberIds: string[];
+  }> {
+    await this.assertProjectMemberAccess(projectId, userContext);
+    const project = await this.projectModel.findById(projectId).exec();
+    if (!project) {
+      throw new NotFoundException('项目不存在');
+    }
+    return {
+      adminIds: project.adminIds || [],
+      memberIds: project.memberIds || [],
+    };
+  }
+
+  async addMember(
+    projectId: string,
+    dto: AddMemberDto,
+    userContext: GatewayUserContext | null,
+  ): Promise<ProjectResponse> {
+    await this.assertProjectAccess(projectId, userContext);
+
+    const project = await this.projectModel.findById(projectId).exec();
+    if (!project) {
+      throw new NotFoundException('项目不存在');
+    }
+
+    const memberIds = new Set(project.memberIds || []);
+    memberIds.add(dto.employeeId);
+
+    project.memberIds = Array.from(memberIds);
+    project.updatedAt = new Date();
+    await project.save();
+
+    this.logger.log(`Added member ${dto.employeeId} to project ${projectId}`);
+    return this.toProjectResponse(project);
+  }
+
+  async removeMember(
+    projectId: string,
+    employeeId: string,
+    userContext: GatewayUserContext | null,
+  ): Promise<ProjectResponse> {
+    await this.assertProjectAccess(projectId, userContext);
+
+    const project = await this.projectModel.findById(projectId).exec();
+    if (!project) {
+      throw new NotFoundException('项目不存在');
+    }
+
+    if ((project.adminIds || []).includes(employeeId)) {
+      throw new BadRequestException('管理员需先从 adminIds 移除后，方可移出成员');
+    }
+
+    project.memberIds = (project.memberIds || []).filter((id) => id !== employeeId);
+    project.updatedAt = new Date();
+    await project.save();
+
+    this.logger.log(`Removed member ${employeeId} from project ${projectId}`);
+    return this.toProjectResponse(project);
   }
 
   // ==================== API Key 管理 ====================
@@ -394,6 +539,7 @@ export class ProjectsService {
       localDirectory: project.localDirectory,
       externalLink: project.externalLink,
       adminIds: project.adminIds || [],
+      memberIds: project.memberIds || [],
       isActive: project.isActive,
       createdAt: project.createdAt,
       updatedAt: project.updatedAt,

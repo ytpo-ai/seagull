@@ -93,6 +93,10 @@
 | [ROCK_CLIENT_OPTIMIZATION_PLAN](../plan/ROCK_CLIENT_OPTIMIZATION_PLAN.md) | [REQ-0158 任务归档目录 tasks → .tasks + 启动迁移](../requirement/REQ-0158_ROCK_TASK_ARCHIVE_DOT_TASKS.md)（in-review） | [开发记录](../development/REQ-0158_DEVELOPMENT.md) | — |
 | | [REQ-0159 connector key 设置页可修改](../requirement/REQ-0159_ROCK_CONNECTOR_KEY_SETTINGS_EDIT.md)（in-review） | [开发记录](../development/REQ-0159_DEVELOPMENT.md) | — |
 | | [REQ-0160 抑制 deepseek 模型 listing 与添加模型提示](../requirement/REQ-0160_ROCK_DEEPSEEK_LISTING_SUPPRESS.md)（in-review） | [开发记录](../development/REQ-0160_DEVELOPMENT.md) | — |
+| [TOOL_AUTH_UNIFY_BOT_PROJECT_KEY_PLAN](../plan/TOOL_AUTH_UNIFY_BOT_PROJECT_KEY_PLAN.md) | [REQ-0165 项目权限模型（成员 + bot 角色 + 绑定约束）](../requirement/REQ-0165_PROJECT_MEMBER_BOT_ROLE.md)（done） | [开发记录](../development/REQ-0165_DEVELOPMENT.md) | — |
+| | [REQ-0166 `sk-agent-*` AES-256-GCM 改造 + 明文恢复](../requirement/REQ-0166_AGENT_KEY_AES.md)（done） | [开发记录](../development/REQ-0166_DEVELOPMENT.md) | — |
+| | [REQ-0167 网关 bot/project 双 key 鉴权分支](../requirement/REQ-0167_GATEWAY_BOT_PROJECT_KEY.md)（done） | [开发记录](../development/REQ-0167_DEVELOPMENT.md) | — |
+| | [REQ-0171 Rock 部署弹窗（不主动部署 MCP）](../requirement/REQ-0171_ROCK_DEPLOY_MCP_DIALOG.md)（done） | [开发记录](../development/REQ-0171_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

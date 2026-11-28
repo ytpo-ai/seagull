@@ -170,6 +170,7 @@ export class WorkQueueService {
     if (filter.status) query.status = filter.status;
     else query.status = { $ne: 'cancelled' as WorkItemStatus };
     if (filter.executorId) query.executorId = filter.executorId;
+    if (filter.assignee) query.assignee = filter.assignee;
     if (filter.projectId) query.projectId = filter.projectId;
     if (filter.parentId) query.parentId = filter.parentId;
     if (filter.unassigned === true) {

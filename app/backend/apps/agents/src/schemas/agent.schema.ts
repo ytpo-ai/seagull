@@ -124,7 +124,11 @@ export class Agent {
   apiKeyId?: string; // 关联的API密钥ID
 
   @Prop({ index: true })
-  projectId?: string; // 所属项目ID，为空表示全局 Agent
+  projectId?: string; // 所属项目ID，为空表示全局 Agent（REQ-0165：设项目后独占，不可再分配给其他项目）
+
+  /** 项目内角色：manager=管理 / member=非管理；仅当 projectId 存在时有效（REQ-0165）。 */
+  @Prop({ enum: ['manager', 'member'], default: 'member' })
+  projectRole?: 'manager' | 'member';
 
   @Prop({ type: String, index: true })
   position?: Position; // 岗位（专属助理继承维度，与 role/tier 解耦）

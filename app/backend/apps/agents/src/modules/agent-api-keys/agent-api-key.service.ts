@@ -1,9 +1,10 @@
-import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { createHash, randomBytes } from 'crypto';
 import { AgentApiKey, AgentApiKeyDocument } from '../../schemas/agent-api-key.schema';
 import { Agent, AgentDocument } from '../../schemas/agent.schema';
+import { EncryptionUtil } from '../../../../../src/shared/utils/encryption.util';
 
 /** Agent API Key 前缀标识（与 Project API Key 的 sk-proj- 分层） */
 const AGENT_API_KEY_PREFIX = 'sk-agent-';
@@ -29,7 +30,7 @@ export class AgentApiKeyService {
   ) {}
 
   /**
-   * 生成新的 Agent API Key（明文仅返回一次）。
+   * 生成新的 Agent API Key（明文仅返回一次，存储为 AES-256-GCM 密文 + 查表指纹）。
    */
   async generate(
     agentId: string,
@@ -41,7 +42,8 @@ export class AgentApiKeyService {
     const expiresAt = this.parseExpiresAt(input.expiresAt);
     const doc = await this.agentApiKeyModel.create({
       agentId,
-      keyHash: this.hashKey(rawKey),
+      keyFingerprint: this.fingerprintKey(rawKey),
+      keyCiphertext: this.encryptKey(rawKey),
       keyPrefix: this.buildKeyPrefix(rawKey),
       name: (input.name || 'default').trim() || 'default',
       isActive: true,
@@ -60,7 +62,7 @@ export class AgentApiKeyService {
   }
 
   /**
-   * 鉴权：rawKey → agentId（REQ-005 Proxy 第 1 步复用）。
+   * 鉴权：rawKey → agentId（REQ-005 Proxy 第 1 步复用；REQ-0166 按查表指纹匹配）。
    * 返回 null 表示无效/已失效/已过期。
    */
   async resolveAgentByKey(rawKey: string): Promise<{ agentId: string; keyId: string } | null> {
@@ -68,7 +70,7 @@ export class AgentApiKeyService {
     if (!key) return null;
 
     const doc = await this.agentApiKeyModel
-      .findOne({ keyHash: this.hashKey(key), isActive: true })
+      .findOne({ keyFingerprint: this.fingerprintKey(key), isActive: true })
       .exec();
     if (!doc) return null;
 
@@ -87,12 +89,75 @@ export class AgentApiKeyService {
   }
 
   /**
-   * 列出 agent 的 API Key（脱敏：不含 hash/明文）。
+   * 恢复 agent 指定 key 的明文（REQ-0166）。
+   * 仅供受信内部服务（runtime 走 HTTP 网关时出示）调用，返回明文并记录审计日志。
+   * 存量 sha256 旧 key 无 keyCiphertext，返回 null（需重签）。
+   */
+  async getKeyPlaintext(agentId: string, keyId: string): Promise<string | null> {
+    const doc = await this.findOwnedKey(agentId, keyId);
+    if (!doc.keyCiphertext) {
+      this.logger.warn(
+        `[agent_key_plaintext_missing] agentId=${agentId} keyId=${keyId} - legacy sha256 key without ciphertext`,
+      );
+      return null;
+    }
+
+    let plaintext: string;
+    try {
+      plaintext = this.decryptKey(doc.keyCiphertext);
+    } catch (error) {
+      this.logger.error(
+        `[agent_key_plaintext_decrypt_failed] agentId=${agentId} keyId=${keyId} error=${
+          error instanceof Error ? error.message : 'unknown'
+        }`,
+      );
+      throw new ForbiddenException('Agent API Key 明文解密失败');
+    }
+
+    this.logger.log(`[agent_key_plaintext_accessed] agentId=${agentId} keyId=${keyId}`);
+    return plaintext;
+  }
+
+  /**
+   * 内部 runtime 取可出示的 bot key 明文（REQ-0169）。
+   * 优先返回最近的 active + 有密文的 key；若不存在则自动生成一把（runtime 专属），
+   * 保证内部 runtime 走 HTTP 网关时始终有 `sk-agent-*` 可用。
+   */
+  async getRuntimeKeyPlaintext(agentId: string): Promise<{ keyId: string; plaintext: string } | null> {
+    const doc = await this.agentApiKeyModel
+      .findOne({
+        agentId,
+        isActive: true,
+        keyCiphertext: { $exists: true, $nin: [null, ''] },
+      })
+      .sort({ createdAt: -1 })
+      .exec();
+
+    if (doc?.keyCiphertext) {
+      try {
+        return { keyId: doc._id.toString(), plaintext: this.decryptKey(doc.keyCiphertext) };
+      } catch (error) {
+        this.logger.error(
+          `[runtime_key_decrypt_failed] agentId=${agentId} keyId=${doc._id} error=${
+            error instanceof Error ? error.message : 'unknown'
+          }`,
+        );
+        return null;
+      }
+    }
+
+    // 无可用 key → 自动生成（仅 runtime 使用，明文不对外展示）。
+    const generated = await this.generate(agentId, { name: 'runtime-internal' });
+    return { keyId: generated.keyId, plaintext: generated.key };
+  }
+
+  /**
+   * 列出 agent 的 API Key（脱敏：不含密文/指纹/明文）。
    */
   async list(agentId: string): Promise<Array<Record<string, unknown>>> {
     const docs = await this.agentApiKeyModel
       .find({ agentId })
-      .select({ keyHash: 0 })
+      .select({ keyCiphertext: 0, keyFingerprint: 0 })
       .sort({ createdAt: -1 })
       .lean()
       .exec();
@@ -137,7 +202,8 @@ export class AgentApiKeyService {
     const expiresAt = this.parseExpiresAt(input.expiresAt);
     const doc = await this.agentApiKeyModel.create({
       agentId,
-      keyHash: this.hashKey(rawKey),
+      keyFingerprint: this.fingerprintKey(rawKey),
+      keyCiphertext: this.encryptKey(rawKey),
       keyPrefix: this.buildKeyPrefix(rawKey),
       name: (input.name || oldDoc.name || 'default').trim() || 'default',
       isActive: true,
@@ -183,8 +249,17 @@ export class AgentApiKeyService {
     return `${AGENT_API_KEY_PREFIX}${randomBytes(24).toString('hex')}`;
   }
 
-  private hashKey(rawKey: string): string {
+  /** 确定性查表指纹（sha256，AES-GCM 随机 IV 不可比，鉴权须用确定性指纹）。 */
+  private fingerprintKey(rawKey: string): string {
     return createHash('sha256').update(rawKey).digest('hex');
+  }
+
+  private encryptKey(rawKey: string): string {
+    return EncryptionUtil.encrypt(rawKey);
+  }
+
+  private decryptKey(ciphertext: string): string {
+    return EncryptionUtil.decrypt(ciphertext).trim();
   }
 
   private buildKeyPrefix(rawKey: string): string {

@@ -1,5 +1,15 @@
 # Agent Tool（工具管理与执行）
 
+## 需求追溯
+
+| Plan | Requirement | Development | Fix |
+|------|-------------|-------------|-----|
+| [TOOL_AUTH_UNIFY_BOT_PROJECT_KEY_PLAN](../plan/TOOL_AUTH_UNIFY_BOT_PROJECT_KEY_PLAN.md) | [REQ-0168 工具执行鉴权统一](../requirement/REQ-0168_TOOL_EXEC_AUTH_UNIFY.md)（done） | [开发记录](../development/REQ-0168_DEVELOPMENT.md) | — |
+| | [REQ-0169 内部 runtime 工具调用改走 HTTP 网关 + bot key](../requirement/REQ-0169_INTERNAL_RUNTIME_HTTP.md)（done） | [开发记录](../development/REQ-0169_DEVELOPMENT.md) | — |
+| | [REQ-0170 删除 `ak_live/as_live` 全链路](../requirement/REQ-0170_REMOVE_AGENT_TOOL_JWT.md)（done） | [开发记录](../development/REQ-0170_DEVELOPMENT.md) | — |
+| | [REQ-0172 工具相关文档弃用标记](../requirement/REQ-0172_TOOL_DOCS_DEPRECATE.md)（done） | [开发记录](../development/REQ-0172_DEVELOPMENT.md) | — |
+| | [REQ-0173 任务管理工具](../requirement/REQ-0173_TASK_MANAGEMENT_TOOLS.md)（done） | [开发记录](../development/REQ-0173_DEVELOPMENT.md) | — |
+
 ## 1. 功能设计
 
 ### 1.1 目标
@@ -45,7 +55,7 @@
 16. 编排上下文分级：Orchestration MCP 新增 `meeting/autonomous` 双上下文断言，允许 CTO 在非会议场景发起编排治理。
 17. 工具分发架构：`ToolService` 逐步转为编排层，具体域逻辑拆分至 `InternalApiClient`、`ToolGovernanceService` 及多类 handler（orchestration/requirement/repo/model/skill/audit/meeting）。
 18. 内置工具目录治理：`builtin-tool-catalog.ts` 承载内置工具清单，`builtin-tool-definitions.ts` 承载常量与清理列表，减少 `tool.service.ts` 静态数据耦合。
-19. 鉴权升级：新增 Agent Credential + JWT token exchange，`POST /tools/:id/execute` 在 `hybrid/jwt-strict` 模式下支持 Bearer token 并在执行入口统一执行 scope/白名单/requiredPermissions 校验。
+19. 鉴权统一（2026-11-28，PLAN-0276）：~~旧 Agent Credential + JWT token exchange（`ak_live/as_live` → HS256）已全链路删除~~；`POST /tools/:id/execute` 改为网关 **bot key（`sk-agent-*`）/ project key（`sk-proj-*`）** 双凭证鉴权，内部 runtime 亦物理走 HTTP 网关 + bot key（REQ-0165~0170）。
 20. 内部消息工具：新增 `builtin.sys-mg.mcp.inner-message.send-internal-message`，Agent 可直连 legacy `/inner-messages/direct` 发内部消息，并返回 `messageId/status/sentAt` 作为发送回执。
 21. 手动 seed 支持 `--mode=append|sync`：`append` 仅追加新内置工具/新 profile，并对已存在 profile 仅追加 `tools`；默认 `sync` 保持全量对齐行为。
 22. 会议分配执行提示：`requirement.update-status / requirement.update(action=assign) / send-internal-message` 增加闭环执行 prompt（一次确认即执行、先分配后通知、三段式回执、默认短版通知）。

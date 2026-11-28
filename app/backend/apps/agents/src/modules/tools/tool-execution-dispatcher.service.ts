@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Tool } from '../../schemas/tool.schema';
 import { ToolExecutionContext } from './tool-execution-context.type';
-import { ModelToolHandler, SkillToolHandler, AuditToolHandler, MeetingToolHandler, WebToolsService, AgentMasterToolHandler, CommunicationToolHandler } from './builtin';
+import { ModelToolHandler, SkillToolHandler, AuditToolHandler, MeetingToolHandler, WebToolsService, AgentMasterToolHandler, CommunicationToolHandler, TaskToolHandler } from './builtin';
 import {
   TOOL_ID__AGENT_CREATE,
   TOOL_ID__AGENT_LIST,
@@ -23,6 +23,10 @@ import {
   TOOL_ID__WEB_FETCH,
   TOOL_ID__WEB_SEARCH_EXA,
   TOOL_ID__WEB_SEARCH_SERP,
+  TOOL_ID__TASK_CREATE,
+  TOOL_ID__TASK_LIST,
+  TOOL_ID__TASK_GET,
+  TOOL_ID__TASK_UPDATE_STATUS,
 } from './builtin-tool-definitions';
 import { IMPLEMENTED_TOOL_IDS } from './builtin-tool-catalog';
 import { ToolRegistryService } from './tool-registry.service';
@@ -37,6 +41,7 @@ export class ToolExecutionDispatcherService {
     private readonly webToolsService: WebToolsService,
     private readonly agentMasterToolHandler: AgentMasterToolHandler,
     private readonly communicationToolHandler: CommunicationToolHandler,
+    private readonly taskToolHandler: TaskToolHandler,
     private readonly toolRegistryService: ToolRegistryService,
   ) {}
 
@@ -87,6 +92,14 @@ export class ToolExecutionDispatcherService {
         return this.meetingToolHandler.updateMeetingStatus(parameters);
       case TOOL_ID__MEETING_SAVE_SUMMARY:
         return this.meetingToolHandler.saveMeetingSummary(parameters, agentId);
+      case TOOL_ID__TASK_CREATE:
+        return this.taskToolHandler.create(parameters, agentId);
+      case TOOL_ID__TASK_LIST:
+        return this.taskToolHandler.list(parameters);
+      case TOOL_ID__TASK_GET:
+        return this.taskToolHandler.get(parameters);
+      case TOOL_ID__TASK_UPDATE_STATUS:
+        return this.taskToolHandler.updateStatus(parameters, agentId);
       default:
         throw new Error(`Tool implementation not found: ${tool.id}`);
     }

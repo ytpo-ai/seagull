@@ -43,13 +43,43 @@ const projectService = {
     return res.data;
   },
 
-  async assignAgent(projectId: string, agentId: string): Promise<{ project: Project; agent: Agent }> {
-    const res = await api.post(`/projects/${projectId}/agents`, { agentId });
+  async assignAgent(
+    projectId: string,
+    agentId: string,
+    projectRole?: 'manager' | 'member',
+  ): Promise<{ project: Project; agent: Agent }> {
+    const res = await api.post(`/projects/${projectId}/agents`, { agentId, projectRole });
     return res.data;
   },
 
   async removeAgent(projectId: string, agentId: string): Promise<{ project: Project; agent: Agent }> {
     const res = await api.delete(`/projects/${projectId}/agents/${agentId}`);
+    return res.data;
+  },
+
+  async setAgentProjectRole(
+    projectId: string,
+    agentId: string,
+    projectRole: 'manager' | 'member',
+  ): Promise<{ project: Project; agent: Agent }> {
+    const res = await api.put(`/projects/${projectId}/agents/${agentId}/role`, { projectRole });
+    return res.data;
+  },
+
+  // ==================== 项目成员管理（REQ-0165） ====================
+
+  async listMembers(projectId: string): Promise<{ adminIds: string[]; memberIds: string[] }> {
+    const res = await api.get(`/projects/${projectId}/members`);
+    return res.data;
+  },
+
+  async addMember(projectId: string, employeeId: string): Promise<Project> {
+    const res = await api.post(`/projects/${projectId}/members`, { employeeId });
+    return res.data;
+  },
+
+  async removeMember(projectId: string, employeeId: string): Promise<Project> {
+    const res = await api.delete(`/projects/${projectId}/members/${employeeId}`);
     return res.data;
   },
 
