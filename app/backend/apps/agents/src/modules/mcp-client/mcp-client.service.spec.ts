@@ -1,4 +1,7 @@
 import { McpClientService } from './mcp-client.service';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { SSEClientTransport } from '@modelcontextprotocol/sdk/client/sse.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
 function makeService(serverModelMock: any = {}, toolModelMock: any = {}) {
   return new McpClientService(serverModelMock as any, toolModelMock as any);
@@ -75,5 +78,40 @@ describe('McpClientService', () => {
     expect(view.hasAuth).toBe(true);
     expect((view as any).headersCiphertext).toBeUndefined();
     expect(view.transport).toBe('streamable-http');
+  });
+
+  it('buildTransport: streamable-http 注入解密后的 header', () => {
+    const service = makeService();
+    const ciphertext = (service as any).encryptHeaders({ Authorization: 'Bearer abc' });
+
+    const transport = (service as any).buildTransport({
+      transport: 'streamable-http',
+      url: 'http://localhost:8080/mcp',
+      headersCiphertext: ciphertext,
+    });
+
+    expect(transport).toBeInstanceOf(StreamableHTTPClientTransport);
+    expect(String((transport as any)._url)).toContain('localhost:8080/mcp');
+    expect((transport as any)._requestInit?.headers?.Authorization).toBe('Bearer abc');
+  });
+
+  it('buildTransport: sse 构造 SSEClientTransport', () => {
+    const service = makeService();
+    const transport = (service as any).buildTransport({
+      transport: 'sse',
+      url: 'http://localhost:8080/sse',
+    });
+    expect(transport).toBeInstanceOf(SSEClientTransport);
+  });
+
+  it('buildTransport: stdio 构造 StdioClientTransport（合并 process.env）', () => {
+    const service = makeService();
+    const transport = (service as any).buildTransport({
+      transport: 'stdio',
+      command: 'node',
+      args: ['server.js'],
+      env: { FOO: 'bar' },
+    });
+    expect(transport).toBeInstanceOf(StdioClientTransport);
   });
 });
