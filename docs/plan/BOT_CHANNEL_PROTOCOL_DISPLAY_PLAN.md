@@ -4,12 +4,13 @@
 
 | 字段 | 值 |
 |------|-----|
-| 内部编号 | BOT_CHANNEL_PROTOCOL_DISPLAY_PLAN（文件名即标识） |
+| 内部编号 | PLAN-0263 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 需求管理 ID | — |
 | 所属项目 | — |
+| Agent Name | dsh |
 | Agent Session | session-fedd2126-2e24-427d-82ff-109c1cc6a6fe |
-| 状态 | approved |
+| 状态 | done |
 | 优先级 | medium |
 | 创建日期 | 2026-11-26 |
 
@@ -28,18 +29,18 @@ REQ-0124 / REQ-0129 已把渠道（Provider）从「单 `type` + 单 `baseUrl`�
 
 ## 4. 执行步骤
 
-1. [ ] 后端：`seat-claim.service.ts` 注入 `Provider` model；`BotModelInfo` 增 `supportedProtocols?: WireProtocol[]`；`toModelInfo`/`enrichList` 按 `model.providerId`（回退 `model.provider` 名）批量查渠道，用 `resolveProviderEndpoints` 取 `Object.keys(endpoints)` 作为支持协议。
-2. [ ] Rock 类型与透传：`types.ts` 给 `BotModelInfo`/`BotRow`/`LlmProxyChecklist` 增 `supportedProtocols?`；`unify.ts` 透传到 `BotRow`；`index.ts` `getLlmProxy` 传入；`proxy.ts` 写入 checklist。
-3. [ ] Rock Bot 详情页：`BotDetailDrawer.tsx` 模型卡片展示协议列表（云端 bot 用 `bot.supportedProtocols`，本地 bot 维持 `llm.protocol`）；`locales.ts` 补 key + WireProtocol→标签映射。
-4. [ ] Rock LLM 代理抽屉：`LlmProxyFields.tsx` 渲染 `checklist.supportedProtocols`（仅展示，不做切换）。
-5. [ ] Seagull 前端：`useAgentDetail.ts` 由 `provider.endpoints` 计算 `channelProtocols`（含老渠道回退）；`AgentDetail.tsx` 传入 `BasicInfoTab`。
-6. [ ] 测试与文档：更新/新增 seat-claim 单测、Rock `proxy.spec.ts`/`bot-detail-drawer.client.spec.tsx`/`llm-proxy-fields.client.spec.tsx`；更新 feature 追溯表；Seagull 与 Rock 分别提交。
+1. [x] 后端：`seat-claim.service.ts` 注入 `Provider` model；`BotModelInfo` 增 `supportedProtocols?: WireProtocol[]`；`toModelInfo`/`enrichList` 按 `model.providerId`（回退 `model.provider` 名）批量查渠道，用 `resolveProviderEndpoints` 取 `Object.keys(endpoints)` 作为支持协议。
+2. [x] Rock 类型与透传：`types.ts` 给 `BotModelInfo`/`BotRow`/`LlmProxyChecklist` 增 `supportedProtocols?`；`unify.ts` 透传到 `BotRow`；`index.ts` `getLlmProxy` 传入；`proxy.ts` 写入 checklist。
+3. [x] Rock Bot 详情页：`BotDetailDrawer.tsx` 模型卡片展示协议列表（云端 bot 用 `bot.supportedProtocols`，本地 bot 维持 `llm.protocol`）；`locales.ts` 补 key + WireProtocol→标签映射。
+4. [x] Rock LLM 代理抽屉：`LlmProxyFields.tsx` 渲染 `checklist.supportedProtocols`（仅展示，不做切换）。
+5. [x] Seagull 前端：`useAgentDetail.ts` 由 `provider.endpoints` 计算 `channelProtocols`（含老渠道回退）；`AgentDetail.tsx` 传入 `BasicInfoTab`。
+6. [x] 测试与文档：更新/新增 seat-claim 单测、Rock `proxy.spec.ts`/`bot-detail-drawer.client.spec.tsx`/`llm-proxy-fields.client.spec.tsx`；更新 feature 追溯表；Seagull 与 Rock 分别提交。
 
 ## 5. Requirement 拆解
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0143 | Bot 绑定渠道支持协议展示（Seagull 详情 + Rock 详情 + Rock LLM 代理） | [链接](../requirement/REQ-0143_BOT_CHANNEL_PROTOCOL_DISPLAY.md) | draft |
+| REQ-0143 | Bot 绑定渠道支持协议展示（Seagull 详情 + Rock 详情 + Rock LLM 代理） | [链接](../requirement/REQ-0143_BOT_CHANNEL_PROTOCOL_DISPLAY.md) | done |
 
 ## 6. 关键影响点
 

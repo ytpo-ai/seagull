@@ -8,10 +8,11 @@
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [BOT_CHANNEL_PROTOCOL_DISPLAY_PLAN](../plan/BOT_CHANNEL_PROTOCOL_DISPLAY_PLAN.md) |
 | 需求管理 ID | — |
+| Agent Name | dsh |
 | Agent Session | session-fedd2126-2e24-427d-82ff-109c1cc6a6fe |
-| 状态 | in-review |
+| 状态 | done |
 | 创建日期 | 2026-11-26 |
-| 最后更新 | 2026-11-26 |
+| 最后更新 | 2026-11-28 |
 
 ## 2. 需求描述
 
