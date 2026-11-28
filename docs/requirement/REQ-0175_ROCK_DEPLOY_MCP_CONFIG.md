@@ -60,4 +60,4 @@
 ## 5. 备注
 
 - bot key 明文进入 deploy prompt 与 opencode/codex 配置，与现有 relay key 一致但新增敏感面；`mcp-key` 端点 ownership 校验是安全红线。
-- `mcpUrl` 由 Rock 用 `record.baseUrl + '/v1/mcp'` 构造。
+- `mcpUrl` 由 Rock 用 `record.baseUrl + '/api/mcp'` 构造。

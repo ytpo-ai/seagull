@@ -97,7 +97,7 @@
 | | [REQ-0166 `sk-agent-*` AES-256-GCM 改造 + 明文恢复](../requirement/REQ-0166_AGENT_KEY_AES.md)（done） | [开发记录](../development/REQ-0166_DEVELOPMENT.md) | — |
 | | [REQ-0167 网关 bot/project 双 key 鉴权分支](../requirement/REQ-0167_GATEWAY_BOT_PROJECT_KEY.md)（done） | [开发记录](../development/REQ-0167_DEVELOPMENT.md) | — |
 | | [REQ-0171 Rock 部署弹窗（不主动部署 MCP）](../requirement/REQ-0171_ROCK_DEPLOY_MCP_DIALOG.md)（done） | [开发记录](../development/REQ-0171_DEVELOPMENT.md) | — |
-| [SEAGULL_MCP_SERVER_PLAN](../plan/SEAGULL_MCP_SERVER_PLAN.md) | [REQ-0174 Seagull MCP Server（`/v1/mcp` 端点 + tools/list + tools/call）](../requirement/REQ-0174_SEAGULL_MCP_SERVER.md)（done） | [开发记录](../development/REQ-0174_DEVELOPMENT.md) | — |
+| [SEAGULL_MCP_SERVER_PLAN](../plan/SEAGULL_MCP_SERVER_PLAN.md) | [REQ-0174 Seagull MCP Server（`/api/mcp` 端点 + tools/list + tools/call）](../requirement/REQ-0174_SEAGULL_MCP_SERVER.md)（done） | [开发记录](../development/REQ-0174_DEVELOPMENT.md) | — |
 | | [REQ-0175 Rock 部署写 MCP 配置（bot key 供应 + 拉取注入 + skill 更新）](../requirement/REQ-0175_ROCK_DEPLOY_MCP_CONFIG.md)（done） | [开发记录](../development/REQ-0175_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
