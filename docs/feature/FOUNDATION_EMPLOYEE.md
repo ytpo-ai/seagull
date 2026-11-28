@@ -39,8 +39,8 @@
 
 | Plan | Requirement | Development | Fix |
 |------|------------|-------------|-----|
-| [TEAM_MANAGEMENT_PAGE_OPTIMIZATION_PLAN](../plan/TEAM_MANAGEMENT_PAGE_OPTIMIZATION_PLAN.md) | [REQ-0161 部门与岗位实体](../requirement/REQ-0161_DEPARTMENT_POSITION_ENTITIES.md) | — | — |
-| 同上 | [REQ-0162 员工与邀请流程改造](../requirement/REQ-0162_TEAM_MEMBER_INVITE_FLOW.md) | — | — |
+| [TEAM_MANAGEMENT_PAGE_OPTIMIZATION_PLAN](../plan/TEAM_MANAGEMENT_PAGE_OPTIMIZATION_PLAN.md) | [REQ-0161 部门与岗位实体](../requirement/REQ-0161_DEPARTMENT_POSITION_ENTITIES.md) | [开发记录](../development/REQ-0161_DEVELOPMENT.md) | — |
+| 同上 | [REQ-0162 员工与邀请流程改造](../requirement/REQ-0162_TEAM_MEMBER_INVITE_FLOW.md) | [开发记录](../development/REQ-0162_DEVELOPMENT.md) | — |
 
 ## 3. 相关文档
 
