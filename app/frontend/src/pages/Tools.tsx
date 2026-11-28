@@ -17,6 +17,7 @@ import {
   CheckIcon,
 } from '@heroicons/react/24/outline';
 import type { Tool } from '../types';
+import { McpTab } from '../components/mcp/McpTab';
 
 const formatDateTime = (value?: Date | string) => {
   if (!value) return '暂无';
@@ -166,7 +167,7 @@ const normalizeExecutionParameters = (parameters: Record<string, any>, schema?: 
 
 const Tools: React.FC = () => {
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<'tools' | 'logs' | 'permissionSets'>('tools');
+  const [activeTab, setActiveTab] = useState<'tools' | 'mcp' | 'logs' | 'permissionSets'>('tools');
   const [activeTool, setActiveTool] = useState<Tool | null>(null);
   const [drawerTab, setDrawerTab] = useState<'execute' | 'edit'>('execute');
   const [editingPermissionSet, setEditingPermissionSet] = useState<AgentToolPermissionSet | null>(null);
@@ -387,7 +388,15 @@ const Tools: React.FC = () => {
             activeTab === 'tools' ? 'bg-primary-600 text-white' : 'text-gray-600 hover:bg-gray-100'
           }`}
         >
-          工具
+          内部工具
+        </button>
+        <button
+          onClick={() => setActiveTab('mcp')}
+          className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+            activeTab === 'mcp' ? 'bg-primary-600 text-white' : 'text-gray-600 hover:bg-gray-100'
+          }`}
+        >
+          MCP 工具
         </button>
         <button
           onClick={() => setActiveTab('logs')}
@@ -635,6 +644,8 @@ const Tools: React.FC = () => {
           )}
         </div>
       )}
+
+      {activeTab === 'mcp' && <McpTab />}
 
       {activeTab === 'logs' && (
         <div className="bg-white shadow rounded-lg">
