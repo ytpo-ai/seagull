@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircleIcon, LockClosedIcon, GlobeAltIcon, MagnifyingGlassIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
+import { CheckCircleIcon, LockClosedIcon, GlobeAltIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { useQuery } from 'react-query';
 import { PromptTemplateRefPicker } from '../PromptTemplateRefPicker';
 import type { AgentTestResult } from '../../services/agentService';
@@ -19,7 +19,6 @@ import type { EditAgentModalProps } from './types';
 import { POSITION_OPTIONS } from './constants';
 import {
   buildAutoGrantedPermissions,
-  extractDailyCostBudgetLimit,
   filterAndSortModelsByApiKeys,
   formatModelPriceSummary,
   getRoleDisplayName,
@@ -29,10 +28,6 @@ import {
   getToolRequiredPermissionIds,
   isProviderCompatible,
   normalizeTier,
-  parseConfigText,
-  prettyConfigText,
-  upsertDailyCostBudget,
-  validateDailyCostBudgetConflict,
 } from './utils';
 
 const arraysEqual = (a: string[] = [], b: string[] = []) => {
@@ -81,8 +76,6 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   const [systemPrompt, setSystemPrompt] = useState(agent.systemPrompt || '');
   const [promptTemplateRef, setPromptTemplateRef] = useState<PromptTemplateRef | undefined>(agent.promptTemplateRef);
   const [capabilitiesText, setCapabilitiesText] = useState((agent.capabilities || []).join(', '));
-  const [configText, setConfigText] = useState(prettyConfigText(agent.config));
-  const [dailyCostLimitUsd, setDailyCostLimitUsd] = useState(extractDailyCostBudgetLimit(agent.config));
   const [testResult, setTestResult] = useState<AgentTestResult | null>(null);
   const [testedModelId, setTestedModelId] = useState<string | null>(null);
   const [isTesting, setIsTesting] = useState(false);
@@ -97,7 +90,6 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   const [assistantTemplatePosition, setAssistantTemplatePosition] = useState<string | undefined>(
     agent.assistantTemplatePosition,
   );
-  const [showAdvancedConfig, setShowAdvancedConfig] = useState(false);
 
   const { data: apiKeys = [] } = useQuery<ApiKey[]>('api-keys', () => apiKeyService.getAllApiKeys());
   const { data: activeProviders = [] } = useQuery('providers-active', providerService.listActive);
@@ -198,9 +190,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
     !promptTemplateRefEqual(promptTemplateRef, agent.promptTemplateRef) ||
     !arraysEqual(parsedCapabilities, agent.capabilities || []) ||
     !arraysEqual(selectedSkillIds, agent.skills || []) ||
-    !arraysEqual(defaultActiveSkillIds, agent.defaultActiveSkillIds || []) ||
-    dailyCostLimitUsd.trim() !== extractDailyCostBudgetLimit(agent.config) ||
-    configText.trim() !== prettyConfigText(agent.config).trim();
+    !arraysEqual(defaultActiveSkillIds, agent.defaultActiveSkillIds || []);
 
   useEffect(() => {
     setSelectedTools((prev) => prev.filter((toolId) => allowedToolIds.has(toolId)));
@@ -300,20 +290,6 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
       setActiveTab('basic');
       return;
     }
-    const configParsed = parseConfigText(configText);
-    if (configParsed.error) {
-      showToast('error', configParsed.error);
-      setActiveTab('basic');
-      return;
-    }
-    const budgetConflict = validateDailyCostBudgetConflict(configParsed.config || {}, dailyCostLimitUsd);
-    if (budgetConflict) {
-      showToast('error', budgetConflict);
-      setActiveTab('basic');
-      return;
-    }
-    const nextConfig = upsertDailyCostBudget(configParsed.config || {}, dailyCostLimitUsd);
-
     const selectedAllowedTools = selectedTools.filter((toolId) => allowedToolIds.has(toolId));
     const basePermissions = Array.isArray(agent.permissions) ? agent.permissions : [];
     const nextPermissions = autoGrantPermissions
@@ -321,7 +297,6 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
       : basePermissions;
 
     onSave({
-      config: nextConfig,
       model: {
         ...selectedModel,
         ...(selectedProviderId ? { providerId: selectedProviderId } : {}),
@@ -579,20 +554,6 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                 )}
               </div>
             )}
-
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-1">每日 Cost 额度 USD</label>
-              <input
-                type="number"
-                min="0"
-                step="0.000001"
-                value={dailyCostLimitUsd}
-                onChange={(e) => setDailyCostLimitUsd(e.target.value)}
-                className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                placeholder="例如: 2.5"
-              />
-              <p className="mt-1 text-xs text-muted-foreground">为空或 0 表示不启用每日 Cost 管控；保存后会写入 config.budget。</p>
-            </div>
 
             {selectedModel && (
               <div className="p-4 bg-info/10 border border-info/20 rounded-lg">
@@ -952,29 +913,6 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                 rows={6}
                 placeholder="定义Agent的行为和角色..."
               />
-            </div>
-
-            <div>
-              <button
-                type="button"
-                onClick={() => setShowAdvancedConfig((v) => !v)}
-                className="flex items-center gap-1 text-sm font-medium text-foreground"
-              >
-                <ChevronDownIcon className={`h-4 w-4 transition-transform ${showAdvancedConfig ? 'rotate-180' : ''}`} />
-                高级配置（Config JSON）
-              </button>
-              {showAdvancedConfig && (
-                <div className="mt-2">
-                  <textarea
-                    value={configText}
-                    onChange={(e) => setConfigText(e.target.value)}
-                    className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500 font-mono text-xs"
-                    rows={8}
-                    placeholder='例如: {"execution":{"provider":"opencode"},"budget":{"period":"day","limit":10,"unit":"runCount"}}'
-                  />
-                  <p className="mt-1 text-xs text-muted-foreground">编辑并保存后将更新 Agent 的 `config` 字段。</p>
-                </div>
-              )}
             </div>
 
           </div>

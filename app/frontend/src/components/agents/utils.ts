@@ -185,28 +185,6 @@ export const getAgentAvatarUrl = (agent: Agent): string => {
   return String(candidates.find((value) => typeof value === 'string' && value.trim()) || '').trim();
 };
 
-export const prettyConfigText = (config?: Record<string, unknown>): string => {
-  return JSON.stringify(config || {}, null, 2);
-};
-
-export const parseConfigText = (raw: string): { config?: Record<string, unknown>; error?: string } => {
-  const text = String(raw || '').trim();
-  if (!text) {
-    return { config: {} };
-  }
-
-  try {
-    const parsed = JSON.parse(text);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return { error: 'config 必须是 JSON 对象' };
-    }
-    return { config: parsed as Record<string, unknown> };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'JSON 解析失败';
-    return { error: `config JSON 解析失败: ${message}` };
-  }
-};
-
 const isRecord = (value: unknown): value is Record<string, unknown> => {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 };
@@ -229,51 +207,4 @@ export const extractDailyCostBudgetLimit = (config?: Record<string, unknown>): s
   }
 
   return String(limit);
-};
-
-export const upsertDailyCostBudget = (
-  config: Record<string, unknown>,
-  dailyCostLimitInput: string,
-): Record<string, unknown> => {
-  const normalizedInput = String(dailyCostLimitInput || '').trim();
-  const parsedLimit = Number(normalizedInput);
-  const nextConfig: Record<string, unknown> = { ...config };
-
-  if (!normalizedInput || !Number.isFinite(parsedLimit) || parsedLimit <= 0) {
-    const budget = nextConfig.budget;
-    if (isRecord(budget) && String(budget.unit || '').trim() === 'dailyCost') {
-      delete nextConfig.budget;
-    }
-    return nextConfig;
-  }
-
-  nextConfig.budget = {
-    period: 'day',
-    unit: 'dailyCost',
-    limit: parsedLimit,
-  };
-  return nextConfig;
-};
-
-export const validateDailyCostBudgetConflict = (
-  config: Record<string, unknown>,
-  dailyCostLimitInput: string,
-): string | undefined => {
-  const normalizedInput = String(dailyCostLimitInput || '').trim();
-  const parsedLimit = Number(normalizedInput);
-  if (!normalizedInput || !Number.isFinite(parsedLimit) || parsedLimit <= 0) {
-    return undefined;
-  }
-
-  const budget = config.budget;
-  if (!isRecord(budget)) {
-    return undefined;
-  }
-
-  const budgetUnit = String(budget.unit || '').trim();
-  if (!budgetUnit || budgetUnit === 'dailyCost') {
-    return undefined;
-  }
-
-  return '检测到 Config JSON 中已存在非 dailyCost 的 budget 配置。请删除该 budget，或将每日 Cost 额度输入框清空后再保存。';
 };

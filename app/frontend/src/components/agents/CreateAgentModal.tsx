@@ -23,9 +23,6 @@ import {
   getToolRequiredPermissionIds,
   isProviderCompatible,
   normalizeTier,
-  parseConfigText,
-  upsertDailyCostBudget,
-  validateDailyCostBudgetConflict,
 } from './utils';
 
 export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
@@ -52,8 +49,6 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
     providerId: string;
     apiKeyId: string;
     selectedTools: string[];
-    configText: string;
-    dailyCostLimitUsd: string;
   }>({
     name: '',
     roleId: '',
@@ -66,8 +61,6 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
     providerId: '',
     apiKeyId: '',
     selectedTools: [] as string[],
-    configText: '{\n  "execution": {\n    "provider": "opencode"\n  }\n}',
-    dailyCostLimitUsd: '',
   });
 
   const { data: apiKeys = [] } = useQuery<ApiKey[]>('api-keys', () => apiKeyService.getAllApiKeys());
@@ -176,20 +169,6 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
       ? buildAutoGrantedPermissions(formData.selectedTools, allowedTools, basePermissions)
       : basePermissions;
 
-    const configParsed = parseConfigText(formData.configText);
-    if (configParsed.error) {
-      showToast('error', configParsed.error);
-      return;
-    }
-
-    const budgetConflict = validateDailyCostBudgetConflict(configParsed.config || {}, formData.dailyCostLimitUsd);
-    if (budgetConflict) {
-      showToast('error', budgetConflict);
-      return;
-    }
-
-    const nextConfig = upsertDailyCostBudget(configParsed.config || {}, formData.dailyCostLimitUsd);
-
     onCreate({
       name: formData.name,
       roleId: formData.roleId,
@@ -212,7 +191,6 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
         teamwork: 80,
       },
       learningAbility: 80,
-      config: nextConfig,
     } as any);
   };
 
@@ -428,32 +406,6 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
               )}
             </div>
           )}
-
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-1">每日 Cost 额度 USD</label>
-            <input
-              type="number"
-              min="0"
-              step="0.000001"
-              value={formData.dailyCostLimitUsd}
-              onChange={(e) => setFormData({ ...formData, dailyCostLimitUsd: e.target.value })}
-              className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-              placeholder="例如: 2.5"
-            />
-            <p className="mt-1 text-xs text-muted-foreground">为空或 0 表示不启用每日 Cost 管控；创建时会写入 config.budget。</p>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-1">Config (JSON)</label>
-            <textarea
-              value={formData.configText}
-              onChange={(e) => setFormData({ ...formData, configText: e.target.value })}
-              className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500 font-mono text-xs"
-              rows={8}
-              placeholder='例如: {"execution":{"provider":"opencode"},"budget":{"period":"day","limit":10,"unit":"runCount"}}'
-            />
-            <p className="mt-1 text-xs text-muted-foreground">仅支持 JSON 对象，创建时将原样传给后端 `config` 字段。</p>
-          </div>
 
           <div>
             <label className="block text-sm font-medium text-foreground mb-2">工具设置</label>

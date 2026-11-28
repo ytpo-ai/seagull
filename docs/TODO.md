@@ -12,3 +12,6 @@
 | TODO-004 | 记忆系统重新设计 | 2026-11-28 | 待处理 | - |
 | TODO-005 | 概览页面继续优化 | 2026-11-28 | 待处理 | - |
 | TODO-006 | 清理废弃功能相关文档 | 2026-11-28 | 已完成 | 2026-11-28 |
+| TODO-007 | agent bot `config.budget`（配额门禁）补结构化交互 UI（当前已隐藏 Config JSON 与「每日 Cost 额度」输入框） | 2026-11-28 | 待处理 | - |
+| TODO-008 | agent bot `config.llm`（LLM 路由与软配额）补结构化交互 UI（当前已隐藏 Config JSON） | 2026-11-28 | 待处理 | - |
+| TODO-009 | 移除 `config.execution`（opencode router）解析：项目不再支持主动发起 opencode runtime | 2026-11-28 | 待处理 | - |
