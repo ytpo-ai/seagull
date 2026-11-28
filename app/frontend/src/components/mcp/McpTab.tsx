@@ -29,6 +29,11 @@ const STATUS_META: Record<string, { label: string; variant: BadgeVariant }> = {
   unknown: { label: '未测试', variant: 'muted' },
 };
 
+interface HeaderRow {
+  key: string;
+  value: string;
+}
+
 interface FormState {
   name: string;
   transport: McpTransport;
@@ -37,7 +42,7 @@ interface FormState {
   args: string;
   env: string;
   authorization: string;
-  xApiKey: string;
+  customHeaders: HeaderRow[];
   enabled: boolean;
 }
 
@@ -49,7 +54,7 @@ const emptyForm: FormState = {
   args: '',
   env: '',
   authorization: '',
-  xApiKey: '',
+  customHeaders: [],
   enabled: true,
 };
 
@@ -74,8 +79,12 @@ function parseEnv(raw: string): Record<string, string> | undefined {
 
 function buildInput(form: FormState): McpClientServerInput {
   const headers: Record<string, string> = {};
+  for (const row of form.customHeaders) {
+    const key = row.key.trim();
+    if (key) headers[key] = row.value;
+  }
+  // Authorization 字段优先：自定义列表里重名 key 会被这里的显式字段覆盖。
   if (form.authorization.trim()) headers.Authorization = form.authorization.trim();
-  if (form.xApiKey.trim()) headers['x-api-key'] = form.xApiKey.trim();
   return {
     name: form.name.trim(),
     transport: form.transport,
@@ -158,7 +167,7 @@ export function McpTab() {
         .map(([k, v]) => `${k}=${v}`)
         .join('\n'),
       authorization: '',
-      xApiKey: '',
+      customHeaders: [],
       enabled: server.enabled,
     });
     setFormError('');
@@ -373,16 +382,55 @@ export function McpTab() {
           </div>
 
           <div>
-            <label className="text-sm text-muted-foreground">
-              x-api-key 鉴权{editing?.hasAuth ? '（已配置，留空 = 不修改）' : ''}
-            </label>
-            <Input
-              className="mt-1"
-              type="password"
-              value={form.xApiKey}
-              onChange={(e) => setForm({ ...form, xApiKey: e.target.value })}
-              placeholder="<Composio API Key>"
-            />
+            <div className="flex items-center justify-between">
+              <label className="text-sm text-muted-foreground">
+                其他 Headers{editing?.hasAuth ? '（已配置，留空 = 不修改）' : ''}
+              </label>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setForm({ ...form, customHeaders: [...form.customHeaders, { key: '', value: '' }] })}
+              >
+                <PlusIcon className="h-4 w-4" />
+                添加 Header
+              </Button>
+            </div>
+            {form.customHeaders.map((row, index) => (
+              <div key={index} className="mt-2 flex items-center gap-2">
+                <Input
+                  className="flex-1"
+                  value={row.key}
+                  onChange={(e) => {
+                    const next = [...form.customHeaders];
+                    next[index] = { ...row, key: e.target.value };
+                    setForm({ ...form, customHeaders: next });
+                  }}
+                  placeholder="Header 名（如 x-consumer-api-key）"
+                />
+                <Input
+                  className="flex-1"
+                  type="password"
+                  value={row.value}
+                  onChange={(e) => {
+                    const next = [...form.customHeaders];
+                    next[index] = { ...row, value: e.target.value };
+                    setForm({ ...form, customHeaders: next });
+                  }}
+                  placeholder="Header 值"
+                />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  title="删除"
+                  onClick={() => setForm({ ...form, customHeaders: form.customHeaders.filter((_, i) => i !== index) })}
+                >
+                  <TrashIcon className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+            {form.customHeaders.length === 0 && (
+              <p className="mt-1 text-xs text-muted-foreground">无自定义 Header，点击「添加 Header」补充（如 x-consumer-api-key）</p>
+            )}
           </div>
 
           <label className="flex items-center gap-2 text-sm text-foreground">
