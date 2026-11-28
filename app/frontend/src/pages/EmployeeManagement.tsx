@@ -600,14 +600,14 @@ const EmployeeFormSheet: React.FC<{
           />
         </Field>
         <Field label="身份">
-          <Select value={form.tier} onChange={(e) => setForm({ ...form, tier: e.target.value as EmployeeTier })}>
+          <Select className="w-full" value={form.tier} onChange={(e) => setForm({ ...form, tier: e.target.value as EmployeeTier })}>
             {TIER_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </Select>
         </Field>
         <Field label="部门">
-          <Select value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })}>
+          <Select className="w-full" value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })}>
             <option value="">未设置</option>
             {departments.map((d) => (
               <option key={d.id} value={d.id}>{d.name}</option>
@@ -615,7 +615,7 @@ const EmployeeFormSheet: React.FC<{
           </Select>
         </Field>
         <Field label="岗位">
-          <Select value={form.positionId} onChange={(e) => setForm({ ...form, positionId: e.target.value })}>
+          <Select className="w-full" value={form.positionId} onChange={(e) => setForm({ ...form, positionId: e.target.value })}>
             <option value="">未设置</option>
             {positions.map((p) => (
               <option key={p.id} value={p.id}>{p.name}</option>
@@ -624,7 +624,7 @@ const EmployeeFormSheet: React.FC<{
         </Field>
         {employee && (
           <Field label="状态">
-            <Select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as EmployeeStatus })}>
+            <Select className="w-full" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as EmployeeStatus })}>
               {Object.values(EmployeeStatus).map((s) => (
                 <option key={s} value={s}>{STATUS_LABEL[s]}</option>
               ))}
