@@ -13,31 +13,7 @@ import {
   verifyPassword as verifyPasswordValue,
   getPasswordStrengthError,
 } from '../../shared/utils/password.util';
-
-function createToken(payload: any, secret: string, expiresIn: string): string {
-  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
-  const payloadStr = Buffer.from(JSON.stringify({
-    ...payload,
-    exp: Date.now() + (expiresIn === '7d' ? 7 * 24 * 60 * 60 * 1000 : 24 * 60 * 60 * 1000)
-  })).toString('base64url');
-  const signature = crypto.createHmac('sha256', secret).update(`${header}.${payloadStr}`).digest('base64url');
-  return `${header}.${payloadStr}.${signature}`;
-}
-
-function verifyToken(token: string, secret: string): any | null {
-  try {
-    const parts = token.split('.');
-    if (parts.length !== 3) return null;
-    const [header, payload, signature] = parts;
-    const expectedSig = crypto.createHmac('sha256', secret).update(`${header}.${payload}`).digest('base64url');
-    if (signature !== expectedSig) return null;
-    const payloadObj = JSON.parse(Buffer.from(payload, 'base64url').toString());
-    if (payloadObj.exp < Date.now()) return null;
-    return payloadObj;
-  } catch {
-    return null;
-  }
-}
+import { createToken, verifyToken, getJwtSecret } from '../../shared/utils/jwt.util';
 
 export interface LoginDto {
   email: string;
@@ -69,7 +45,7 @@ export interface RedirectTokenResponse {
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
-  private readonly jwtSecret = process.env.JWT_SECRET || 'your-secret-key';
+  private readonly jwtSecret = getJwtSecret();
   private readonly jwtExpiresIn = process.env.JWT_EXPIRES_IN || '7d';
   private readonly feishuBindTokenTtlSeconds = Math.max(60, Number(process.env.FEISHU_BIND_TOKEN_TTL_SECONDS || 300));
   private readonly feishuBindTokenRateLimitWindowSeconds = Math.max(30, Number(process.env.FEISHU_BIND_TOKEN_RATE_LIMIT_WINDOW_SECONDS || 60));

@@ -72,8 +72,8 @@ const TeamManagement: React.FC = () => {
   const employeesQuery = useQuery(['employees'], () => employeeService.getEmployeesByOrganization());
   const departmentsQuery = useQuery(['departments'], () => departmentService.list());
   const positionsQuery = useQuery(['positions'], () => positionService.list());
-  const invitationsQuery = useQuery(['invitations'], () => invitationService.getByOrganization());
-  const invitationStatsQuery = useQuery(['invitation-stats'], () => invitationService.getStats());
+  const invitationsQuery = useQuery(['invitations'], () => invitationService.getByOrganization(), { enabled: isAdmin });
+  const invitationStatsQuery = useQuery(['invitation-stats'], () => invitationService.getStats(), { enabled: isAdmin });
 
   const employees = employeesQuery.data || [];
   const departments = departmentsQuery.data || [];
@@ -159,13 +159,15 @@ const TeamManagement: React.FC = () => {
     { key: 'employees', label: '员工列表', icon: UserGroupIcon },
     { key: 'departments', label: '部门编辑', icon: BuildingOfficeIcon },
     { key: 'positions', label: '岗位编辑', icon: BriefcaseIcon },
-    {
+  ];
+  if (isAdmin) {
+    tabs.push({
       key: 'invitations',
       label: '邀请加入',
       icon: EnvelopeIcon,
       badge: invitationStatsQuery.data?.pending,
-    },
-  ];
+    });
+  }
 
   return (
     <div className="space-y-6">
@@ -435,7 +437,7 @@ const EmployeeTab: React.FC<{
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-1">
-                        {!isAccepted && pendingLink && (
+                        {canEdit && !isAccepted && pendingLink && (
                           <IconButton title="复制邀请链接" onClick={() => { void navigator.clipboard.writeText(pendingLink); showToast('success', '邀请链接已复制'); }}>
                             <ClipboardIcon className="h-4 w-4" />
                           </IconButton>
@@ -1058,14 +1060,16 @@ const InvitationTab: React.FC<{
                     <td className="px-4 py-3">
                       <div className="flex max-w-xs items-center gap-2">
                         <code className="truncate rounded bg-muted px-2 py-1 text-xs">{link}</code>
-                        <button
-                          type="button"
-                          onClick={() => { void navigator.clipboard.writeText(link); showToast('success', '邀请链接已复制'); }}
-                          className="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-                          title="复制邀请链接"
-                        >
-                          <ClipboardIcon className="h-4 w-4" />
-                        </button>
+                        {canEdit && (
+                          <button
+                            type="button"
+                            onClick={() => { void navigator.clipboard.writeText(link); showToast('success', '邀请链接已复制'); }}
+                            className="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                            title="复制邀请链接"
+                          >
+                            <ClipboardIcon className="h-4 w-4" />
+                          </button>
+                        )}
                       </div>
                     </td>
                     <td className="px-4 py-3">

@@ -1,5 +1,6 @@
-import { Controller, Get, Post, Delete, Body, Param } from '@nestjs/common';
+import { Controller, Get, Post, Delete, Body, Param, UseGuards } from '@nestjs/common';
 import { InvitationService, CreateInvitationDto } from './invitation.service';
+import { AdminGuard } from '../../shared/common/guards/admin.guard';
 
 @Controller('invitations')
 export class InvitationController {
@@ -9,6 +10,7 @@ export class InvitationController {
    * 创建邀请
    */
   @Post()
+  @UseGuards(AdminGuard)
   async createInvitation(@Body() dto: CreateInvitationDto) {
     const invitation = await this.invitationService.createInvitation(dto);
     const link = this.invitationService.getInvitationLink(invitation.code, invitation.linkToken);
@@ -24,6 +26,7 @@ export class InvitationController {
    * 获取组织下的所有邀请
    */
   @Get('organization')
+  @UseGuards(AdminGuard)
   async getByOrganization() {
     const invitations = await this.invitationService.getByOrganization();
     return { success: true, data: invitations };
@@ -33,6 +36,7 @@ export class InvitationController {
    * 获取邀请统计
    */
   @Get('stats')
+  @UseGuards(AdminGuard)
   async getStats() {
     const stats = await this.invitationService.getStats();
     return { success: true, data: stats };
@@ -65,6 +69,7 @@ export class InvitationController {
    * 取消邀请
    */
   @Post(':id/cancel')
+  @UseGuards(AdminGuard)
   async cancelInvitation(@Param('id') id: string) {
     const invitation = await this.invitationService.cancelInvitation(id);
     return {
@@ -77,6 +82,7 @@ export class InvitationController {
    * 重新发送邀请
    */
   @Post(':id/resend')
+  @UseGuards(AdminGuard)
   async resendInvitation(
     @Param('id') id: string,
     @Body() body: { expiresInDays?: number },

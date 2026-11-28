@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Invitation, InvitationSchema } from '../../shared/schemas/invitation.schema';
+import { Employee, EmployeeSchema } from '../../shared/schemas/employee.schema';
+import { AdminGuard } from '../../shared/common/guards/admin.guard';
 import { InvitationService } from './invitation.service';
 import { InvitationController } from './invitation.controller';
 
@@ -8,10 +10,11 @@ import { InvitationController } from './invitation.controller';
   imports: [
     MongooseModule.forFeature([
       { name: Invitation.name, schema: InvitationSchema },
+      { name: Employee.name, schema: EmployeeSchema },
     ]),
   ],
   controllers: [InvitationController],
-  providers: [InvitationService],
+  providers: [InvitationService, AdminGuard],
   exports: [InvitationService],
 })
 export class InvitationModule {}
