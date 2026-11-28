@@ -54,7 +54,7 @@ Seagull 上修改 bot（模型）后，Rock 端 bot 管理页不会自动刷新�
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0144_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0144_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

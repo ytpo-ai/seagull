@@ -4,7 +4,7 @@
 
 | 字段 | 值 |
 |------|-----|
-| 内部编号 | ROCK_BOT_REFRESH_AND_MODEL_CHANGE_PLAN（文件名即标识） |
+| 内部编号 | PLAN-0276 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（Rock / Bot 管理） |
 | 需求管理 ID | REQ-0144 |
 | 所属项目 | Rock（`workspace/rock`，`@rock/rock-bot-manager`） |
