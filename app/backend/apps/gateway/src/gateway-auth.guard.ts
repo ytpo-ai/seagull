@@ -26,10 +26,10 @@ const PROJECT_API_KEY_PREFIX = 'sk-proj-';
 
 const PUBLIC_PATHS = new Set([
   '/api/auth/login',
+  '/api/auth/invite-login',
   '/api/auth/verify',
   '/api/auth/refresh',
   '/api/invitations/validate',
-  '/api/invitations/accept',
   '/api/health',
 ]);
 

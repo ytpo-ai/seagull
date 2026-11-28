@@ -64,6 +64,7 @@
 - 邀请链接此前生成 `/invite/{code}?token=`，但前端只注册了 `/invite` 静态路由且 Register 从 query 取 code，导致链接 404/失效；本次补 `/invite/:code` 路由并从 path 取 code。
 - `toProfile` 最初用 `.lean()` 结果强转 `EmployeeDocument` 触发 TS2352，改为结构化入参类型解决。
 - 邀请接受前保持 pending 且不递增 usedCount，允许「设密码前关页面后重进」。
+- 邀请链接打开时 `/auth/invite-login` 返回 401：gateway（3100）的 `GatewayAuthGuard` 采用 `PUBLIC_PATHS` 白名单，新接口未加入；已在白名单补 `/api/auth/invite-login`。
 
 ## 6. 关联 Fix
 

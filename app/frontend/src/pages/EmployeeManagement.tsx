@@ -101,6 +101,19 @@ const TeamManagement: React.FC = () => {
     },
   );
 
+  const deleteEmployeeMutation = useMutation(
+    (id: string) => employeeService.deleteEmployee(id),
+    {
+      onSuccess: () => {
+        queryClient.invalidateQueries(['employees']);
+        queryClient.invalidateQueries(['invitations']);
+        queryClient.invalidateQueries(['invitation-stats']);
+        showToast('success', '员工已删除');
+      },
+      onError: (error: any) => showToast('error', error?.response?.data?.message || '删除员工失败，请稍后重试'),
+    },
+  );
+
   const createInvitationMutation = useMutation(
     (data: CreateInvitationDto) => invitationService.createInvitation(data),
     {
@@ -191,8 +204,10 @@ const TeamManagement: React.FC = () => {
           onRetry={() => employeesQuery.refetch()}
           onCreate={(data) => createEmployeeMutation.mutate(data)}
           onUpdate={(id, data) => updateEmployeeMutation.mutate({ id, data })}
+          onDelete={(id) => deleteEmployeeMutation.mutate(id)}
           isCreating={createEmployeeMutation.isLoading}
           isUpdating={updateEmployeeMutation.isLoading}
+          isDeleting={deleteEmployeeMutation.isLoading}
           showToast={showToast}
         />
       )}
@@ -252,8 +267,10 @@ const EmployeeTab: React.FC<{
   onRetry: () => void;
   onCreate: (data: CreateEmployeeDto) => void;
   onUpdate: (id: string, data: UpdateEmployeeDto) => void;
+  onDelete: (id: string) => void;
   isCreating: boolean;
   isUpdating: boolean;
+  isDeleting: boolean;
   showToast: (type: 'success' | 'error', message: string) => void;
 }> = ({
   employees,
@@ -265,12 +282,18 @@ const EmployeeTab: React.FC<{
   onRetry,
   onCreate,
   onUpdate,
+  onDelete,
   isCreating,
   isUpdating,
+  isDeleting,
   showToast,
 }) => {
   const [showCreate, setShowCreate] = useState(false);
   const [editing, setEditing] = useState<Employee | null>(null);
+  const [deleting, setDeleting] = useState<Employee | null>(null);
+  const [search, setSearch] = useState('');
+  const [departmentFilter, setDepartmentFilter] = useState('');
+  const [positionFilter, setPositionFilter] = useState('');
 
   const departmentNameById = useMemo(() => {
     const map: Record<string, string> = {};
@@ -282,6 +305,16 @@ const EmployeeTab: React.FC<{
     positions.forEach((p) => { map[p.id] = p.name; });
     return map;
   }, [positions]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return employees.filter((e) => {
+      if (q && !`${e.name || ''} ${e.email || ''}`.toLowerCase().includes(q)) return false;
+      if (departmentFilter && e.departmentId !== departmentFilter) return false;
+      if (positionFilter && e.positionId !== positionFilter) return false;
+      return true;
+    });
+  }, [employees, search, departmentFilter, positionFilter]);
 
   if (isLoading) {
     return <div className="text-sm text-muted-foreground py-10 text-center">加载中…</div>;
@@ -297,36 +330,104 @@ const EmployeeTab: React.FC<{
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <Button variant="primary" onClick={() => setShowCreate(true)}>
-          <UserPlusIcon className="h-4 w-4" />
-          添加员工
-        </Button>
+      {/* 工具条：检索 + 筛选 + 主操作 */}
+      <div className="flex flex-wrap items-center gap-3">
+        <Input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="搜索用户名 / 邮箱"
+          className="max-w-xs"
+        />
+        <Select value={departmentFilter} onChange={(e) => setDepartmentFilter(e.target.value)} className="w-40">
+          <option value="">全部部门</option>
+          {departments.map((d) => (
+            <option key={d.id} value={d.id}>{d.name}</option>
+          ))}
+        </Select>
+        <Select value={positionFilter} onChange={(e) => setPositionFilter(e.target.value)} className="w-40">
+          <option value="">全部岗位</option>
+          {positions.map((p) => (
+            <option key={p.id} value={p.id}>{p.name}</option>
+          ))}
+        </Select>
+        <div className="ml-auto">
+          <Button variant="primary" onClick={() => setShowCreate(true)}>
+            <UserPlusIcon className="h-4 w-4" />
+            添加员工
+          </Button>
+        </div>
       </div>
 
       {employees.length === 0 ? (
         <div className="rounded-lg border border-border py-16 text-center text-sm text-muted-foreground">
           暂无员工，点击右上角「添加员工」创建第一位成员。
         </div>
+      ) : filtered.length === 0 ? (
+        <div className="rounded-lg border border-border py-16 text-center text-sm text-muted-foreground">
+          无匹配员工，请调整检索或筛选条件。
+        </div>
       ) : (
-        <div className="space-y-3">
-          {employees.map((employee) => (
-            <EmployeeCard
-              key={employee.id}
-              employee={employee}
-              departmentName={employee.departmentId ? departmentNameById[employee.departmentId] : undefined}
-              positionName={employee.positionId ? positionNameById[employee.positionId] : undefined}
-              invitations={invitations}
-              onEdit={() => setEditing(employee)}
-              onCopyLink={() => {
-                const link = findPendingInvitationLink(employee, invitations);
-                if (link) {
-                  void navigator.clipboard.writeText(link);
-                  showToast('success', '邀请链接已复制');
-                }
-              }}
-            />
-          ))}
+        <div className="overflow-hidden rounded-lg border border-border">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b bg-muted text-left text-muted-foreground">
+                <th className="px-4 py-3 font-medium">用户名</th>
+                <th className="px-4 py-3 font-medium">邮箱</th>
+                <th className="px-4 py-3 font-medium">身份</th>
+                <th className="px-4 py-3 font-medium">部门</th>
+                <th className="px-4 py-3 font-medium">岗位</th>
+                <th className="px-4 py-3 font-medium">状态</th>
+                <th className="px-4 py-3 text-right font-medium">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((employee) => {
+                const isAccepted = employee.passwordSet !== false;
+                const pendingLink = findPendingInvitationLink(employee, invitations);
+                const departmentName = employee.departmentId ? departmentNameById[employee.departmentId] : undefined;
+                const positionName = employee.positionId ? positionNameById[employee.positionId] : undefined;
+                return (
+                  <tr key={employee.id} className="border-b last:border-0">
+                    <td className="px-4 py-3 font-medium text-foreground">{employee.name || '-'}</td>
+                    <td className="px-4 py-3 text-muted-foreground">{employee.email || '-'}</td>
+                    <td className="px-4 py-3">
+                      <Badge variant={normalizeTier(employee.tier) === 'admin' ? 'info' : 'neutral'}>
+                        {TIER_LABEL[normalizeTier(employee.tier)]}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">{departmentName || '-'}</td>
+                    <td className="px-4 py-3 text-muted-foreground">{positionName || '-'}</td>
+                    <td className="px-4 py-3">
+                      {!isAccepted ? (
+                        <Badge variant="warning">未接受邀请</Badge>
+                      ) : (
+                        <Badge variant={employee.status === EmployeeStatus.ACTIVE ? 'success' : employee.status === EmployeeStatus.TERMINATED ? 'error' : 'warning'}>
+                          {STATUS_LABEL[employee.status] || employee.status}
+                        </Badge>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex justify-end gap-1">
+                        {!isAccepted && pendingLink && (
+                          <IconButton title="复制邀请链接" onClick={() => { void navigator.clipboard.writeText(pendingLink); showToast('success', '邀请链接已复制'); }}>
+                            <ClipboardIcon className="h-4 w-4" />
+                          </IconButton>
+                        )}
+                        <IconButton title="编辑" onClick={() => setEditing(employee)}>
+                          <PencilSquareIcon className="h-4 w-4" />
+                        </IconButton>
+                        {!isAccepted && (
+                          <IconButton title="删除" onClick={() => setDeleting(employee)}>
+                            <TrashIcon className="h-4 w-4" />
+                          </IconButton>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
 
@@ -358,6 +459,16 @@ const EmployeeTab: React.FC<{
           }}
         />
       )}
+
+      <ConfirmDialog
+        open={!!deleting}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => { if (deleting) onDelete(deleting.id); setDeleting(null); }}
+        title="删除员工"
+        description={`确认删除员工「${deleting?.name || deleting?.email || '-'}」？删除后不可恢复。`}
+        variant="danger"
+        loading={isDeleting}
+      />
     </div>
   );
 };
@@ -370,71 +481,6 @@ function findPendingInvitationLink(employee: Employee, invitations: Invitation[]
   );
   return pending ? buildInvitationLink(pending.code, pending.linkToken) : null;
 }
-
-const EmployeeCard: React.FC<{
-  employee: Employee;
-  departmentName?: string;
-  positionName?: string;
-  invitations: Invitation[];
-  onEdit: () => void;
-  onCopyLink: () => void;
-}> = ({ employee, departmentName, positionName, invitations, onEdit, onCopyLink }) => {
-  const isAccepted = employee.passwordSet !== false;
-  const pendingLink = findPendingInvitationLink(employee, invitations);
-
-  const statusBadge = !isAccepted ? (
-    <Badge variant="warning">未接受邀请</Badge>
-  ) : (
-    <Badge variant={employee.status === EmployeeStatus.ACTIVE ? 'success' : employee.status === EmployeeStatus.TERMINATED ? 'error' : 'warning'}>
-      {STATUS_LABEL[employee.status] || employee.status}
-    </Badge>
-  );
-
-  return (
-    <div className="flex items-center justify-between rounded-lg border border-border bg-card p-4">
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-sm font-medium text-primary-foreground">
-          {(employee.name || employee.email || '?').substring(0, 1).toUpperCase()}
-        </div>
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="font-medium text-foreground">{employee.name || '-'}</span>
-            <Badge variant={normalizeTier(employee.tier) === 'admin' ? 'info' : 'neutral'}>
-              {TIER_LABEL[normalizeTier(employee.tier)]}
-            </Badge>
-          </div>
-          <div className="text-sm text-muted-foreground">
-            {[employee.email, departmentName ? `部门：${departmentName}` : undefined, positionName ? `岗位：${positionName}` : undefined]
-              .filter(Boolean)
-              .join(' · ')}
-          </div>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-3">
-        {statusBadge}
-        {!isAccepted && pendingLink && (
-          <button
-            type="button"
-            onClick={onCopyLink}
-            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-            title="复制邀请链接"
-          >
-            <ClipboardIcon className="h-4 w-4" />
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={onEdit}
-          className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-          title="编辑员工"
-        >
-          <PencilSquareIcon className="h-4 w-4" />
-        </button>
-      </div>
-    </div>
-  );
-};
 
 const EmployeeFormSheet: React.FC<{
   open: boolean;
@@ -512,24 +558,22 @@ const EmployeeFormSheet: React.FC<{
             ))}
           </Select>
         </Field>
-        <div className="grid grid-cols-2 gap-4">
-          <Field label="部门">
-            <Select value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })}>
-              <option value="">未设置</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>{d.name}</option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="岗位">
-            <Select value={form.positionId} onChange={(e) => setForm({ ...form, positionId: e.target.value })}>
-              <option value="">未设置</option>
-              {positions.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
-              ))}
-            </Select>
-          </Field>
-        </div>
+        <Field label="部门">
+          <Select value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })}>
+            <option value="">未设置</option>
+            {departments.map((d) => (
+              <option key={d.id} value={d.id}>{d.name}</option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="岗位">
+          <Select value={form.positionId} onChange={(e) => setForm({ ...form, positionId: e.target.value })}>
+            <option value="">未设置</option>
+            {positions.map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </Select>
+        </Field>
         {employee && (
           <Field label="状态">
             <Select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as EmployeeStatus })}>
