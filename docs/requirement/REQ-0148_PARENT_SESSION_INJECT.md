@@ -64,4 +64,4 @@ REQ-0147 打通了「会话 id 透传 + 归并」主干，但外部执行器（C
 ## 5. 备注
 
 - 常驻 daemon（socket 传输）复用连接，env 注入只对「本次 spawn」生效；若 Codex 走 daemon socket，父会话 id 注入时机/方式需进一步确认。
-- **已知限制（延后）**：`subagent-codex` 已把父会话 id（`DSH_PARENT_SESSION_ID`）注入 Codex 子进程 env，但 Codex 进程能否在 LLM 请求携带自定义 header `x-rock-session-id` 取决于 Codex 的 model-provider 配置能力（外部工具，不在本仓库）。未确认/未落地前，场景1（Codex 外部执行器）的归并退化为 body `sessionId`/conversation 透传；nested-DSH 执行器（场景2）链路已完整打通。
+- **已知限制（延后，落地见 [TODO-010](../TODO.md)）**：`subagent-codex` 已把父会话 id（`DSH_PARENT_SESSION_ID`）注入 Codex 子进程 env。已确认 Codex `model_providers` 支持 `env_http_headers`（header 值取环境变量，见 openai/codex PR #1473），可在 Codex relay provider 配置 `env_http_headers."x-rock-session-id" = "DSH_PARENT_SESSION_ID"` 让 Codex 转发该 header；该配置落地前，场景1（Codex 外部执行器）的归并退化为 body `sessionId`/conversation 透传；nested-DSH 执行器（场景2）链路已完整打通。

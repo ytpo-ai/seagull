@@ -15,3 +15,4 @@
 | TODO-007 | agent bot `config.budget`（配额门禁）补结构化交互 UI（当前已隐藏 Config JSON 与「每日 Cost 额度」输入框） | 2026-11-28 | 待处理 | - |
 | TODO-008 | agent bot `config.llm`（LLM 路由与软配额）补结构化交互 UI（当前已隐藏 Config JSON） | 2026-11-28 | 待处理 | - |
 | TODO-009 | 移除 `config.execution`（opencode router）解析：项目不再支持主动发起 opencode runtime | 2026-11-28 | 待处理 | - |
+| TODO-010 | Codex 转发 `x-rock-session-id` 落地：Codex `model_providers` 支持 `env_http_headers`（值取环境变量，见 openai/codex PR #1473），在 relay provider 配置 `env_http_headers."x-rock-session-id" = "DSH_PARENT_SESSION_ID"` 即可让 Codex 把父会话 id 作为 header 发出（配合 `subagent-codex` 已注入的 `DSH_PARENT_SESSION_ID`）；落地后场景1（Codex 外部执行器）LLM 归并闭环 | 2026-11-28 | 待处理 | - |
