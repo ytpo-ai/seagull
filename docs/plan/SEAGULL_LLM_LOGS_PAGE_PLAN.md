@@ -8,7 +8,7 @@
 | 需求管理 ID | —（拆分为 REQ-0136） |
 | 所属项目 | — |
 | OpenCode Session | — |
-| 状态 | in-review |
+| 状态 | done |
 | 优先级 | high |
 | 创建日期 | 2026-11-25 |
 
