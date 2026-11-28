@@ -10,7 +10,7 @@
 | 需求管理 ID |  |
 | Agent Name | dsh |
 | Agent Session | session-e9bdedcc-6ab9-4766-9f99-a9866857fc92 |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-11-29 |
 | 最后更新 | 2026-11-29 |
 
@@ -55,7 +55,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0181_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0181_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

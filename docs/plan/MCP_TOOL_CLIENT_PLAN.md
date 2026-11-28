@@ -61,8 +61,8 @@
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0180 | 后端 MCP Client 连接层 + 动态工具发现/注册/执行/存储 | [链接](../requirement/REQ-0180_MCP_CLIENT_BACKEND.md) | draft |
-| REQ-0181 | 前端 MCP 工具配置页（server 配置 + 工具发现/刷新 + agent 绑定） | [链接](../requirement/REQ-0181_MCP_CLIENT_FRONTEND.md) | draft |
+| REQ-0180 | 后端 MCP Client 连接层 + 动态工具发现/注册/执行/存储 | [链接](../requirement/REQ-0180_MCP_CLIENT_BACKEND.md) | done |
+| REQ-0181 | 前端 MCP 工具配置页（server 配置 + 工具发现/刷新 + agent 绑定） | [链接](../requirement/REQ-0181_MCP_CLIENT_FRONTEND.md) | done |
 | REQ-0182 | composio 迁移下线（slack/gmail/serp → MCP 配置 + 移除代码接入） | [链接](../requirement/REQ-0182_COMPOSIO_MCP_MIGRATION.md) | draft |
 
 > 拆分依据（[REQUIREMENT 规范](../rules/REQUIREMENT.md) §2.1）：「后端基础能力」与「前端配置页」为前置基础 + 上层功能，可独立验收；「composio 迁移下线」为后续独立交付。共 3 项，符合 1 plan ≤ 3 requirement 上限。
