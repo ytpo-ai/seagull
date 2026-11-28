@@ -10,7 +10,7 @@
 | 所属项目 | — |
 | Agent Name | dsh |
 | Agent Session | session-c8399b9a-30e2-4786-b71a-27d8cc58b469 |
-| 状态 | approved |
+| 状态 | done |
 | 优先级 | high |
 | 创建日期 | 2026-11-26 |
 
@@ -33,19 +33,19 @@ LLM 请求经 Rock 中继到达 Seagull 时缺少会话信息，导致 Seagull �
 
 ## 4. 执行步骤
 
-1. [ ] 统一会话 header 命名：`x-dsh-session-id` → `x-rock-session-id`（relay 读取 + Seagull 读取 + 文档同步）。
-2. [ ] `rock-llm-relay` 的 `forward()` 透传入站 `x-rock-session-id` / `x-session-id` / `x-conversation-id` 到 Seagull。
-3. [ ] Seagull `llm-proxy` 归并主键改为 `provenance.rockSessionId`（`x-rock-session-id`）优先，`body.sessionId` 兜底，最后随机。
-4. [ ] `cloud-llm-adapter` 显式带 `x-rock-session-id` header（与 `options.sessionId` 同源）。
-5. [ ] Phase 2：`subagent-dsh-sdk` / `subagent-codex` 把 `request.parent.session.id` 经 env 注入子执行器；子执行器 `cloud-llm-adapter` 优先读该 env 覆盖自身 session id（Codex 自定义 header 能力实施时确认，不支持则退化为 body `sessionId` 透传 + 文档标注）。
-6. [ ] 测试（relay 转发头断言 + Seagull 归并优先级）+ 文档同步。
+1. [x] 统一会话 header 命名：`x-dsh-session-id` → `x-rock-session-id`（relay 读取 + Seagull 读取 + 文档同步）。
+2. [x] `rock-llm-relay` 的 `forward()` 透传入站 `x-rock-session-id` / `x-session-id` / `x-conversation-id` 到 Seagull。
+3. [x] Seagull `llm-proxy` 归并主键改为 `provenance.rockSessionId`（`x-rock-session-id`）优先，`body.sessionId` 兜底，最后随机。
+4. [x] `cloud-llm-adapter` 显式带 `x-rock-session-id` header（与 `options.sessionId` 同源）。
+5. [x] Phase 2：`subagent-dsh-sdk` / `subagent-codex` 把 `request.parent.session.id` 经 env 注入子执行器；子执行器 `cloud-llm-adapter` 优先读该 env 覆盖自身 session id（Codex 自定义 header 能力已文档化为已知限制，不支持则退化为 body `sessionId` 透传）。
+6. [x] 测试（relay 转发头断言 + Seagull 归并优先级）+ 文档同步。
 
 ## 5. Requirement 拆解
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0147 | LLM 会话 id 透传主干（改名 + relay 转发 + Seagull 归并 + adapter 带头） | [链接](../requirement/REQ-0147_LLM_SESSION_ID_PASSTHROUGH.md) | in-progress |
-| REQ-0148 | 父会话 id 下发给外部执行器（subagent 注入 + 子执行器覆盖） | [链接](../requirement/REQ-0148_PARENT_SESSION_INJECT.md) | in-progress |
+| REQ-0147 | LLM 会话 id 透传主干（改名 + relay 转发 + Seagull 归并 + adapter 带头） | [链接](../requirement/REQ-0147_LLM_SESSION_ID_PASSTHROUGH.md) | done |
+| REQ-0148 | 父会话 id 下发给外部执行器（subagent 注入 + 子执行器覆盖） | [链接](../requirement/REQ-0148_PARENT_SESSION_INJECT.md) | done |
 
 ## 6. 关键影响点
 

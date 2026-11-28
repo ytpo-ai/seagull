@@ -10,7 +10,7 @@
 | 需求管理 ID | — |
 | Agent Name | dsh |
 | Agent Session | session-c8399b9a-30e2-4786-b71a-27d8cc58b469 |
-| 状态 | in-progress |
+| 状态 | done |
 | 创建日期 | 2026-11-26 |
 | 最后更新 | 2026-11-26 |
 
@@ -29,11 +29,11 @@ LLM 请求经 `rock-llm-relay` 转发到 Seagull 时，`forward()` 只打 `x-sea
 
 ### 2.3 验收条件
 
-- [ ] `x-dsh-session-id` 全链路改名 `x-rock-session-id`，无新旧名并存。
-- [ ] `rock-llm-relay` 转发请求携带入站的 `x-rock-session-id` / `x-session-id` / `x-conversation-id`。
-- [ ] Seagull 同一 `x-rock-session-id` 的多轮 LLM 调用归并到同一 `agent_sessions`（`id: <rockSessionId>`），`agent_messages.sessionId` 正确回填。
-- [ ] `cloud-llm-adapter` 出站请求带 `x-rock-session-id`（= DSH `sessionId`）。
-- [ ] 相关单测通过（relay 转发头断言 + Seagull 归并优先级）；CONNECTOR 追溯表登记。
+- [x] `x-dsh-session-id` 全链路改名 `x-rock-session-id`，无新旧名并存。
+- [x] `rock-llm-relay` 转发请求携带入站的 `x-rock-session-id` / `x-session-id` / `x-conversation-id`。
+- [x] Seagull 同一 `x-rock-session-id` 的多轮 LLM 调用归并到同一 `agent_sessions`（`id: <rockSessionId>`），`agent_messages.sessionId` 正确回填。
+- [x] `cloud-llm-adapter` 出站请求带 `x-rock-session-id`（= DSH `sessionId`）。
+- [x] 相关单测通过（relay 转发头断言 + Seagull 归并优先级）；CONNECTOR 追溯表登记。
 
 ## 3. 技术方案摘要
 
@@ -54,7 +54,7 @@ LLM 请求经 `rock-llm-relay` 转发到 Seagull 时，`forward()` 只打 `x-sea
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0147_DEVELOPMENT.md) | 进行中 |
+| [开发记录](../development/REQ-0147_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

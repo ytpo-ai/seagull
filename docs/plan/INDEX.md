@@ -263,7 +263,7 @@
 | PLAN-0264 | [ROCK_BOT_REFRESH_AND_MODEL_CHANGE_PLAN.md](./ROCK_BOT_REFRESH_AND_MODEL_CHANGE_PLAN.md) | Plan: Rock Bot 管理页刷新 + 模型变化提示与重新部署 | approved |
 | PLAN-0265 | [ASSISTANT_LLM_PROTOCOL_PRIORITY_PLAN.md](./ASSISTANT_LLM_PROTOCOL_PRIORITY_PLAN.md) | Plan: ASSISTANT_LLM_PROTOCOL_PRIORITY_PLAN | approved |
 | PLAN-0266 | [ROCK_LOG_PAGE_REFRESH_FILTER_ADAPTER_PLAN.md](./ROCK_LOG_PAGE_REFRESH_FILTER_ADAPTER_PLAN.md) | Rock 日志页刷新 + Bot 筛选 + 每页条数设置，新增 llm-adapter 请求日志 Tab | done |
-| PLAN-0267 | [ROCK_LLM_SESSION_ID_PASSTHROUGH_PLAN.md](./ROCK_LLM_SESSION_ID_PASSTHROUGH_PLAN.md) | LLM 会话 id 透传与归并（x-rock-session-id 主干 + 父会话注入） | approved |
+| PLAN-0267 | [ROCK_LLM_SESSION_ID_PASSTHROUGH_PLAN.md](./ROCK_LLM_SESSION_ID_PASSTHROUGH_PLAN.md) | LLM 会话 id 透传与归并（x-rock-session-id 主干 + 父会话注入） | done |
 | PLAN-0268 | [LLM_LOGS_PAGE_UI_COMPLIANCE_PLAN.md](./LLM_LOGS_PAGE_UI_COMPLIANCE_PLAN.md) | LLM 日志页 UI 合规重构（select/合并列/排序/四态）+ UI.md 规则 | done |
 | PLAN-0269 | [LEGACY_LLM_PROVIDER_CLEANUP_PLAN.md](./LEGACY_LLM_PROVIDER_CLEANUP_PLAN.md) | 清理旧 LLM 接入代码（V1 Provider + AIV2Provider + @ai-sdk/* + LLM_PROVIDER_V2_*） | done |
 | PLAN-0270 | [ROCK_PROJECT_MANAGEMENT_PLAN.md](./ROCK_PROJECT_MANAGEMENT_PLAN.md) | Plan: Rock 项目管理页 + 项目本地目录自定义 | done |
