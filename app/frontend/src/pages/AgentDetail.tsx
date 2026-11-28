@@ -3,6 +3,7 @@ import { Menu, Transition } from '@headlessui/react';
 import {
   ArrowLeftIcon,
   ArrowsRightLeftIcon,
+  ClipboardDocumentIcon,
   EllipsisHorizontalIcon,
   PencilSquareIcon,
   TrashIcon,
@@ -19,6 +20,7 @@ import {
   useAgentDetail,
 } from '../components/agent-detail';
 import { EditAgentModal, useAgentListData } from '../components/agents';
+import { agentService } from '../services/agentService';
 import { Button, ConfirmDialog, Sheet } from '../components/ui';
 import Toast from '../components/Toast';
 import { useToast } from '../hooks/useToast';
@@ -123,6 +125,20 @@ const AgentDetail: React.FC = () => {
         onError: (error) => showToast('error', getErrorMessage(error, '保存失败，请稍后重试')),
       },
     );
+  };
+
+  const handleCopyKey = async () => {
+    if (!agentId) {
+      showToast('error', 'Bot ID 无效，无法复制 Key');
+      return;
+    }
+    try {
+      const { key } = await agentService.copyAgentApiKey(agentId);
+      await navigator.clipboard.writeText(key);
+      showToast('success', 'Agent API Key 已复制到剪贴板');
+    } catch (error) {
+      showToast('error', getErrorMessage(error, '复制失败，请稍后重试'));
+    }
   };
 
   const handleDelete = () => {
@@ -231,6 +247,19 @@ const AgentDetail: React.FC = () => {
                         >
                           <PencilSquareIcon className="h-4 w-4" />
                           编辑
+                        </button>
+                      )}
+                    </Menu.Item>
+                    <Menu.Item>
+                      {({ active }) => (
+                        <button
+                          onClick={handleCopyKey}
+                          className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground ${
+                            active ? 'bg-muted' : ''
+                          }`}
+                        >
+                          <ClipboardDocumentIcon className="h-4 w-4" />
+                          复制 Key
                         </button>
                       )}
                     </Menu.Item>

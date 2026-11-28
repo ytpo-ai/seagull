@@ -91,6 +91,47 @@ describe('AgentApiKeyService', () => {
     await expect(svc.getKeyPlaintext('agent-1', 'k2')).resolves.toBeNull();
   });
 
+  it('getOrCreatePrimaryKeyPlaintext: 有 key 时返回最新 active 明文；无 key 时自动生成', async () => {
+    const rawKey = `${AGENT_API_KEY_PREFIX}copyplaintext`;
+    const { EncryptionUtil } = require('../../../../../src/shared/utils/encryption.util');
+    const ciphertext = EncryptionUtil.encryptWithSecret(rawKey, 'test-encryption-key', 'ai-agent-team-agent-key-salt');
+
+    // 有 key：解密返回明文
+    const apiKeyModel = { findOne: jest.fn() };
+    (apiKeyModel.findOne as jest.Mock).mockReturnValueOnce({
+      sort: () => ({
+        exec: async () => ({
+          _id: { toString: () => 'k1' },
+          agentId: 'agent-1',
+          name: 'prod',
+          keyPrefix: `${AGENT_API_KEY_PREFIX}copy`,
+          keyCiphertext: ciphertext,
+        }),
+      }),
+    });
+    let service = new AgentApiKeyService(apiKeyModel as any, { findOne: () => ({}) } as any);
+    await expect(service.getOrCreatePrimaryKeyPlaintext('agent-1')).resolves.toEqual({
+      keyId: 'k1',
+      name: 'prod',
+      keyPrefix: `${AGENT_API_KEY_PREFIX}copy`,
+      key: rawKey,
+    });
+
+    // 无 key：自动生成（generate → assertAgentExists + create）
+    const agentModel = {
+      findOne: () => ({ select: () => ({ lean: () => ({ exec: async () => ({ _id: 'agent-1' }) }) }) }),
+    };
+    const apiKeyModel2 = {
+      findOne: () => ({ sort: () => ({ exec: async () => null }) }),
+      create: async (doc: any) => ({ ...doc, _id: { toString: () => 'key-1' }, createdAt: new Date() }),
+    };
+    service = new AgentApiKeyService(apiKeyModel2 as any, agentModel as any);
+    const result = await service.getOrCreatePrimaryKeyPlaintext('agent-1');
+    expect(result.key).toMatch(new RegExp(`^${AGENT_API_KEY_PREFIX}[0-9a-f]+$`));
+    expect(result.name).toBe('default');
+    expect(result.keyId).toBe('key-1');
+  });
+
   it('revoke: 将 isActive 置为 false', async () => {
     const save = jest.fn().mockResolvedValue(undefined);
     const apiKeyModel = {

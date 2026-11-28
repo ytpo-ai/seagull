@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, NotFoundException, Param, Post } from '@nestjs/common';
 import { AgentApiKeyService } from './agent-api-key.service';
 import { CreateAgentApiKeyDto } from './dto/create-agent-api-key.dto';
 
@@ -20,6 +20,18 @@ export class AgentApiKeyController {
   @Get()
   list(@Param('agentId') agentId: string) {
     return this.agentApiKeyService.list(agentId);
+  }
+
+  /**
+   * POST /api/agents/:agentId/api-keys/copy — 返回该 Bot 最新 active key 明文（无则自动生成），供管理后台复制
+   */
+  @Post('copy')
+  async copyKey(@Param('agentId') agentId: string) {
+    const result = await this.agentApiKeyService.getOrCreatePrimaryKeyPlaintext(agentId);
+    if (!result) {
+      throw new NotFoundException(`Agent API Key not available: ${agentId}`);
+    }
+    return result;
   }
 
   /**

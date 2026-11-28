@@ -483,6 +483,12 @@ export const agentService = {
     return response.data;
   },
 
+  // 复制该 Bot 的 Agent API Key（sk-agent-*）明文（无则后端自动生成一把）
+  async copyAgentApiKey(agentId: string): Promise<{ keyId: string; name: string; keyPrefix: string; key: string }> {
+    const response = await api.post(`/agents/${agentId}/api-keys/copy`);
+    return response.data;
+  },
+
   // 岗位交接（D-026）：人发起 from → to 的换岗继承
   async handoverAgent(
     fromId: string,
