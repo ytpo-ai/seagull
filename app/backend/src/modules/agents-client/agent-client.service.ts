@@ -205,14 +205,45 @@ export class AgentClientService {
   }
 
   async getAllAgents(filters?: { projectId?: string }): Promise<Agent[]> {
-    const response = await axios.get<Agent[]>(`${this.baseUrl}/api/agents`, {
-      params: {
-        ...(filters?.projectId !== undefined ? { projectId: filters.projectId } : {}),
-      },
+    const params: Record<string, unknown> = {
+      ...(filters?.projectId !== undefined ? { projectId: filters.projectId } : {}),
+    };
+
+    const firstResponse = await axios.get<unknown>(`${this.baseUrl}/api/agents`, {
+      params: { ...params, page: 1, pageSize: 100 },
       headers: this.buildSignedHeaders(),
       timeout: this.timeout,
     });
-    return this.unwrapResponseEnvelope<Agent[]>(response.data);
+    const first = this.unwrapResponseEnvelope<any>(firstResponse.data);
+
+    // 兼容旧接口返回数组的形态（分页改造前）
+    if (Array.isArray(first)) {
+      return first as Agent[];
+    }
+
+    // 分页改造后接口返回 { items, total, page, pageSize, totalPages }，翻页取全量
+    const items: Agent[] = Array.isArray(first?.items) ? (first.items as Agent[]) : [];
+    const total = Number(first?.total || 0);
+    const totalPages = Number(first?.totalPages || 0);
+
+    for (let page = 2; page <= totalPages; page += 1) {
+      const response = await axios.get<unknown>(`${this.baseUrl}/api/agents`, {
+        params: { ...params, page, pageSize: 100 },
+        headers: this.buildSignedHeaders(),
+        timeout: this.timeout,
+      });
+      const body = this.unwrapResponseEnvelope<any>(response.data);
+      const chunk = Array.isArray(body?.items) ? (body.items as Agent[]) : [];
+      if (chunk.length === 0) {
+        break;
+      }
+      items.push(...chunk);
+      if (items.length >= total) {
+        break;
+      }
+    }
+
+    return items;
   }
 
   async getActiveAgents(filters?: { projectId?: string }): Promise<Agent[]> {
