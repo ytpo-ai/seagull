@@ -18,8 +18,6 @@
 | **system** | 系统管理 | ✅ |
 | **life-script** | LifeScript 八字分析预测（孵化项目） | 🔲 规划中 |
 
-> 已废弃模块（EI / 研发智能、orchestration / 任务编排、discussion / 讨论空间、skill-market / 技能市场、ui-management / UI 管理）对应的功能文档已归档至各子目录 `archived/`，详见文末「已归档模块」。
-
 ---
 
 ## 二级功能详情
@@ -139,21 +137,6 @@
 ### 待完善的功能文档
 
 （暂无）
-
----
-
-## 已归档（废弃）模块
-
-以下模块已于 2026-10-28 随提交 `5abf242`（remove EI/orchestration/discussion/skill-market/ui-management modules）删除，相关功能文档已归档至 `docs/feature/archived/`：
-
-| 原模块 | 说明 | 归档文档 |
-|--------|------|----------|
-| **engineering-intelligence** | 工程智能 / 研发智能（含项目孵化） | `docs/feature/archived/ENGINEERING_INTELLIGENCE.md`、`PROJECT_ INCUBATION.md` |
-| **orchestration** | 任务编排 | `docs/feature/archived/ORCHETRATION_TASK.md`、`ORCHETRATION_SCHEDULER.md` |
-| **discussion** | 讨论空间 | `docs/feature/archived/DISCUSSION_SPACE.md` |
-| **ui-management** | UI 管理（图标管理） | `docs/feature/archived/SYSTEM_UI_MANAGEMENT.md` |
-
-其余各子目录（`plan/`、`requirement/`、`development/`、`technical/`、`guide/`、`api/`、`issue/` 等）下的废弃文档也已同步归档至各自 `archived/` 目录。
 
 ---
 
