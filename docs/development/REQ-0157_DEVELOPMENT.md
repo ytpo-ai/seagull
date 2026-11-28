@@ -56,3 +56,18 @@
 ## 6. 关联 Fix
 
 无。
+
+## 7. 追加变更（2026-11-28）
+
+### 移除官方预设中的两个百炼提供商
+
+在「添加渠道 → 官方预设」清单中移除两个百炼（阿里云百炼）提供商：
+
+| 移除项 | key |
+|---|---|
+| 阿里云百炼 (Qwen) | `alibaba` |
+| 阿里云百炼 (Token Plan) | `alibaba-token-plan` |
+
+- **改动文件**：`app/data/official-presets.json`（删除两个预设条目，官方预设 12 → 10）。
+- **验证**：JSON 校验通过（`python3 -m json.tool` exit 0）。
+- **备注**：官方预设由 `official-presets.ts` 模块加载时一次性读取（`OFFICIAL_PRESETS = loadPresets()`），修改后需重启 agents 服务生效；`app/data/model-providers.json` 未改动（影响模型页「外部渠道」分组，与添加渠道预设是两处数据）。
