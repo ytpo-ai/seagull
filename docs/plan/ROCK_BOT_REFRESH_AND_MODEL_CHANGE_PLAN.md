@@ -9,7 +9,7 @@
 | 需求管理 ID | REQ-0144 |
 | 所属项目 | Rock（`workspace/rock`，`@rock/rock-bot-manager`） |
 | Agent Session | session-c5d1174a-9432-4067-9802-53bda399196b |
-| 状态 | approved |
+| 状态 | done |
 | 优先级 | high |
 | 创建日期 | 2026-11-26 |
 
@@ -30,17 +30,17 @@ Rock 端 bot 管理页不会自动刷新：Seagull 上修改 bot（尤其是模�
 
 ## 4. 执行步骤
 
-1. [ ] **数据层（Rock host）**：`types.ts` 给 `DeploymentRecord`/`BotDeploymentRow` 加 `deployedModel?`、给 `BotRow` 加 `modelId?`；`unify.ts` 为云端 bot 投影原始 `modelId`（`BotModelInfo.model`）；`index.ts` 的 `listDeployableBots` 下发 `deployedModel`，`settleDeploy` 成功时写入 `deployedModel = checklist.modelId`，`deployBot` 部署前 re-sync identity。
-2. [ ] **判定层（Rock client）**：`bot-card-state.ts` 加 `currentModelId()`/`modelChanged()` 纯函数；`cardCtas()` 在「已部署且模型已变」时返回 `['deploy']`（重新部署）。
-3. [ ] **刷新按钮**：`RockBotManagerSection.tsx` 工具栏加「刷新」按钮，调 `refresh()` + `refreshDeployments()`。
-4. [ ] **卡片提示 + 重新部署入口**：卡片 chips 区加「模型已改变」warning 提示；已部署且模型已变时显示「重新部署」按钮；`BotDetailDrawer.tsx` 部署状态区补「已部署模型」字段与变化提示；`locales.ts`（en/zh）与 `rock-bot-manager.module.css` 补文案/样式。
-5. [ ] **验证与文档**：Rock `rock-bot-manager` 测试 + typecheck + lint + typert 产物重建；更新 `docs/feature/CONNECTOR.md` 追溯、`docs/requirement/INDEX.md`。
+1. [x] **数据层（Rock host）**：`types.ts` 给 `DeploymentRecord`/`BotDeploymentRow` 加 `deployedModel?`、给 `BotRow` 加 `modelId?`；`unify.ts` 为云端 bot 投影原始 `modelId`（`BotModelInfo.model`）；`index.ts` 的 `listDeployableBots` 下发 `deployedModel`，`settleDeploy` 成功时写入 `deployedModel = checklist.modelId`，`deployBot` 部署前 re-sync identity。
+2. [x] **判定层（Rock client）**：`bot-card-state.ts` 加 `currentModelId()`/`modelChanged()` 纯函数；`cardCtas()` 在「已部署且模型已变」时返回 `['deploy']`（重新部署）。
+3. [x] **刷新按钮**：`RockBotManagerSection.tsx` 工具栏加「刷新」按钮，调 `refresh()` + `refreshDeployments()`。
+4. [x] **卡片提示 + 重新部署入口**：卡片 chips 区加「模型已改变」warning 提示；已部署且模型已变时显示「重新部署」按钮；`BotDetailDrawer.tsx` 部署状态区补「已部署模型」字段与变化提示；`locales.ts`（en/zh）与 `rock-bot-manager.module.css` 补文案/样式。
+5. [x] **验证与文档**：Rock `rock-bot-manager` 测试 + typecheck + lint + typert 产物重建；更新 `docs/feature/CONNECTOR.md` 追溯、`docs/requirement/INDEX.md`。
 
 ## 5. Requirement 拆解
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0144 | Rock bot 管理页刷新 + 模型变化提示 + 重新部署写新模型 | [REQ-0144_ROCK_BOT_REFRESH_MODEL_CHANGE](../requirement/REQ-0144_ROCK_BOT_REFRESH_MODEL_CHANGE.md) | in-progress |
+| REQ-0144 | Rock bot 管理页刷新 + 模型变化提示 + 重新部署写新模型 | [REQ-0144_ROCK_BOT_REFRESH_MODEL_CHANGE](../requirement/REQ-0144_ROCK_BOT_REFRESH_MODEL_CHANGE.md) | done |
 
 ## 6. 关键影响点
 
