@@ -36,13 +36,19 @@ const getToolkitValue = (tool?: Partial<Tool> | null) => {
   const toolKey = getToolKey(tool);
   if (toolKey) {
     const parts = toolKey.split('.');
-    if (parts.length === 5 && parts[3]) {
-      return parts[3];
+    if (parts.length === 4 && parts[2]) {
+      return parts[2];
     }
   }
   const toolkitId = String(tool?.toolkitId || '').trim();
-  if (toolkitId && !toolkitId.includes('.')) {
-    return toolkitId;
+  if (toolkitId) {
+    const segments = toolkitId.split('.');
+    if (segments.length >= 3) {
+      return segments[2];
+    }
+    if (!toolkitId.includes('.')) {
+      return toolkitId;
+    }
   }
   return String(tool?.resource || '').trim();
 };

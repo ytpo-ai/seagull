@@ -26,10 +26,13 @@ export const TIER_BADGE_CLASS_MAP: Record<AgentTier, string> = {
 export const NAMESPACE_DISPLAY_MAP: Record<string, string> = {
   builtin: 'builtin',
   composio: 'composio',
-  'sys-mg': '系统管理',
+  'data-gathering': '信息检索',
+  meeting: '会议',
+  agent: 'Agent 管理',
+  work: '工作协作',
+  system: '系统',
   communication: '通讯工具',
-  'web-retrieval': 'WEB信息检索收集',
-  'data-analysis': '数据分析',
+  project: '项目',
   other: '其他',
 };
 

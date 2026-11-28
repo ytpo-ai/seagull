@@ -12,6 +12,7 @@
 | [TOOL_NAMING_FOUR_SEGMENT_REFACTOR_PLAN](../plan/TOOL_NAMING_FOUR_SEGMENT_REFACTOR_PLAN.md) | [REQ-0176 工具 ID 四段式命名规范化 + 删除 executionChannel](../requirement/REQ-0176_TOOL_ID_FOUR_SEGMENT_NAMING.md)（done） | [开发记录](../development/REQ-0176_DEVELOPMENT.md) | — |
 | | [REQ-0177 恢复 agent-role 读写工具](../requirement/REQ-0177_AGENT_ROLE_TOOLS_RESTORE.md)（done） | [开发记录](../development/REQ-0177_DEVELOPMENT.md) | — |
 | | [REQ-0178 工具数据清空重建迁移脚本](../requirement/REQ-0178_TOOL_DATA_REBUILD_MIGRATION.md)（done） | [开发记录](../development/REQ-0178_DEVELOPMENT.md) | — |
+| | [REQ-0179 前端 UI 协同修改（四段式 + 新 namespace 枚举适配）](../requirement/REQ-0179_FRONTEND_TOOL_NAMING_ADAPT.md)（done） | [开发记录](../development/REQ-0179_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

@@ -153,7 +153,7 @@ export const getToolNamespace = (tool?: any): string => {
   const parts = key.split('.');
   if (parts.length >= 2) {
     const candidate = parts[1];
-    if (['sys-mg', 'communication', 'web-retrieval', 'data-analysis', 'other'].includes(candidate)) {
+    if (['data-gathering', 'meeting', 'agent', 'work', 'system', 'communication', 'project', 'other'].includes(candidate)) {
       return candidate;
     }
   }
