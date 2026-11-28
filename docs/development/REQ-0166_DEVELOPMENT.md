@@ -17,6 +17,8 @@
 
 `agent_api_keys` 由 sha256（`keyHash`）改为 **AES-256-GCM 可逆密文（`keyCiphertext`）+ 确定性查表指纹（`keyFingerprint`，sha256）**。新增 `getKeyPlaintext(agentId, keyId)` 与 `getRuntimeKeyPlaintext(agentId)` 供受信内部服务取明文，附审计日志；`resolveAgentByKey` 按 `keyFingerprint` 查表，共用路径（`/v1/chat/completions`）不回归。存量 sha256 旧 key 不可反解，提供迁移脚本重命名 + 列重签清单。
 
+独立加密密钥（风险缓解）：agent key 使用 `AGENT_KEY_ENCRYPTION_KEY`（缺省回退 `ENCRYPTION_KEY`）+ 独立 salt `ai-agent-team-agent-key-salt`，与 Provider API Key（`ENCRYPTION_KEY` + 默认 salt）隔离。
+
 ## 3. 代码改动点
 
 ### 后端
@@ -25,9 +27,11 @@
 |------|----------|
 | `app/backend/apps/agents/src/schemas/agent-api-key.schema.ts` | `keyHash` → `keyFingerprint` + `keyCiphertext` |
 | `app/backend/apps/agents/src/modules/agent-api-keys/agent-api-key.service.ts` | `EncryptionUtil` 加密/解密、`fingerprintKey`、`getKeyPlaintext`、`getRuntimeKeyPlaintext` |
+| `app/backend/src/shared/utils/encryption.util.ts` | 新增 `encryptWithSecret`/`decryptWithSecret`（独立密钥域） |
 | `app/backend/apps/agents/src/modules/agent-api-keys/agent-api-key.service.spec.ts` | 更新为 AES 密文 + 指纹断言 + 明文恢复用例 |
 | `app/backend/scripts/migrate/agent-api-key-aes-resign.ts` | 迁移：`keyHash`→`keyFingerprint` + 列出无密文需重签的 key |
 | `app/backend/package.json` | 新增 `migrate:agent-api-key-aes-resign` 脚本 |
+| `app/backend/.env.example` | 新增 `AGENT_KEY_ENCRYPTION_KEY` |
 
 ### 数据库 / Schema
 

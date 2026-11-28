@@ -11,17 +11,12 @@ export class EncryptionUtil {
   private static readonly KEY_LENGTH = 32; // AES-256 需要32字节密钥
 
   /**
-   * 从环境变量获取加密密钥
-   * 如果密钥长度不够，使用PBKDF2派生
+   * 从指定 secret + salt 派生 32 字节密钥（供需要独立密钥的场景使用，如 agent key）。
+   * @param secret 密钥原料（环境变量）
+   * @param salt 独立 salt（区分不同密钥域）
    */
-  private static getKey(): Buffer {
-    const envKey = process.env.ENCRYPTION_KEY;
-    if (!envKey) {
-      throw new Error('ENCRYPTION_KEY environment variable is not set');
-    }
-
-    // 使用scrypt从环境变量密钥派生出32字节密钥
-    return scryptSync(envKey, 'ai-agent-team-salt', this.KEY_LENGTH);
+  private static deriveKey(secret: string, salt: string): Buffer {
+    return scryptSync(secret, salt, this.KEY_LENGTH);
   }
 
   /**
@@ -30,8 +25,30 @@ export class EncryptionUtil {
    * @returns 加密后的密文 (base64格式: iv:authTag:encryptedData)
    */
   static encrypt(text: string): string {
+    return this.encryptWithSecret(text, process.env.ENCRYPTION_KEY || '', 'ai-agent-team-salt');
+  }
+
+  /**
+   * 解密文本
+   * @param encryptedData 加密后的密文 (base64格式: iv:authTag:encryptedData)
+   * @returns 解密后的明文
+   */
+  static decrypt(encryptedData: string): string {
+    return this.decryptWithSecret(encryptedData, process.env.ENCRYPTION_KEY || '', 'ai-agent-team-salt');
+  }
+
+  /**
+   * 用指定 secret + salt 加密（独立密钥域）。
+   * @param text 明文
+   * @param secret 密钥原料
+   * @param salt 独立 salt
+   */
+  static encryptWithSecret(text: string, secret: string, salt: string): string {
     try {
-      const key = this.getKey();
+      if (!secret) {
+        throw new Error('encryption secret is required');
+      }
+      const key = this.deriveKey(secret, salt);
       const iv = randomBytes(this.IV_LENGTH);
       const cipher = createCipheriv(this.ALGORITHM, key, iv);
 
@@ -48,13 +65,18 @@ export class EncryptionUtil {
   }
 
   /**
-   * 解密文本
-   * @param encryptedData 加密后的密文 (base64格式: iv:authTag:encryptedData)
-   * @returns 解密后的明文
+   * 用指定 secret + salt 解密（独立密钥域）。
+   * @param encryptedData 密文 (base64格式: iv:authTag:encryptedData)
+   * @param secret 密钥原料
+   * @param salt 独立 salt
+   * @returns 明文
    */
-  static decrypt(encryptedData: string): string {
+  static decryptWithSecret(encryptedData: string, secret: string, salt: string): string {
     try {
-      const key = this.getKey();
+      if (!secret) {
+        throw new Error('encryption secret is required');
+      }
+      const key = this.deriveKey(secret, salt);
       const parts = encryptedData.split(':');
 
       if (parts.length !== 3) {

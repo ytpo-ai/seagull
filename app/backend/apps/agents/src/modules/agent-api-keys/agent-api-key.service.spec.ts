@@ -72,7 +72,8 @@ describe('AgentApiKeyService', () => {
   it('getKeyPlaintext: 解密返回明文；存量无密文返回 null', async () => {
     const service = buildService();
     const rawKey = `${AGENT_API_KEY_PREFIX}plaintextkey`;
-    const ciphertext = require('../../../../../src/shared/utils/encryption.util').EncryptionUtil.encrypt(rawKey);
+    const { EncryptionUtil } = require('../../../../../src/shared/utils/encryption.util');
+    const ciphertext = EncryptionUtil.encryptWithSecret(rawKey, 'test-encryption-key', 'ai-agent-team-agent-key-salt');
 
     const makeFindById = (doc: any) => ({ exec: async () => doc });
     const apiKeyModel = { findById: jest.fn() };

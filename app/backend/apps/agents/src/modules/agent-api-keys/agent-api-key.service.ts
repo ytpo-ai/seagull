@@ -9,6 +9,9 @@ import { EncryptionUtil } from '../../../../../src/shared/utils/encryption.util'
 /** Agent API Key 前缀标识（与 Project API Key 的 sk-proj- 分层） */
 const AGENT_API_KEY_PREFIX = 'sk-agent-';
 
+/** 独立加密密钥盐（REQ-0166 风险缓解：与 Provider API Key 的 salt 分离）。 */
+const AGENT_KEY_SALT = 'ai-agent-team-agent-key-salt';
+
 export interface GeneratedAgentApiKey {
   keyId: string;
   agentId: string;
@@ -255,11 +258,19 @@ export class AgentApiKeyService {
   }
 
   private encryptKey(rawKey: string): string {
-    return EncryptionUtil.encrypt(rawKey);
+    return EncryptionUtil.encryptWithSecret(rawKey, this.getAgentKeySecret(), AGENT_KEY_SALT);
   }
 
   private decryptKey(ciphertext: string): string {
-    return EncryptionUtil.decrypt(ciphertext).trim();
+    return EncryptionUtil.decryptWithSecret(ciphertext, this.getAgentKeySecret(), AGENT_KEY_SALT).trim();
+  }
+
+  /**
+   * agent key 独立加密密钥原料：`AGENT_KEY_ENCRYPTION_KEY`，缺省回退 `ENCRYPTION_KEY`。
+   * 与 Provider API Key（只用 ENCRYPTION_KEY + 默认 salt）隔离。
+   */
+  private getAgentKeySecret(): string {
+    return String(process.env.AGENT_KEY_ENCRYPTION_KEY || process.env.ENCRYPTION_KEY || '').trim();
   }
 
   private buildKeyPrefix(rawKey: string): string {
