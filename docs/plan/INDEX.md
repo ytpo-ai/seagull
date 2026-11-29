@@ -277,5 +277,6 @@
 | PLAN-0278 | [TOOL_NAMING_FOUR_SEGMENT_REFACTOR_PLAN.md](./TOOL_NAMING_FOUR_SEGMENT_REFACTOR_PLAN.md) | 工具命名四段式重构（去 executionChannel + 恢复 role 工具 + 清空重建） | approved |
 | PLAN-0279 | [MCP_TOOL_CLIENT_PLAN.md](./MCP_TOOL_CLIENT_PLAN.md) | MCP Tool Client（前端 MCP 工具配置页 + 后端 MCP Client 动态接入，替代 composio 代码接入） | approved |
 | PLAN-0280 | [TOOL_CALL_LOG_PAGE_RELOCATION_PLAN.md](./TOOL_CALL_LOG_PAGE_RELOCATION_PLAN.md) | 工具调用日志迁至「数据状态」新页面 + Tools 页 UI 合规修复 | approved |
+| PLAN-0281 | [TOOL_INTERNAL_EDIT_DRAWER_DEBUG_PLAN.md](./TOOL_INTERNAL_EDIT_DRAWER_DEBUG_PLAN.md) | 内部工具编辑抽屉收敛与工具调试 | approved |
 
-**合计**： 257 个计划文档。
+**合计**： 258 个计划文档。

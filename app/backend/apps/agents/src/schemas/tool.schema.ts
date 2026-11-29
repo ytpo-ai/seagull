@@ -74,6 +74,13 @@ export class Tool {
   @Prop({ type: Object })
   outputSchema?: any;
 
+  /**
+   * 默认调试输入：工具内置的一份调试预填参数（JSON 对象），供管理端「工具调试」Tab 预填。
+   * 仅作为调试默认值，不影响执行鉴权与参数校验。
+   */
+  @Prop({ type: Object })
+  debugInput?: any;
+
   @Prop({ type: [{
     id: String,
     name: String,

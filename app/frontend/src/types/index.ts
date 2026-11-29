@@ -202,6 +202,7 @@ export interface Tool {
   category: string;
   enabled: boolean;
   config?: any;
+  debugInput?: any;
   requiredPermissions: Permission[];
   tokenCost?: number;
   executionTime?: number;

@@ -249,6 +249,7 @@ export class ToolRegistryService {
               authFree: (toolData as any).authFree ?? false,
               requiredPermissions: toolData.requiredPermissions,
               tokenCost: toolData.tokenCost,
+              debugInput: (toolData as any).debugInput,
               implementation: toolData.implementation,
             },
           },
@@ -333,6 +334,7 @@ export class ToolRegistryService {
       requiredPermissions: Tool['requiredPermissions'];
       capabilitySet: string[];
       tokenCost?: number;
+      debugInput?: any;
     }>
   > {
     const tools = await this.getAllTools();
@@ -366,6 +368,7 @@ export class ToolRegistryService {
           requiredPermissions: tool.requiredPermissions || [],
           capabilitySet: tool.capabilitySet || [],
           tokenCost: tool.tokenCost,
+          debugInput: (tool as any).debugInput,
         };
       })
       .filter((tool) => !providerFilter || tool.provider === providerFilter)

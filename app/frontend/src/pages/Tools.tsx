@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from 'react-query';
 import { toolService, ToolExecutionSummary } from '../services/toolService';
 import { agentService } from '../services/agentService';
@@ -12,9 +12,7 @@ import {
   WrenchScrewdriverIcon,
   PlayIcon,
   CheckCircleIcon,
-  XCircleIcon,
   CogIcon,
-  PencilIcon,
   ClipboardDocumentIcon,
   CheckIcon,
 } from '@heroicons/react/24/outline';
@@ -23,7 +21,6 @@ import { McpTab } from '../components/mcp/McpTab';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { Sheet } from '../components/ui/Sheet';
-import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Select';
 import { Textarea } from '../components/ui/Textarea';
@@ -73,98 +70,15 @@ const resolveToolPrompt = (tool?: Partial<Tool> | null): string => {
   return typeof matched === 'string' ? matched : '';
 };
 
-const resolveToolInputSchema = (tool?: Partial<Tool> | null): Record<string, any> | null => {
-  const explicitSchema = (tool as any)?.inputSchema;
-  if (explicitSchema && typeof explicitSchema === 'object') {
-    return explicitSchema as Record<string, any>;
-  }
-
-  const legacyParameters = (tool as any)?.implementation?.parameters;
-  if (!legacyParameters || typeof legacyParameters !== 'object') {
-    return null;
-  }
-
-  const properties: Record<string, any> = {};
-  const required: string[] = [];
-  for (const [key, rawConfig] of Object.entries(legacyParameters as Record<string, any>)) {
-    if (!rawConfig || typeof rawConfig !== 'object') continue;
-    properties[key] = {
-      type: rawConfig.type || 'string',
-      description: rawConfig.description,
-      enum: Array.isArray(rawConfig.enum) ? rawConfig.enum : undefined,
-      default: rawConfig.default,
-    };
-    if (rawConfig.required) {
-      required.push(key);
+const stringifyJson = (value: unknown): string => {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    try {
+      return JSON.stringify(value, null, 2);
+    } catch {
+      return '{}';
     }
   }
-
-  return {
-    type: 'object',
-    properties,
-    required,
-    additionalProperties: false,
-  };
-};
-
-const parseSchemaText = (value: string, label: string): Record<string, any> => {
-  const raw = value.trim();
-  if (!raw) {
-    return { type: 'object', properties: {} };
-  }
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    throw new Error(`${label} 不是合法 JSON`);
-  }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error(`${label} 必须是 JSON 对象`);
-  }
-  return parsed as Record<string, any>;
-};
-
-const stringifySchema = (value: unknown): string => {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    return JSON.stringify({ type: 'object', properties: {} }, null, 2);
-  }
-  try {
-    return JSON.stringify(value, null, 2);
-  } catch {
-    return JSON.stringify({ type: 'object', properties: {} }, null, 2);
-  }
-};
-
-const normalizeExecutionParameters = (parameters: Record<string, any>, schema?: Record<string, any> | null) => {
-  if (!schema || typeof schema !== 'object') {
-    return parameters;
-  }
-
-  const properties = schema.properties;
-  if (!properties || typeof properties !== 'object') {
-    return parameters;
-  }
-
-  const normalized: Record<string, any> = { ...parameters };
-  for (const [key, rawConfig] of Object.entries(properties as Record<string, any>)) {
-    const current = normalized[key];
-    if (typeof current !== 'string') continue;
-    if (!rawConfig || typeof rawConfig !== 'object') continue;
-
-    const type = Array.isArray(rawConfig.type) ? rawConfig.type[0] : rawConfig.type;
-    if (type === 'object' || type === 'array') {
-      const trimmed = current.trim();
-      if (!trimmed) continue;
-      try {
-        normalized[key] = JSON.parse(trimmed);
-      } catch {
-        throw new Error(`参数 ${key} 需要合法 JSON`);
-      }
-    }
-  }
-
-  return normalized;
+  return '{}';
 };
 
 const TOOL_STATUS_OPTIONS: Array<{ value: Tool['status']; label: string }> = [
@@ -173,21 +87,11 @@ const TOOL_STATUS_OPTIONS: Array<{ value: Tool['status']; label: string }> = [
   { value: 'deprecated', label: '已弃用' },
 ];
 
-const TOOL_TYPE_OPTIONS: Array<{ value: Tool['type']; label: string }> = [
-  { value: 'code_execution', label: '代码执行' },
-  { value: 'web_search', label: '网络搜索' },
-  { value: 'file_operation', label: '文件操作' },
-  { value: 'data_analysis', label: '数据分析' },
-  { value: 'video_editing', label: '视频编辑' },
-  { value: 'api_call', label: 'API调用' },
-  { value: 'custom', label: '自定义' },
-];
-
 const Tools: React.FC = () => {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<'tools' | 'mcp'>('tools');
   const [activeTool, setActiveTool] = useState<Tool | null>(null);
-  const [drawerTab, setDrawerTab] = useState<'execute' | 'edit'>('execute');
+  const [drawerTab, setDrawerTab] = useState<'debug' | 'settings'>('debug');
   const [providerFilter, setProviderFilter] = useState('');
   const [namespaceFilter, setNamespaceFilter] = useState('');
   const [toolkitFilter, setToolkitFilter] = useState('');
@@ -218,14 +122,6 @@ const Tools: React.FC = () => {
       },
     },
   );
-
-  const deprecateToolMutation = useMutation((toolId: string) => toolService.deprecateTool(toolId), {
-    onSuccess: () => {
-      queryClient.invalidateQueries(['tool-registry']);
-      queryClient.invalidateQueries('tool-execution-summary');
-      setActiveTool(null);
-    },
-  });
 
   const providerOptions = useMemo(() => {
     return Array.from(new Set((tools || []).map((tool) => String(tool.provider || '').trim()).filter(Boolean))).sort();
@@ -468,7 +364,7 @@ const Tools: React.FC = () => {
                             className="text-left font-medium text-foreground hover:underline"
                             onClick={() => {
                               setActiveTool(tool);
-                              setDrawerTab('edit');
+                              setDrawerTab('debug');
                             }}
                           >
                             {tool.name}
@@ -512,31 +408,17 @@ const Tools: React.FC = () => {
                         <div>最后调用: {formatDateTime(rowSummary?.lastExecutedAt)}</div>
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => {
-                              setActiveTool(tool);
-                              setDrawerTab('edit');
-                            }}
-                          >
-                            <PencilIcon className="h-3.5 w-3.5" />
-                            编辑
-                          </Button>
-                          {tool.status !== 'deprecated' && (
-                            <Button
-                              variant="danger"
-                              size="sm"
-                              onClick={() => {
-                                setActiveTool(tool);
-                                setDrawerTab('edit');
-                              }}
-                            >
-                              弃用
-                            </Button>
-                          )}
-                        </div>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            setActiveTool(tool);
+                            setDrawerTab('debug');
+                          }}
+                        >
+                          <CogIcon className="h-3.5 w-3.5" />
+                          配置
+                        </Button>
                       </td>
                     </tr>
                   );
@@ -572,17 +454,8 @@ const Tools: React.FC = () => {
             }
             updateToolMutation.mutate({ toolId, updates });
           }}
-          onDeprecate={() => {
-            const toolId = getToolKey(activeTool);
-            if (!toolId) {
-              return;
-            }
-            deprecateToolMutation.mutate(toolId);
-          }}
           isSaving={updateToolMutation.isLoading}
-          isDeprecating={deprecateToolMutation.isLoading}
           saveError={updateToolMutation.error instanceof Error ? updateToolMutation.error.message : undefined}
-          deprecateError={deprecateToolMutation.error instanceof Error ? deprecateToolMutation.error.message : undefined}
         />
       )}
     </div>
@@ -592,18 +465,15 @@ const Tools: React.FC = () => {
 const ToolActionDrawer: React.FC<{
   tool: Tool;
   agents: any[];
-  tab: 'execute' | 'edit';
-  onTabChange: (tab: 'execute' | 'edit') => void;
+  tab: 'debug' | 'settings';
+  onTabChange: (tab: 'debug' | 'settings') => void;
   onClose: () => void;
   onSave: (updates: Partial<Tool>) => void;
-  onDeprecate: () => void;
   isSaving: boolean;
-  isDeprecating: boolean;
   saveError?: string;
-  deprecateError?: string;
-}> = ({ tool, agents, tab, onTabChange, onClose, onSave, onDeprecate, isSaving, isDeprecating, saveError, deprecateError }) => {
+}> = ({ tool, agents, tab, onTabChange, onClose, onSave, isSaving, saveError }) => {
   const toolKey = getToolKey(tool);
-  const { data: toolDetail, isFetching: isLoadingToolDetail } = useQuery(
+  const { data: toolDetail } = useQuery(
     ['tool-detail', toolKey],
     () => toolService.getTool(toolKey),
     {
@@ -613,353 +483,283 @@ const ToolActionDrawer: React.FC<{
   );
 
   const effectiveTool = toolDetail || tool;
-  const inputSchema = resolveToolInputSchema(effectiveTool);
 
-  const [parameters, setParameters] = useState<any>({});
-  const [agentId, setAgentId] = useState('');
-  const [isExecuting, setIsExecuting] = useState(false);
-  const [result, setResult] = useState<any>(null);
-  const [executeError, setExecuteError] = useState('');
-  const [confirmDeprecate, setConfirmDeprecate] = useState(false);
-
-  const [name, setName] = useState(effectiveTool.name || '');
-  const [description, setDescription] = useState(effectiveTool.description || '');
-  const [category, setCategory] = useState(effectiveTool.category || '');
-  const [type, setType] = useState(effectiveTool.type || 'custom');
+  // 设置态：开启/停止 + prompt
   const [enabled, setEnabled] = useState(effectiveTool.enabled !== false);
-  const [status, setStatus] = useState<Tool['status']>(effectiveTool.status || 'active');
   const [prompt, setPrompt] = useState(resolveToolPrompt(effectiveTool));
-  const [inputSchemaText, setInputSchemaText] = useState(stringifySchema(inputSchema));
-  const [outputSchemaText, setOutputSchemaText] = useState(stringifySchema((effectiveTool as any)?.outputSchema));
   const [formError, setFormError] = useState('');
 
-  useEffect(() => {
-    setParameters({});
-    setAgentId('');
-    setIsExecuting(false);
-    setResult(null);
-    setExecuteError('');
+  // 调试态：执行 bot + 默认调试输入 + 流式结果
+  const [agentId, setAgentId] = useState('');
+  const [debugInputText, setDebugInputText] = useState(stringifyJson(effectiveTool.debugInput));
+  const [isDebugging, setIsDebugging] = useState(false);
+  const [debugStatus, setDebugStatus] = useState('');
+  const [debugTokens, setDebugTokens] = useState('');
+  const [debugToolEvents, setDebugToolEvents] = useState<any[]>([]);
+  const [debugResult, setDebugResult] = useState<any>(null);
+  const [debugError, setDebugError] = useState('');
+  const abortRef = useRef<AbortController | null>(null);
+  const debugTaskIdRef = useRef('');
 
-    setName(effectiveTool.name || '');
-    setDescription(effectiveTool.description || '');
-    setCategory(effectiveTool.category || '');
-    setType(effectiveTool.type || 'custom');
+  useEffect(() => {
     setEnabled(effectiveTool.enabled !== false);
-    setStatus(effectiveTool.status || 'active');
     setPrompt(resolveToolPrompt(effectiveTool));
-    setInputSchemaText(stringifySchema(resolveToolInputSchema(effectiveTool)));
-    setOutputSchemaText(stringifySchema((effectiveTool as any)?.outputSchema));
+    setDebugInputText(stringifyJson(effectiveTool.debugInput));
     setFormError('');
-    setConfirmDeprecate(false);
   }, [effectiveTool]);
 
-  const handleExecute = async () => {
-    setIsExecuting(true);
-    setResult(null);
-    setExecuteError('');
-    try {
-      const executionParameters = normalizeExecutionParameters(parameters, inputSchema);
-      const executionResult = await toolService.executeTool(getToolKey(effectiveTool), agentId, executionParameters);
-      setResult({
-        ...executionResult,
-        success: executionResult.status === 'completed',
-      });
-    } catch (error) {
-      setResult({ success: false, error: error instanceof Error ? error.message : 'Unknown error' });
-      setExecuteError(error instanceof Error ? error.message : '执行失败，请稍后重试');
-    } finally {
-      setIsExecuting(false);
-    }
-  };
-
   const handleSave = () => {
-    let nextInputSchema: Record<string, any>;
-    let nextOutputSchema: Record<string, any>;
-    try {
-      nextInputSchema = parseSchemaText(inputSchemaText, '输入参数 Schema');
-      nextOutputSchema = parseSchemaText(outputSchemaText, '输出参数 Schema');
-    } catch (error) {
-      setFormError(error instanceof Error ? error.message : 'Schema 格式错误');
-      return;
-    }
-
-    if (!name.trim() || !description.trim()) {
-      setFormError('名称与描述为必填项');
-      return;
-    }
-
     setFormError('');
-    const updates: Partial<Tool> & Record<string, any> = {
-      name: name.trim(),
-      description: description.trim(),
-      category: category.trim(),
-      type,
-      enabled,
-      status,
-      prompt: prompt.trim() || undefined,
-      inputSchema: nextInputSchema,
-      outputSchema: nextOutputSchema,
-    };
-    onSave(updates);
+    onSave({ enabled, prompt: prompt.trim() || undefined });
   };
 
-  const renderParameterInputs = () => {
-    if (!inputSchema?.properties || typeof inputSchema.properties !== 'object') {
-      return (
-        <div className="rounded-md border border-dashed border-border bg-muted px-3 py-2 text-xs text-muted-foreground">
-          当前工具未声明参数 Schema，可直接执行空参数。
-        </div>
-      );
+  const handleDebug = async () => {
+    if (!agentId) {
+      setDebugError('请先选择执行 Bot');
+      return;
+    }
+    if (!toolKey) {
+      setDebugError('缺少工具 ID，无法调试');
+      return;
     }
 
-    const required = new Set(Array.isArray(inputSchema.required) ? inputSchema.required.map((item: unknown) => String(item)) : []);
-    return Object.entries(inputSchema.properties as Record<string, any>).map(([key, config]) => (
-      <div key={key} className="mb-4">
-        <label className="mb-1 block text-sm font-medium text-foreground">
-          {key} {required.has(key) && <span className="text-destructive">*</span>}
-        </label>
-        {Array.isArray(config.enum) && config.enum.length > 0 ? (
-          <Select
-            value={parameters[key] ?? ''}
-            onChange={(e) => setParameters({ ...parameters, [key]: e.target.value })}
-            className="w-full"
-          >
-            <option value="">请选择</option>
-            {config.enum.map((item: unknown) => {
-              const value = String(item);
-              return (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              );
-            })}
-          </Select>
-        ) : config.type === 'boolean' ? (
-          <label className="inline-flex items-center gap-2 text-sm text-foreground">
-            <input
-              type="checkbox"
-              checked={Boolean(parameters[key])}
-              onChange={(e) => setParameters({ ...parameters, [key]: e.target.checked })}
-              className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
-            />
-            {config.description || '布尔值'}
-          </label>
-        ) : config.type === 'string' ? (
-          <Input
-            type="text"
-            value={parameters[key] || ''}
-            onChange={(e) => setParameters({ ...parameters, [key]: e.target.value })}
-            placeholder={config.description || `Enter ${key}`}
-          />
-        ) : config.type === 'number' || config.type === 'integer' ? (
-          <Input
-            type="number"
-            value={parameters[key] || ''}
-            onChange={(e) => setParameters({ ...parameters, [key]: Number(e.target.value) })}
-            placeholder={config.description || `Enter ${key}`}
-          />
-        ) : config.type === 'object' || config.type === 'array' ? (
-          <Textarea
-            value={parameters[key] || ''}
-            onChange={(e) => setParameters({ ...parameters, [key]: e.target.value })}
-            className="font-mono text-xs"
-            rows={4}
-            placeholder={config.description || `请输入 ${key} 的 JSON`}
-          />
-        ) : (
-          <Textarea
-            value={parameters[key] || ''}
-            onChange={(e) => setParameters({ ...parameters, [key]: e.target.value })}
-            rows={3}
-            placeholder={config.description || `Enter ${key}`}
-          />
-        )}
-      </div>
-    ));
+    let input: any;
+    try {
+      input = JSON.parse(debugInputText.trim() || '{}');
+    } catch {
+      setDebugError('调试输入不是合法 JSON');
+      return;
+    }
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+      setDebugError('调试输入必须是 JSON 对象');
+      return;
+    }
+
+    setIsDebugging(true);
+    setDebugTokens('');
+    setDebugToolEvents([]);
+    setDebugResult(null);
+    setDebugError('');
+    setDebugStatus('创建调试任务…');
+
+    const toolName = effectiveTool.name || toolKey;
+    const debugPrompt = [
+      `请立即调用工具「${toolName}」（toolId: ${toolKey}）进行调试。`,
+      `使用以下参数输入直接发起 tool_call，不要输出任何解释或中间步骤：`,
+      JSON.stringify(input, null, 2),
+    ].join('\n\n');
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+    debugTaskIdRef.current = '';
+
+    try {
+      const created = await agentService.createAgentTask({ agentId, task: debugPrompt });
+      debugTaskIdRef.current = created.taskId || '';
+      setDebugStatus('任务已创建，等待执行…');
+
+      await agentService.streamAgentTaskEvents({
+        taskId: created.taskId,
+        signal: controller.signal,
+        onEvent: (event) => {
+          if (event.type === 'token') {
+            setDebugTokens((prev) => prev + String(event.payload?.token ?? ''));
+          } else if (event.type === 'tool') {
+            setDebugToolEvents((prev) => [...prev, event.payload ?? event]);
+          } else if (event.type === 'result') {
+            setDebugResult(event.payload ?? {});
+            setDebugStatus('已完成');
+          } else if (event.type === 'error') {
+            setDebugError(String(event.payload?.error ?? event.payload?.message ?? '调试失败'));
+            setDebugStatus('失败');
+          } else if (event.type === 'status') {
+            const status = String(event.payload?.status ?? '');
+            if (status === 'succeeded') setDebugStatus('已完成');
+            else if (status === 'failed') setDebugStatus('失败');
+            else if (status === 'cancelled') setDebugStatus('已取消');
+            else if (status) setDebugStatus(status);
+          } else if (event.type === 'progress') {
+            const step = String(event.payload?.step ?? '');
+            if (step) setDebugStatus(step);
+          }
+        },
+      });
+
+      // 流结束后回查一次终态，兜底补全结果/错误
+      try {
+        const info = await agentService.getAgentTask(created.taskId);
+        if (info?.status === 'succeeded') {
+          setDebugStatus('已完成');
+          if (!debugResult && info.resultSummary) setDebugResult(info.resultSummary);
+        } else if (info?.status === 'failed') {
+          setDebugError(info.error || '调试失败');
+          setDebugStatus('失败');
+        } else if (info?.status === 'cancelled') {
+          setDebugStatus('已取消');
+        }
+      } catch {
+        // 忽略回查失败
+      }
+    } catch (error) {
+      if (controller.signal.aborted) {
+        setDebugStatus('已取消');
+      } else {
+        setDebugError(error instanceof Error ? error.message : '调试失败，请稍后重试');
+        setDebugStatus('失败');
+      }
+    } finally {
+      setIsDebugging(false);
+      abortRef.current = null;
+    }
+  };
+
+  const handleCancelDebug = async () => {
+    abortRef.current?.abort();
+    const taskId = debugTaskIdRef.current;
+    if (taskId) {
+      try {
+        await agentService.cancelAgentTask(taskId, '用户取消调试');
+      } catch {
+        // 忽略取消失败
+      }
+    }
+    setIsDebugging(false);
+    setDebugStatus('已取消');
   };
 
   return (
-    <>
-      <Sheet open onClose={onClose} title={effectiveTool.name} width="max-w-2xl">
-        <div className="inline-flex rounded-lg border border-border bg-muted p-1">
-          <button
-            onClick={() => onTabChange('execute')}
-            className={`px-4 py-1.5 text-sm rounded ${tab === 'execute' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-card'}`}
-          >
-            执行
-          </button>
-          <button
-            onClick={() => onTabChange('edit')}
-            className={`px-4 py-1.5 text-sm rounded ${tab === 'edit' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-card'}`}
-          >
-            修改
-          </button>
-        </div>
+    <Sheet open onClose={onClose} title={effectiveTool.name} width="max-w-2xl">
+      <div className="inline-flex rounded-lg border border-border bg-muted p-1">
+        <button
+          onClick={() => onTabChange('debug')}
+          className={`px-4 py-1.5 text-sm rounded ${tab === 'debug' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-card'}`}
+        >
+          调试
+        </button>
+        <button
+          onClick={() => onTabChange('settings')}
+          className={`px-4 py-1.5 text-sm rounded ${tab === 'settings' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-card'}`}
+        >
+          设置
+        </button>
+      </div>
 
-        <div className="mt-4">
-          {tab === 'execute' ? (
-            <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">{effectiveTool.description}</p>
-              {isLoadingToolDetail && <p className="text-xs text-muted-foreground">正在同步工具详情...</p>}
-              <div>
-                <label className="mb-1 block text-sm font-medium text-foreground">选择执行 Agent</label>
-                <Select value={agentId} onChange={(e) => setAgentId(e.target.value)} className="w-full">
-                  <option value="">选择 Agent...</option>
-                  {agents.map((agent) => (
-                    <option key={agent.id} value={agent.id}>
-                      {agent.name}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              {renderParameterInputs()}
-              {result && (
-                <div
-                  className={`rounded-md border px-3 py-2 text-sm ${
-                    (result.success ?? result.status === 'completed')
-                      ? 'border-success/30 bg-success/10 text-foreground'
-                      : 'border-destructive/30 bg-destructive/10 text-foreground'
-                  }`}
-                >
-                  <p className={`font-medium ${(result.success ?? result.status === 'completed') ? 'text-success' : 'text-destructive'}`}>
-                    {(result.success ?? result.status === 'completed') ? '执行成功' : '执行失败'}
-                  </p>
-                  <pre className="mt-2 whitespace-pre-wrap break-all text-xs">
-                    {JSON.stringify(result, null, 2)}
-                  </pre>
-                </div>
-              )}
-              {executeError && <div className="text-sm text-destructive">{executeError}</div>}
-              <div className="flex justify-end">
-                <Button onClick={handleExecute} disabled={!agentId || isExecuting} loading={isExecuting}>
-                  {isExecuting ? '执行中…' : '开始执行'}
-                </Button>
-              </div>
+      <div className="mt-4">
+        {tab === 'debug' ? (
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">{effectiveTool.description}</p>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-foreground">选择执行 Bot</label>
+              <Select value={agentId} onChange={(e) => setAgentId(e.target.value)} className="w-full">
+                <option value="">选择 Bot...</option>
+                {agents.map((agent) => (
+                  <option key={agent.id} value={agent.id}>
+                    {agent.name}
+                  </option>
+                ))}
+              </Select>
             </div>
-          ) : (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-muted-foreground">
-                <div className="rounded-md bg-muted px-3 py-2">Provider: {effectiveTool.provider || '—'}</div>
-                <div className="rounded-md bg-muted px-3 py-2">Namespace: {getNamespaceLabel(effectiveTool.namespace)}</div>
-                <div className="rounded-md bg-muted px-3 py-2">Toolkit: {getToolkitLabel(getToolkitValue(effectiveTool))}</div>
-                <div className="rounded-md bg-muted px-3 py-2">Action: {effectiveTool.action || '—'}</div>
-              </div>
-              <div>
-                <label className="mb-1 block text-sm font-medium text-foreground">名称</label>
-                <Input type="text" value={name} onChange={(e) => setName(e.target.value)} />
-              </div>
-              <div>
-                <label className="mb-1 block text-sm font-medium text-foreground">描述</label>
-                <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-foreground">分类</label>
-                  <Input type="text" value={category} onChange={(e) => setCategory(e.target.value)} />
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-foreground">类型</label>
-                  <Select value={type} onChange={(e) => setType(e.target.value as Tool['type'])} className="w-full">
-                    {TOOL_TYPE_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-foreground">状态</label>
-                  <Select value={status} onChange={(e) => setStatus(e.target.value as Tool['status'])} className="w-full">
-                    {TOOL_STATUS_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-                <div className="flex items-center pt-6">
-                  <input
-                    id="edit-tool-enabled"
-                    type="checkbox"
-                    checked={enabled}
-                    onChange={(e) => setEnabled(e.target.checked)}
-                    className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
-                  />
-                  <label htmlFor="edit-tool-enabled" className="ml-2 text-sm text-foreground">
-                    启用工具
-                  </label>
-                </div>
-              </div>
-              <div>
-                <label className="mb-1 block text-sm font-medium text-foreground">Prompt（可选）</label>
-                <Textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={4} />
-              </div>
-              <div>
-                <label className="mb-1 block text-sm font-medium text-foreground">输入参数 Schema（JSON）</label>
-                <Textarea
-                  value={inputSchemaText}
-                  onChange={(e) => setInputSchemaText(e.target.value)}
-                  className="font-mono text-xs"
-                  rows={8}
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-sm font-medium text-foreground">输出参数 Schema（JSON，可选）</label>
-                <Textarea
-                  value={outputSchemaText}
-                  onChange={(e) => setOutputSchemaText(e.target.value)}
-                  className="font-mono text-xs"
-                  rows={6}
-                />
-              </div>
-
-              {effectiveTool.status !== 'deprecated' && (
-                <div className="rounded-md border border-destructive/30 bg-destructive/10 p-4">
-                  <h4 className="text-sm font-semibold text-destructive">危险操作</h4>
-                  <p className="mt-1 text-xs text-muted-foreground">弃用后将自动设置为 `status=deprecated` 且 `enabled=false`。</p>
-                  <Button
-                    variant="danger"
-                    className="mt-3"
-                    onClick={() => setConfirmDeprecate(true)}
-                    disabled={isSaving || isDeprecating}
-                    loading={isDeprecating}
-                  >
-                    <XCircleIcon className="h-4 w-4" />
-                    弃用工具
-                  </Button>
-                  {deprecateError && <div className="mt-2 text-xs text-destructive">{deprecateError}</div>}
-                </div>
-              )}
-
-              {formError && <div className="text-sm text-destructive">{formError}</div>}
-              {saveError && <div className="text-sm text-destructive">保存失败: {saveError}</div>}
-
-              <div className="flex justify-end">
-                <Button onClick={handleSave} disabled={isSaving || isDeprecating} loading={isSaving}>
-                  保存
-                </Button>
-              </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-foreground">默认调试输入（JSON）</label>
+              <Textarea
+                value={debugInputText}
+                onChange={(e) => setDebugInputText(e.target.value)}
+                className="font-mono text-xs"
+                rows={8}
+                placeholder='{"key": "value"}'
+              />
             </div>
-          )}
-        </div>
-      </Sheet>
 
-      <ConfirmDialog
-        open={confirmDeprecate}
-        onClose={() => setConfirmDeprecate(false)}
-        onConfirm={() => {
-          setConfirmDeprecate(false);
-          onDeprecate();
-        }}
-        title="弃用工具"
-        description={`确认弃用工具「${effectiveTool.name}」吗？弃用后该工具将被标记为 deprecated 且禁用。`}
-        confirmText="弃用"
-        variant="danger"
-        loading={isDeprecating}
-      />
-    </>
+            {debugStatus && (
+              <div className="flex items-center gap-2 text-sm">
+                <span className="text-muted-foreground">状态：</span>
+                <Badge variant={debugStatus === '已完成' ? 'success' : debugStatus === '失败' ? 'error' : 'neutral'}>
+                  {debugStatus}
+                </Badge>
+              </div>
+            )}
+
+            {debugToolEvents.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-medium text-muted-foreground">工具调用</p>
+                {debugToolEvents.map((evt, idx) => (
+                  <div key={idx} className="rounded-md border border-border bg-muted px-3 py-2 text-xs">
+                    <div className="font-medium text-foreground">{evt?.toolName || evt?.toolId || '工具调用'}</div>
+                    <pre className="mt-1 whitespace-pre-wrap break-all text-muted-foreground">
+                      {JSON.stringify(evt, null, 2)}
+                    </pre>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {debugTokens && (
+              <div className="rounded-md border border-border bg-muted px-3 py-2 text-sm">
+                <p className="mb-1 text-xs font-medium text-muted-foreground">响应内容</p>
+                <pre className="whitespace-pre-wrap break-all">{debugTokens}</pre>
+              </div>
+            )}
+
+            {debugResult && (
+              <div className="rounded-md border border-success/30 bg-success/10 px-3 py-2 text-sm">
+                <p className="mb-1 text-xs font-medium text-success">调试结果</p>
+                <pre className="whitespace-pre-wrap break-all text-xs">{JSON.stringify(debugResult, null, 2)}</pre>
+              </div>
+            )}
+
+            {debugError && <div className="text-sm text-destructive">{debugError}</div>}
+
+            <div className="flex justify-end gap-2">
+              {isDebugging && (
+                <Button variant="secondary" onClick={handleCancelDebug}>
+                  取消
+                </Button>
+              )}
+              <Button onClick={handleDebug} disabled={!agentId || isDebugging} loading={isDebugging}>
+                {isDebugging ? '调试中…' : '开始调试'}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-muted-foreground">
+              <div className="rounded-md bg-muted px-3 py-2">Provider: {effectiveTool.provider || '—'}</div>
+              <div className="rounded-md bg-muted px-3 py-2">Namespace: {getNamespaceLabel(effectiveTool.namespace)}</div>
+              <div className="rounded-md bg-muted px-3 py-2">Toolkit: {getToolkitLabel(getToolkitValue(effectiveTool))}</div>
+              <div className="rounded-md bg-muted px-3 py-2">Action: {effectiveTool.action || '—'}</div>
+            </div>
+
+            <div className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-3">
+              <div>
+                <p className="text-sm font-medium text-foreground">开启工具</p>
+                <p className="text-xs text-muted-foreground">关闭后该工具将停止被 Agent 调用</p>
+              </div>
+              <input
+                id="edit-tool-enabled"
+                type="checkbox"
+                checked={enabled}
+                onChange={(e) => setEnabled(e.target.checked)}
+                className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm font-medium text-foreground">Prompt（可选）</label>
+              <Textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={6} />
+            </div>
+
+            {formError && <div className="text-sm text-destructive">{formError}</div>}
+            {saveError && <div className="text-sm text-destructive">保存失败: {saveError}</div>}
+
+            <div className="flex justify-end">
+              <Button onClick={handleSave} disabled={isSaving} loading={isSaving}>
+                保存
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </Sheet>
   );
 };
 

@@ -203,6 +203,8 @@
 | REQ-0181 | AGENT_TOOL | [前端 MCP 工具配置页（server 配置 + 工具发现/刷新 + agent 绑定）](./REQ-0181_MCP_CLIENT_FRONTEND.md) | done | [REQ-0181_DEVELOPMENT](../development/REQ-0181_DEVELOPMENT.md) | [MCP_TOOL_CLIENT_PLAN](../plan/MCP_TOOL_CLIENT_PLAN.md) |
 | REQ-0182 | AGENT_TOOL | [composio 迁移下线（slack/gmail/serp → MCP 配置）](./REQ-0182_COMPOSIO_MCP_MIGRATION.md) | in-progress | [REQ-0182_DEVELOPMENT](../development/REQ-0182_DEVELOPMENT.md) | [MCP_TOOL_CLIENT_PLAN](../plan/MCP_TOOL_CLIENT_PLAN.md) |
 | REQ-0183 | AGENT_TOOL | [工具调用日志迁至「数据状态」新页面 + Tools 页 UI 合规修复](./REQ-0183_TOOL_CALL_LOG_PAGE_RELOCATION.md) | in-progress | [REQ-0183_DEVELOPMENT](../development/REQ-0183_DEVELOPMENT.md) | [TOOL_CALL_LOG_PAGE_RELOCATION_PLAN](../plan/TOOL_CALL_LOG_PAGE_RELOCATION_PLAN.md) |
+| REQ-0184 | AGENT_TOOL | [工具默认调试输入（debugInput）数据模型 + seed + registry 透出](./REQ-0184_TOOL_DEBUG_INPUT.md) | in-review | — | [TOOL_INTERNAL_EDIT_DRAWER_DEBUG_PLAN](../plan/TOOL_INTERNAL_EDIT_DRAWER_DEBUG_PLAN.md) |
+| REQ-0185 | AGENT_TOOL | [内部工具编辑抽屉收敛（开启/停止 + prompt 修改 + 工具调试）](./REQ-0185_INTERNAL_TOOL_DRAWER_DEBUG.md) | in-review | — | [TOOL_INTERNAL_EDIT_DRAWER_DEBUG_PLAN](../plan/TOOL_INTERNAL_EDIT_DRAWER_DEBUG_PLAN.md) |
 
-**合计**：183 条 requirement（REQ-0001 ~ REQ-0183）。下一个可用编号：`REQ-0184`。
+**合计**：185 条 requirement（REQ-0001 ~ REQ-0185）。下一个可用编号：`REQ-0186`。
 
