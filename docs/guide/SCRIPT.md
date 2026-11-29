@@ -23,7 +23,7 @@ app/backend/scripts/
 │   ├── bootstrap-steps.ts   # 分步执行器（admin/channels/models/roles-tools-bots）
 │   ├── bootstrap-state.ts   # manifest 版本 + system_bootstrap 读写
 │   ├── team-seed-loader.ts  # 团队模版加载器（app/data/seed → agent_roles/agents）
-│   └── export-model-catalog.ts # 模型离线快照导出（models.dev → app/data/seed/models/model-catalog.json）
+│   └── export-model-catalog.ts # 模型离线快照导出（读 app/data/cache/models-pricing.json → app/data/seed/models/model-catalog.json）
 ├── maintenance/             # 运维任务（统一入口 maintenance-runner.ts）
 │   ├── maintenance-runner.ts
 │   ├── cleanup-runtime.ts
@@ -139,12 +139,12 @@ app/backend/scripts/
 | 命令 | 说明 |
 |------|------|
 | `bootstrap:worker` | 启动独立常驻 worker（`scripts/bootstrap/bootstrap-worker.ts`，brpop 消费初始化队列） |
-| （无 npm 别名）`scripts/bootstrap/export-model-catalog.ts` | 模型离线快照导出（models.dev → `app/data/seed/models/model-catalog.json`，`--from-cache` 跳过远程刷新） |
+| （无 npm 别名）`scripts/bootstrap/export-model-catalog.ts` | 模型离线快照导出（读 `app/data/cache/models-pricing.json` → `app/data/seed/models/model-catalog.json`，不依赖 Nest/Mongo/网络） |
 
 - 状态检测：`GET /api/bootstrap/status`（`uninitialized` / `migrating` / `ready`）。
 - 命令下发：`POST /api/bootstrap/commands`（`admin.init` / `channels.init` / `models.init` / `roles-tools-bots.init`）。
 - 前端：`app/frontend/src/pages/Setup.tsx` + `BootstrapGate`（uninitialized/migrating 时进入向导）。
-- 数据：`app/data/seed/`（`manifest.json`、`teams/{base,software-team,marketing-team}/roles.json+agents.json`、`models/model-catalog.json`，模型快照由 `export-model-catalog.ts` 从 models.dev 导出）。
+- 数据：`app/data/seed/`（`manifest.json`、`teams/{base,software-team,marketing-team}/roles.json+agents.json`、`models/model-catalog.json`，模型快照由 `export-model-catalog.ts` 从 `app/data/cache/models-pricing.json`（models.dev 缓存）导出）。
 
 ### 2.6 测试 / 质量
 

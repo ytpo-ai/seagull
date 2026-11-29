@@ -1,7 +1,7 @@
 {
   "version": 2,
   "source": "models.dev",
-  "exportedAt": "2026-11-29T17:36:52.236Z",
+  "exportedAt": "2026-11-29T18:46:30.945Z",
   "models": [
     {
       "provider": "anthropic",
