@@ -17,8 +17,8 @@
 | | [REQ-0181 前端 MCP 工具配置页](../requirement/REQ-0181_MCP_CLIENT_FRONTEND.md)（done） | [开发记录](../development/REQ-0181_DEVELOPMENT.md) | — |
 | | [REQ-0182 composio 迁移下线](../requirement/REQ-0182_COMPOSIO_MCP_MIGRATION.md)（in-progress） | — | — |
 | [TOOL_CALL_LOG_PAGE_RELOCATION_PLAN](../plan/TOOL_CALL_LOG_PAGE_RELOCATION_PLAN.md) | [REQ-0183 工具调用日志迁至数据状态 + Tools 页 UI 合规](../requirement/REQ-0183_TOOL_CALL_LOG_PAGE_RELOCATION.md)（in-progress） | [开发记录](../development/REQ-0183_DEVELOPMENT.md) | — |
-| [TOOL_INTERNAL_EDIT_DRAWER_DEBUG_PLAN](../plan/TOOL_INTERNAL_EDIT_DRAWER_DEBUG_PLAN.md) | [REQ-0184 工具默认调试输入（debugInput）](../requirement/REQ-0184_TOOL_DEBUG_INPUT.md)（in-review） | — | — |
-| | [REQ-0185 内部工具编辑抽屉收敛 + 工具调试](../requirement/REQ-0185_INTERNAL_TOOL_DRAWER_DEBUG.md)（in-review） | — | — |
+| [TOOL_INTERNAL_EDIT_DRAWER_DEBUG_PLAN](../plan/TOOL_INTERNAL_EDIT_DRAWER_DEBUG_PLAN.md) | [REQ-0184 工具默认调试输入（debugInput）](../requirement/REQ-0184_TOOL_DEBUG_INPUT.md)（in-review） | [开发记录](../development/REQ-0184_DEVELOPMENT.md) | — |
+| | [REQ-0185 内部工具编辑抽屉收敛 + 工具调试](../requirement/REQ-0185_INTERNAL_TOOL_DRAWER_DEBUG.md)（in-review） | [开发记录](../development/REQ-0185_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 
