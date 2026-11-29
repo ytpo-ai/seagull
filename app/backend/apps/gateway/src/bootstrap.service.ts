@@ -64,7 +64,7 @@ export class BootstrapService {
 
   private readManifestVersion(): number {
     const cwd = process.cwd();
-    const candidates = [resolve(cwd, 'data/seed/manifest.json'), resolve(cwd, '../../data/seed/manifest.json')];
+    const candidates = [resolve(cwd, '../data/seed/manifest.json'), resolve(cwd, 'app/data/seed/manifest.json')];
     for (const filePath of candidates) {
       if (!existsSync(filePath)) continue;
       try {

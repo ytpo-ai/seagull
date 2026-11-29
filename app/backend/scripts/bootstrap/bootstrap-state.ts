@@ -1,6 +1,6 @@
 /**
  * bootstrap 状态与数据读取助手（REQ-0187）。
- * - 读取 data/seed/manifest.json 版本号
+ * - 读取 app/data/seed/manifest.json 版本号
  * - 读写 system_bootstrap 集合
  * - 判断是否已有管理员
  * 供独立 worker 使用（直接操作 mongoose.connection.db，不依赖 Nest 上下文）。
@@ -9,7 +9,7 @@ import { readFileSync, existsSync } from 'fs';
 import { resolve, join } from 'path';
 import mongoose from 'mongoose';
 
-export const SEED_ROOT = resolve(__dirname, '../../../../data/seed');
+export const SEED_ROOT = resolve(__dirname, '../../../data/seed');
 
 export type BootstrapRecord = {
   _id?: unknown;

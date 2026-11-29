@@ -1,6 +1,6 @@
 /**
  * 团队模版加载器（REQ-0186 数据层 → 写库）。
- * 从 data/seed/teams/{base,<team>} 读取 roles.json + agents.json，幂等写入：
+ * 从 app/data/seed/teams/{base,<team>} 读取 roles.json + agents.json，幂等写入：
  *   - agent_roles（按 code 幂等 upsert）
  *   - agents（半成品 bot 骨架，isActive=false，model 未绑定）
  *
@@ -13,8 +13,8 @@ import { resolve, join } from 'path';
 import mongoose from 'mongoose';
 import { bootstrapEnv, getMongoUri } from '../shared/env-loader';
 
-// 仓库根 data/seed（__dirname = app/backend/scripts/bootstrap）
-const SEED_ROOT = resolve(__dirname, '../../../../data/seed');
+// app/data/seed（__dirname = app/backend/scripts/bootstrap）
+const SEED_ROOT = resolve(__dirname, '../../../data/seed');
 
 type RoleSeed = {
   id: string;

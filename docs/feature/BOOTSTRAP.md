@@ -20,14 +20,14 @@
 
 - 启动后检测三态：`uninitialized`（首次启动）/ `migration_needed`（manifest 版本落后）/ `ready`。
 - 首次启动分步引导：管理员账号 → 渠道（可跳过+选默认模型）→ 模型库本地化 → 团队模版（角色 + 内置工具 + 半成品 bot）。
-- 种子数据与脚本分离：数据落 `data/seed/`（JSON + 全局 manifest 版本号），脚本只负责「读数据 → 写库」。
+- 种子数据与脚本分离：数据落 `app/data/seed/`（JSON + 全局 manifest 版本号），脚本只负责「读数据 → 写库」。
 
 ### 数据结构
 
-- `data/seed/manifest.json`：`{ "version": <int>, "bundles": [...] }`，全局单版本号，版本递增即触发迁移。
-- `data/seed/teams/<team-code>/roles.json` + `agents.json`：团队模版（角色 code/name/tier/tools/permissions/promptTemplate + 半成品 bot 定义）。
-- `data/seed/models/model-catalog.json`：模型库本地化快照。
-- `data/seed/channels/presets.json`：渠道预设（可跳过）。
+- `app/data/seed/manifest.json`：`{ "version": <int>, "bundles": [...] }`，全局单版本号，版本递增即触发迁移。
+- `app/data/seed/teams/<team-code>/roles.json` + `agents.json`：团队模版（角色 code/name/tier/tools/permissions/promptTemplate + 半成品 bot 定义）。
+- `app/data/seed/models/model-catalog.json`：模型库本地化快照。
+- `app/data/seed/channels/presets.json`：渠道预设（可跳过）。
 - DB 集合 `system_bootstrap`：`status` / `seedManifestVersion` / `installedTeamTemplate` / `defaultModelId` / `steps`（分步进度）/ 时间戳。
 
 ### 核心逻辑
@@ -60,5 +60,5 @@
 
 ## 4. 相关代码文件
 
-- 后端：`app/backend/scripts/bootstrap/`（worker + 步骤实现 + 加载器）、`data/seed/`、`system_bootstrap` schema。
+- 后端：`app/backend/scripts/bootstrap/`（worker + 步骤实现 + 加载器）、`app/data/seed/`、`system_bootstrap` schema。
 - 前端：`app/frontend/src/pages/Setup*.tsx`（向导）+ 路由守卫。

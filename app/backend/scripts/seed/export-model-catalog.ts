@@ -1,5 +1,5 @@
 /**
- * 导出模型库本地化快照到 data/seed/models/model-catalog.json。
+ * 导出模型库本地化快照到 app/data/seed/models/model-catalog.json。
  * 数据源：src/config/models.ts#AVAILABLE_MODELS（@deprecated 静态列表，作为离线兜底快照）。
  * 正式快照应后续改为从 models.dev 目录（ModelPricingService.listCatalog）导出。
  *
@@ -9,7 +9,7 @@ import { writeFileSync, mkdirSync } from 'fs';
 import { resolve } from 'path';
 import { AVAILABLE_MODELS } from '../../src/config/models';
 
-const outDir = resolve(__dirname, '../../../../data/seed/models');
+const outDir = resolve(__dirname, '../../../data/seed/models');
 mkdirSync(outDir, { recursive: true });
 const outFile = resolve(outDir, 'model-catalog.json');
 

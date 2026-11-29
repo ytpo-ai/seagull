@@ -22,20 +22,20 @@
 
 ### 2.2 目标
 
-建立 `data/seed/` 数据层与 `system_bootstrap` 状态集合，把角色/团队/模型/渠道以 JSON 落盘并版本化；`scripts/seed/` 改造为通用「读 JSON → 写库」加载器。
+建立 `app/data/seed/` 数据层与 `system_bootstrap` 状态集合，把角色/团队/模型/渠道以 JSON 落盘并版本化；`scripts/seed/` 改造为通用「读 JSON → 写库」加载器。
 
 ### 2.3 验收条件
 
-- [ ] `data/seed/manifest.json` 存在，含全局版本号 `version` 与 bundle 清单。
-- [ ] `data/seed/teams/software-team/` 与 `data/seed/teams/marketing-team/` 下各有 `roles.json` + `agents.json`，角色含 `tier` 显式字段。
-- [ ] `data/seed/models/model-catalog.json` 为模型库本地化快照；`data/seed/channels/presets.json` 为渠道预设。
+- [ ] `app/data/seed/manifest.json` 存在，含全局版本号 `version` 与 bundle 清单。
+- [ ] `app/data/seed/teams/software-team/` 与 `app/data/seed/teams/marketing-team/` 下各有 `roles.json` + `agents.json`，角色含 `tier` 显式字段。
+- [ ] `app/data/seed/models/model-catalog.json` 为模型库本地化快照；`app/data/seed/channels/presets.json` 为渠道预设。
 - [ ] 新增 `system_bootstrap` 集合 schema（status / seedManifestVersion / installedTeamTemplate / defaultModelId / steps / 时间戳）。
-- [ ] `scripts/seed/` 加载器改为从 `data/seed/` 读数据写库，不再内联角色数据。
-- [ ] 内置工具仍以 `builtin-tool-catalog.ts` 为单一来源，不入 data/seed。
+- [ ] `scripts/seed/` 加载器改为从 `app/data/seed/` 读数据写库，不再内联角色数据。
+- [ ] 内置工具仍以 `builtin-tool-catalog.ts` 为单一来源，不入 app/data/seed。
 
 ## 3. 技术方案摘要
 
-- 新增 `data/seed/` 目录树 + `manifest.json`；角色定义从 `scripts/seed/role.ts` 迁出为 JSON（`tier` 显式声明，不再依赖 `agent-tier.ts` 推导）。
+- 新增 `app/data/seed/` 目录树 + `manifest.json`；角色定义从 `scripts/seed/role.ts` 迁出为 JSON（`tier` 显式声明，不再依赖 `agent-tier.ts` 推导）。
 - 模型快照数据源为现有 `AVAILABLE_MODELS`（`src/config/models.ts`）+ models.dev 目录快照，导出为 JSON。
 - `system_bootstrap` 用 mongoose schema（`strict` 常规），单文档（或按 `_id: 'singleton'`）记录。
 - 加载器统一经 `scripts/shared/env-loader.ts`，幂等 upsert（按 code/name 查重）。

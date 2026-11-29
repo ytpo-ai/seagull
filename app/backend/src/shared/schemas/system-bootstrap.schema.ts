@@ -6,7 +6,7 @@ import { Document } from 'mongoose';
  * 用于「首次启动引导」与「seed 数据/格式变化后迁移」的观测与状态同步。
  *
  * - status: uninitialized（首次启动）/ initializing / migrating / ready
- * - seedManifestVersion: 已安装的 data/seed/manifest.json 版本号；落后于当前 manifest 即触发 migration
+ * - seedManifestVersion: 已安装的 app/data/seed/manifest.json 版本号；落后于当前 manifest 即触发 migration
  * - steps: 分步执行进度（admin / channels / models / roles-tools-bots）
  */
 export const BOOTSTRAP_STATUSES = ['uninitialized', 'initializing', 'migrating', 'ready'] as const;

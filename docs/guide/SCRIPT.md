@@ -29,7 +29,7 @@ app/backend/scripts/
 │   ├── bootstrap-worker.ts  # 独立常驻进程（brpop 消费初始化队列）
 │   ├── bootstrap-steps.ts   # 分步执行器（admin/channels/models/roles-tools-bots）
 │   ├── bootstrap-state.ts   # manifest 版本 + system_bootstrap 读写
-│   └── team-seed-loader.ts  # 团队模版加载器（data/seed → agent_roles/agents）
+│   └── team-seed-loader.ts  # 团队模版加载器（app/data/seed → agent_roles/agents）
 ├── maintenance/             # 运维任务（统一入口 maintenance-runner.ts）
 │   ├── maintenance-runner.ts
 │   ├── cleanup-runtime.ts
@@ -146,7 +146,7 @@ app/backend/scripts/
 
 ### 2.5 系统启动初始化（bootstrap）
 
-> 种子数据与脚本分离：数据落 `data/seed/`（manifest + 团队模版 + 模型快照），脚本只做「读 JSON → 写库」。触发链路：前端 Setup 向导 → `POST /api/bootstrap/commands` → Redis 队列 → 独立 worker 消费 → 更新 `system_bootstrap`。
+> 种子数据与脚本分离：数据落 `app/data/seed/`（manifest + 团队模版 + 模型快照），脚本只做「读 JSON → 写库」。触发链路：前端 Setup 向导 → `POST /api/bootstrap/commands` → Redis 队列 → 独立 worker 消费 → 更新 `system_bootstrap`。
 
 | 命令 | 说明 |
 |------|------|
@@ -155,7 +155,7 @@ app/backend/scripts/
 - 状态检测：`GET /api/bootstrap/status`（`uninitialized` / `migrating` / `ready`）。
 - 命令下发：`POST /api/bootstrap/commands`（`admin.init` / `channels.init` / `models.init` / `roles-tools-bots.init`）。
 - 前端：`app/frontend/src/pages/Setup.tsx` + `BootstrapGate`（uninitialized/migrating 时进入向导）。
-- 数据：`data/seed/`（`manifest.json`、`teams/{base,software-team,marketing-team}/roles.json+agents.json`、`models/model-catalog.json`）。
+- 数据：`app/data/seed/`（`manifest.json`、`teams/{base,software-team,marketing-team}/roles.json+agents.json`、`models/model-catalog.json`）。
 
 ### 2.6 测试 / 质量
 

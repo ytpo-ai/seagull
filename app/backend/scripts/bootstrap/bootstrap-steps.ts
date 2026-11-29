@@ -4,7 +4,7 @@
  * 步骤：
  *   - admin.init          创建管理员（employees）
  *   - channels.init       从官方预设创建 Provider（可跳过；可选 defaultModelId）
- *   - models.init         导入 data/seed/models/model-catalog.json → agent_model_registry
+ *   - models.init         导入 app/data/seed/models/model-catalog.json → agent_model_registry
  *   - roles-tools-bots.init 内置工具 + 团队角色 + 半成品 bot
  */
 import { join, resolve } from 'path';
@@ -23,7 +23,7 @@ import {
   loadManifestVersion,
 } from './bootstrap-state';
 
-const OFFICIAL_PRESETS_PATH = resolve(SEED_ROOT, '../../app/data/official-presets.json');
+const OFFICIAL_PRESETS_PATH = resolve(SEED_ROOT, '../official-presets.json');
 const OFFICIAL_PRESETS = readJson<Array<Record<string, unknown>>>(OFFICIAL_PRESETS_PATH);
 
 async function withDb<T>(fn: (db: mongoose.mongo.Db) => Promise<T>): Promise<T> {
@@ -176,7 +176,7 @@ export async function stepModelsInit(): Promise<Record<string, unknown>> {
         temperature: Number(model.temperature ?? 0.7),
         topP: Number(model.topP ?? 1),
         deprecated: false,
-        source: 'data/seed',
+        source: 'app/data/seed',
         createdAt: now,
         updatedAt: now,
       });
