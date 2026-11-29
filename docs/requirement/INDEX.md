@@ -205,9 +205,9 @@
 | REQ-0183 | AGENT_TOOL | [工具调用日志迁至「数据状态」新页面 + Tools 页 UI 合规修复](./REQ-0183_TOOL_CALL_LOG_PAGE_RELOCATION.md) | in-progress | [REQ-0183_DEVELOPMENT](../development/REQ-0183_DEVELOPMENT.md) | [TOOL_CALL_LOG_PAGE_RELOCATION_PLAN](../plan/TOOL_CALL_LOG_PAGE_RELOCATION_PLAN.md) |
 | REQ-0184 | AGENT_TOOL | [工具默认调试输入（debugInput）数据模型 + seed + registry 透出](./REQ-0184_TOOL_DEBUG_INPUT.md) | in-review | [REQ-0184_DEVELOPMENT](../development/REQ-0184_DEVELOPMENT.md) | [TOOL_INTERNAL_EDIT_DRAWER_DEBUG_PLAN](../plan/TOOL_INTERNAL_EDIT_DRAWER_DEBUG_PLAN.md) |
 | REQ-0185 | AGENT_TOOL | [内部工具编辑抽屉收敛（开启/停止 + prompt 修改 + 工具调试）](./REQ-0185_INTERNAL_TOOL_DRAWER_DEBUG.md) | in-review | [REQ-0185_DEVELOPMENT](../development/REQ-0185_DEVELOPMENT.md) | [TOOL_INTERNAL_EDIT_DRAWER_DEBUG_PLAN](../plan/TOOL_INTERNAL_EDIT_DRAWER_DEBUG_PLAN.md) |
-| REQ-0186 | SYSTEM_BOOTSTRAP | [seed 数据层（data/seed + manifest + system_bootstrap 集合 + 脚本改加载器）](./REQ-0186_SEED_DATA_LAYER.md) | draft | — | [SYSTEM_BOOTSTRAP_SEED_PLAN](../plan/SYSTEM_BOOTSTRAP_SEED_PLAN.md) |
-| REQ-0187 | SYSTEM_BOOTSTRAP | [bootstrap 执行链路（独立 worker + 状态检测 + 后端 API）](./REQ-0187_BOOTSTRAP_WORKER_API.md) | draft | — | [SYSTEM_BOOTSTRAP_SEED_PLAN](../plan/SYSTEM_BOOTSTRAP_SEED_PLAN.md) |
-| REQ-0188 | SYSTEM_BOOTSTRAP | [前端 Setup 向导（首次启动引导 + 迁移触发）](./REQ-0188_BOOTSTRAP_SETUP_WIZARD.md) | draft | — | [SYSTEM_BOOTSTRAP_SEED_PLAN](../plan/SYSTEM_BOOTSTRAP_SEED_PLAN.md) |
+| REQ-0186 | SYSTEM_BOOTSTRAP | [seed 数据层（data/seed + manifest + system_bootstrap 集合 + 脚本改加载器）](./REQ-0186_SEED_DATA_LAYER.md) | done | — | [SYSTEM_BOOTSTRAP_SEED_PLAN](../plan/SYSTEM_BOOTSTRAP_SEED_PLAN.md) |
+| REQ-0187 | SYSTEM_BOOTSTRAP | [bootstrap 执行链路（独立 worker + 状态检测 + 后端 API）](./REQ-0187_BOOTSTRAP_WORKER_API.md) | done | — | [SYSTEM_BOOTSTRAP_SEED_PLAN](../plan/SYSTEM_BOOTSTRAP_SEED_PLAN.md) |
+| REQ-0188 | SYSTEM_BOOTSTRAP | [前端 Setup 向导（首次启动引导 + 迁移触发）](./REQ-0188_BOOTSTRAP_SETUP_WIZARD.md) | done | — | [SYSTEM_BOOTSTRAP_SEED_PLAN](../plan/SYSTEM_BOOTSTRAP_SEED_PLAN.md) |
 
 **合计**：188 条 requirement（REQ-0001 ~ REQ-0188）。下一个可用编号：`REQ-0189`。
 

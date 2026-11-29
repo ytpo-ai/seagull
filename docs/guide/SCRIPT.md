@@ -24,16 +24,20 @@ app/backend/scripts/
 │   ├── system-schedule-seed.ts # 转发 system-schedule.ts
 │   ├── hr-agent-role-master.ts # HR 角色主数据绑定
 │   ├── hr-agent-role-master-seed.ts # 转发 hr-agent-role-master.ts
-│   ├── initial-admin-user-seed.ts  # 初始化管理员用户
-│   ├── reset-user-password.ts      # 重置用户密码
 │   └── provider-seed.ts            # 渠道（Provider）种子
+├── bootstrap/               # 系统启动初始化（独立 worker + 分步执行器 + 团队模版加载器）
+│   ├── bootstrap-worker.ts  # 独立常驻进程（brpop 消费初始化队列）
+│   ├── bootstrap-steps.ts   # 分步执行器（admin/channels/models/roles-tools-bots）
+│   ├── bootstrap-state.ts   # manifest 版本 + system_bootstrap 读写
+│   └── team-seed-loader.ts  # 团队模版加载器（data/seed → agent_roles/agents）
 ├── maintenance/             # 运维任务（统一入口 maintenance-runner.ts）
 │   ├── maintenance-runner.ts
 │   ├── cleanup-runtime.ts
 │   ├── cleanup-redis.ts
 │   ├── cleanup-ended-meetings.ts
 │   ├── backup-db.ts
-│   └── restore-db.ts
+│   ├── restore-db.ts
+│   └── reset-user-password.ts  # 重置用户密码（账号运维，非 seed）
 ├── migrate/                 # 数据迁移脚本（一次性）
 │   ├── agent-model-provider.ts
 │   ├── agent-tier-4-level.ts
@@ -103,13 +107,12 @@ app/backend/scripts/
 
 | npm 命令 | 脚本文件 | 功能 |
 |----------|----------|------|
-| `seed:initial-admin` | `seed/initial-admin-user-seed.ts` | 初始化管理员用户 |
-| `seed:reset-password` | `seed/reset-user-password.ts` | 重置用户密码 |
+| `maintain:reset-password` | `maintenance/reset-user-password.ts` | 重置用户密码（账号运维，非 seed） |
 | `seed:channel-config` | `channel-config-seed.ts` | 初始化渠道配置（feishu/feishu-app） |
 | `seed:system-schedules` | 转发 `seed:manual --only=system-schedules` | 系统调度 |
 | `seed:meeting-monitor` | 转发 `seed:manual --only=meeting-monitor` | 会议监控 |
 | （无 npm 别名） | `seed/provider-seed.ts` | 渠道（Provider）种子，`ts-node ... --dry-run` |
-| （无 npm 别名） | `import-agency-agents-prompts.mjs` | Prompt 全量导入，`node scripts/import-agency-agents-prompts.mjs` |
+| （无 npm 别名） | `oneoff/import-agency-agents-prompts.mjs` | Prompt 全量导入（一次性，已归档 oneoff） |
 
 ### 2.3 Maintenance（运维）
 
@@ -141,7 +144,20 @@ app/backend/scripts/
 | `migrate:remove-deleted-builtin-tools` | `migrate/remove-deleted-builtin-tools.ts` | 批量移除已删除内建工具（含 `agents.tools`/`agent_roles.tools` 引用） |
 | （无 npm 别名） | `migrate/agent-model-provider.ts` | `agents.model.provider` → `agents.model.providerId` |
 
-### 2.5 测试 / 质量
+### 2.5 系统启动初始化（bootstrap）
+
+> 种子数据与脚本分离：数据落 `data/seed/`（manifest + 团队模版 + 模型快照），脚本只做「读 JSON → 写库」。触发链路：前端 Setup 向导 → `POST /api/bootstrap/commands` → Redis 队列 → 独立 worker 消费 → 更新 `system_bootstrap`。
+
+| 命令 | 说明 |
+|------|------|
+| `bootstrap:worker` | 启动独立常驻 worker（`scripts/bootstrap/bootstrap-worker.ts`，brpop 消费初始化队列） |
+
+- 状态检测：`GET /api/bootstrap/status`（`uninitialized` / `migrating` / `ready`）。
+- 命令下发：`POST /api/bootstrap/commands`（`admin.init` / `channels.init` / `models.init` / `roles-tools-bots.init`）。
+- 前端：`app/frontend/src/pages/Setup.tsx` + `BootstrapGate`（uninitialized/migrating 时进入向导）。
+- 数据：`data/seed/`（`manifest.json`、`teams/{base,software-team,marketing-team}/roles.json+agents.json`、`models/model-catalog.json`）。
+
+### 2.6 测试 / 质量
 
 | npm 命令 | 说明 |
 |----------|------|

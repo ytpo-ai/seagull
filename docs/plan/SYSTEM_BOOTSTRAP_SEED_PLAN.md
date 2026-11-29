@@ -10,7 +10,7 @@
 | 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-77959d4e-5c3e-48e2-b6c8-237ca62b5f50 |
-| 状态 | approved |
+| 状态 | done |
 | 优先级 | high |
 | 创建日期 | 2026-11-29 |
 
@@ -46,9 +46,9 @@
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0186 | seed 数据层（data/seed + manifest + system_bootstrap 集合 + 脚本改加载器） | [链接](../requirement/REQ-0186_SEED_DATA_LAYER.md) | draft |
-| REQ-0187 | bootstrap 执行链路（独立 worker + 状态检测 + 后端 API） | [链接](../requirement/REQ-0187_BOOTSTRAP_WORKER_API.md) | draft |
-| REQ-0188 | 前端 Setup 向导（首次启动引导 + 迁移触发） | [链接](../requirement/REQ-0188_BOOTSTRAP_SETUP_WIZARD.md) | draft |
+| REQ-0186 | seed 数据层（data/seed + manifest + system_bootstrap 集合 + 脚本改加载器） | [链接](../requirement/REQ-0186_SEED_DATA_LAYER.md) | done |
+| REQ-0187 | bootstrap 执行链路（独立 worker + 状态检测 + 后端 API） | [链接](../requirement/REQ-0187_BOOTSTRAP_WORKER_API.md) | done |
+| REQ-0188 | 前端 Setup 向导（首次启动引导 + 迁移触发） | [链接](../requirement/REQ-0188_BOOTSTRAP_SETUP_WIZARD.md) | done |
 
 ## 6. 关键影响点
 

@@ -140,6 +140,11 @@ start_backend_service "agents" 3002 "build:agents" "start:prod:agents" "$LOG_DIR
 start_backend_service "ws" 3003 "build:ws" "start:prod:ws" "$LOG_DIR/ws-app.log"
 start_backend_service "channel" 3006 "build:channel" "start:prod:channel" "$LOG_DIR/channel-app.log"
 
+# bootstrap worker（独立常驻进程，消费 Redis 初始化队列，无监听端口）
+echo "========================================"
+echo "启动 bootstrap worker..."
+nohup env NODE_ENV="$ENV" pnpm run bootstrap:worker > "$LOG_DIR/bootstrap-worker.log" 2>&1 &
+
 echo "========================================"
 echo "后端服务已启动，日志文件位于: $LOG_DIR"
 echo "- $LOG_DIR/legacy-app.log"
@@ -147,3 +152,4 @@ echo "- $LOG_DIR/gateway-app.log"
 echo "- $LOG_DIR/agents-app.log"
 echo "- $LOG_DIR/ws-app.log"
 echo "- $LOG_DIR/channel-app.log"
+echo "- $LOG_DIR/bootstrap-worker.log"
