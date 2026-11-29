@@ -27,7 +27,7 @@
 - `agent-role-master.create-role` 最小必填：`code`、`name`；`update-role/delete-role` 最小必填：`roleId`（`id` 作为兼容别名）。
 - role 合法性由 Agent 创建接口校验（role 不存在会返回失败）。
 - role 管理工具采用读写权限拆分：`agent_role_registry_read`（查询）/`agent_role_registry_write`（写操作）。
-- 可通过 seed 一键绑定 HR Agent 角色管理能力：`npm run seed:manual -- --only=hr-agent-role-master`。
+- HR Agent 角色管理能力已内置于团队模版：`app/data/seed/teams/base/roles.json` 的 `human-resources-manager` 角色声明了 role-master 工具（`builtin.agent.role.*`）与 `agent_role_registry_read/write` 权限，由 bootstrap `roles-tools-bots.init` 一键初始化。
 - 若 provider 对应默认 key 不存在，创建流程不阻断，回退系统默认 key 策略。
 - Profile 权限采用 `effectivePermissions = permissionsManual ∪ permissionsDerived`。
 - 迁移期保留 `capabilities` 双读兼容，写入主路径统一落到 `permissions`。

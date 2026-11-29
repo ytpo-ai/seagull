@@ -10,7 +10,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
 import { ModelCapability, ProviderKind } from '@libs/contracts';
-import { AVAILABLE_MODELS, MODEL_CATEGORIES, getRecommendedModels } from '../../../../../src/config/models';
+import { MODEL_CATEGORIES, getRecommendedModels } from '../../../../../src/config/models';
 import { AIModel } from '../../../../../src/shared/types';
 import { ModelRegistry, ModelRegistryDocument } from '../../schemas/model-registry.schema';
 import { Provider, ProviderDocument } from '../../schemas/provider.schema';
@@ -685,56 +685,5 @@ export class ModelManagementService implements OnModuleInit {
   private normalizeOptionalText(value?: string): string | undefined {
     const normalized = String(value || '').trim();
     return normalized.length > 0 ? normalized : undefined;
-  }
-
-  async seedDefaultModels(): Promise<void> {
-    let insertedCount = 0;
-    for (const baseModel of AVAILABLE_MODELS) {
-      const normalizedProvider = this.normalizeProvider(baseModel.provider);
-      const normalizedModel = String(baseModel.model || '').trim().toLowerCase();
-      if (!normalizedProvider || !normalizedModel) {
-        continue;
-      }
-
-      const modelId = String(baseModel.id || this.buildModelId(normalizedProvider, normalizedModel)).trim();
-      const payload: AIModel = {
-        id: modelId,
-        name: String(baseModel.name || normalizedModel).trim(),
-        description: this.normalizeOptionalText(baseModel.description),
-        availability: this.normalizeOptionalText(baseModel.availability),
-        deprecated: Boolean(baseModel.deprecated),
-        provider: normalizedProvider as AIModel['provider'],
-        model: normalizedModel,
-        maxTokens: Number(baseModel.maxTokens || this.settings.defaultMaxTokens),
-        temperature: Number(baseModel.temperature ?? this.settings.defaultTemperature),
-        topP: Number(baseModel.topP ?? 1),
-        reasoning: this.normalizeReasoning(baseModel.reasoning),
-      };
-
-      try {
-        const existing = await this.modelRegistryModel
-          .findOne({ provider: payload.provider, model: payload.model })
-          .lean()
-          .exec();
-        if (existing) {
-          continue;
-        }
-        await this.modelRegistryModel.create(payload);
-        insertedCount += 1;
-      } catch (error) {
-        if (!this.isDuplicateKeyError(error)) {
-          this.logger.warn(
-            `Seed default model failed: ${payload.provider}/${payload.model} (${error instanceof Error ? error.message : 'unknown error'})`,
-          );
-        }
-      }
-    }
-
-    if (insertedCount > 0) {
-      this.logger.log(`Seeded default models: ${insertedCount}`);
-    }
-    // 注意：不再删除「不在 AVAILABLE_MODELS 里的模型」——
-    // 全量目录同步（syncCatalogToRegistry）会把 models.dev 的模型写进来，
-    // 删除逻辑会误删目录模型，已移除。
   }
 }

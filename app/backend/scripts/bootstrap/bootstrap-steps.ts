@@ -13,6 +13,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { bootstrapEnv, getMongoUri } from '../shared/env-loader';
 import { hashPassword } from '../../src/shared/utils/password.util';
 import { seedBuiltinTools } from '../seed/builtin-tool-seed';
+import { resolveFamily } from '../../apps/agents/src/modules/models/model-taxonomy';
 import { seedTeamRoles, seedTeamBots } from './team-seed-loader';
 import {
   SEED_ROOT,
@@ -37,6 +38,32 @@ async function withDb<T>(fn: (db: mongoose.mongo.Db) => Promise<T>): Promise<T> 
 
 function emailPattern(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+type ModelCatalogEntry = {
+  provider: string;
+  model: string;
+  name?: string;
+  cost?: { input?: number; output?: number; cache_read?: number; cache_write?: number; reasoning?: number };
+  contextLength?: number;
+  maxOutputLength?: number;
+  reasoning?: boolean;
+  inputModalities?: string[];
+  outputModalities?: string[];
+  releaseDate?: string;
+  status?: string;
+};
+
+function deriveCapabilities(entry: ModelCatalogEntry): string[] {
+  const caps: string[] = [];
+  const input = entry.inputModalities ?? [];
+  const output = entry.outputModalities ?? [];
+  if (output.includes('text') || input.includes('text')) caps.push('chat');
+  if (input.includes('image') || input.includes('video')) caps.push('vision');
+  if (output.includes('image')) caps.push('image_gen');
+  if (entry.reasoning) caps.push('reasoning');
+  if (/(code|coder|codex|devstral)/i.test(`${entry.model} ${entry.name ?? ''}`)) caps.push('code');
+  return caps;
 }
 
 export async function stepAdminInit(payload?: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -156,30 +183,37 @@ export async function stepModelsInit(): Promise<Record<string, unknown>> {
   const catalog = readJson<{ models?: Array<Record<string, unknown>> }>(
     join(SEED_ROOT, 'models', 'model-catalog.json'),
   );
-  const models = Array.isArray(catalog.models) ? catalog.models : [];
+  const models = (Array.isArray(catalog.models) ? catalog.models : []) as ModelCatalogEntry[];
 
   return withDb(async (db) => {
     let created = 0;
     const now = new Date();
-    for (const model of models) {
-      const provider = String(model.provider || '').trim().toLowerCase();
-      const modelName = String(model.model || '').trim().toLowerCase();
+    for (const entry of models) {
+      const provider = String(entry.provider || '').trim().toLowerCase();
+      const modelName = String(entry.model || '').trim().toLowerCase();
       if (!provider || !modelName) continue;
       const existing = await db.collection('agent_model_registry').findOne({ provider, model: modelName });
       if (existing) continue;
-      await db.collection('agent_model_registry').insertOne({
-        id: String(model.id || `${provider}-${modelName}`),
-        name: String(model.name || modelName),
+
+      const doc: Record<string, unknown> = {
+        id: `${provider}-${modelName}`,
+        name: String(entry.name || modelName),
         provider,
         model: modelName,
-        maxTokens: Number(model.maxTokens || 4096),
-        temperature: Number(model.temperature ?? 0.7),
-        topP: Number(model.topP ?? 1),
-        deprecated: false,
+        deprecated: entry.status === 'deprecated',
         source: 'app/data/seed',
+        family: resolveFamily(modelName),
+        capabilities: deriveCapabilities(entry),
+        temperature: entry.reasoning ? 1 : 0.7,
         createdAt: now,
         updatedAt: now,
-      });
+      };
+      if (entry.cost) doc.cost = entry.cost;
+      if (entry.contextLength !== undefined) doc.contextLength = entry.contextLength;
+      if (entry.maxOutputLength !== undefined) doc.maxOutputLength = entry.maxOutputLength;
+      if (entry.releaseDate) doc.releaseDate = entry.releaseDate;
+
+      await db.collection('agent_model_registry').insertOne(doc);
       created++;
     }
     await setStepState(db, 'models', { status: 'done', finishedAt: new Date() });

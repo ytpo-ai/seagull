@@ -15,21 +15,15 @@
 ```
 app/backend/scripts/
 ├── seed/                    # 种子数据（统一入口 seed-runner.ts）
-│   ├── seed-runner.ts       # 统一 seed 入口
-│   ├── runner.ts            # 兼容别名，仅转发 seed-runner
-│   ├── builtin-tool-seed.ts # 内置工具种子（纯脚本，直连 Mongo）
-│   ├── role.ts              # Agent 角色种子
-│   ├── role-seed.ts         # 转发 role.ts
-│   ├── system-schedule.ts   # 系统调度/会议监控种子
-│   ├── system-schedule-seed.ts # 转发 system-schedule.ts
-│   ├── hr-agent-role-master.ts # HR 角色主数据绑定
-│   ├── hr-agent-role-master-seed.ts # 转发 hr-agent-role-master.ts
-│   └── provider-seed.ts            # 渠道（Provider）种子
+│   ├── seed-runner.ts       # 统一 seed 入口（builtin-tools / system-schedules / meeting-monitor）
+│   ├── builtin-tool-seed.ts # 内置工具种子（纯脚本，直连 Mongo，bootstrap 复用）
+│   └── system-schedule.ts   # 系统调度/会议监控种子
 ├── bootstrap/               # 系统启动初始化（独立 worker + 分步执行器 + 团队模版加载器）
 │   ├── bootstrap-worker.ts  # 独立常驻进程（brpop 消费初始化队列）
 │   ├── bootstrap-steps.ts   # 分步执行器（admin/channels/models/roles-tools-bots）
 │   ├── bootstrap-state.ts   # manifest 版本 + system_bootstrap 读写
-│   └── team-seed-loader.ts  # 团队模版加载器（app/data/seed → agent_roles/agents）
+│   ├── team-seed-loader.ts  # 团队模版加载器（app/data/seed → agent_roles/agents）
+│   └── export-model-catalog.ts # 模型离线快照导出（models.dev → app/data/seed/models/model-catalog.json）
 ├── maintenance/             # 运维任务（统一入口 maintenance-runner.ts）
 │   ├── maintenance-runner.ts
 │   ├── cleanup-runtime.ts
@@ -46,8 +40,9 @@ app/backend/scripts/
 │   └── remove-deleted-builtin-tools.ts
 ├── shared/
 │   └── env-loader.ts        # 环境变量加载 + Mongo URI/Redis URL
-├── channel-config-seed.ts   # 渠道配置种子（feishu 等）
-└── import-agency-agents-prompts.mjs # Prompt 全量导入（node 直接运行）
+├── oneoff/                  # 一次性脚本（已归档）
+│   └── import-agency-agents-prompts.mjs # Prompt 全量导入（node 直接运行）
+└── channel-config-seed.ts   # 渠道配置种子（feishu 等）
 ```
 
 ## 2. 后端命令
@@ -70,7 +65,7 @@ app/backend/scripts/
 
 | 参数 | 说明 |
 |------|------|
-| `--all` | 全量执行 7 个 seed |
+| `--all` | 全量执行 3 个 seed |
 | `--only=<a,b>` | 仅执行指定 seed（逗号分隔） |
 | `--mode=sync` | 默认，全量对齐 |
 | `--mode=append` | 追加模式（仅新增，不改已存在项） |
@@ -81,13 +76,9 @@ app/backend/scripts/
 
 | seed | 功能 | 执行上下文 |
 |------|------|-----------|
-| `model-management-agent` | 初始化「模型管理 Agent」记录 | Nest agents app |
 | `builtin-tools` | 内置工具种子 + sync 时清理已删工具（`agent_tools`） | 脚本直连 Mongo |
-| `default-model-registry` | 默认模型注册表 | Nest agents app |
 | `system-schedules` | 系统调度 | Nest legacy app |
 | `meeting-monitor` | 会议监控调度 | Nest legacy app |
-| `agent-roles` | Agent 角色种子 | Nest legacy app |
-| `hr-agent-role-master` | HR 角色主数据绑定 | 脚本直连 Mongo |
 
 **Builtin Tool Seed 边界**（`builtin-tool-seed.ts`）：
 
@@ -98,10 +89,8 @@ app/backend/scripts/
 **seed-runner 执行策略**：
 
 - `builtin-tools` 由脚本层 `seedBuiltinTools(mode, { dryRun })` 执行。
-- 仅当选中 `model-management-agent` / `default-model-registry` 时才初始化 `AgentsAppModule`（Nest agents 上下文）。
-- `system-schedules` / `meeting-monitor` / `agent-roles` 按需初始化 legacy `AppModule`（Nest legacy 上下文）。
-- `hr-agent-role-master` 经 `localRequire` 调用脚本层 `seedHrAgentRoleMasterBinding(mode, { dryRun })`。
-- `--dry-run` 下：`builtin-tools` 走脚本层 dry-run；依赖 Nest 上下文的任务（`model-management-agent` / `default-model-registry` / `system-schedules` / `meeting-monitor` / `agent-roles`）输出 skip 日志、不执行写操作；`hr-agent-role-master` 输出 skip 日志（依赖 Mongo 读写上下文）。
+- `system-schedules` / `meeting-monitor` 按需初始化 legacy `AppModule`（Nest legacy 上下文）。
+- `--dry-run` 下：`builtin-tools` 走脚本层 dry-run；依赖 Nest 上下文的任务（`system-schedules` / `meeting-monitor`）输出 skip 日志、不执行写操作。
 
 独立 seed 命令：
 
@@ -111,7 +100,6 @@ app/backend/scripts/
 | `seed:channel-config` | `channel-config-seed.ts` | 初始化渠道配置（feishu/feishu-app） |
 | `seed:system-schedules` | 转发 `seed:manual --only=system-schedules` | 系统调度 |
 | `seed:meeting-monitor` | 转发 `seed:manual --only=meeting-monitor` | 会议监控 |
-| （无 npm 别名） | `seed/provider-seed.ts` | 渠道（Provider）种子，`ts-node ... --dry-run` |
 | （无 npm 别名） | `oneoff/import-agency-agents-prompts.mjs` | Prompt 全量导入（一次性，已归档 oneoff） |
 
 ### 2.3 Maintenance（运维）
@@ -151,11 +139,12 @@ app/backend/scripts/
 | 命令 | 说明 |
 |------|------|
 | `bootstrap:worker` | 启动独立常驻 worker（`scripts/bootstrap/bootstrap-worker.ts`，brpop 消费初始化队列） |
+| （无 npm 别名）`scripts/bootstrap/export-model-catalog.ts` | 模型离线快照导出（models.dev → `app/data/seed/models/model-catalog.json`，`--from-cache` 跳过远程刷新） |
 
 - 状态检测：`GET /api/bootstrap/status`（`uninitialized` / `migrating` / `ready`）。
 - 命令下发：`POST /api/bootstrap/commands`（`admin.init` / `channels.init` / `models.init` / `roles-tools-bots.init`）。
 - 前端：`app/frontend/src/pages/Setup.tsx` + `BootstrapGate`（uninitialized/migrating 时进入向导）。
-- 数据：`app/data/seed/`（`manifest.json`、`teams/{base,software-team,marketing-team}/roles.json+agents.json`、`models/model-catalog.json`）。
+- 数据：`app/data/seed/`（`manifest.json`、`teams/{base,software-team,marketing-team}/roles.json+agents.json`、`models/model-catalog.json`，模型快照由 `export-model-catalog.ts` 从 models.dev 导出）。
 
 ### 2.6 测试 / 质量
 

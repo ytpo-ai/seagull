@@ -54,7 +54,7 @@
 | 工具目录 | `builtin-tool-catalog.ts`（3 个 composio 内置工具条目 + `BUILTIN_TOOLS` 引用） |
 | 模块装配 | `tool.module.ts`（`ComposioService` provider/export，`CommunicationToolHandler` 若不再使用） |
 | identity 解析 | `tool-identity.util.ts`（`parseToolIdentity` 的 `parts[0] === 'composio'` 分支、`inferToolkitAuthStrategy` 的 composio 分支可简化为仅 `builtin`/`mcp`） |
-| seed 脚本 | `scripts/seed/builtin-tool-seed.ts`（`provider === 'composio'` 解析，约 227/268 行）；`scripts/seed/role.ts`（约 61-65 行 3 个 composio 工具绑定） |
+| seed 脚本 | `scripts/seed/builtin-tool-seed.ts`（`provider === 'composio'` 解析，约 231/272 行） |
 | 配置 | `COMPOSIO_API_KEY` / `COMPOSIO_USER_ID`（`.env`、`.env.example`，及 `config/` 中引用） |
 | 依赖 | `package.json` 移除 `@composio/core`（确认无其它引用后） |
 
