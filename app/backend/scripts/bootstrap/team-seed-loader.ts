@@ -1,0 +1,237 @@
+/**
+ * 团队模版加载器（REQ-0186 数据层 → 写库）。
+ * 从 data/seed/teams/{base,<team>} 读取 roles.json + agents.json，幂等写入：
+ *   - agent_roles（按 code 幂等 upsert）
+ *   - agents（半成品 bot 骨架，isActive=false，model 未绑定）
+ *
+ * 数据源与脚本分离：本文件只做「读 JSON → 写库」，不含业务角色数据。
+ * 独立运行：npx ts-node -r tsconfig-paths/register scripts/bootstrap/team-seed-loader.ts --team=software-team [--dry-run]
+ * 亦可被 bootstrap worker（REQ-0188）import 复用。
+ */
+import { readFileSync, existsSync } from 'fs';
+import { resolve, join } from 'path';
+import mongoose from 'mongoose';
+import { bootstrapEnv, getMongoUri } from '../shared/env-loader';
+
+// 仓库根 data/seed（__dirname = app/backend/scripts/bootstrap）
+const SEED_ROOT = resolve(__dirname, '../../../../data/seed');
+
+type RoleSeed = {
+  id: string;
+  code: string;
+  name: string;
+  tier: string;
+  description?: string;
+  promptTemplate?: string;
+  capabilities?: string[];
+  tools?: string[];
+  permissions?: string[];
+  exposed?: boolean;
+  status?: string;
+};
+
+type BotDefaults = {
+  isActive?: boolean;
+  model?: unknown;
+  personality?: Record<string, number>;
+  learningAbility?: number;
+};
+
+type BotSeed = { roleCode: string; name: string };
+type AgentsFile = { defaults?: BotDefaults; bots?: BotSeed[] };
+
+function readJson<T>(filePath: string): T {
+  if (!existsSync(filePath)) {
+    throw new Error(`Seed data file not found: ${filePath}`);
+  }
+  return JSON.parse(readFileSync(filePath, 'utf-8')) as T;
+}
+
+export function loadTeamRoles(team: string): RoleSeed[] {
+  const base = readJson<RoleSeed[]>(join(SEED_ROOT, 'teams', 'base', 'roles.json'));
+  const own = readJson<RoleSeed[]>(join(SEED_ROOT, 'teams', team, 'roles.json'));
+  return [...base, ...own];
+}
+
+export function loadTeamBots(team: string): AgentsFile {
+  const base = readJson<AgentsFile>(join(SEED_ROOT, 'teams', 'base', 'agents.json'));
+  const own = readJson<AgentsFile>(join(SEED_ROOT, 'teams', team, 'agents.json'));
+  return {
+    defaults: { ...(base.defaults || {}), ...(own.defaults || {}) },
+    bots: [...(base.bots || []), ...(own.bots || [])],
+  };
+}
+
+function normalizeStrings(items?: string[]): string[] {
+  return Array.from(new Set((Array.isArray(items) ? items : []).map((i) => String(i || '').trim()).filter(Boolean)));
+}
+
+async function derivePermissionsFromTools(db: mongoose.mongo.Db, tools: string[]): Promise<string[]> {
+  const normalized = normalizeStrings(tools);
+  if (!normalized.length) return [];
+  const docs = await db
+    .collection('agent_tools')
+    .find({ $or: [{ id: { $in: normalized } }, { canonicalId: { $in: normalized } }] })
+    .project({ requiredPermissions: 1 })
+    .toArray();
+  const ids = docs.flatMap((t: any) =>
+    (Array.isArray(t.requiredPermissions) ? t.requiredPermissions : []).map((p: any) => String(p?.id || '').trim()).filter(Boolean),
+  );
+  return normalizeStrings(ids);
+}
+
+export async function seedTeamRoles(db: mongoose.mongo.Db, team: string, options?: { dryRun?: boolean }): Promise<{
+  team: string;
+  roleCount: number;
+  created: number;
+  updated: number;
+  dryRun: boolean;
+}> {
+  const dryRun = options?.dryRun === true;
+  const roles = loadTeamRoles(team);
+  let created = 0;
+  let updated = 0;
+
+  for (const seed of roles) {
+    const code = String(seed.code || '').trim();
+    if (!code) continue;
+
+    const tools = normalizeStrings(seed.tools);
+    const manualPermissions = normalizeStrings(seed.permissions);
+    const derivedPermissions = dryRun ? [] : await derivePermissionsFromTools(db, tools);
+    const permissions = normalizeStrings([...manualPermissions, ...derivedPermissions]);
+
+    const doc = {
+      id: seed.id || `role-${code}`,
+      code,
+      name: String(seed.name || code).trim(),
+      tier: String(seed.tier || 'executor'),
+      description: seed.description || '',
+      promptTemplate: String(seed.promptTemplate || '').trim(),
+      capabilities: normalizeStrings(seed.capabilities),
+      tools,
+      permissions,
+      permissionsManual: manualPermissions,
+      permissionsDerived: derivedPermissions,
+      exposed: seed.exposed !== false,
+      status: seed.status === 'inactive' ? 'inactive' : 'active',
+      updatedAt: new Date(),
+    };
+
+    if (dryRun) {
+      const exists = await db.collection('agent_roles').findOne({ code });
+      exists ? updated++ : created++;
+      continue;
+    }
+
+    const existing = await db.collection('agent_roles').findOne({ code });
+    if (existing) {
+      await db.collection('agent_roles').updateOne({ code }, { $set: doc });
+      updated++;
+    } else {
+      await db.collection('agent_roles').insertOne({ ...doc, createdAt: new Date() });
+      created++;
+    }
+  }
+
+  return { team, roleCount: roles.length, created, updated, dryRun };
+}
+
+export async function seedTeamBots(
+  db: mongoose.mongo.Db,
+  team: string,
+  options?: { dryRun?: boolean; defaultModelId?: string },
+): Promise<{
+  team: string;
+  botCount: number;
+  created: number;
+  updated: number;
+  dryRun: boolean;
+}> {
+  const dryRun = options?.dryRun === true;
+  const agentsFile = loadTeamBots(team);
+  const roles = loadTeamRoles(team);
+  const roleByCode = new Map(roles.map((r) => [String(r.code || '').trim(), r]));
+  const defaults = agentsFile.defaults || {};
+
+  let created = 0;
+  let updated = 0;
+
+  for (const bot of agentsFile.bots || []) {
+    const role = roleByCode.get(String(bot.roleCode || '').trim());
+    if (!role) {
+      // eslint-disable-next-line no-console
+      console.warn(`[team-seed-loader] bot role not found: ${bot.roleCode} (team=${team})`);
+      continue;
+    }
+    const roleId = role.id || `role-${role.code}`;
+    const name = String(bot.name || role.name || role.code).trim();
+
+    const doc = {
+      name,
+      roleId,
+      tier: role.tier || 'executor',
+      systemPrompt: String(role.promptTemplate || '').trim(),
+      promptTemplateRef: undefined,
+      capabilities: normalizeStrings(role.capabilities),
+      tools: normalizeStrings(role.tools),
+      permissions: normalizeStrings(role.permissions),
+      isActive: defaults.isActive === true,
+      model: options?.defaultModelId ? { id: String(options.defaultModelId).trim() } : undefined,
+      personality: defaults.personality || { workEthic: 80, creativity: 75, leadership: 70, teamwork: 80 },
+      learningAbility: Number(defaults.learningAbility ?? 80),
+      updatedAt: new Date(),
+    };
+
+    if (dryRun) {
+      const exists = await db.collection('agents').findOne({ roleId, name });
+      exists ? updated++ : created++;
+      continue;
+    }
+
+    const existing = await db.collection('agents').findOne({ roleId, name });
+    if (existing) {
+      await db.collection('agents').updateOne({ roleId, name }, { $set: doc });
+      updated++;
+    } else {
+      await db.collection('agents').insertOne({ ...doc, createdAt: new Date() });
+      created++;
+    }
+  }
+
+  return { team, botCount: (agentsFile.bots || []).length, created, updated, dryRun };
+}
+
+async function main() {
+  bootstrapEnv();
+  const argv = process.argv.slice(2);
+  const teamArg = argv.find((a) => a.startsWith('--team='));
+  const team = teamArg ? teamArg.replace('--team=', '').trim() : '';
+  const dryRun = argv.includes('--dry-run');
+
+  if (!team) {
+    throw new Error('--team=<base|software-team|marketing-team> is required');
+  }
+
+  await mongoose.connect(getMongoUri());
+  try {
+    const db = mongoose.connection.db!;
+    const roleResult = await seedTeamRoles(db, team, { dryRun });
+    const botResult = await seedTeamBots(db, team, { dryRun });
+    // eslint-disable-next-line no-console
+    console.log('[team-seed-loader] roles:', JSON.stringify(roleResult));
+    // eslint-disable-next-line no-console
+    console.log('[team-seed-loader] bots:', JSON.stringify(botResult));
+  } finally {
+    await mongoose.disconnect();
+  }
+}
+
+if (require.main === module) {
+  main().catch((error) => {
+    const message = error instanceof Error ? error.message : String(error);
+    // eslint-disable-next-line no-console
+    console.error(`[team-seed-loader] failed: ${message}`);
+    process.exit(1);
+  });
+}

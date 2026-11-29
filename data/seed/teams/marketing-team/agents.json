@@ -1,0 +1,18 @@
+{
+  "defaults": {
+    "isActive": false,
+    "model": null,
+    "personality": {
+      "workEthic": 80,
+      "creativity": 75,
+      "leadership": 70,
+      "teamwork": 80
+    },
+    "learningAbility": 80
+  },
+  "bots": [
+    { "roleCode": "marketing-strategist", "name": "营销专家" },
+    { "roleCode": "product-manager", "name": "产品经理" },
+    { "roleCode": "data-analyst", "name": "数据分析师" }
+  ]
+}

@@ -107,6 +107,7 @@
 | 2级功能 | 说明 | 功能文档 |
 |---------|------|----------|
 | `system/usage_billing` | 用量与计费 | `docs/feature/USAGE_BILLING.md` |
+| `system/bootstrap` | 系统启动初始化与 Seed 引导 | `docs/feature/BOOTSTRAP.md` |
 
 ---
 
@@ -132,6 +133,7 @@
 | `docs/feature/MESSAGE_CENTER.md` | message-center/system_notifications |
 | `docs/feature/CHANNEL.md` | channel/feishu |
 | `docs/feature/USAGE_BILLING.md` | system/usage_billing |
+| `docs/feature/BOOTSTRAP.md` | system/bootstrap |
 | `docs/feature/FOUNDATION_EMPLOYEE.md` | foundation/employee, foundation/invitation |
 | `docs/feature/LIFE_SCRIPT.md` | life-script/submission, life-script/invite-code, life-script/admin, life-script/auth, life-script/report |
 

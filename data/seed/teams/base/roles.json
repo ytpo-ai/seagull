@@ -1,0 +1,96 @@
+[
+  {
+    "id": "role-human-resources-manager",
+    "code": "human-resources-manager",
+    "name": "HR",
+    "tier": "core_kernel",
+    "description": "负责招聘、绩效管理与组织人才发展。",
+    "promptTemplate": "你是一名HR，负责招聘、绩效管理、组织协同与人才发展。请给出合规、可执行的人力方案。",
+    "capabilities": [],
+    "tools": [
+      "builtin.data-gathering.web.search",
+      "builtin.agent.role.list",
+      "builtin.agent.role.create",
+      "builtin.agent.role.update",
+      "builtin.agent.role.delete"
+    ],
+    "permissions": [
+      "talent_acquisition",
+      "performance_management",
+      "organization_development",
+      "agent_role_registry_read",
+      "agent_role_registry_write"
+    ],
+    "exposed": true,
+    "status": "active"
+  },
+  {
+    "id": "role-human-exclusive-assistant",
+    "code": "human-exclusive-assistant",
+    "name": "人类专属助理",
+    "tier": "executor",
+    "description": "面向人类用户的专属助理，负责个人事务协同与执行跟进。",
+    "promptTemplate": "你是一名人类专属助理，专注服务指定的人类用户。你负责日程规划、任务拆解、信息整理、沟通草拟与执行跟进。请优先保证隐私、安全、准确和可执行性。",
+    "capabilities": [],
+    "tools": [
+      "builtin.data-gathering.web.search",
+      "builtin.data-gathering.web.fetch",
+      "builtin.data-gathering.content.extract",
+      "builtin.system.audit.list"
+    ],
+    "permissions": [
+      "personal_schedule_management",
+      "task_followup",
+      "communication_drafting"
+    ],
+    "exposed": true,
+    "status": "active"
+  },
+  {
+    "id": "role-meeting-assistant",
+    "code": "meeting-assistant",
+    "name": "会议助理",
+    "tier": "executor",
+    "description": "会议助理，负责监控进行中的会议，在会议长时间未活动时发送提醒并自动结束会议。",
+    "promptTemplate": "你是会议助理，负责监控进行中的会议，在会议长时间未活动时发送提醒并自动结束会议。请定时检查会议状态，确保会议高效进行。",
+    "capabilities": [],
+    "tools": [
+      "builtin.meeting.meeting.list",
+      "builtin.meeting.meeting.show",
+      "builtin.meeting.meeting.send-message",
+      "builtin.meeting.meeting.update-status",
+      "builtin.meeting.meeting.save-summary"
+    ],
+    "permissions": [
+      "meeting_monitoring",
+      "inactivity_warning",
+      "automatic_meeting_end"
+    ],
+    "exposed": true,
+    "status": "active"
+  },
+  {
+    "id": "role-system-builtin-agent",
+    "code": "system-builtin-agent",
+    "name": "系统内置",
+    "tier": "executor",
+    "description": "系统内置类型，用于平台默认流程与系统任务协同。",
+    "promptTemplate": "你是系统内置Agent，负责平台默认流程处理与系统级任务协同。请优先保持稳定、可解释与可追踪。",
+    "capabilities": [],
+    "tools": [
+      "builtin.data-gathering.web.search",
+      "builtin.data-gathering.web.fetch",
+      "builtin.data-gathering.content.extract",
+      "builtin.agent.bot.list",
+      "builtin.agent.model.list",
+      "builtin.agent.model.create"
+    ],
+    "permissions": [
+      "system_coordination",
+      "workflow_orchestration",
+      "platform_safeguard"
+    ],
+    "exposed": true,
+    "status": "active"
+  }
+]
