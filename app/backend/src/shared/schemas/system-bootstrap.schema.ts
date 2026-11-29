@@ -22,7 +22,7 @@ export type BootstrapStepState = {
   error?: string;
 };
 
-export type BootstrapDocument = SystemBootstrap & Document;
+export type SystemBootstrapDocument = SystemBootstrap & Document;
 
 @Schema({ timestamps: true, collection: 'system_bootstrap' })
 export class SystemBootstrap {
