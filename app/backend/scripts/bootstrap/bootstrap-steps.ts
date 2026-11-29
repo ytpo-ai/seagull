@@ -20,6 +20,7 @@ import {
   getBootstrapRecord,
   upsertBootstrapRecord,
   setStepState,
+  loadManifestVersion,
 } from './bootstrap-state';
 
 const OFFICIAL_PRESETS_PATH = resolve(SEED_ROOT, '../../app/data/official-presets.json');
@@ -202,7 +203,12 @@ export async function stepRolesToolsBotsInit(payload?: Record<string, unknown>):
     const defaultModelId = String(record?.defaultModelId || '').trim() || undefined;
     const roles = await seedTeamRoles(db, team);
     const bots = await seedTeamBots(db, team, { defaultModelId });
-    await upsertBootstrapRecord(db, { installedTeamTemplate: team });
+    // 全部步骤完成 → 就绪，记录当前 seed manifest 版本
+    await upsertBootstrapRecord(db, {
+      installedTeamTemplate: team,
+      status: 'ready',
+      seedManifestVersion: loadManifestVersion(),
+    });
     await setStepState(db, 'roles-tools-bots', { status: 'done', finishedAt: new Date() });
     return { roles, bots };
   });

@@ -28,6 +28,9 @@ export class BootstrapService {
     status: BootstrapStatus;
     seedManifestVersion?: number;
     currentManifestVersion: number;
+    steps?: Record<string, unknown>;
+    defaultModelId?: string;
+    installedTeamTemplate?: string;
   }> {
     const record = await this.bootstrapModel.findOne({}).lean().exec();
     const adminCount = await this.employeeModel.countDocuments({ type: 'human', role: 'founder' }).exec();
@@ -37,7 +40,14 @@ export class BootstrapService {
       seedManifestVersion: record?.seedManifestVersion,
       currentManifestVersion,
     });
-    return { status, seedManifestVersion: record?.seedManifestVersion, currentManifestVersion };
+    return {
+      status,
+      seedManifestVersion: record?.seedManifestVersion,
+      currentManifestVersion,
+      steps: record?.steps,
+      defaultModelId: record?.defaultModelId,
+      installedTeamTemplate: record?.installedTeamTemplate,
+    };
   }
 
   async dispatch(

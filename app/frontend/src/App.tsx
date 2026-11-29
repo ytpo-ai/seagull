@@ -31,7 +31,9 @@ import ProjectForm from './pages/ProjectForm';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import ResetPassword from './pages/ResetPassword';
+import Setup from './pages/Setup';
 import { authService } from './services/authService';
+import { bootstrapService } from './services/bootstrapService';
 import './index.css';
 
 // TODO: Continue lazy-loading heavy analytics pages after route-level prefetch is introduced.
@@ -57,10 +59,31 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   return <>{children}</>;
 };
 
+// 系统启动初始化门禁：uninitialized / migrating 时进入 Setup 向导，ready 才渲染正常路由。
+const BootstrapGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [state, setState] = React.useState<'loading' | 'setup' | 'ready'>('loading');
+
+  React.useEffect(() => {
+    bootstrapService
+      .getStatus()
+      .then((s) => setState(s.status === 'uninitialized' || s.status === 'migrating' ? 'setup' : 'ready'))
+      .catch(() => setState('ready')); // 后端不可用时不阻塞
+  }, []);
+
+  if (state === 'loading') {
+    return <div className="min-h-screen flex items-center justify-center text-sm text-gray-500">加载中…</div>;
+  }
+  if (state === 'setup') {
+    return <Setup onDone={() => window.location.reload()} />;
+  }
+  return <>{children}</>;
+};
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <BootstrapGate>
         <Routes>
           {/* 公开路由 - 不需要Layout */}
           <Route path="/login" element={<Login />} />
@@ -115,6 +138,7 @@ function App() {
             <Route path="/engineering-intelligence/*" element={<Navigate to="/ei" replace />} />
           </Route>
         </Routes>
+        </BootstrapGate>
       </Router>
     </QueryClientProvider>
   );
