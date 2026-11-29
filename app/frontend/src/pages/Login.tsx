@@ -7,6 +7,8 @@ import {
   UserGroupIcon,
   EyeIcon,
   EyeSlashIcon,
+  InformationCircleIcon,
+  XMarkIcon,
 } from '@heroicons/react/24/outline';
 
 const Login: React.FC = () => {
@@ -16,6 +18,7 @@ const Login: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [showForgotNotice, setShowForgotNotice] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,6 +38,22 @@ const Login: React.FC = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 py-12 px-4">
+      {showForgotNotice && (
+        <div className="fixed inset-x-0 top-0 z-[130]" role="status" aria-live="polite">
+          <div className="flex items-center justify-center gap-2 border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+            <InformationCircleIcon className="h-5 w-5 shrink-0 text-red-500" />
+            <span>请联系管理员进行密码重置</span>
+            <button
+              type="button"
+              onClick={() => setShowForgotNotice(false)}
+              className="ml-2 inline-flex items-center justify-center rounded-md p-1 text-red-500 transition-colors hover:bg-red-100 hover:text-red-600"
+              aria-label="关闭提示"
+            >
+              <XMarkIcon className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
       <div className="max-w-md w-full">
         {/* Logo和标题 */}
         <div className="text-center mb-8">
@@ -119,9 +138,13 @@ const Login: React.FC = () => {
                 </label>
               </div>
               <div className="text-sm">
-                <a href="#" className="font-medium text-primary-600 hover:text-primary-500">
+                <button
+                  type="button"
+                  onClick={() => setShowForgotNotice(true)}
+                  className="font-medium text-primary-600 hover:text-primary-500"
+                >
                   忘记密码？
-                </a>
+                </button>
               </div>
             </div>
 
