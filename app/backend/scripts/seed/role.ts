@@ -58,11 +58,8 @@ const AGENT_TYPE_ROLE_SEEDS: AgentTypeRoleSeed[] = [
     roleName: '高管',
     promptTemplate: '你是一名高管，负责战略方向、关键决策、跨部门协同与组织推进。请基于目标、成本、风险给出可执行决策。',
     tools: [
-      'composio.communication.gmail.send',
-      'composio.communication.slack.send',
       'builtin.data-gathering.web.search',
       'builtin.data-gathering.web.fetch',
-      'composio.data-gathering.web.search',
       'builtin.data-gathering.content.extract',
       'builtin.agent.bot.create',
       'builtin.agent.bot.list',

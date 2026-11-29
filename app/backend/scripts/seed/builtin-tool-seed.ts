@@ -157,6 +157,10 @@ export const TOOL_IDS_TO_PURGE_ON_SYNC = [
   'builtin.engineering.mcp.requirement.update-status',
   'builtin.engineering.mcp.requirement.update',
   'builtin.engineering.mcp.requirement.sync-github',
+  // ── composio 工具下线（迁 MCP，REQ-0182；代码暂时保留）──
+  'composio.communication.gmail.send',
+  'composio.communication.slack.send',
+  'composio.data-gathering.web.search',
 ];
 
 const toolSchema = new Schema(

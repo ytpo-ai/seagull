@@ -7,7 +7,6 @@ import {
   TOOL_ID__AGENT_ROLE_UPDATE,
   TOOL_ID__EMPLYEE_LOGS,
   TOOL_ID__CONTENT_EXTRACT,
-  TOOL_ID__GMAIL_SEND_EMAIL,
   TOOL_ID__GET_TOOL_SCHEMA,
   TOOL_ID__MEETING_GET_DETAIL,
   TOOL_ID__MEETING_LIST,
@@ -19,10 +18,8 @@ import {
   TOOL_ID__SEND_INTERNAL_MESSAGE,
   TOOL_ID__AGENT_SKILL_CREATE,
   TOOL_ID__AGENT_SKILL_LIST,
-  TOOL_ID__SLACK_SEND_MESSAGE,
   TOOL_ID__WEB_FETCH,
   TOOL_ID__WEB_SEARCH_EXA,
-  TOOL_ID__WEB_SEARCH_SERP,
   TOOL_ID__TASK_CREATE,
   TOOL_ID__TASK_LIST,
   TOOL_ID__TASK_GET,
@@ -41,26 +38,6 @@ export const BUILTIN_TOOLS = [
         implementation: {
           type: 'built_in' as const,
           parameters: { query: 'string', maxResults: 'number' },
-        },
-      },
-      {
-        id: TOOL_ID__WEB_SEARCH_SERP,
-        name: 'Search Web (SERP)',
-        description: 'Search web information via Composio SERPAPI',
-        type: 'web_search' as const,
-        category: 'Information Retrieval',
-        requiredPermissions: [{ id: 'basic_web', name: 'Basic Web Access', level: 'basic' }],
-        tokenCost: 10,
-        implementation: {
-          type: 'built_in' as const,
-          parameters: {
-            type: 'object',
-            required: ['query'],
-            properties: {
-              query: { type: 'string', description: '搜索关键词' },
-              maxResults: { type: 'number', description: '最大结果数' },
-            },
-          },
         },
       },
       {
@@ -87,48 +64,6 @@ export const BUILTIN_TOOLS = [
         implementation: {
           type: 'built_in' as const,
           parameters: { content: 'string', maxBullets: 'number', maxNumericRows: 'number' },
-        },
-      },
-      {
-        id: TOOL_ID__SLACK_SEND_MESSAGE,
-        name: 'Send Slack Message',
-        description: 'Send Slack messages via Composio',
-        type: 'api_call' as const,
-        category: 'Communication',
-        requiredPermissions: [{ id: 'slack_send', name: 'Slack Message Permission', level: 'intermediate' }],
-        tokenCost: 15,
-        implementation: {
-          type: 'built_in' as const,
-          parameters: {
-            type: 'object',
-            required: ['channel', 'text'],
-            properties: {
-              channel: { type: 'string', description: 'Slack 频道名称或 ID' },
-              text: { type: 'string', description: '消息内容' },
-            },
-          },
-        },
-      },
-      {
-        id: TOOL_ID__GMAIL_SEND_EMAIL,
-        name: 'Send Gmail Email',
-        description: 'Send or draft email via Composio',
-        type: 'api_call' as const,
-        category: 'Communication',
-        requiredPermissions: [{ id: 'gmail_send', name: 'Gmail Permission', level: 'intermediate' }],
-        tokenCost: 20,
-        implementation: {
-          type: 'built_in' as const,
-          parameters: {
-            type: 'object',
-            required: ['to', 'subject', 'body'],
-            properties: {
-              to: { type: 'string', description: '收件人邮箱' },
-              subject: { type: 'string', description: '邮件主题' },
-              body: { type: 'string', description: '邮件正文' },
-              action: { type: 'string', enum: ['send', 'draft'], description: '发送或存为草稿' },
-            },
-          },
         },
       },
       {

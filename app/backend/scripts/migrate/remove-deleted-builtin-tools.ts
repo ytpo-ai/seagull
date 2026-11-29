@@ -81,10 +81,21 @@ async function main() {
     roleModified = Number(result.modifiedCount || 0);
   }
 
+  // 4. agent_toolkits：删除 composio toolkit（迁 MCP，REQ-0182；代码暂时保留）
+  const composioToolkitQuery = { id: /^composio\./ };
+  let toolkitRemoved: number;
+  if (dryRun) {
+    toolkitRemoved = await db.collection('agent_toolkits').countDocuments(composioToolkitQuery);
+  } else {
+    const result = await db.collection('agent_toolkits').deleteMany(composioToolkitQuery);
+    toolkitRemoved = Number(result.deletedCount || 0);
+  }
+
   console.log('\n=== Removal Report ===');
-  console.log(`agent_tools removed:  ${toolRemoved}`);
-  console.log(`agents matched:       ${agentMatched} (modified ${agentModified})`);
-  console.log(`agent_roles matched:  ${roleMatched} (modified ${roleModified})`);
+  console.log(`agent_tools removed:   ${toolRemoved}`);
+  console.log(`agents matched:        ${agentMatched} (modified ${agentModified})`);
+  console.log(`agent_roles matched:   ${roleMatched} (modified ${roleModified})`);
+  console.log(`agent_toolkits removed: ${toolkitRemoved}`);
 
   await mongoose.disconnect();
   console.log('\n[migrate] Done');
