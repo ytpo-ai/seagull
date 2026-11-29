@@ -64,6 +64,6 @@ slack/gmail/serp 目前通过 `composio.service.ts` + `communication-tool-handle
 ## 5. 备注
 
 - 依赖 REQ-0180（后端连接层）与 REQ-0181（前端配置页）已完成。
-- 已完成：迁移指南 + `x-api-key` 鉴权支持。
-- 待办：运维在 Composio 侧生成 MCP URL → 管理台配置 + 工具发现 → 绑定 agent 并行验证等价 → 切换后执行下线清理（删 composio 代码）。
+- **第一阶段已完成（数据下线 + seed 移除）**：迁移指南 + `x-api-key` 鉴权支持；`builtin-tool-catalog.ts` 移除 3 个 composio 工具定义、`scripts/seed/role.ts` 移除角色绑定、`TOOL_IDS_TO_PURGE_ON_SYNC` 增加 3 个 composio ID、迁移脚本 `remove-deleted-builtin-tools.ts` 增加 `agent_toolkits` 清理。
+- **待办（composio 代码下线，暂缓）**：`composio.service.ts` + `communication-tool-handler`/`web-tool-handler` 的 slack/gmail/serp 分支 + dispatcher case + `tool.module.ts` 注册 + `@composio/core` 依赖 + `COMPOSIO_*` 配置，需运维在 Composio 侧生成 MCP URL → 配置 + 发现 → 绑定 agent 验证等价后执行。
 - 迁移期间需保证能力不中断（先并行、后下线）；关注 Exa 主搜 + SERP 兜底行为保留。

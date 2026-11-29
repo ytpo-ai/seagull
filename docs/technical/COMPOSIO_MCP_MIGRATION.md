@@ -39,9 +39,10 @@
 
 待切换验证通过后执行，清单见 §4。
 
-## 4. 下线清理清单（切换验证通过后再执行）
+## 4. 下线清理清单
 
-> 以下为 2026-11-29 全量 grep `composio`/`COMPOSIO` 后的完整引用面，删除时逐项核对。
+> **进度（2026-11-29）**：✅ 数据 + seed 已移除（工具定义/角色绑定/seed purge/迁移脚本 toolkit 清理）；⏳ composio 代码下线暂缓（composio.service.ts + handlers + dispatcher + module + 依赖 + 配置），待运维生成 Composio MCP URL 并验证等价后执行。
+> 以下为全量 grep `composio`/`COMPOSIO` 后的完整引用面，删除时逐项核对。
 
 | 清理项 | 位置 / 说明 |
 |--------|------|
