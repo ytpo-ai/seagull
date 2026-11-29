@@ -90,6 +90,14 @@ export class ToolService {
     return this.registry.getToolExecutions(agentId, toolId);
   }
 
+  async getToolExecutionsPage(query: any) {
+    return this.registry.getToolExecutionsPage(query);
+  }
+
+  async getToolExecutionSummary() {
+    return this.registry.getToolExecutionSummary();
+  }
+
   async getToolExecutionStats() {
     return this.registry.getToolExecutionStats();
   }

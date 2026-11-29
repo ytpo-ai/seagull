@@ -202,6 +202,7 @@
 | REQ-0180 | AGENT_TOOL | [后端 MCP Client 连接层 + 动态工具发现/注册/执行/存储](./REQ-0180_MCP_CLIENT_BACKEND.md) | done | [REQ-0180_DEVELOPMENT](../development/REQ-0180_DEVELOPMENT.md) | [MCP_TOOL_CLIENT_PLAN](../plan/MCP_TOOL_CLIENT_PLAN.md) |
 | REQ-0181 | AGENT_TOOL | [前端 MCP 工具配置页（server 配置 + 工具发现/刷新 + agent 绑定）](./REQ-0181_MCP_CLIENT_FRONTEND.md) | done | [REQ-0181_DEVELOPMENT](../development/REQ-0181_DEVELOPMENT.md) | [MCP_TOOL_CLIENT_PLAN](../plan/MCP_TOOL_CLIENT_PLAN.md) |
 | REQ-0182 | AGENT_TOOL | [composio 迁移下线（slack/gmail/serp → MCP 配置）](./REQ-0182_COMPOSIO_MCP_MIGRATION.md) | in-progress | [REQ-0182_DEVELOPMENT](../development/REQ-0182_DEVELOPMENT.md) | [MCP_TOOL_CLIENT_PLAN](../plan/MCP_TOOL_CLIENT_PLAN.md) |
+| REQ-0183 | AGENT_TOOL | [工具调用日志迁至「数据状态」新页面 + Tools 页 UI 合规修复](./REQ-0183_TOOL_CALL_LOG_PAGE_RELOCATION.md) | in-progress | [REQ-0183_DEVELOPMENT](../development/REQ-0183_DEVELOPMENT.md) | [TOOL_CALL_LOG_PAGE_RELOCATION_PLAN](../plan/TOOL_CALL_LOG_PAGE_RELOCATION_PLAN.md) |
 
-**合计**：182 条 requirement（REQ-0001 ~ REQ-0182）。下一个可用编号：`REQ-0183`。
+**合计**：183 条 requirement（REQ-0001 ~ REQ-0183）。下一个可用编号：`REQ-0184`。
 

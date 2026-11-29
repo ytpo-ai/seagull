@@ -16,6 +16,7 @@
 | [MCP_TOOL_CLIENT_PLAN](../plan/MCP_TOOL_CLIENT_PLAN.md) | [REQ-0180 后端 MCP Client 连接层 + 动态工具](../requirement/REQ-0180_MCP_CLIENT_BACKEND.md)（done） | [开发记录](../development/REQ-0180_DEVELOPMENT.md) | — |
 | | [REQ-0181 前端 MCP 工具配置页](../requirement/REQ-0181_MCP_CLIENT_FRONTEND.md)（done） | [开发记录](../development/REQ-0181_DEVELOPMENT.md) | — |
 | | [REQ-0182 composio 迁移下线](../requirement/REQ-0182_COMPOSIO_MCP_MIGRATION.md)（in-progress） | — | — |
+| [TOOL_CALL_LOG_PAGE_RELOCATION_PLAN](../plan/TOOL_CALL_LOG_PAGE_RELOCATION_PLAN.md) | [REQ-0183 工具调用日志迁至数据状态 + Tools 页 UI 合规](../requirement/REQ-0183_TOOL_CALL_LOG_PAGE_RELOCATION.md)（in-progress） | [开发记录](../development/REQ-0183_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 
@@ -92,6 +93,7 @@
 | `AGENT_TOOL_MANAGEMENT_UI_OPTIMIZATION_PLAN.md` | 工具管理页与调用日志 Tab 展示优化计划 |
 | `TOOL_ID_NAMESPACE_FORMAT_OPTIMIZATION_PLAN.md` | Tool ID 命名层级与 namespace 优化计划 |
 | `TOOL_SERVICE_SPLIT_BUILTIN_UNIFICATION_PLAN.md` | ToolService 拆分与 builtin 目录统一改造计划 |
+| `TOOL_CALL_LOG_PAGE_RELOCATION_PLAN.md` | 工具调用日志迁至「数据状态」+ Tools 页 UI 合规修复 |
 
 ### 开发总结 (docs/development/)
 
@@ -164,5 +166,6 @@
 
 | 文件 | 功能 |
 |------|------|
-| `pages/Tools.tsx` | 工具管理页（工具/调用日志/工具权限集管理 Tab、按 provider/namespace/toolkit 筛选、工具模糊搜索、列表仅保留编辑入口、右侧抽屉执行/修改 Tab、修改内置弃用、列表精简字段、提示词标识、ID快捷复制、执行日志展示） |
-| `services/toolService.ts` | 工具注册表、更新/弃用、执行历史、执行统计、工具执行接口封装 |
+| `pages/Tools.tsx` | 工具管理页（内部工具/MCP 工具 Tab、按 provider/namespace/toolkit 筛选、工具模糊搜索、表格列表、统计卡片走 summary 聚合、右侧抽屉执行/修改 Tab、修改内置弃用、语义色 + 中文枚举 + ConfirmDialog 二次确认） |
+| `pages/ToolCallLogs.tsx` | 工具调用日志页（数据状态分组，分页/筛选/排序/四态，工具与 Agent 显示 name） |
+| `services/toolService.ts` | 工具注册表、更新/弃用、执行历史、执行统计、分页日志查询、聚合摘要、工具执行接口封装 |

@@ -15,7 +15,7 @@ describe('ToolRegistryService', () => {
       }),
     };
 
-    const service = new ToolRegistryService(toolModel as any, {} as any, {} as any);
+    const service = new ToolRegistryService(toolModel as any, {} as any, {} as any, {} as any);
     const contract = await service.getToolInputContract('tool-1');
 
     expect(contract).toEqual({
@@ -50,7 +50,7 @@ describe('ToolRegistryService', () => {
       }),
     };
 
-    const service = new ToolRegistryService(toolModel as any, {} as any, {} as any);
+    const service = new ToolRegistryService(toolModel as any, {} as any, {} as any, {} as any);
     const contract = await service.getToolInputContract('builtin.engineering.mcp.requirement.update-status');
 
     expect(contract).not.toBeNull();
@@ -83,7 +83,7 @@ describe('ToolRegistryService', () => {
       }),
     };
 
-    const service = new ToolRegistryService(toolModel as any, {} as any, {} as any);
+    const service = new ToolRegistryService(toolModel as any, {} as any, {} as any, {} as any);
     const contract = await service.getToolInputContract('tool-mixed');
 
     expect(contract).not.toBeNull();

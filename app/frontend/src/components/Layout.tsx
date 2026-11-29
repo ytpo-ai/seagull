@@ -105,6 +105,7 @@ const groupedNavigation: NavigationGroup[] = [
       { name: '用量与计费', href: '/usage', icon: ChartBarIcon },
       { name: '日志查询', href: '/operation-logs', icon: DocumentTextIcon },
       { name: 'LLM 日志', href: '/llm-logs', icon: CpuChipIcon },
+      { name: '工具调用日志', href: '/tool-call-logs', icon: WrenchScrewdriverIcon },
       { name: 'Rock端', href: '/rock-management', icon: ComputerDesktopIcon },
     ],
   },

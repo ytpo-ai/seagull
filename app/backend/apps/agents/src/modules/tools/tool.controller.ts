@@ -282,6 +282,25 @@ export class ToolController {
     return this.toolService.getToolExecutionStats();
   }
 
+  @Get('executions')
+  getToolExecutionsPage(
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+    @Query('sort') sort?: string,
+    @Query('status') status?: string,
+    @Query('agentId') agentId?: string,
+    @Query('toolId') toolId?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.toolService.getToolExecutionsPage({ page, pageSize, sort, status, agentId, toolId, from, to });
+  }
+
+  @Get('executions/summary')
+  getToolExecutionSummary() {
+    return this.toolService.getToolExecutionSummary();
+  }
+
   @Get(':id')
   getTool(@Param('id') id: string) {
     return this.toolService.getToolView(id);

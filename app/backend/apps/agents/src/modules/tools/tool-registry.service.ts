@@ -5,6 +5,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { Tool, ToolDocument } from '../../schemas/tool.schema';
 import { Toolkit, ToolkitDocument } from '../../schemas/toolkit.schema';
 import { ToolExecution, ToolExecutionDocument } from '../../schemas/tool-execution.schema';
+import { Agent, AgentDocument } from '../../schemas/agent.schema';
 import { BUILTIN_TOOLS, IMPLEMENTED_TOOL_IDS } from './builtin-tool-catalog';
 import { buildBuiltinToolMetadata, getToolkitDisplayName, inferNamespaceFromToolId, inferProviderFromToolId, inferResourceAndAction, inferToolkitAuthStrategy, inferToolkitFromToolId, inferToolkitIdFromToolId, normalizeStringArray, parseToolIdentity } from './tool-identity.util';
 
@@ -48,6 +49,7 @@ export class ToolRegistryService {
     @InjectModel(Tool.name) private readonly toolModel: Model<ToolDocument>,
     @InjectModel(Toolkit.name) private readonly toolkitModel: Model<ToolkitDocument>,
     @InjectModel(ToolExecution.name) private readonly executionModel: Model<ToolExecutionDocument>,
+    @InjectModel(Agent.name) private readonly agentModel: Model<AgentDocument>,
   ) {}
 
   async seedBuiltinTools(mode: 'sync' | 'append' = 'sync'): Promise<void> {
@@ -544,6 +546,129 @@ export class ToolRegistryService {
     const executions = await this.executionModel.find(filter).sort({ timestamp: -1 }).exec();
     return executions.map((execution) => this.toExecutionView(execution as any));
   }
+
+  async getToolExecutionsPage(query: {
+    page?: string | number;
+    pageSize?: string | number;
+    sort?: string;
+    status?: string;
+    agentId?: string;
+    toolId?: string;
+    from?: string;
+    to?: string;
+  }): Promise<any> {
+    const page = Math.max(1, Number(query.page) || 1);
+    const pageSize = Math.min(100, Math.max(1, Number(query.pageSize) || 20));
+    const filter: any = {};
+    if (query.status) filter.status = query.status;
+    if (query.agentId) filter.agentId = query.agentId;
+    if (query.toolId) {
+      filter.$or = [{ toolId: query.toolId }, { resolvedToolId: query.toolId }, { requestedToolId: query.toolId }];
+    }
+    if (query.from || query.to) {
+      filter.timestamp = {};
+      if (query.from) filter.timestamp.$gte = new Date(query.from);
+      if (query.to) filter.timestamp.$lte = new Date(query.to);
+    }
+
+    const sortDirection = query.sort === 'timestamp:asc' ? 1 : -1;
+    const [total, rows] = await Promise.all([
+      this.executionModel.countDocuments(filter).exec(),
+      this.executionModel
+        .find(filter)
+        .sort({ timestamp: sortDirection })
+        .skip((page - 1) * pageSize)
+        .limit(pageSize)
+        .exec(),
+    ]);
+
+    const views = rows.map((execution) => this.toExecutionView(execution as any));
+    const items = await this.enrichExecutionViews(views);
+
+    return {
+      total,
+      page,
+      pageSize,
+      totalPages: Math.ceil(total / pageSize),
+      items,
+    };
+  }
+
+  /** 富化执行视图的 toolName/agentName（查不到回退 undefined，前端回退 id）。 */
+  private async enrichExecutionViews(views: any[]): Promise<any[]> {
+    const toolIds = Array.from(new Set(views.map((view) => String(view.toolId || '')).filter(Boolean)));
+    const agentIds = Array.from(new Set(views.map((view) => String(view.agentId || '')).filter(Boolean)));
+
+    const [tools, agents] = await Promise.all([
+      toolIds.length
+        ? this.toolModel.find({ $or: [{ id: { $in: toolIds } }, { canonicalId: { $in: toolIds } }] }).exec()
+        : [],
+      agentIds.length ? this.agentModel.find({ id: { $in: agentIds } }).exec() : [],
+    ]);
+
+    const toolNameMap = new Map<string, string>();
+    for (const tool of tools) {
+      if (tool.id) toolNameMap.set(String(tool.id), tool.name);
+      const canonicalId = (tool as any)?.canonicalId;
+      if (canonicalId) toolNameMap.set(String(canonicalId), tool.name);
+    }
+    const agentNameMap = new Map<string, string>();
+    for (const agent of agents) {
+      if (agent.id) agentNameMap.set(String(agent.id), agent.name);
+    }
+
+    return views.map((view) => ({
+      ...view,
+      toolName: toolNameMap.get(String(view.toolId)) || undefined,
+      agentName: agentNameMap.get(String(view.agentId)) || undefined,
+    }));
+  }
+
+  async getToolExecutionSummary(): Promise<any> {
+    const dayMs = 24 * 60 * 60 * 1000;
+    const now = Date.now();
+
+    const [last24hCount, rows] = await Promise.all([
+      this.executionModel.countDocuments({ timestamp: { $gte: new Date(now - dayMs) } }).exec(),
+      this.executionModel
+        .aggregate([
+          {
+            $group: {
+              _id: { $ifNull: ['$resolvedToolId', '$toolId'] },
+              count: { $sum: 1 },
+              successCount: { $sum: { $cond: [{ $eq: ['$status', 'completed'] }, 1, 0] } },
+              lastExecutedAt: { $max: '$timestamp' },
+            },
+          },
+        ])
+        .exec(),
+    ]);
+
+    let totalExecutions = 0;
+    let totalSuccess = 0;
+    const perTool = (rows as any[]).map((row) => {
+      const toolId = String(row?._id ?? '');
+      const count = Number(row?.count || 0);
+      const successCount = Number(row?.successCount || 0);
+      totalExecutions += count;
+      totalSuccess += successCount;
+      return {
+        toolId,
+        count,
+        successCount,
+        successRate: count > 0 ? successCount / count : 0,
+        lastExecutedAt: row?.lastExecutedAt,
+      };
+    });
+
+    return {
+      totalExecutions,
+      successRate: totalExecutions > 0 ? totalSuccess / totalExecutions : 0,
+      last24hCount,
+      perTool,
+    };
+  }
+
   async getToolExecutionStats(): Promise<any> {
     const rows = await this.executionModel
       .aggregate([
