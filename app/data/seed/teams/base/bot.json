@@ -1,0 +1,19 @@
+{
+  "defaults": {
+    "isActive": false,
+    "model": null,
+    "personality": {
+      "workEthic": 80,
+      "creativity": 75,
+      "leadership": 70,
+      "teamwork": 80
+    },
+    "learningAbility": 80
+  },
+  "bots": [
+    { "roleCode": "human-resources-manager", "name": "人事助理" },
+    { "roleCode": "human-exclusive-assistant", "name": "个人助理" },
+    { "roleCode": "meeting-assistant", "name": "会议秘书" },
+    { "roleCode": "system-builtin-agent", "name": "系统助理" }
+  ]
+}

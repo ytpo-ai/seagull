@@ -1,0 +1,20 @@
+{
+  "defaults": {
+    "isActive": false,
+    "model": null,
+    "personality": {
+      "workEthic": 80,
+      "creativity": 75,
+      "leadership": 70,
+      "teamwork": 80
+    },
+    "learningAbility": 80
+  },
+  "bots": [
+    { "roleCode": "technical-architect", "name": "架构师" },
+    { "roleCode": "product-manager", "name": "产品负责人" },
+    { "roleCode": "fullstack-engineer", "name": "全栈开发" },
+    { "roleCode": "devops-engineer", "name": "DevOps 运维" },
+    { "roleCode": "data-analyst", "name": "数据分析" }
+  ]
+}

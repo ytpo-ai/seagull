@@ -13,6 +13,7 @@ import { OperationLog, OperationLogSchema } from '../../../src/shared/schemas/op
 import { Employee, EmployeeSchema } from '../../../src/shared/schemas/employee.schema';
 import { ProjectApiKey, ProjectApiKeySchema } from '../../../src/shared/schemas/project-api-key.schema';
 import { SystemBootstrap, SystemBootstrapSchema } from '../../../src/shared/schemas/system-bootstrap.schema';
+import { ModelRegistry, ModelRegistrySchema } from '../../agents/src/schemas/model-registry.schema';
 
 @Module({
   imports: [
@@ -38,9 +39,14 @@ import { SystemBootstrap, SystemBootstrapSchema } from '../../../src/shared/sche
       { name: Employee.name, schema: EmployeeSchema },
       { name: ProjectApiKey.name, schema: ProjectApiKeySchema },
       { name: SystemBootstrap.name, schema: SystemBootstrapSchema },
+      { name: ModelRegistry.name, schema: ModelRegistrySchema },
     ]),
   ],
-  controllers: [GatewayController, GatewayV1Controller, BootstrapController],
+  // 注意顺序：BootstrapController 必须在 GatewayController 之前注册，
+  // 否则 GatewayController 的 `@All('*')` 兜底代理会先匹配 /api/bootstrap/*，
+  // 导致登录页 BootstrapGate 请求 /api/bootstrap/status 被 GatewayAuthGuard 拦截返回 401，
+  // 前端 axios 401 拦截器又跳回 /login，形成反复刷新。
+  controllers: [BootstrapController, GatewayController, GatewayV1Controller],
   providers: [GatewayProxyService, GatewayAuthGuard, BootstrapService],
 })
 export class GatewayAppModule {}

@@ -3,19 +3,67 @@ import api from '../lib/axios';
 export type BootstrapStatus = 'uninitialized' | 'initializing' | 'migrating' | 'ready';
 export type BootstrapCommandType = 'admin.init' | 'channels.init' | 'models.init' | 'roles-tools-bots.init';
 
+export interface BootstrapStepState {
+  status?: string;
+  error?: string;
+  imported?: number;
+  total?: number;
+}
+
 export interface BootstrapStatusResponse {
   status: BootstrapStatus;
   seedManifestVersion?: number;
   currentManifestVersion: number;
-  steps?: Record<string, { status?: string; error?: string }>;
+  steps?: Record<string, BootstrapStepState>;
   defaultModelId?: string;
   installedTeamTemplate?: string;
+}
+
+export interface BootstrapModelItem {
+  id: string;
+  name: string;
+  provider: string;
+}
+
+export interface BootstrapModelListResponse {
+  items: BootstrapModelItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface BootstrapTeamBot {
+  roleCode: string;
+  name: string;
+  roleName: string;
+  roleDescription: string;
+  tier: string;
+}
+
+export interface BootstrapTeamTemplateResponse {
+  team: string;
+  bots: BootstrapTeamBot[];
 }
 
 class BootstrapService {
   async getStatus(): Promise<BootstrapStatusResponse> {
     const response = await api.get('/bootstrap/status');
     return response.data as BootstrapStatusResponse;
+  }
+
+  async listModels(params?: {
+    keyword?: string;
+    provider?: string;
+    page?: number;
+    pageSize?: number;
+  }): Promise<BootstrapModelListResponse> {
+    const response = await api.get('/bootstrap/models', { params });
+    return response.data as BootstrapModelListResponse;
+  }
+
+  async getTeamTemplate(team: string): Promise<BootstrapTeamTemplateResponse> {
+    const response = await api.get(`/bootstrap/team/${team}`);
+    return response.data as BootstrapTeamTemplateResponse;
   }
 
   async dispatch(

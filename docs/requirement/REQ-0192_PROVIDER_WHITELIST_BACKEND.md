@@ -42,7 +42,7 @@ models.dev 全量同步 200+ 外部渠道，日常维护时认知成本高。需
 - `ModelManagementService` 注入 whitelist model，提供 `getProviderWhitelist()` / `setProviderWhitelist(providers)`；`searchModels` 增加 `whitelistedOnly` 分支。
 - `model-management.controller.ts` 增加两个端点；`search` 解析 `whitelistedOnly`。
 - 默认白名单内容（provider 键，对齐 `model-providers.json`）：
-  - official：openai、anthropic、google、deepseek、mistral、alibaba、alibaba-token-plan、moonshotai、xai、minimax、zhipuai、volcengine
+  - official：openai、anthropic、google、deepseek、mistral、alibaba-cn、alibaba-token-plan-cn、moonshotai、xai、minimax、zhipuai、volcengine
   - 主流第三方：openrouter、siliconflow、togetherai、novita-ai、amazon-bedrock、azure、github-copilot、huggingface、nvidia
 
 ### 影响范围

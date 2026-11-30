@@ -27,7 +27,7 @@
 ### 2.3 验收条件
 
 - [ ] `app/data/seed/manifest.json` 存在，含全局版本号 `version` 与 bundle 清单。
-- [ ] `app/data/seed/teams/software-team/` 与 `app/data/seed/teams/marketing-team/` 下各有 `roles.json` + `agents.json`，角色含 `tier` 显式字段。
+- [ ] `app/data/seed/teams/software-team/` 与 `app/data/seed/teams/marketing-team/` 下各有 `roles.json` + `bot.json`，角色含 `tier` 显式字段。
 - [ ] `app/data/seed/models/model-catalog.json` 为模型库本地化快照；`app/data/seed/channels/presets.json` 为渠道预设。
 - [ ] 新增 `system_bootstrap` 集合 schema（status / seedManifestVersion / installedTeamTemplate / defaultModelId / steps / 时间戳）。
 - [ ] `scripts/seed/` 加载器改为从 `app/data/seed/` 读数据写库，不再内联角色数据。

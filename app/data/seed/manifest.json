@@ -1,20 +1,20 @@
 {
-  "version": 1,
+  "version": 2,
   "bundles": {
     "base": {
       "team": "base",
       "roles": "teams/base/roles.json",
-      "agents": "teams/base/agents.json"
+      "bot": "teams/base/bot.json"
     },
     "software-team": {
       "team": "software-team",
       "roles": "teams/software-team/roles.json",
-      "agents": "teams/software-team/agents.json"
+      "bot": "teams/software-team/bot.json"
     },
     "marketing-team": {
       "team": "marketing-team",
       "roles": "teams/marketing-team/roles.json",
-      "agents": "teams/marketing-team/agents.json"
+      "bot": "teams/marketing-team/bot.json"
     },
     "models": "models/model-catalog.json"
   }

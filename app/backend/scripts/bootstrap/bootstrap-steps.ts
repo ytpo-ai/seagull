@@ -230,7 +230,8 @@ export async function stepModelsInit(): Promise<Record<string, unknown>> {
     const collection = db.collection('agent_model_registry');
     const now = new Date();
 
-    // 0) 导入默认外部渠道白名单（首次播种，不覆盖用户后续修改）
+    // 0) 读取默认外部渠道白名单并播种（首次播种，不覆盖用户后续修改）
+    let whitelistProviders = new Set<string>();
     try {
       const whitelistSeed = readJson<{ key?: string; providers?: string[] }>(
         join(SEED_ROOT, 'models', 'provider-whitelist.json'),
@@ -239,6 +240,7 @@ export async function stepModelsInit(): Promise<Record<string, unknown>> {
       const providers = Array.isArray(whitelistSeed.providers)
         ? Array.from(new Set(whitelistSeed.providers.map((p) => String(p).trim().toLowerCase()).filter(Boolean)))
         : [];
+      whitelistProviders = new Set(providers);
       if (providers.length > 0) {
         await db.collection('model_provider_whitelist').updateOne(
           { key },
@@ -253,13 +255,15 @@ export async function stepModelsInit(): Promise<Record<string, unknown>> {
       );
     }
 
-    // 1) 规范化 + 目录内去重（按 provider+model 与 id 两个唯一键）
+    // 1) 白名单过滤 + 规范化 + 目录内去重（按 provider+model 与 id 两个唯一键）
     const seen = new Set<string>();
     const docs: Array<Record<string, unknown>> = [];
     for (const entry of models) {
       const provider = String(entry.provider || '').trim().toLowerCase();
       const modelName = String(entry.model || '').trim().toLowerCase();
       if (!provider || !modelName) continue;
+      // 白名单过滤：非白名单渠道不在启动时导入（白名单为空时回退为全量导入，避免文件缺失导致空库）
+      if (whitelistProviders.size > 0 && !whitelistProviders.has(provider)) continue;
       const pairKey = `${provider}\u0000${modelName}`;
       const id = buildModelId(provider, modelName);
       if (seen.has(pairKey) || seen.has(`id\u0000${id}`)) continue;

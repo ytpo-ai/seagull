@@ -56,7 +56,14 @@ export async function upsertBootstrapRecord(db: mongoose.mongo.Db, patch: Partia
 export async function setStepState(
   db: mongoose.mongo.Db,
   step: string,
-  state: { status?: string; startedAt?: Date; finishedAt?: Date; error?: string },
+  state: {
+    status?: string;
+    startedAt?: Date;
+    finishedAt?: Date;
+    error?: string;
+    imported?: number;
+    total?: number;
+  },
 ): Promise<void> {
   const record = (await getBootstrapRecord(db)) || {};
   const steps = (record.steps || {}) as Record<string, unknown>;

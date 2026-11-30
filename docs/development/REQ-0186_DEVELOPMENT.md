@@ -25,7 +25,7 @@
 |------|----------|
 | `app/data/seed/manifest.json` | 全局版本号 `version=1` + bundle 清单（base/software-team/marketing-team/models）。 |
 | `app/data/seed/teams/{base,software-team,marketing-team}/roles.json` | 10 个角色（删除 executive-lead/executive-assistant/administrative-assistant），`tier` 显式声明。 |
-| `app/data/seed/teams/{base,software-team,marketing-team}/agents.json` | 半成品 bot 骨架（isActive=false、model=null、personality/learningAbility 默认）。 |
+| `app/data/seed/teams/{base,software-team,marketing-team}/bot.json` | 半成品 bot 骨架（isActive=false、model=null、personality/learningAbility 默认）。 |
 | `app/data/seed/models/model-catalog.json` | 69 个模型本地化快照（脚本生成）。 |
 | `app/backend/src/shared/schemas/system-bootstrap.schema.ts` | 新增 `system_bootstrap` 集合 schema（status/seedManifestVersion/installedTeamTemplate/defaultModelId/steps）。 |
 | `app/backend/scripts/bootstrap/team-seed-loader.ts` | 团队模版加载器：读 base+team JSON → 幂等 upsert `agent_roles`/`agents`（含权限派生）。 |

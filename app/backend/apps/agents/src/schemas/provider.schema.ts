@@ -4,7 +4,7 @@ import { ProviderType, AuthType, ProviderStatus } from '@libs/contracts';
 
 export type ProviderDocument = Provider & Document;
 
-@Schema({ collection: 'providers', timestamps: true })
+@Schema({ collection: 'agent_providers', timestamps: true })
 export class Provider {
   @Prop({ required: true, unique: true, trim: true })
   name: string;

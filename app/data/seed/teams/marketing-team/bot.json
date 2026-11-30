@@ -11,8 +11,8 @@
     "learningAbility": 80
   },
   "bots": [
-    { "roleCode": "marketing-strategist", "name": "营销专家" },
-    { "roleCode": "product-manager", "name": "产品经理" },
-    { "roleCode": "data-analyst", "name": "数据分析师" }
+    { "roleCode": "marketing-strategist", "name": "营销策划" },
+    { "roleCode": "product-manager", "name": "产品负责人" },
+    { "roleCode": "data-analyst", "name": "数据分析" }
   ]
 }

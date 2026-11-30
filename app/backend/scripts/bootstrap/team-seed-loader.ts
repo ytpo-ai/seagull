@@ -1,6 +1,6 @@
 /**
  * 团队模版加载器（REQ-0186 数据层 → 写库）。
- * 从 app/data/seed/teams/{base,<team>} 读取 roles.json + agents.json，幂等写入：
+ * 从 app/data/seed/teams/{base,<team>} 读取 roles.json + bot.json，幂等写入：
  *   - agent_roles（按 code 幂等 upsert）
  *   - agents（半成品 bot 骨架，isActive=false，model 未绑定）
  *
@@ -54,8 +54,8 @@ export function loadTeamRoles(team: string): RoleSeed[] {
 }
 
 export function loadTeamBots(team: string): AgentsFile {
-  const base = readJson<AgentsFile>(join(SEED_ROOT, 'teams', 'base', 'agents.json'));
-  const own = readJson<AgentsFile>(join(SEED_ROOT, 'teams', team, 'agents.json'));
+  const base = readJson<AgentsFile>(join(SEED_ROOT, 'teams', 'base', 'bot.json'));
+  const own = readJson<AgentsFile>(join(SEED_ROOT, 'teams', team, 'bot.json'));
   return {
     defaults: { ...(base.defaults || {}), ...(own.defaults || {}) },
     bots: [...(base.bots || []), ...(own.bots || [])],
@@ -184,17 +184,17 @@ export async function seedTeamBots(
     };
 
     if (dryRun) {
-      const exists = await db.collection('agents').findOne({ roleId, name });
+      const exists = await db.collection('agent_bots').findOne({ roleId, name });
       exists ? updated++ : created++;
       continue;
     }
 
-    const existing = await db.collection('agents').findOne({ roleId, name });
+    const existing = await db.collection('agent_bots').findOne({ roleId, name });
     if (existing) {
-      await db.collection('agents').updateOne({ roleId, name }, { $set: doc });
+      await db.collection('agent_bots').updateOne({ roleId, name }, { $set: doc });
       updated++;
     } else {
-      await db.collection('agents').insertOne({ ...doc, createdAt: new Date() });
+      await db.collection('agent_bots').insertOne({ ...doc, createdAt: new Date() });
       created++;
     }
   }

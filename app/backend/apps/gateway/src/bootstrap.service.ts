@@ -14,13 +14,13 @@ import {
   resolveBootstrapStatus,
 } from '@libs/common';
 import { SystemBootstrap, SystemBootstrapDocument } from '../../../src/shared/schemas/system-bootstrap.schema';
-import { Employee, EmployeeDocument } from '../../../src/shared/schemas/employee.schema';
+import { ModelRegistry, ModelRegistryDocument } from '../../agents/src/schemas/model-registry.schema';
 
 @Injectable()
 export class BootstrapService {
   constructor(
     @InjectModel(SystemBootstrap.name) private readonly bootstrapModel: Model<SystemBootstrapDocument>,
-    @InjectModel(Employee.name) private readonly employeeModel: Model<EmployeeDocument>,
+    @InjectModel(ModelRegistry.name) private readonly modelRegistryModel: Model<ModelRegistryDocument>,
     private readonly redisService: RedisService,
   ) {}
 
@@ -33,10 +33,8 @@ export class BootstrapService {
     installedTeamTemplate?: string;
   }> {
     const record = await this.bootstrapModel.findOne({}).lean().exec();
-    const adminCount = await this.employeeModel.countDocuments({ type: 'human', role: 'founder' }).exec();
     const currentManifestVersion = this.readManifestVersion();
     const status = resolveBootstrapStatus({
-      hasAdmin: adminCount > 0,
       seedManifestVersion: record?.seedManifestVersion,
       currentManifestVersion,
     });
@@ -50,6 +48,98 @@ export class BootstrapService {
     };
   }
 
+  async listModels(input: {
+    keyword?: string;
+    provider?: string;
+    page?: number;
+    pageSize?: number;
+  }): Promise<{
+    items: Array<{ id: string; name: string; provider: string }>;
+    total: number;
+    page: number;
+    pageSize: number;
+  }> {
+    const page = Math.max(1, Number(input.page || 1));
+    const pageSize = Math.min(100, Math.max(1, Number(input.pageSize || 20)));
+    const skip = (page - 1) * pageSize;
+
+    const filter: Record<string, unknown> = { deprecated: { $ne: true } };
+    let provider = String(input.provider || '').trim().toLowerCase();
+
+    // 支持 "渠道/模型关键字" 精确搜索：斜杠前作为渠道（provider）精确过滤，斜杠后作为模型关键字
+    let keyword = String(input.keyword || '').trim();
+    const slashIdx = keyword.indexOf('/');
+    if (slashIdx > 0) {
+      const keywordProvider = keyword.slice(0, slashIdx).trim().toLowerCase();
+      if (keywordProvider) provider = keywordProvider;
+      keyword = keyword.slice(slashIdx + 1).trim();
+    }
+    if (provider) filter.provider = provider;
+
+    if (keyword) {
+      const regex = new RegExp(this.escapeRegex(keyword), 'i');
+      filter.$or = [{ name: regex }, { model: regex }, { provider: regex }, { id: regex }];
+    }
+
+    const [items, total] = await Promise.all([
+      this.modelRegistryModel
+        .find(filter)
+        .select({ id: 1, name: 1, provider: 1 })
+        .sort({ name: 1 })
+        .skip(skip)
+        .limit(pageSize)
+        .lean()
+        .exec(),
+      this.modelRegistryModel.countDocuments(filter).exec(),
+    ]);
+
+    return {
+      items: items.map((m) => ({ id: String(m.id), name: String(m.name || m.model), provider: String(m.provider) })),
+      total,
+      page,
+      pageSize,
+    };
+  }
+
+  async listTeamTemplate(team: string): Promise<{
+    team: string;
+    bots: Array<{
+      roleCode: string;
+      name: string;
+      roleName: string;
+      roleDescription: string;
+      tier: string;
+    }>;
+  }> {
+    type RoleSeed = { code?: string; name?: string; description?: string; tier?: string };
+    type BotSeed = { roleCode?: string; name?: string };
+
+    const baseRoles = this.readSeedJson<RoleSeed[]>('teams/base/roles.json') || [];
+    const teamRoles = this.readSeedJson<RoleSeed[]>(`teams/${team}/roles.json`) || [];
+    const roles = [...baseRoles, ...teamRoles];
+    const roleByCode = new Map(roles.map((r) => [String(r.code || '').trim(), r]));
+
+    const baseAgents = this.readSeedJson<{ bots?: BotSeed[] }>('teams/base/bot.json');
+    const teamAgents = this.readSeedJson<{ bots?: BotSeed[] }>(`teams/${team}/bot.json`);
+    const bots = [...(baseAgents?.bots || []), ...(teamAgents?.bots || [])];
+
+    const mapped = bots
+      .map((bot) => {
+        const roleCode = String(bot.roleCode || '').trim();
+        const role = roleByCode.get(roleCode);
+        return {
+          roleCode,
+          name: String(bot.name || role?.name || roleCode).trim(),
+          roleName: String(role?.name || '').trim(),
+          roleDescription: String(role?.description || '').trim(),
+          tier: String(role?.tier || '').trim(),
+        };
+      })
+      .filter((b) => b.roleCode);
+
+    return { team, bots: mapped };
+  }
+
   async dispatch(
     commandType: BootstrapCommandType,
     payload?: Record<string, unknown>,
@@ -60,6 +150,24 @@ export class BootstrapService {
     const command: BootstrapCommand = { requestId: randomUUID(), commandType, payload };
     const pushed = await this.redisService.lpush(BOOTSTRAP_COMMAND_QUEUE_KEY, JSON.stringify(command));
     return { requestId: command.requestId, accepted: pushed > 0 };
+  }
+
+  private escapeRegex(input: string): string {
+    return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  private readSeedJson<T>(relativePath: string): T | null {
+    const cwd = process.cwd();
+    const candidates = [resolve(cwd, '../data/seed', relativePath), resolve(cwd, 'app/data/seed', relativePath)];
+    for (const filePath of candidates) {
+      if (!existsSync(filePath)) continue;
+      try {
+        return JSON.parse(readFileSync(filePath, 'utf-8')) as T;
+      } catch {
+        // try next candidate
+      }
+    }
+    return null;
   }
 
   private readManifestVersion(): number {

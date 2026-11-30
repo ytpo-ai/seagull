@@ -1,19 +1,216 @@
 import { useEffect, useState } from 'react';
-import { bootstrapService, BootstrapCommandType, BootstrapStatusResponse } from '../services/bootstrapService';
+import {
+  bootstrapService,
+  BootstrapCommandType,
+  BootstrapModelItem,
+  BootstrapStatusResponse,
+  BootstrapTeamBot,
+} from '../services/bootstrapService';
 
 const STEPS: Array<{ key: string; command: BootstrapCommandType; title: string }> = [
   { key: 'admin', command: 'admin.init', title: '管理员账号' },
+  { key: 'models', command: 'models.init', title: '模型库同步' },
   { key: 'channels', command: 'channels.init', title: '渠道初始化' },
-  { key: 'models', command: 'models.init', title: '模型库本地化' },
   { key: 'roles-tools-bots', command: 'roles-tools-bots.init', title: '团队模版' },
 ];
 
 function stepIndexFromStatus(status: BootstrapStatusResponse): number {
   const steps = status.steps || {};
-  const idx = STEPS.findIndex((s) => !steps[s.key] || steps[s.key].status !== 'done');
-  // 首次启动：从 0 开始；迁移：admin/channels 已完成则从 models 开始
+  const idx = STEPS.findIndex(
+    (s) => !steps[s.key] || !['done', 'skipped'].includes(String(steps[s.key]?.status)),
+  );
   return idx === -1 ? STEPS.length - 1 : Math.max(0, idx);
 }
+
+const DEEPSEEK_DEFAULT_NAME = 'DeepSeek官方';
+const DEEPSEEK_DEFAULT_MODEL_ID = 'deepseek/deepseek-flash';
+const DEEPSEEK_DEFAULT_MODEL_NAME = 'DeepSeek V4.1 Flash 1017';
+const DEEPSEEK_DEFAULT_PROVIDER = 'deepseek';
+
+const WIRE_PROTOCOLS: Array<{ key: string; short: string }> = [
+  { key: 'chat-completions', short: 'Chat' },
+  { key: 'openai-responses', short: 'Responses' },
+  { key: 'anthropic-messages', short: 'Messages' },
+];
+
+function defaultEndpoints(): Record<string, string> {
+  return {
+    'chat-completions': 'https://api.deepseek.com',
+    'openai-responses': 'https://api.deepseek.com',
+    'anthropic-messages': 'https://api.deepseek.com/anthropic',
+  };
+}
+
+const TIER_LABELS: Record<string, string> = {
+  core_kernel: '核心',
+  manager: '管理者',
+  executor: '执行者',
+  intern: '实习生',
+};
+
+// ============================================================
+// 渠道步骤：协议端点编辑器（与渠道编辑页一致：chat/responses/messages 三协议）
+// ============================================================
+const ProtocolEndpointsEditor: React.FC<{
+  value: Record<string, string>;
+  onChange: (next: Record<string, string>) => void;
+}> = ({ value, onChange }) => {
+  const setBaseUrl = (protocol: string, baseUrl: string) => onChange({ ...value, [protocol]: baseUrl });
+  const setUnsupported = (protocol: string, unsupported: boolean) => {
+    const next = { ...value };
+    if (unsupported) delete next[protocol];
+    else next[protocol] = '';
+    onChange(next);
+  };
+
+  return (
+    <div className="space-y-2">
+      {WIRE_PROTOCOLS.map((p) => {
+        const unsupported = !(p.key in value);
+        return (
+          <div key={p.key} className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2">
+            <span className="w-20 shrink-0 rounded bg-gray-100 px-2 py-0.5 text-center text-xs text-gray-600">
+              {p.short}
+            </span>
+            <input
+              value={value[p.key] ?? ''}
+              disabled={unsupported}
+              onChange={(e) => setBaseUrl(p.key, e.target.value)}
+              placeholder="https://…"
+              className="min-w-0 flex-1 px-3 py-1.5 border border-gray-300 rounded-lg text-sm disabled:opacity-50"
+            />
+            <label className="inline-flex shrink-0 items-center gap-1.5 text-xs text-gray-500">
+              <input
+                type="checkbox"
+                checked={unsupported}
+                onChange={(e) => setUnsupported(p.key, e.target.checked)}
+              />
+              不支持
+            </label>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+// ============================================================
+// 渠道步骤：默认模型选择（全量模型库搜索，单选，显示 模型名 + 模型ID）
+// ============================================================
+const DefaultModelPicker: React.FC<{
+  value: { id: string; name: string; provider: string };
+  onChange: (next: { id: string; name: string; provider: string }) => void;
+}> = ({ value, onChange }) => {
+  const [open, setOpen] = useState(false);
+  const [searchInput, setSearchInput] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [items, setItems] = useState<BootstrapModelItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(false);
+
+  const pageSize = 10;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedSearch(searchInput.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    setLoading(true);
+    bootstrapService
+      .listModels({ keyword: debouncedSearch || undefined, page, pageSize })
+      .then((res) => {
+        if (!cancelled) {
+          setItems(res.items || []);
+          setTotal(res.total || 0);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, debouncedSearch, page]);
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="flex w-full items-center justify-between gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm"
+      >
+        <span className="flex min-w-0 flex-col text-left">
+          <span className="truncate text-sm">{value.name || value.id}</span>
+          <span className="truncate font-mono text-xs text-gray-400">{value.id}</span>
+        </span>
+        <span className="text-gray-400">▾</span>
+      </button>
+      {open && (
+        <div className="absolute z-10 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg">
+          <div className="p-2">
+            <input
+              autoFocus
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="搜索 模型ID/外部渠道/名称"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <div className="max-h-56 divide-y divide-gray-100 overflow-y-auto">
+            {loading && items.length === 0 && <p className="p-3 text-xs text-gray-500">搜索中…</p>}
+            {!loading && items.length === 0 && <p className="p-3 text-xs text-gray-500">无匹配模型</p>}
+            {items.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => {
+                  onChange({ id: m.id, name: m.name, provider: m.provider });
+                  setOpen(false);
+                }}
+                className="flex w-full flex-col gap-0.5 px-3 py-2 text-left hover:bg-gray-50"
+              >
+                <span className="text-sm text-gray-800">{m.name}</span>
+                <span className="font-mono text-xs text-gray-400">{m.id}</span>
+              </button>
+            ))}
+          </div>
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between gap-2 border-t border-gray-100 p-2">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="rounded border border-gray-200 px-2 py-1 text-xs text-gray-600 disabled:opacity-40"
+              >
+                上一页
+              </button>
+              <span className="text-xs text-gray-500">
+                {page}/{totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="rounded border border-gray-200 px-2 py-1 text-xs text-gray-600 disabled:opacity-40"
+              >
+                下一页
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
 
 export default function Setup({ onDone }: { onDone: () => void }) {
   const [status, setStatus] = useState<BootstrapStatusResponse | null>(null);
@@ -21,13 +218,31 @@ export default function Setup({ onDone }: { onDone: () => void }) {
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // 表单字段
-  const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
+  // 管理员
+  const [email, setEmail] = useState('admin@seagull.dev');
+  const [name, setName] = useState('Admin');
   const [password, setPassword] = useState('');
-  const [skipChannels, setSkipChannels] = useState(true);
-  const [defaultModelId, setDefaultModelId] = useState('');
+
+  // 模型同步进度
+  const [modelProgress, setModelProgress] = useState<{
+    status: 'idle' | 'running' | 'done' | 'failed';
+    imported?: number;
+    total?: number;
+  }>({ status: 'idle' });
+
+  // 渠道（DeepSeek 默认）
+  const [channelName, setChannelName] = useState(DEEPSEEK_DEFAULT_NAME);
+  const [channelEndpoints, setChannelEndpoints] = useState<Record<string, string>>(() => defaultEndpoints());
+  const [channelApiKey, setChannelApiKey] = useState('');
+  const [defaultModel, setDefaultModel] = useState<{ id: string; name: string; provider: string }>({
+    id: DEEPSEEK_DEFAULT_MODEL_ID,
+    name: DEEPSEEK_DEFAULT_MODEL_NAME,
+    provider: DEEPSEEK_DEFAULT_PROVIDER,
+  });
+
+  // 团队模版
   const [team, setTeam] = useState<'software-team' | 'marketing-team'>('software-team');
+  const [teamBots, setTeamBots] = useState<BootstrapTeamBot[]>([]);
 
   const refreshStatus = async () => {
     const next = await bootstrapService.getStatus();
@@ -45,9 +260,103 @@ export default function Setup({ onDone }: { onDone: () => void }) {
         }
       })
       .catch((e) => setError(e?.message || '获取初始化状态失败'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const dispatchAndWait = async (command: BootstrapCommandType, payload: Record<string, unknown> | undefined, stepKey: string) => {
+  // 模型同步：进入步骤即自动导入 + 进度展示 + 完成后 3 秒自动进入下一步
+  useEffect(() => {
+    if (step !== 1) return;
+    let cancelled = false;
+    let pollTimer: ReturnType<typeof setInterval> | undefined;
+    let advanceTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const advance = () => {
+      advanceTimer = setTimeout(() => {
+        if (!cancelled) setStep(2);
+      }, 3000);
+    };
+
+    const poll = async () => {
+      const s = await bootstrapService.getStatus().catch(() => null);
+      if (cancelled || !s) return;
+      setStatus(s);
+      const m = s.steps?.models;
+      if (m?.status === 'done' || m?.status === 'skipped') {
+        if (pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = undefined;
+        }
+        setModelProgress({ status: 'done', imported: m.imported, total: m.total });
+        advance();
+      } else if (m?.status === 'failed') {
+        if (pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = undefined;
+        }
+        setModelProgress({ status: 'failed' });
+        setError(m.error || '模型导入失败');
+      } else {
+        setModelProgress({ status: 'running', imported: m?.imported ?? 0, total: m?.total ?? 0 });
+      }
+    };
+
+    (async () => {
+      const s = await bootstrapService.getStatus().catch(() => null);
+      if (cancelled || !s) return;
+      setStatus(s);
+      const m = s.steps?.models;
+      if (m?.status === 'done' || m?.status === 'skipped') {
+        setModelProgress({ status: 'done', imported: m.imported, total: m.total });
+        advance();
+        return;
+      }
+      setModelProgress({ status: 'running', imported: m?.imported ?? 0, total: m?.total ?? 0 });
+      if (m?.status === 'running') {
+        poll();
+        pollTimer = setInterval(poll, 800);
+        return;
+      }
+      try {
+        await bootstrapService.dispatch('models.init', undefined);
+        poll();
+        pollTimer = setInterval(poll, 800);
+      } catch (e) {
+        if (!cancelled) {
+          setModelProgress({ status: 'failed' });
+          setError(e instanceof Error ? e.message : '模型导入触发失败');
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      if (pollTimer) clearInterval(pollTimer);
+      if (advanceTimer) clearTimeout(advanceTimer);
+    };
+  }, [step]);
+
+  // 团队 bot 卡片
+  useEffect(() => {
+    if (step !== 3) return;
+    let cancelled = false;
+    bootstrapService
+      .getTeamTemplate(team)
+      .then((res) => {
+        if (!cancelled) setTeamBots(res.bots || []);
+      })
+      .catch(() => {
+        if (!cancelled) setTeamBots([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [step, team]);
+
+  const dispatchAndWait = async (
+    command: BootstrapCommandType,
+    payload: Record<string, unknown> | undefined,
+    stepKey: string,
+  ) => {
     setRunning(true);
     setError(null);
     try {
@@ -74,7 +383,7 @@ export default function Setup({ onDone }: { onDone: () => void }) {
     if (step < STEPS.length - 1) {
       setStep(step + 1);
     } else {
-      refreshStatus().then((next) => (next.status === 'ready' ? onDone() : undefined));
+      refreshStatus().then((n) => (n.status === 'ready' ? onDone() : undefined));
     }
   };
 
@@ -86,11 +395,51 @@ export default function Setup({ onDone }: { onDone: () => void }) {
   const migrating = status?.status === 'migrating';
   const current = STEPS[step];
 
+  const handleNext = async () => {
+    try {
+      if (step === 0) {
+        await dispatchAndWait('admin.init', { email, name, password }, 'admin');
+      } else if (step === 2) {
+        if (!channelName.trim()) {
+          setError('请填写渠道名称');
+          return;
+        }
+        if (!Object.values(channelEndpoints).some((v) => v.trim())) {
+          setError('请至少填写一个协议端点');
+          return;
+        }
+        if (!channelApiKey.trim()) {
+          setError('请填写 API Key');
+          return;
+        }
+        if (!defaultModel.id) {
+          setError('请选择默认模型');
+          return;
+        }
+        await dispatchAndWait(
+          'channels.init',
+          { name: channelName, endpoints: channelEndpoints, apiKey: channelApiKey, defaultModelId: defaultModel.id },
+          'channels',
+        );
+      } else if (step === 3) {
+        await dispatchAndWait('roles-tools-bots.init', { team }, 'roles-tools-bots');
+      }
+      next();
+    } catch {
+      // 错误已在 dispatchAndWait 中记录
+    }
+  };
+
   const stepBadge = (key: string, index: number) => {
     const done = stepDone(key);
     const active = index === step;
     return (
-      <div key={key} className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm ${done ? 'text-green-700 bg-green-50' : active ? 'text-blue-700 bg-blue-50 font-medium' : 'text-gray-400'}`}>
+      <div
+        key={key}
+        className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm ${
+          done ? 'text-green-700 bg-green-50' : active ? 'text-blue-700 bg-blue-50 font-medium' : 'text-gray-400'
+        }`}
+      >
         <span className="w-5 h-5 rounded-full border flex items-center justify-center text-xs">
           {done ? '✓' : index + 1}
         </span>
@@ -99,13 +448,19 @@ export default function Setup({ onDone }: { onDone: () => void }) {
     );
   };
 
+  const modelPercent = modelProgress.total
+    ? Math.min(100, Math.round(((modelProgress.imported || 0) / modelProgress.total) * 100))
+    : 0;
+
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
-      <div className="w-full max-w-lg bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+      <div className="w-2/3 max-w-5xl bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
         <div className="mb-6">
           <h1 className="text-xl font-semibold text-gray-900">系统初始化</h1>
           <p className="text-sm text-gray-500 mt-1">
-            {migrating ? '检测到 seed 数据版本变化，请完成迁移以继续使用系统。' : '首次启动，请按步骤完成初始化。'}
+            {migrating
+              ? '检测到 seed 数据版本变化，请完成迁移以继续使用系统。'
+              : '首次启动，请按步骤完成初始化。'}
           </p>
         </div>
 
@@ -115,7 +470,7 @@ export default function Setup({ onDone }: { onDone: () => void }) {
 
         {error && <div className="mb-4 p-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
 
-        <div className="mb-6 min-h-[180px]">
+        <div className="mb-6 min-h-[200px]">
           {step === 0 && (
             <div className="space-y-3">
               <h2 className="font-medium text-gray-800">设置管理员账号</h2>
@@ -127,38 +482,109 @@ export default function Setup({ onDone }: { onDone: () => void }) {
 
           {step === 1 && (
             <div className="space-y-3">
-              <h2 className="font-medium text-gray-800">渠道初始化（可跳过）</h2>
-              <p className="text-xs text-gray-500">
-                初始化官方渠道预设。跳过则各 Bot 的模型需后续手动逐个设置。
-              </p>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={skipChannels} onChange={(e) => setSkipChannels(e.target.checked)} />
-                跳过渠道初始化
-              </label>
-              {!skipChannels && (
-                <input className="w-full px-3 py-2 border rounded-lg text-sm" placeholder="默认模型 ID（可选，如 gpt-4o-mini）" value={defaultModelId} onChange={(e) => setDefaultModelId(e.target.value)} />
+              <h2 className="font-medium text-gray-800">模型库同步</h2>
+              {modelProgress.status === 'running' && (
+                <div className="space-y-2">
+                  <p className="text-sm text-gray-600">正在导入模型…</p>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div
+                      className="bg-blue-600 h-2 rounded-full transition-all"
+                      style={{ width: `${modelPercent}%` }}
+                    />
+                  </div>
+                  <p className="text-xs text-gray-500">
+                    导入 {modelProgress.imported || 0}/{modelProgress.total ?? '…'}
+                  </p>
+                </div>
+              )}
+              {modelProgress.status === 'done' && (
+                <p className="text-sm text-gray-600">
+                  模型库已同步（共 {modelProgress.total ?? 0} 个），3 秒后自动进入下一步…
+                </p>
+              )}
+              {modelProgress.status === 'failed' && (
+                <p className="text-sm text-red-600">模型导入失败，请刷新页面重试。</p>
+              )}
+              {modelProgress.status === 'idle' && (
+                <p className="text-xs text-gray-500">正在准备模型同步…</p>
               )}
             </div>
           )}
 
           {step === 2 && (
-            <div className="space-y-3">
-              <h2 className="font-medium text-gray-800">模型库本地化</h2>
-              <p className="text-xs text-gray-500">将本地模型快照导入模型库，供离线使用。</p>
+            <div className="space-y-4">
+              <div>
+                <h2 className="font-medium text-gray-800">渠道初始化</h2>
+                <p className="text-xs text-gray-500 mt-1">
+                  已预置 DeepSeek 官方渠道，可按需修改名称、协议端点与默认模型。
+                </p>
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">渠道名称</label>
+                <input
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                  value={channelName}
+                  onChange={(e) => setChannelName(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">协议 Endpoints</label>
+                <ProtocolEndpointsEditor value={channelEndpoints} onChange={setChannelEndpoints} />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">
+                  API Key <span className="text-red-500">*</span>
+                </label>
+                <input
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                  type="password"
+                  placeholder="sk-..."
+                  value={channelApiKey}
+                  onChange={(e) => setChannelApiKey(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">默认模型</label>
+                <DefaultModelPicker value={defaultModel} onChange={setDefaultModel} />
+                <p className="mt-1 text-xs text-gray-400">
+                  该默认模型将统一用于后续团队 bot 初始化；可从全量模型库搜索选择（如 qwen、deepseek 等）。
+                </p>
+              </div>
             </div>
           )}
 
           {step === 3 && (
-            <div className="space-y-3">
-              <h2 className="font-medium text-gray-800">选择团队模版</h2>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="radio" name="team" checked={team === 'software-team'} onChange={() => setTeam('software-team')} />
-                软研团队
-              </label>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="radio" name="team" checked={team === 'marketing-team'} onChange={() => setTeam('marketing-team')} />
-                市场团队
-              </label>
+            <div className="space-y-4">
+              <div>
+                <h2 className="font-medium text-gray-800">选择团队模版</h2>
+                <p className="text-xs text-gray-500 mt-1">选择团队后，系统将按该模版批量创建 bot。</p>
+              </div>
+              <div className="flex gap-3">
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="radio" name="team" checked={team === 'software-team'} onChange={() => setTeam('software-team')} />
+                  软研团队
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="radio" name="team" checked={team === 'marketing-team'} onChange={() => setTeam('marketing-team')} />
+                  市场团队
+                </label>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {teamBots.map((bot) => (
+                  <div key={bot.roleCode} className="rounded-lg border border-gray-200 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-medium text-gray-800">{bot.name}</p>
+                      {bot.tier && (
+                        <span className="shrink-0 rounded bg-blue-50 px-2 py-0.5 text-xs text-blue-700">
+                          {TIER_LABELS[bot.tier] || bot.tier}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs text-gray-500">角色：{bot.roleName}</p>
+                    <p className="mt-1 text-xs text-gray-400">职能：{bot.roleDescription}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>
@@ -171,28 +597,15 @@ export default function Setup({ onDone }: { onDone: () => void }) {
           >
             上一步
           </button>
-          <button
-            className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm disabled:opacity-40"
-            disabled={running || stepDone(current.key)}
-            onClick={async () => {
-              try {
-                if (step === 0) {
-                  await dispatchAndWait('admin.init', { email, name, password }, 'admin');
-                } else if (step === 1) {
-                  await dispatchAndWait('channels.init', skipChannels ? { skip: true } : { skip: false, defaultModelId: defaultModelId.trim() || undefined }, 'channels');
-                } else if (step === 2) {
-                  await dispatchAndWait('models.init', undefined, 'models');
-                } else if (step === 3) {
-                  await dispatchAndWait('roles-tools-bots.init', { team }, 'roles-tools-bots');
-                }
-                next();
-              } catch {
-                // 错误已在 dispatchAndWait 中记录
-              }
-            }}
-          >
-            {running ? '处理中…' : step === STEPS.length - 1 ? '完成初始化' : '下一步'}
-          </button>
+          {step !== 1 && (
+            <button
+              className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm disabled:opacity-40"
+              disabled={running || stepDone(current.key)}
+              onClick={handleNext}
+            >
+              {running ? '处理中…' : step === STEPS.length - 1 ? '完成初始化' : '下一步'}
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -9,8 +9,8 @@ export const BOOTSTRAP_DEAD_LETTER_KEY = 'queue:bootstrap:dead-letter';
 
 export const BOOTSTRAP_COMMAND_TYPES = [
   'admin.init',
-  'channels.init',
   'models.init',
+  'channels.init',
   'roles-tools-bots.init',
 ] as const;
 export type BootstrapCommandType = (typeof BOOTSTRAP_COMMAND_TYPES)[number];
@@ -18,7 +18,7 @@ export type BootstrapCommandType = (typeof BOOTSTRAP_COMMAND_TYPES)[number];
 export const BOOTSTRAP_STATUSES = ['uninitialized', 'initializing', 'migrating', 'ready'] as const;
 export type BootstrapStatus = (typeof BOOTSTRAP_STATUSES)[number];
 
-export const BOOTSTRAP_STEPS = ['admin', 'channels', 'models', 'roles-tools-bots'] as const;
+export const BOOTSTRAP_STEPS = ['admin', 'models', 'channels', 'roles-tools-bots'] as const;
 export type BootstrapStep = (typeof BOOTSTRAP_STEPS)[number];
 
 /** API 下发到 Redis 队列的初始化命令。 */
@@ -41,17 +41,19 @@ export type BootstrapProgressEvent = {
 
 /**
  * 三态判定（纯函数，gateway 与 worker 共用）：
- * - 无 admin 且无 bootstrap 记录 → uninitialized（首次启动）
- * - 有记录但 seedManifestVersion 落后于当前 manifest → migrating（需迁移）
+ * - 无 seedManifestVersion 记录 → uninitialized（初始化未完成，含首次启动与中途续跑）
+ * - seedManifestVersion 落后于当前 manifest → migrating（需迁移）
  * - 否则 ready
+ *
+ * 说明：seedManifestVersion 由最后一个步骤（roles-tools-bots.init）写入，
+ * 因此「未写 version」即视为初始化尚未完成，即使管理员已创建。
  */
 export function resolveBootstrapStatus(input: {
-  hasAdmin: boolean;
   seedManifestVersion?: number;
   currentManifestVersion: number;
 }): BootstrapStatus {
   const hasRecord = input.seedManifestVersion !== undefined && input.seedManifestVersion !== null;
-  if (!input.hasAdmin && !hasRecord) {
+  if (!hasRecord) {
     return 'uninitialized';
   }
   const installed = Number(input.seedManifestVersion || 0);

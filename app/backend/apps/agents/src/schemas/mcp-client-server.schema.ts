@@ -9,7 +9,7 @@ export type McpClientTransport = 'streamable-http' | 'sse' | 'stdio';
  * MCP Client 侧接入的外部 MCP server 配置（PLAN-0279 / REQ-0180）。
  * 鉴权 header 以 AES-256-GCM 密文落库（`headersCiphertext`），接口不回显明文。
  */
-@Schema({ timestamps: true, collection: 'mcp_client_servers' })
+@Schema({ timestamps: true, collection: 'agent_mcp_client_servers' })
 export class McpClientServer {
   @Prop({ required: true, unique: true })
   id: string;

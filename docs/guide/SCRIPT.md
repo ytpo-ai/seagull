@@ -144,7 +144,7 @@ app/backend/scripts/
 - 状态检测：`GET /api/bootstrap/status`（`uninitialized` / `migrating` / `ready`）。
 - 命令下发：`POST /api/bootstrap/commands`（`admin.init` / `channels.init` / `models.init` / `roles-tools-bots.init`）。
 - 前端：`app/frontend/src/pages/Setup.tsx` + `BootstrapGate`（uninitialized/migrating 时进入向导）。
-- 数据：`app/data/seed/`（`manifest.json`、`teams/{base,software-team,marketing-team}/roles.json+agents.json`、`models/model-catalog.json`，模型快照由 `export-model-catalog.ts` 从 `app/data/cache/models-pricing.json`（models.dev 缓存）导出）。
+- 数据：`app/data/seed/`（`manifest.json`、`teams/{base,software-team,marketing-team}/roles.json+bot.json`、`models/model-catalog.json`，模型快照由 `export-model-catalog.ts` 从 `app/data/cache/models-pricing.json`（models.dev 缓存）导出）。
 
 ### 2.6 测试 / 质量
 

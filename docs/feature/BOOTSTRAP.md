@@ -7,10 +7,10 @@
 | 内部编号 | system/bootstrap（文件名即标识） |
 | 所属 1 级模块 | system |
 | Agent Name | dsh |
-| Agent Session | session-77959d4e-5c3e-48e2-b6c8-237ca62b5f50 |
+| Agent Session | session-2d134e30-7d44-4e38-971c-4268752315b9 |
 | 状态 | in-progress |
 | 创建日期 | 2026-11-29 |
-| 最后更新 | 2026-11-29 |
+| 最后更新 | 2026-11-30 |
 
 ## 1. 功能设计
 
@@ -19,16 +19,17 @@
 把系统「首次启动初始化」与「seed 数据/格式变化后的迁移」从手动脚本升级为**前端引导 + 后端 worker 执行**的可观测流程：
 
 - 启动后检测三态：`uninitialized`（首次启动）/ `migration_needed`（manifest 版本落后）/ `ready`。
-- 首次启动分步引导：管理员账号 → 渠道（可跳过+选默认模型）→ 模型库本地化 → 团队模版（角色 + 内置工具 + 半成品 bot）。
+- 首次启动分步引导：管理员账号 → 模型库同步（按渠道白名单过滤导入 + 进度展示）→ 渠道（DeepSeek 默认 + 多协议端点 + 全量模型库选默认模型）→ 团队模版（角色 + 内置工具 + 半成品 bot，展示 bot 卡片）。
 - 种子数据与脚本分离：数据落 `app/data/seed/`（JSON + 全局 manifest 版本号），脚本只负责「读数据 → 写库」。
 
 ### 数据结构
 
 - `app/data/seed/manifest.json`：`{ "version": <int>, "bundles": [...] }`，全局单版本号，版本递增即触发迁移。
-- `app/data/seed/teams/<team-code>/roles.json` + `agents.json`：团队模版（角色 code/name/tier/tools/permissions/promptTemplate + 半成品 bot 定义）。
-- `app/data/seed/models/model-catalog.json`：模型库本地化快照。
-- `app/data/seed/channels/presets.json`：渠道预设（可跳过）。
-- DB 集合 `system_bootstrap`：`status` / `seedManifestVersion` / `installedTeamTemplate` / `defaultModelId` / `steps`（分步进度）/ 时间戳。
+- `app/data/seed/teams/<team-code>/roles.json` + `bot.json`：团队模版（角色 code/name/tier/tools/permissions/promptTemplate + 半成品 bot 定义，bot 含独立 name）。
+- `app/data/seed/models/model-catalog.json`：模型库本地化快照（导入时按白名单过滤）。
+- `app/data/seed/models/provider-whitelist.json`：模型外部渠道白名单（21 渠道），`stepModelsInit` 只导入白名单内渠道的模型。
+- DB 集合 `system_bootstrap`：`status` / `seedManifestVersion` / `installedTeamTemplate` / `defaultModelId` / `steps`（分步进度，含 `imported/total`）/ 时间戳。
+- 模型 ID 格式统一为 `{渠道}/{模型}`（如 `deepseek/deepseek-flash`）；渠道集合为 `agent_providers`。
 
 ### 核心逻辑
 
@@ -37,7 +38,7 @@
   └─> POST /api/bootstrap/commands  (下发初始化指令)
         └─> Redis 队列 bootstrap:command:queue
               └─> bootstrap-worker (独立常驻进程) brpop 消费
-                    ├─> 分步执行：admin.init / channels.init / models.init / roles-tools-bots.init
+                    ├─> 分步执行：admin.init / models.init / channels.init / roles-tools-bots.init
                     ├─> 更新 system_bootstrap 状态 + 进度
                     └─> publish 进度到 bootstrap:progress
   <─ 前端轮询 GET /api/bootstrap/status / 订阅 progress 展示进度

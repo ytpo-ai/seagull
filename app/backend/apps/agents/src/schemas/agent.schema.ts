@@ -9,7 +9,7 @@ export type AgentLifecycleStatus = (typeof AGENT_LIFECYCLE_STATUSES)[number];
 
 export type AgentDocument = Agent & Document;
 
-@Schema({ timestamps: true, collection: 'agents' })
+@Schema({ timestamps: true, collection: 'agent_bots' })
 export class Agent {
   @Prop()
   id?: string;
