@@ -13,8 +13,8 @@ import {
   BootstrapStatus,
   resolveBootstrapStatus,
 } from '@libs/common';
-import { SystemBootstrap, SystemBootstrapDocument } from '../../../src/shared/schemas/system-bootstrap.schema';
-import { ModelRegistry, ModelRegistryDocument } from '../../agents/src/schemas/model-registry.schema';
+import { SystemBootstrap, SystemBootstrapDocument } from '../../shared/schemas/system-bootstrap.schema';
+import { ModelRegistry, ModelRegistryDocument } from '@agent/schemas/model-registry.schema';
 
 @Injectable()
 export class BootstrapService {

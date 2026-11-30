@@ -38,6 +38,9 @@ const PUBLIC_PATHS = new Set([
   '/api/health',
 ]);
 
+/** 公开路径前缀：系统启动引导（bootstrap）API 在登录前即可访问。 */
+const PUBLIC_PATH_PREFIXES = ['/api/bootstrap/'];
+
 const PUBLIC_ROUTE_RULES: PublicRouteRule[] = [
   { path: '/api/life-script/upload' },
   { path: '/api/life-script/submissions', method: 'POST' },
@@ -221,6 +224,10 @@ export class GatewayAuthGuard implements CanActivate {
 
   private isPublicPath(path: string, method: string): boolean {
     if (PUBLIC_PATHS.has(path)) {
+      return true;
+    }
+
+    if (PUBLIC_PATH_PREFIXES.some((prefix) => path.startsWith(prefix))) {
       return true;
     }
 

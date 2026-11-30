@@ -17,6 +17,7 @@ import { OperationLogModule } from './modules/operation-logs/operation-log.modul
 import { MessagesModule } from './modules/messages/messages.module';
 import { MessageCenterModule } from './modules/message-center/message-center.module';
 import { ProjectsModule } from './modules/projects/projects.module';
+import { BootstrapModule } from './modules/bootstrap/bootstrap.module';
 // import { DiscussionModule } from './modules/discussions/discussion.module';
 import { InfraModule } from '@libs/infra';
 import appConfig from './config/app.config';
@@ -64,6 +65,7 @@ import jwtConfig from './config/jwt.config';
     // OrchestrationModule,
     SchedulerModule,
     ProjectsModule,
+    BootstrapModule,
   ],
 })
 export class AppModule {}
