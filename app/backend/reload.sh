@@ -82,6 +82,7 @@ else
     (lsof -ti :3001; lsof -ti :3002; lsof -ti :3003; lsof -ti :3100; lsof -ti :3004; lsof -ti :3006; lsof -ti :3201) 2>/dev/null | sort -u | xargs -r kill
     # 停止 bootstrap worker（独立常驻进程，无监听端口，需按进程名匹配）
     pkill -f 'bootstrap[-:]worker' 2>/dev/null || true
+    rm -f "$LOG_DIR/bootstrap-worker.pid"
 fi
 
 sleep 2

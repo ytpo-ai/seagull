@@ -145,7 +145,7 @@ app/backend/scripts/
 - 命令下发：`POST /api/bootstrap/commands`（`admin.init` / `channels.init` / `models.init` / `roles-tools-bots.init`）。
 - 前端：`app/frontend/src/pages/Setup.tsx` + `BootstrapGate`（uninitialized/migrating 时进入向导）。
 - 数据：`app/data/seed/`（`manifest.json`、`teams/{base,software-team,marketing-team}/roles.json+bot.json`、`models/model-catalog.json`，模型快照由 `export-model-catalog.ts` 从 `app/data/cache/models-pricing.json`（models.dev 缓存）导出）。
-- 进程托管：`backend/start.sh` 会启动 bootstrap worker；`backend/reload.sh` 全量重启时会先 `pkill -f 'bootstrap[-:]worker'` 再经 `start.sh` 拉起新 worker（幂等，避免常驻进程叠加）。单服务重启（`reload.sh -p <port>`）不影响 worker。
+- 进程托管：`backend/start.sh` 会启动 bootstrap worker；`backend/reload.sh` 全量重启时会先 `pkill -f 'bootstrap[-:]worker'` 再经 `start.sh` 拉起新 worker（幂等，避免常驻进程叠加）。单服务重启（`reload.sh -p <port>`）不影响 worker。启动后会打印真实 node/ts-node 进程 PID 并写入 `/tmp/harbin-logs/bootstrap-worker.pid`。
 
 ### 2.6 测试 / 质量
 

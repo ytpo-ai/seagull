@@ -147,6 +147,15 @@ echo "启动 bootstrap worker..."
 pkill -f 'bootstrap[-:]worker' 2>/dev/null || true
 sleep 1
 nohup env NODE_ENV="$ENV" pnpm run bootstrap:worker > "$LOG_DIR/bootstrap-worker.log" 2>&1 &
+# 取真实常驻 node/ts-node 进程 PID（$! 是 nohup/env/pnpm 包装进程，非最终 worker）
+sleep 2
+WORKER_PID="$(pgrep -f 'scripts/bootstrap/bootstrap-worker.ts' | sort -n | tail -n 1 || true)"
+if [ -n "$WORKER_PID" ]; then
+    echo "$WORKER_PID" > "$LOG_DIR/bootstrap-worker.pid"
+    echo "bootstrap worker PID: $WORKER_PID（pidfile: $LOG_DIR/bootstrap-worker.pid）"
+else
+    echo "警告: 未能获取 bootstrap worker PID，请检查日志 $LOG_DIR/bootstrap-worker.log"
+fi
 
 echo "========================================"
 echo "后端服务已启动，日志文件位于: $LOG_DIR"
