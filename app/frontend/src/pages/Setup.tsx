@@ -4,6 +4,7 @@ import {
   BootstrapCommandType,
   BootstrapModelItem,
   BootstrapStatusResponse,
+  BootstrapSummary,
   BootstrapTeamBot,
 } from '../services/bootstrapService';
 
@@ -15,8 +16,8 @@ const STEPS: Array<{ key: string; command: BootstrapCommandType; title: string }
   { key: 'onboarding-data', command: 'onboarding-data.init', title: 'Onboarding数据' },
 ];
 
-/** 内置工具数量（与 BUILTIN_TOOLS 保持一致，供引导工作总结页展示）。 */
-const BUILTIN_TOOL_COUNT = 25;
+/** 内置工具数量（与 BUILTIN_TOOLS 保持一致，供引导工作总结页展示；实际以 /bootstrap/summary 为准）。 */
+const BUILTIN_TOOL_COUNT = 26;
 
 function stepIndexFromStatus(status: BootstrapStatusResponse): number {
   const steps = status.steps || {};
@@ -222,6 +223,7 @@ export default function Setup({ onDone }: { onDone: () => void }) {
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
+  const [summary, setSummary] = useState<BootstrapSummary | null>(null);
 
   // 管理员
   const [email, setEmail] = useState('admin@seagull.dev');
@@ -278,7 +280,7 @@ export default function Setup({ onDone }: { onDone: () => void }) {
     const advance = () => {
       advanceTimer = setTimeout(() => {
         if (!cancelled) setStep(2);
-      }, 3000);
+      }, 5000);
     };
 
     const poll = async () => {
@@ -455,17 +457,36 @@ export default function Setup({ onDone }: { onDone: () => void }) {
     );
   };
 
+  // 引导完成页：拉取 seed 实际落地数量（bot/skill/tool 等），避免依赖前端预览态。
+  useEffect(() => {
+    if (!finished) return;
+    let cancelled = false;
+    bootstrapService
+      .getSummary()
+      .then((s) => {
+        if (!cancelled) setSummary(s);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [finished]);
+
   const modelPercent = modelProgress.total
     ? Math.min(100, Math.round(((modelProgress.imported || 0) / modelProgress.total) * 100))
     : 0;
 
   if (finished) {
+    const bots = summary?.bots ?? teamBots.length;
+    const skills = summary?.skills ?? 0;
+    const tools = summary?.tools ?? BUILTIN_TOOL_COUNT;
     const summaryItems = [
       '管理员账号初始化完成',
       '模型库内置完成',
       '渠道和模型设置完成',
-      `内置 ${BUILTIN_TOOL_COUNT} 个工具`,
-      `初始化 Bot 团队，${teamBots.length} 个 Bot`,
+      `内置 ${tools} 个工具`,
+      `初始化 Bot 团队，${bots} 个 Bot`,
+      `导入 ${skills} 个 skill`,
       'Onboarding 项目创建完成',
       'Onboarding 打卡任务创建完成',
     ];
@@ -549,7 +570,7 @@ export default function Setup({ onDone }: { onDone: () => void }) {
               )}
               {modelProgress.status === 'done' && (
                 <p className="text-sm text-gray-600">
-                  模型库已同步（共 {modelProgress.total ?? 0} 个），3 秒后自动进入下一步…
+                  模型库已同步（共 {modelProgress.total ?? 0} 个），5 秒后自动进入下一步…
                 </p>
               )}
               {modelProgress.status === 'failed' && (
@@ -659,23 +680,14 @@ export default function Setup({ onDone }: { onDone: () => void }) {
           )}
         </div>
 
-        <div className="flex justify-between">
+        <div className="flex justify-end">
           <button
-            className="px-4 py-2 rounded-lg text-sm text-gray-500 disabled:opacity-40"
-            disabled={step === 0 || running}
-            onClick={() => setStep(Math.max(0, step - 1))}
+            className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm disabled:opacity-40"
+            disabled={running || (step === 1 ? modelProgress.status !== 'done' : stepDone(current.key))}
+            onClick={handleNext}
           >
-            上一步
+            {running ? '处理中…' : step === STEPS.length - 1 ? '完成初始化' : '下一步'}
           </button>
-          {step !== 1 && (
-            <button
-              className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm disabled:opacity-40"
-              disabled={running || stepDone(current.key)}
-              onClick={handleNext}
-            >
-              {running ? '处理中…' : step === STEPS.length - 1 ? '完成初始化' : '下一步'}
-            </button>
-          )}
         </div>
       </div>
     </div>

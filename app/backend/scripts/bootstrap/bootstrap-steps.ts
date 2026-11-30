@@ -20,6 +20,7 @@ import { seedTeamRoles, seedTeamBots } from './team-seed-loader';
 import { seedProjects } from './project-seed-loader';
 import { seedOnboardingTasks } from './task-seed-loader';
 import { seedRockSkills } from './skill-seed-loader';
+import { TOOL_ID__CHECKIN_CREATE } from '../../apps/agents/src/modules/tools/builtin-tool-definitions';
 import {
   SEED_ROOT,
   readJson,
@@ -396,18 +397,37 @@ export async function stepRolesToolsBotsInit(payload?: Record<string, unknown>):
 
 export async function stepOnboardingDataInit(): Promise<Record<string, unknown>> {
   bootstrapEnv();
-  return withDb(async (db) => {
+
+  // 1. 内置工具兜底同步（含打卡工具，seedBuiltinTools 自管连接）。
+  //    迁移场景下 roles-tools-bots 步骤可能已 done 不再重跑，这里兜底确保新内置工具落库。
+  const toolResult = await seedBuiltinTools('sync');
+
+  // 2. Onboarding 项目 + 打卡任务 + rock skill + 打卡工具默认绑定（幂等，可重复执行）。
+  const dataResult = await withDb(async (db) => {
     const projectResult = await seedProjects(db);
     const projectIdBySlug = new Map(
       projectResult.projects.map((p) => [p.slug, p.id] as const),
     );
     const taskResult = await seedOnboardingTasks(db, { projectIdBySlug });
+    const rockSkills = await seedRockSkills(db);
+    // 打卡工具默认绑定给所有 bot（REQ-0195：新增内置工具默认全员可用）。
+    const checkinBinding = await db.collection('agent_bots').updateMany(
+      {},
+      { $addToSet: { tools: TOOL_ID__CHECKIN_CREATE }, $set: { updatedAt: new Date() } },
+    );
     // 全部步骤完成 → 就绪，记录当前 seed manifest 版本
     await upsertBootstrapRecord(db, {
       status: 'ready',
       seedManifestVersion: loadManifestVersion(),
     });
     await setStepState(db, 'onboarding-data', { status: 'done', finishedAt: new Date() });
-    return { projects: projectResult, tasks: taskResult };
+    return {
+      projects: projectResult,
+      tasks: taskResult,
+      rockSkills,
+      checkinBound: checkinBinding.modifiedCount,
+    };
   });
+
+  return { toolResult, ...dataResult };
 }

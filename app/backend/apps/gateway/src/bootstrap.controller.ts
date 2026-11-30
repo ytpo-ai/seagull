@@ -18,6 +18,11 @@ export class BootstrapController {
     return this.bootstrapService.getStatus();
   }
 
+  @Get('summary')
+  summary() {
+    return this.bootstrapService.getSummary();
+  }
+
   @Get('models')
   models(
     @Query('keyword') keyword?: string,

@@ -48,6 +48,25 @@ export class BootstrapService {
     };
   }
 
+  /** 引导工作总结页数据：读取各 seed 集合的落地数量（供前端展示 + 校验 seed 是否生效）。 */
+  async getSummary(): Promise<{
+    bots: number;
+    skills: number;
+    tools: number;
+    projects: number;
+    tasks: number;
+  }> {
+    const db = this.bootstrapModel.db;
+    const [bots, skills, tools, projects, tasks] = await Promise.all([
+      db.collection('agent_bots').countDocuments(),
+      db.collection('agent_skills').countDocuments(),
+      db.collection('agent_tools').countDocuments({ enabled: { $ne: false } }),
+      db.collection('projects').countDocuments({ isActive: true }),
+      db.collection('work_items').countDocuments({ type: 'task' }),
+    ]);
+    return { bots, skills, tools, projects, tasks };
+  }
+
   async listModels(input: {
     keyword?: string;
     provider?: string;

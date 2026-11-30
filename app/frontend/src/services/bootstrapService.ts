@@ -45,6 +45,14 @@ export interface BootstrapTeamTemplateResponse {
   bots: BootstrapTeamBot[];
 }
 
+export interface BootstrapSummary {
+  bots: number;
+  skills: number;
+  tools: number;
+  projects: number;
+  tasks: number;
+}
+
 class BootstrapService {
   async getStatus(): Promise<BootstrapStatusResponse> {
     const response = await api.get('/bootstrap/status');
@@ -64,6 +72,11 @@ class BootstrapService {
   async getTeamTemplate(team: string): Promise<BootstrapTeamTemplateResponse> {
     const response = await api.get(`/bootstrap/team/${team}`);
     return response.data as BootstrapTeamTemplateResponse;
+  }
+
+  async getSummary(): Promise<BootstrapSummary> {
+    const response = await api.get('/bootstrap/summary');
+    return response.data as BootstrapSummary;
   }
 
   async dispatch(
