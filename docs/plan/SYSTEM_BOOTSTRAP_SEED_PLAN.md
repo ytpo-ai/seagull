@@ -49,6 +49,7 @@
 | REQ-0186 | seed 数据层（app/data/seed + manifest + system_bootstrap 集合 + 脚本改加载器） | [链接](../requirement/REQ-0186_SEED_DATA_LAYER.md) | done |
 | REQ-0187 | bootstrap 执行链路（独立 worker + 状态检测 + 后端 API） | [链接](../requirement/REQ-0187_BOOTSTRAP_WORKER_API.md) | done |
 | REQ-0188 | 前端 Setup 向导（首次启动引导 + 迁移触发） | [链接](../requirement/REQ-0188_BOOTSTRAP_SETUP_WIZARD.md) | done |
+| REQ-0194 | 项目种子数据（Onboarding 示例项目 + 加载器 + 静默 seed） | [链接](../requirement/REQ-0194_PROJECT_SEED_DATA.md) | done |
 
 ## 6. 关键影响点
 

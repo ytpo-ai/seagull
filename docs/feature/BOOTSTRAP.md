@@ -52,11 +52,12 @@
 | [SYSTEM_BOOTSTRAP_SEED_PLAN](../plan/SYSTEM_BOOTSTRAP_SEED_PLAN.md) | [REQ-0186 SEED_DATA_LAYER](../requirement/REQ-0186_SEED_DATA_LAYER.md) | [开发记录](../development/REQ-0186_DEVELOPMENT.md) | — |
 | 同上 | [REQ-0187 BOOTSTRAP_WORKER_API](../requirement/REQ-0187_BOOTSTRAP_WORKER_API.md) | [开发记录](../development/REQ-0187_DEVELOPMENT.md) | — |
 | 同上 | [REQ-0188 BOOTSTRAP_SETUP_WIZARD](../requirement/REQ-0188_BOOTSTRAP_SETUP_WIZARD.md) | [开发记录](../development/REQ-0188_DEVELOPMENT.md) | — |
+| 同上 | [REQ-0194 PROJECT_SEED_DATA](../requirement/REQ-0194_PROJECT_SEED_DATA.md) | [开发记录](../development/REQ-0194_DEVELOPMENT.md) | — |
 
 ## 3. 相关文档
 
 - 规划文档：`docs/plan/SYSTEM_BOOTSTRAP_SEED_PLAN.md`
-- 需求文档：`docs/requirement/REQ-0186_*.md` / `REQ-0187_*.md` / `REQ-0188_*.md`
+- 需求文档：`docs/requirement/REQ-0186_*.md` / `REQ-0187_*.md` / `REQ-0188_*.md` / `REQ-0194_*.md`
 - 技术文档：`docs/technical/`（模型同步 `MODEL_DATA_SYNC_AND_FILTERING.MD`；Redis 消息 `INNER_MESSAGE_REDIS_EVENT_SUBSCRIPTION_ROUTING_DESIGN.md`）
 - 指南文档：`docs/guide/SCRIPT.md`
 
