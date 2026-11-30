@@ -50,6 +50,7 @@
 | REQ-0187 | bootstrap 执行链路（独立 worker + 状态检测 + 后端 API） | [链接](../requirement/REQ-0187_BOOTSTRAP_WORKER_API.md) | done |
 | REQ-0188 | 前端 Setup 向导（首次启动引导 + 迁移触发） | [链接](../requirement/REQ-0188_BOOTSTRAP_SETUP_WIZARD.md) | done |
 | REQ-0194 | 项目种子数据（Onboarding 示例项目 + 加载器 + 静默 seed） | [链接](../requirement/REQ-0194_PROJECT_SEED_DATA.md) | done |
+| REQ-0195 | Onboarding 打卡（打卡工具 + 数据 + 看板 + 任务 seed + 引导步骤重构） | [链接](../requirement/REQ-0195_ONBOARDING_CHECKIN.md) | done |
 
 ## 6. 关键影响点
 
@@ -89,3 +90,4 @@
 | 2026-11-30 | 渠道步骤改为多协议端点（Chat/Responses/Messages，预填 DeepSeek，与渠道编辑页一致）；默认模型选择改为全量模型库搜索，支持 `{渠道}/{关键字}` 精确过滤，选项显示「模型名 + 模型ID（斜杠格式）」。 |
 | 2026-11-30 | 渠道/agent 集合命名统一：`providers` → `agent_providers`、`agents` → `agent_bots`、`mcp_client_servers` → `agent_mcp_client_servers`。 |
 | 2026-11-30 | 新增项目种子数据：`app/data/seed/projects.json` + `project-seed-loader.ts`，在 `roles-tools-bots` 步骤完成后静默 seed（管理员按 `adminRole=founder` 解析 bootstrap 系统管理员员工 id，slug 与 `slugifyName` 一致归一化）；manifest 版本 2 → 3。 |
+| 2026-11-30 | 新增「Onboarding 打卡」端到端：打卡工具 `builtin.work.checkin.create` + `bot_checkins` 集合 + 概览页看板 + 打卡任务 seed（`tasks.json`/`task-seed-loader`，任务池）；把项目/任务归入独立第 5 步 `onboarding-data.init`（撤销 `roles-tools-bots` 静默 seed），新增引导工作总结页；manifest 版本 3 → 4。 |
