@@ -25,8 +25,8 @@ export const useAgentFormSync = ({ businessRoles, toolPermissionSets }: UseAgent
       const previousRole = businessRoles.find((role) => role.id === input.currentRoleId);
       const nextRole = businessRoles.find((role) => role.id === input.nextRoleId);
 
-      const previousDefault = previousRole ? buildDefaultIdentityPrompt(input.agentName, previousRole) : undefined;
-      const nextDefault = nextRole ? buildDefaultIdentityPrompt(input.agentName, nextRole) : '';
+      const previousDefault = previousRole ? buildDefaultIdentityPrompt(previousRole) : undefined;
+      const nextDefault = nextRole ? buildDefaultIdentityPrompt(nextRole) : '';
       const nextPrompt = shouldApplyNextDefault(input.currentSystemPrompt, previousDefault)
         ? (nextDefault || (input.emptyPromptFallback === 'empty' ? '' : input.currentSystemPrompt))
         : input.currentSystemPrompt;

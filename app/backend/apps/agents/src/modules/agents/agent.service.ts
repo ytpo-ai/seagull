@@ -61,7 +61,7 @@ export class AgentService {
     const role = await this.agentRoleService.assertRoleExists(agentData.roleId);
     const tier = this.resolveAgentTierOrThrow(agentData.tier, role?.code, role?.tier);
 
-    const defaultSystemPrompt = this.buildDefaultIdentitySystemPrompt(agentData.name, role);
+    const defaultSystemPrompt = this.buildDefaultIdentitySystemPrompt(role);
 
     const normalizedPromptTemplateRef = this.normalizePromptTemplateRef((agentData as any).promptTemplateRef);
     const { promptTemplateRef: _ignoredPromptTemplateRef, ...agentDataWithoutPromptTemplateRef } = agentData as any;
@@ -747,18 +747,8 @@ export class AgentService {
     return skill ? String((skill as any).id || '').trim() || null : null;
   }
 
-  private buildDefaultIdentitySystemPrompt(
-    name: string,
-    role?: { name?: string; code?: string; description?: string } | null,
-  ): string {
-    const roleName = String(role?.name || '').trim();
-    const roleCode = String(role?.code || '').trim();
-    const roleDescription = String(role?.description || '').trim();
-    const roleLabel = roleName && roleCode && roleName !== roleCode
-      ? `${roleName}（${roleCode}）`
-      : (roleName || roleCode || 'unknown');
-    return [`我是 ${String(name || '').trim() || '未命名'}，角色 ${roleLabel}`, roleDescription]
-      .filter(Boolean)
-      .join('。');
+  private buildDefaultIdentitySystemPrompt(role?: { promptTemplate?: string } | null): string {
+    // 默认身份 systemPrompt 以角色 promptTemplate 为主（与 team-seed-loader 的 systemPrompt 来源一致）。
+    return String(role?.promptTemplate || '').trim();
   }
 }
