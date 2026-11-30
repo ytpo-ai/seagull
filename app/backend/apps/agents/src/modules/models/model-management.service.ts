@@ -14,8 +14,9 @@ import { MODEL_CATEGORIES, getRecommendedModels } from '../../../../../src/confi
 import { AIModel } from '../../../../../src/shared/types';
 import { ModelRegistry, ModelRegistryDocument } from '../../schemas/model-registry.schema';
 import { Provider, ProviderDocument } from '../../schemas/provider.schema';
+import { ModelProviderWhitelist, ModelProviderWhitelistDocument } from '../../schemas/model-provider-whitelist.schema';
 import { ModelPricingService, ModelCatalogEntry } from './model-pricing.service';
-import { MODEL_FAMILIES, MODEL_PROVIDERS, resolveFamily, resolveProviderKind, resolveProviderName } from './model-taxonomy';
+import { MODEL_FAMILIES, MODEL_PROVIDERS, buildModelId, resolveFamily, resolveProviderKind, resolveProviderName } from './model-taxonomy';
 
 export interface ModelSettings {
   defaultTemperature: number;
@@ -70,6 +71,8 @@ export class ModelManagementService implements OnModuleInit {
     private readonly modelRegistryModel: Model<ModelRegistryDocument>,
     @InjectModel(Provider.name)
     private readonly providerModel: Model<ProviderDocument>,
+    @InjectModel(ModelProviderWhitelist.name)
+    private readonly whitelistModel: Model<ModelProviderWhitelistDocument>,
     private readonly modelPricingService: ModelPricingService,
   ) {}
 
@@ -120,8 +123,8 @@ export class ModelManagementService implements OnModuleInit {
         updateOne: {
           filter: { provider, model },
           update: {
-            $set: setFields,
-            $setOnInsert: { id: this.buildModelId(provider, model), provider, model },
+            $set: { ...setFields, id: buildModelId(provider, model) },
+            $setOnInsert: { provider, model },
           },
           upsert: true,
         },
@@ -203,6 +206,39 @@ export class ModelManagementService implements OnModuleInit {
     return MODEL_FAMILIES.map((f) => ({ id: f.id, name: f.name, officialProvider: f.officialProvider }));
   }
 
+  /** 返回当前外部渠道白名单（providers 数组）。 */
+  async getProviderWhitelist(): Promise<{ providers: string[] }> {
+    const doc = await this.whitelistModel.findOne({ key: 'default' }).lean().exec();
+    return { providers: this.normalizeWhitelistProviders(doc?.providers) };
+  }
+
+  /** 覆盖外部渠道白名单（去重 + 小写归一化后保存）。 */
+  async setProviderWhitelist(providers: string[]): Promise<{ providers: string[] }> {
+    const normalized = this.normalizeWhitelistProviders(providers);
+    await this.whitelistModel
+      .updateOne(
+        { key: 'default' },
+        { $set: { providers: normalized }, $setOnInsert: { key: 'default' } },
+        { upsert: true },
+      )
+      .exec();
+    return { providers: normalized };
+  }
+
+  private normalizeWhitelistProviders(providers?: string[]): string[] {
+    return Array.from(
+      new Set(
+        (Array.isArray(providers) ? providers : [])
+          .map((p) => String(p).trim().toLowerCase())
+          .filter(Boolean),
+      ),
+    );
+  }
+
+  private async getWhitelistedProviders(): Promise<string[]> {
+    return (await this.getProviderWhitelist()).providers;
+  }
+
   /** 返回当前标记为废弃的模型（provider + model + name），供 bot 废弃提示使用。 */
   async getDeprecatedModels(): Promise<Array<{ provider: string; model: string; name: string }>> {
     const docs = await this.modelRegistryModel
@@ -226,6 +262,7 @@ export class ModelManagementService implements OnModuleInit {
     accessed?: boolean;
     internalChannelId?: string;
     deprecated?: boolean;
+    whitelistedOnly?: boolean;
     page?: number;
     pageSize?: number;
     sort?: string;
@@ -238,12 +275,19 @@ export class ModelManagementService implements OnModuleInit {
       const regex = new RegExp(escapeRegExp(keyword), 'i');
       query.$or = [{ name: regex }, { model: regex }, { id: regex }, { provider: regex }, { family: regex }];
     }
+    const providerConditions: Record<string, unknown>[] = [];
     if (params.provider) {
-      query.provider = this.normalizeProvider(params.provider);
+      providerConditions.push({ provider: this.normalizeProvider(params.provider) });
     } else if (params.providerType) {
       const kind: ProviderKind = params.providerType === 'official' ? 'official' : 'third-party';
       const keys = MODEL_PROVIDERS.filter((p) => p.type === kind).map((p) => p.key);
-      query.provider = { $in: keys };
+      providerConditions.push({ provider: { $in: keys } });
+    }
+    if (params.whitelistedOnly) {
+      providerConditions.push({ provider: { $in: await this.getWhitelistedProviders() } });
+    }
+    if (providerConditions.length > 0) {
+      query.$and = providerConditions;
     }
     if (params.family) {
       query.family = String(params.family).trim().toLowerCase();
@@ -379,7 +423,7 @@ export class ModelManagementService implements OnModuleInit {
       throw new BadRequestException('provider and model are required');
     }
 
-    const generatedId = this.buildModelId(normalizedProvider, normalizedModel);
+    const generatedId = buildModelId(normalizedProvider, normalizedModel);
     const modelId = (id || generatedId || uuidv4()).trim();
 
     const existingModel = await this.modelRegistryModel.findOne({ id: modelId }).lean().exec();
@@ -592,12 +636,6 @@ export class ModelManagementService implements OnModuleInit {
     if (value === 'claude') return 'anthropic';
     if (value === 'zhipu') return 'zhipuai';
     return value;
-  }
-
-  private buildModelId(provider: string, model: string): string {
-    const normalizedProvider = provider.replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-    const normalizedModel = model.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-    return `${normalizedProvider}-${normalizedModel}`;
   }
 
   private toAIModel(doc: Partial<ModelRegistry>): ModelPayload {

@@ -24,6 +24,19 @@ export interface ModelProviderMeta {
 
 export const OTHER_FAMILY = 'other';
 
+/** 归一化 slug：lowercase + 非字母数字替换为 '-' + 去首尾 '-'。 */
+export function slugify(value: string): string {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+}
+
+/** 生成模型唯一 id：`{provider}/{model}`（provider/model 各自 slug 归一化）。 */
+export function buildModelId(provider: string, model: string): string {
+  return `${slugify(provider)}/${slugify(model)}`;
+}
+
 /** 解析数据文件路径（兼容 cwd=app/backend 与 cwd=仓库根两种启动方式）。 */
 function resolveDataPath(filename: string): string {
   const cwd = process.cwd();

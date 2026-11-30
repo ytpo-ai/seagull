@@ -1,0 +1,26 @@
+{
+  "key": "default",
+  "providers": [
+    "openai",
+    "anthropic",
+    "google",
+    "deepseek",
+    "mistral",
+    "alibaba",
+    "alibaba-token-plan",
+    "moonshotai",
+    "xai",
+    "minimax",
+    "zhipuai",
+    "volcengine",
+    "openrouter",
+    "siliconflow",
+    "togetherai",
+    "novita-ai",
+    "amazon-bedrock",
+    "azure",
+    "github-copilot",
+    "huggingface",
+    "nvidia"
+  ]
+}

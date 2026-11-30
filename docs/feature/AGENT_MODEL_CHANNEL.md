@@ -60,6 +60,10 @@
 | | [REQ-0152 删除旧 Provider 代码与遗留端点](../requirement/REQ-0152_DELETE_LEGACY_PROVIDER_CODE.md) | [开发记录](../development/REQ-0152_DEVELOPMENT.md) | — |
 | | [REQ-0153 清理 @ai-sdk 依赖与 LLM_PROVIDER_V2 环境变量](../requirement/REQ-0153_CLEANUP_AISDK_DEPS_ENV.md) | [开发记录](../development/REQ-0153_DEVELOPMENT.md) | — |
 | [MODEL_CHANNEL_PROVIDER_SUPPORT_MODELS_UI_PLAN](../plan/MODEL_CHANNEL_PROVIDER_SUPPORT_MODELS_UI_PLAN.md) | [REQ-0157 支持模型 Tab 展示与搜索优化](../requirement/REQ-0157_PROVIDER_SUPPORT_MODELS_UI.md) | [开发记录](../development/REQ-0157_DEVELOPMENT.md) | — |
+| [MODEL_CHANNEL_ID_WHITELIST_PLAN](../plan/MODEL_CHANNEL_ID_WHITELIST_PLAN.md) | [REQ-0190 模型 id 格式统一](../requirement/REQ-0190_MODEL_ID_FORMAT_UNIFY.md) | [开发记录](../development/REQ-0190_DEVELOPMENT.md) | — |
+| | [REQ-0191 渠道管理页支持模型展示统一](../requirement/REQ-0191_PROVIDER_MODEL_DISPLAY_UNIFY.md) | [开发记录](../development/REQ-0191_DEVELOPMENT.md) | — |
+| | [REQ-0192 模型外部渠道白名单后端](../requirement/REQ-0192_PROVIDER_WHITELIST_BACKEND.md) | [开发记录](../development/REQ-0192_DEVELOPMENT.md) | — |
+| | [REQ-0193 模型管理页外部白名单 UI](../requirement/REQ-0193_PROVIDER_WHITELIST_UI.md) | [开发记录](../development/REQ-0193_DEVELOPMENT.md) | — |
 
 ## 3. 相关文档
 
@@ -76,13 +80,15 @@
 |------|------|
 | `apps/agents/src/schemas/model-registry.schema.ts` | 模型库 Schema（含 `family`） |
 | `apps/agents/src/schemas/provider.schema.ts` | 内部渠道 Schema |
-| `apps/agents/src/modules/models/model-management.service.ts` | 模型 CRUD/同步/分页筛选 |
+| `apps/agents/src/schemas/model-provider-whitelist.schema.ts` | 模型外部渠道白名单 Schema |
+| `apps/agents/src/modules/models/model-management.service.ts` | 模型 CRUD/同步/分页筛选/白名单 |
 | `apps/agents/src/modules/models/model-management.controller.ts` | 模型管理 API |
 | `apps/agents/src/modules/models/model-pricing.service.ts` | models.dev 目录缓存与价格 |
-| `apps/agents/src/modules/models/model-taxonomy.ts` | 模型系列/提供商分类加载器 |
+| `apps/agents/src/modules/models/model-taxonomy.ts` | 模型系列/提供商分类加载器 + `buildModelId`/`slugify` |
 | `apps/agents/src/modules/providers/providers.service.ts` | 内部渠道 CRUD/连通性测试 |
 | `libs/contracts/src/model.types.ts` | `AIModel`/`IModelRegistry`/`ProviderKind` 契约 |
 | `app/data/model-families.json`、`app/data/model-providers.json` | 分类源配置 |
+| `app/data/seed/models/provider-whitelist.json` | 默认外部渠道白名单（seed） |
 
 ### 前端
 

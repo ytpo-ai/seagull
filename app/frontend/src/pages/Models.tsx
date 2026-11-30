@@ -4,6 +4,8 @@ import { modelService } from '../services/modelService';
 import { providerService } from '../services/providerService';
 import { AIModel } from '../types';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
+import { Sheet } from '../components/ui/Sheet';
+import { Button } from '../components/ui/Button';
 import {
   CpuChipIcon,
   PlusIcon,
@@ -18,6 +20,7 @@ import {
   TableCellsIcon,
   ChevronUpIcon,
   ChevronDownIcon,
+  AdjustmentsHorizontalIcon,
 } from '@heroicons/react/24/outline';
 
 // ---------------------------------------------------------------------------
@@ -113,6 +116,8 @@ const Models: React.FC = () => {
   const [familyFilter, setFamilyFilter] = useState<string>('all');
   const [internalChannelFilter, setInternalChannelFilter] = useState<string>('all');
   const [accessedOnly, setAccessedOnly] = useState<boolean>(true);
+  const [whitelistOnly, setWhitelistOnly] = useState<boolean>(true);
+  const [whitelistOpen, setWhitelistOpen] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'card' | 'table'>('card');
   const [sortKey, setSortKey] = useState<SortKey>('output');
@@ -149,9 +154,10 @@ const Models: React.FC = () => {
   const { data: providerOptions = [] } = useQuery('model-providers', () => modelService.getModelProviders());
   const { data: familyOptions = [] } = useQuery('model-families', modelService.getModelFamilies);
   const { data: internalChannels = [] } = useQuery('internal-channels', providerService.list);
+  const { data: whitelistData = { providers: [] } } = useQuery('provider-whitelist', modelService.getProviderWhitelist);
 
   const { data: searchResult, isLoading, isFetching, refetch } = useQuery(
-    ['model-search', selectedProvider, familyFilter, internalChannelFilter, accessedOnly, debouncedSearch, sortKey, sortDir, page, pageSize],
+    ['model-search', selectedProvider, familyFilter, internalChannelFilter, accessedOnly, whitelistOnly, debouncedSearch, sortKey, sortDir, page, pageSize],
     () =>
       modelService.searchModels({
         keyword: debouncedSearch || undefined,
@@ -159,6 +165,7 @@ const Models: React.FC = () => {
         family: familyFilter === 'all' ? undefined : familyFilter,
         accessed: accessedOnly,
         internalChannelId: internalChannelFilter === 'all' ? undefined : internalChannelFilter,
+        whitelistedOnly: whitelistOnly,
         page,
         pageSize,
         sort: sortKey,
@@ -167,8 +174,11 @@ const Models: React.FC = () => {
     { keepPreviousData: true },
   );
 
+  const whitelistProviders = useMemo(() => new Set(whitelistData.providers), [whitelistData.providers]);
+
   const channelOptions = useMemo(
     () => {
+      const inWhitelist = (p: { provider: string }) => !whitelistOnly || whitelistProviders.has(p.provider);
       const toOpt = (p: { provider: string; name?: string; type: string; count: number }) => ({
         value: p.provider,
         label: p.name || p.provider,
@@ -176,11 +186,11 @@ const Models: React.FC = () => {
         count: p.count,
         group: p.type === 'official' ? '官方' : '第三方',
       });
-      const official = providerOptions.filter((p) => p.type === 'official').map(toOpt);
-      const thirdParty = providerOptions.filter((p) => p.type === 'third-party').map(toOpt);
+      const official = providerOptions.filter((p) => p.type === 'official' && inWhitelist(p)).map(toOpt);
+      const thirdParty = providerOptions.filter((p) => p.type === 'third-party' && inWhitelist(p)).map(toOpt);
       return [...official, ...thirdParty];
     },
-    [providerOptions],
+    [providerOptions, whitelistOnly, whitelistProviders],
   );
 
   const familySelectOptions = useMemo(
@@ -206,6 +216,12 @@ const Models: React.FC = () => {
   );
   const deleteModelMutation = useMutation(modelService.deleteModel, {
     onSuccess: () => { queryClient.invalidateQueries('model-search'); },
+  });
+  const setWhitelistMutation = useMutation(modelService.setProviderWhitelist, {
+    onSuccess: () => {
+      queryClient.invalidateQueries('provider-whitelist');
+      queryClient.invalidateQueries('model-search');
+    },
   });
 
   // 价格条相对宽度按「当前页」计算（分页后无全量数据，跨页相对比例略有差异）
@@ -314,6 +330,14 @@ const Models: React.FC = () => {
               <ArrowPathIcon className="h-5 w-5" />
             </button>
             <button
+              onClick={() => setWhitelistOpen(true)}
+              className="px-4 py-2.5 bg-white text-gray-600 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl shadow-sm border border-gray-200 transition-all duration-300 flex items-center gap-2 text-sm font-medium"
+              title="设置外部白名单"
+            >
+              <AdjustmentsHorizontalIcon className="h-4 w-4" />
+              设置外部白名单
+            </button>
+            <button
               onClick={() => handleOpenModal()}
               className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl shadow-sm hover:shadow-md transition-all duration-300 flex items-center gap-2"
             >
@@ -350,6 +374,17 @@ const Models: React.FC = () => {
               className="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
             />
             <span className="text-xs text-gray-600 font-medium">仅看已接入</span>
+          </label>
+
+          {/* 白名单开关（默认只看白名单渠道） */}
+          <label className="inline-flex items-center gap-2 h-9 px-3 bg-white border border-gray-200 rounded-lg shadow-sm cursor-pointer">
+            <input
+              type="checkbox"
+              checked={whitelistOnly}
+              onChange={(e) => { setWhitelistOnly(e.target.checked); setSelectedProvider('all'); setPage(1); }}
+              className="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
+            />
+            <span className="text-xs text-gray-600 font-medium">仅看白名单渠道</span>
           </label>
 
           <div className="flex flex-col gap-1">
@@ -830,6 +865,18 @@ const Models: React.FC = () => {
         </div>
       )}
 
+      {/* ── 设置外部白名单抽屉 ─────────────────────────────── */}
+      <ProviderWhitelistDrawer
+        open={whitelistOpen}
+        onClose={() => setWhitelistOpen(false)}
+        channels={providerOptions}
+        selected={whitelistData.providers}
+        saving={setWhitelistMutation.isLoading}
+        onSave={(providers) => {
+          setWhitelistMutation.mutate(providers, { onSuccess: () => setWhitelistOpen(false) });
+        }}
+      />
+
       <style>{`
         @keyframes fadeIn {
           from { opacity: 0; transform: translateY(10px); }
@@ -841,6 +888,124 @@ const Models: React.FC = () => {
         }
       `}</style>
     </div>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// 设置外部白名单抽屉
+// ---------------------------------------------------------------------------
+const ProviderWhitelistDrawer: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  channels: Array<{ provider: string; name?: string; type: string; count: number }>;
+  selected: string[];
+  saving: boolean;
+  onSave: (providers: string[]) => void;
+}> = ({ open, onClose, channels, selected, saving, onSave }) => {
+  const [keyword, setKeyword] = useState('');
+  const [selectedSet, setSelectedSet] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (open) {
+      setKeyword('');
+      setSelectedSet(new Set(selected));
+    }
+  }, [open, selected]);
+
+  const official = channels.filter((c) => c.type === 'official');
+  const thirdParty = channels.filter((c) => c.type === 'third-party');
+
+  const filterByKeyword = (list: typeof channels) => {
+    const kw = keyword.trim().toLowerCase();
+    if (!kw) return list;
+    return list.filter((c) => `${c.provider} ${c.name || ''}`.toLowerCase().includes(kw));
+  };
+
+  const toggle = (provider: string) => {
+    setSelectedSet((prev) => {
+      const next = new Set(prev);
+      if (next.has(provider)) next.delete(provider);
+      else next.add(provider);
+      return next;
+    });
+  };
+
+  const renderGroup = (label: string, list: typeof channels) => {
+    const filtered = filterByKeyword(list);
+    if (filtered.length === 0) return null;
+    return (
+      <div>
+        <p className="mb-1.5 text-xs font-medium text-muted-foreground">{label}</p>
+        <div className="divide-y divide-border rounded-lg border border-border">
+          {filtered.map((c) => {
+            const checked = selectedSet.has(c.provider);
+            return (
+              <label
+                key={c.provider}
+                className="flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-muted"
+              >
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={() => toggle(c.provider)}
+                  className="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm text-foreground">{c.name || c.provider}</span>
+                  {c.name && c.name !== c.provider && (
+                    <span className="block truncate text-xs font-mono text-muted-foreground">{c.provider}</span>
+                  )}
+                </span>
+                <span className="shrink-0 text-xs text-muted-foreground">{c.count}</span>
+              </label>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="设置外部白名单"
+      width="max-w-md"
+      footer={
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs text-muted-foreground">
+            已选 {selectedSet.size} / {channels.length} 个渠道
+          </span>
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={onClose}>取消</Button>
+            <Button
+              variant="primary"
+              loading={saving}
+              onClick={() => onSave(Array.from(selectedSet))}
+            >
+              保存
+            </Button>
+          </div>
+        </div>
+      }
+    >
+      <div className="space-y-4">
+        <p className="text-xs text-muted-foreground">
+          白名单内的渠道模型默认展示在模型列表中，用于过滤小众外部渠道、降低认知成本。
+        </p>
+        <div className="relative">
+          <MagnifyingGlassIcon className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <input
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            placeholder="搜索渠道名 / Key"
+            className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
+          />
+        </div>
+        {renderGroup('官方', official)}
+        {renderGroup('第三方', thirdParty)}
+      </div>
+    </Sheet>
   );
 };
 

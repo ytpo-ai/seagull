@@ -183,3 +183,21 @@ family: resolveFamily(model),
 - 226 个 provider 的分类默认第三方，官方清单需明确维护（避免误分类）。
 - `accessed` 每次查询需 `distinct('supportedModels')`，渠道数少（配置类实体）可接受；后续渠道量大可缓存。
 - 数据文件是「已提交跟踪」的 curated 配置，修改需走产品确认（数据驱动，改 JSON 无需改代码）。
+
+## 9. 模型 id 与外部渠道白名单（REQ-0190~0193）
+
+### 9.1 模型 id 格式
+
+- 统一为 `{provider}/{model}`，`/` 分隔；provider/model 各自做 slug 归一化：`lowercase + [^a-z0-9]+ → '-' + 去首尾 '-'`。
+- 共享纯函数 `buildModelId(provider, model)` / `slugify(value)`（`model-taxonomy.ts`），models.dev 同步、bootstrap `stepModelsInit`、手动新增模型三处统一复用。
+- `syncCatalogToRegistry` 将 `id` 写入 `$set`，每次同步自归一化存量 models.dev 模型 id。
+
+### 9.2 外部渠道白名单
+
+- 集合 `model_provider_whitelist`（单条配置文档，`key='default'`，`providers: string[]`）。
+- seed：`app/data/seed/models/provider-whitelist.json`（默认 12 official + 9 主流第三方）。
+- bootstrap `stepModelsInit` 用 `$setOnInsert` 首次播种，不覆盖用户后续修改。
+- API：`GET/PUT /model-management/provider-whitelist`。
+- `GET /model-management/search` 新增 `whitelistedOnly`（默认 false）：`true` 时 `provider ∈ 白名单`（与 provider/providerType 过滤用 `$and` 组合）。
+- 前端模型管理页默认开启「仅看白名单渠道」，并提供「设置外部白名单」抽屉。
+

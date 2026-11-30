@@ -279,5 +279,6 @@
 | PLAN-0280 | [TOOL_CALL_LOG_PAGE_RELOCATION_PLAN.md](./TOOL_CALL_LOG_PAGE_RELOCATION_PLAN.md) | 工具调用日志迁至「数据状态」新页面 + Tools 页 UI 合规修复 | approved |
 | PLAN-0281 | [TOOL_INTERNAL_EDIT_DRAWER_DEBUG_PLAN.md](./TOOL_INTERNAL_EDIT_DRAWER_DEBUG_PLAN.md) | 内部工具编辑抽屉收敛与工具调试 | approved |
 | PLAN-0282 | [SYSTEM_BOOTSTRAP_SEED_PLAN.md](./SYSTEM_BOOTSTRAP_SEED_PLAN.md) | 系统启动初始化与 Seed 数据化重构 | approved |
+| PLAN-0283 | [MODEL_CHANNEL_ID_WHITELIST_PLAN.md](./MODEL_CHANNEL_ID_WHITELIST_PLAN.md) | 模型 id 归一化（`{provider}/{model}`）+ 外部渠道白名单 | approved |
 
-**合计**： 259 个计划文档。
+**合计**： 260 个计划文档。

@@ -568,11 +568,7 @@ const ModelMultiSelect: React.FC<{
             <div key={m.id} className="flex items-center justify-between gap-2 px-3 py-2">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-foreground">{m.name}</p>
-                <p className="truncate text-xs text-muted-foreground">
-                  <span className="font-mono">{m.id}</span>
-                  <span className="mx-1">·</span>
-                  <span>{m.provider}</span>
-                </p>
+                <p className="truncate text-xs text-muted-foreground font-mono">{m.id}</p>
               </div>
               <button
                 type="button"
@@ -630,11 +626,7 @@ const ModelMultiSelect: React.FC<{
               >
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-sm font-medium text-foreground">{m.name}</span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    <span className="font-mono">{m.id}</span>
-                    <span className="mx-1">·</span>
-                    <span>{m.provider}</span>
-                  </span>
+                  <span className="truncate text-xs text-muted-foreground font-mono">{m.id}</span>
                 </span>
                 {added ? (
                   <CheckCircleIcon className="h-4 w-4 shrink-0 text-primary" />
@@ -1280,7 +1272,7 @@ const ProviderEditDrawer: React.FC<{
                         const m = testModels.find((x) => x.id === id);
                         return (
                           <option key={id} value={id}>
-                            {m ? `${m.name} · ${m.provider}` : id}
+                            {m ? `${m.name} · ${m.id}` : id}
                           </option>
                         );
                       })}

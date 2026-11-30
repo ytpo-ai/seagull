@@ -3,17 +3,18 @@
  * 每个 step 自管 Mongo 连接（connect → 执行 → disconnect），供独立 worker 调用。
  * 步骤：
  *   - admin.init          创建管理员（employees）
- *   - channels.init       从官方预设创建 Provider（可跳过；可选 defaultModelId）
  *   - models.init         导入 app/data/seed/models/model-catalog.json → agent_model_registry
+ *   - channels.init       创建自定义渠道（可跳过；名称 + 协议端点 + API Key + 模型）
  *   - roles-tools-bots.init 内置工具 + 团队角色 + 半成品 bot
  */
-import { join, resolve } from 'path';
+import { join } from 'path';
 import mongoose from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
 import { bootstrapEnv, getMongoUri } from '../shared/env-loader';
 import { hashPassword } from '../../src/shared/utils/password.util';
+import { EncryptionUtil } from '../../src/shared/utils/encryption.util';
 import { seedBuiltinTools } from '../seed/builtin-tool-seed';
-import { resolveFamily } from '../../apps/agents/src/modules/models/model-taxonomy';
+import { resolveFamily, buildModelId } from '../../apps/agents/src/modules/models/model-taxonomy';
 import { seedTeamRoles, seedTeamBots } from './team-seed-loader';
 import {
   SEED_ROOT,
@@ -23,9 +24,6 @@ import {
   setStepState,
   loadManifestVersion,
 } from './bootstrap-state';
-
-const OFFICIAL_PRESETS_PATH = resolve(SEED_ROOT, '../official-presets.json');
-const OFFICIAL_PRESETS = readJson<Array<Record<string, unknown>>>(OFFICIAL_PRESETS_PATH);
 
 async function withDb<T>(fn: (db: mongoose.mongo.Db) => Promise<T>): Promise<T> {
   await mongoose.connect(getMongoUri());
@@ -38,6 +36,44 @@ async function withDb<T>(fn: (db: mongoose.mongo.Db) => Promise<T>): Promise<T> 
 
 function emailPattern(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+type WireProtocol = 'chat-completions' | 'openai-responses' | 'anthropic-messages';
+const WIRE_PROTOCOL_ORDER: WireProtocol[] = ['chat-completions', 'openai-responses', 'anthropic-messages'];
+
+/** 把 payload.endpoints 归一化为 { protocol: { baseUrl } }，过滤空 baseUrl。 */
+function normalizeEndpoints(raw: unknown): Record<string, { baseUrl: string }> {
+  const source = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const out: Record<string, { baseUrl: string }> = {};
+  for (const protocol of WIRE_PROTOCOL_ORDER) {
+    const value = source[protocol];
+    const baseUrl =
+      typeof value === 'string'
+        ? value
+        : value && typeof value === 'object'
+          ? (value as { baseUrl?: unknown }).baseUrl
+          : undefined;
+    const trimmed = String(baseUrl || '').trim();
+    if (trimmed) out[protocol] = { baseUrl: trimmed };
+  }
+  return out;
+}
+
+/** 由协议端点推导渠道 type 与主 baseUrl（chat/responses 优先 openai-compatible，仅 messages 才 anthropic）。 */
+function deriveProviderTypeAndBaseUrl(endpoints: Record<string, { baseUrl: string }>): {
+  type: string;
+  baseUrl: string;
+} {
+  const firstProtocol = WIRE_PROTOCOL_ORDER.find((p) => endpoints[p]);
+  const type = firstProtocol === 'anthropic-messages' ? 'anthropic' : 'openai-compatible';
+  const baseUrl = firstProtocol ? endpoints[firstProtocol].baseUrl : '';
+  return { type, baseUrl };
+}
+
+/** 生成脱敏 Key 提示（与渠道管理页一致）。 */
+function buildKeyHint(apiKey: string): string {
+  if (!apiKey || apiKey.length < 8) return '***';
+  return `${apiKey.substring(0, 3)}***${apiKey.substring(apiKey.length - 4)}`;
 }
 
 type ModelCatalogEntry = {
@@ -137,7 +173,6 @@ export async function stepAdminInit(payload?: Record<string, unknown>): Promise<
 export async function stepChannelsInit(payload?: Record<string, unknown>): Promise<Record<string, unknown>> {
   bootstrapEnv();
   const skip = payload?.skip === true;
-  const defaultModelId = String(payload?.defaultModelId || '').trim() || undefined;
 
   return withDb(async (db) => {
     if (skip) {
@@ -145,36 +180,42 @@ export async function stepChannelsInit(payload?: Record<string, unknown>): Promi
       return { skipped: true };
     }
 
-    let created = 0;
-    for (const preset of OFFICIAL_PRESETS) {
-      const key = String(preset.key || '').trim();
-      if (!key) continue;
-      const existing = await db.collection('providers').findOne({ presetKey: key });
-      if (!existing) {
-        const formats = Array.isArray(preset.formats) ? (preset.formats as string[]) : [];
-        const modelIds = Array.isArray(preset.modelIds) ? (preset.modelIds as string[]) : [];
-        await db.collection('providers').insertOne({
-          name: String(preset.label || key),
-          type: formats[0] || 'openai-compatible',
-          authType: 'api-key',
-          baseUrl: String(preset.baseUrl || ''),
-          apiKeyCiphertext: '',
-          apiKeyHint: '未配置',
-          status: 'disabled',
-          presetKey: key,
-          supportedModels: modelIds,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        });
-        created++;
-      }
+    const name = String(payload?.name || '').trim();
+    const apiKey = String(payload?.apiKey || '').trim();
+    const endpoints = normalizeEndpoints(payload?.endpoints);
+    const defaultModelId = String(payload?.defaultModelId || '').trim() || undefined;
+
+    if (!name) throw new Error('channels.init requires payload.name');
+    if (!apiKey) throw new Error('channels.init requires payload.apiKey');
+    if (Object.keys(endpoints).length === 0) {
+      throw new Error('channels.init requires at least one protocol endpoint');
+    }
+    if (!defaultModelId) throw new Error('channels.init requires payload.defaultModelId');
+
+    const { type, baseUrl } = deriveProviderTypeAndBaseUrl(endpoints);
+
+    // 幂等：同名渠道已存在则跳过创建
+    const existing = await db.collection('agent_providers').findOne({ name });
+    if (!existing) {
+      await db.collection('agent_providers').insertOne({
+        name,
+        type,
+        authType: 'api-key',
+        baseUrl,
+        endpoints,
+        apiKeyCiphertext: EncryptionUtil.encrypt(apiKey),
+        apiKeyHint: buildKeyHint(apiKey),
+        status: 'active',
+        supportedModels: [defaultModelId],
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
     }
 
-    if (defaultModelId) {
-      await upsertBootstrapRecord(db, { defaultModelId });
-    }
+    // 记录默认模型，供 roles-tools-bots 步骤给 bot 批量设置默认模型
+    await upsertBootstrapRecord(db, { defaultModelId });
     await setStepState(db, 'channels', { status: 'done', finishedAt: new Date() });
-    return { created, defaultModelId };
+    return { created: !existing, name, defaultModelId };
   });
 }
 
@@ -186,17 +227,47 @@ export async function stepModelsInit(): Promise<Record<string, unknown>> {
   const models = (Array.isArray(catalog.models) ? catalog.models : []) as ModelCatalogEntry[];
 
   return withDb(async (db) => {
-    let created = 0;
+    const collection = db.collection('agent_model_registry');
     const now = new Date();
+
+    // 0) 导入默认外部渠道白名单（首次播种，不覆盖用户后续修改）
+    try {
+      const whitelistSeed = readJson<{ key?: string; providers?: string[] }>(
+        join(SEED_ROOT, 'models', 'provider-whitelist.json'),
+      );
+      const key = String(whitelistSeed.key || 'default').trim() || 'default';
+      const providers = Array.isArray(whitelistSeed.providers)
+        ? Array.from(new Set(whitelistSeed.providers.map((p) => String(p).trim().toLowerCase()).filter(Boolean)))
+        : [];
+      if (providers.length > 0) {
+        await db.collection('model_provider_whitelist').updateOne(
+          { key },
+          { $setOnInsert: { key, providers, createdAt: now, updatedAt: now } },
+          { upsert: true },
+        );
+      }
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.warn(
+        `[bootstrap] import provider whitelist skipped: ${error instanceof Error ? error.message : 'unknown error'}`,
+      );
+    }
+
+    // 1) 规范化 + 目录内去重（按 provider+model 与 id 两个唯一键）
+    const seen = new Set<string>();
+    const docs: Array<Record<string, unknown>> = [];
     for (const entry of models) {
       const provider = String(entry.provider || '').trim().toLowerCase();
       const modelName = String(entry.model || '').trim().toLowerCase();
       if (!provider || !modelName) continue;
-      const existing = await db.collection('agent_model_registry').findOne({ provider, model: modelName });
-      if (existing) continue;
+      const pairKey = `${provider}\u0000${modelName}`;
+      const id = buildModelId(provider, modelName);
+      if (seen.has(pairKey) || seen.has(`id\u0000${id}`)) continue;
+      seen.add(pairKey);
+      seen.add(`id\u0000${id}`);
 
       const doc: Record<string, unknown> = {
-        id: `${provider}-${modelName}`,
+        id,
         name: String(entry.name || modelName),
         provider,
         model: modelName,
@@ -212,12 +283,40 @@ export async function stepModelsInit(): Promise<Record<string, unknown>> {
       if (entry.contextLength !== undefined) doc.contextLength = entry.contextLength;
       if (entry.maxOutputLength !== undefined) doc.maxOutputLength = entry.maxOutputLength;
       if (entry.releaseDate) doc.releaseDate = entry.releaseDate;
-
-      await db.collection('agent_model_registry').insertOne(doc);
-      created++;
+      docs.push(doc);
     }
-    await setStepState(db, 'models', { status: 'done', finishedAt: new Date() });
-    return { total: models.length, created };
+
+    // 2) 一次性读出已有 provider+model，避免逐条 findOne
+    const existingPairs = await collection
+      .find({}, { projection: { provider: 1, model: 1, _id: 0 } })
+      .toArray();
+    const existingKeys = new Set(
+      existingPairs.map((e) => `${String(e.provider)}\u0000${String(e.model)}`),
+    );
+    const newDocs = docs.filter((d) => !existingKeys.has(`${d.provider}\u0000${d.model}`));
+
+    // 3) 批量写入（分块；ordered:false 容忍偶发重复，仅整块失败才抛出），逐块上报进度
+    const total = docs.length;
+    let created = 0;
+    const INSERT_BATCH = 1000;
+    await setStepState(db, 'models', { status: 'running', imported: 0, total, startedAt: new Date() });
+    for (let i = 0; i < newDocs.length; i += INSERT_BATCH) {
+      const chunk = newDocs.slice(i, i + INSERT_BATCH);
+      try {
+        const res = await collection.insertMany(chunk, { ordered: false });
+        created += res.insertedCount;
+      } catch (error) {
+        const inserted = Number(
+          (error as { result?: { insertedCount?: number } }).result?.insertedCount || 0,
+        );
+        created += inserted;
+        if (inserted === 0) throw error;
+      }
+      await setStepState(db, 'models', { status: 'running', imported: created, total });
+    }
+
+    await setStepState(db, 'models', { status: 'done', imported: created, total, finishedAt: new Date() });
+    return { total, created };
   });
 }
 

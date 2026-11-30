@@ -5,6 +5,7 @@ import { ModelManagementController } from './model-management.controller';
 import { ModelManagementService } from './model-management.service';
 import { ModelRegistry, ModelRegistrySchema } from '../../schemas/model-registry.schema';
 import { Provider, ProviderSchema } from '../../schemas/provider.schema';
+import { ModelProviderWhitelist, ModelProviderWhitelistSchema } from '../../schemas/model-provider-whitelist.schema';
 import { ModelPricingService } from './model-pricing.service';
 import { ProviderModule } from '../providers/provider.module';
 import { ProxyModule } from '../proxy/proxy.module';
@@ -14,6 +15,7 @@ import { ProxyModule } from '../proxy/proxy.module';
     MongooseModule.forFeature([
       { name: ModelRegistry.name, schema: ModelRegistrySchema },
       { name: Provider.name, schema: ProviderSchema },
+      { name: ModelProviderWhitelist.name, schema: ModelProviderWhitelistSchema },
     ]),
     ProviderModule,
     ProxyModule,

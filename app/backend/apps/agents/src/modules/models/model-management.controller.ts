@@ -53,6 +53,7 @@ export class ModelManagementController {
     @Query('accessed') accessed?: string,
     @Query('internalChannelId') internalChannelId?: string,
     @Query('deprecated') deprecated?: string,
+    @Query('whitelistedOnly') whitelistedOnly?: string,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
     @Query('sort') sort?: string,
@@ -67,6 +68,7 @@ export class ModelManagementController {
       accessed: accessed === undefined ? undefined : accessed === 'true',
       internalChannelId,
       deprecated: deprecated === undefined ? undefined : deprecated === 'true',
+      whitelistedOnly: whitelistedOnly === 'true',
       page: page ? Number(page) : undefined,
       pageSize: pageSize ? Number(pageSize) : undefined,
       sort,
@@ -89,6 +91,18 @@ export class ModelManagementController {
   @Get('providers')
   listProviders(@Query('family') family?: string) {
     return this.modelManagementService.listProviders(family);
+  }
+
+  /** 返回外部渠道白名单。 */
+  @Get('provider-whitelist')
+  getProviderWhitelist() {
+    return this.modelManagementService.getProviderWhitelist();
+  }
+
+  /** 更新外部渠道白名单。 */
+  @Put('provider-whitelist')
+  setProviderWhitelist(@Body() body: { providers?: string[] }) {
+    return this.modelManagementService.setProviderWhitelist(body?.providers ?? []);
   }
 
   @Get('recommended')

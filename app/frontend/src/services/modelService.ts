@@ -17,6 +17,7 @@ export const modelService = {
     accessed?: boolean;
     internalChannelId?: string;
     deprecated?: boolean;
+    whitelistedOnly?: boolean;
     page?: number;
     pageSize?: number;
     sort?: string;
@@ -43,6 +44,18 @@ export const modelService = {
   async getModelProviders(family?: string): Promise<ModelProviderOption[]> {
     const response = await api.get('/model-management/providers', { params: family ? { family } : undefined });
     return Array.isArray(response.data) ? response.data : [];
+  },
+
+  // 获取外部渠道白名单
+  async getProviderWhitelist(): Promise<{ providers: string[] }> {
+    const response = await api.get('/model-management/provider-whitelist');
+    return response.data;
+  },
+
+  // 更新外部渠道白名单
+  async setProviderWhitelist(providers: string[]): Promise<{ providers: string[] }> {
+    const response = await api.put('/model-management/provider-whitelist', { providers });
+    return response.data;
   },
 
   // 获取模型系列清单
