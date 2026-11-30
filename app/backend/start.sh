@@ -143,6 +143,9 @@ start_backend_service "channel" 3006 "build:channel" "start:prod:channel" "$LOG_
 # bootstrap worker（独立常驻进程，消费 Redis 初始化队列，无监听端口）
 echo "========================================"
 echo "启动 bootstrap worker..."
+# 幂等：先停掉可能残留的旧 worker，避免重复常驻进程叠加消费队列
+pkill -f 'bootstrap[-:]worker' 2>/dev/null || true
+sleep 1
 nohup env NODE_ENV="$ENV" pnpm run bootstrap:worker > "$LOG_DIR/bootstrap-worker.log" 2>&1 &
 
 echo "========================================"
