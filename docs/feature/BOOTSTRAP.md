@@ -28,6 +28,7 @@
 - `app/data/seed/teams/<team-code>/roles.json` + `bot.json`：团队模版（角色 code/name/tier/tools/permissions/promptTemplate + 半成品 bot 定义，bot 含独立 name）。
 - `app/data/seed/models/model-catalog.json`：模型库本地化快照（导入时按白名单过滤）。
 - `app/data/seed/models/provider-whitelist.json`：模型外部渠道白名单（21 渠道），`stepModelsInit` 只导入白名单内渠道的模型。
+- `app/data/seed/projects.json`：项目种子数据（name/slug/description + 管理员标记 `adminRole`/`adminIds`），在 `roles-tools-bots` 步骤完成后静默 seed 到 `projects` 集合（`project-seed-loader.ts`）。
 - DB 集合 `system_bootstrap`：`status` / `seedManifestVersion` / `installedTeamTemplate` / `defaultModelId` / `steps`（分步进度，含 `imported/total`）/ 时间戳。
 - 模型 ID 格式统一为 `{渠道}/{模型}`（如 `deepseek/deepseek-flash`）；渠道集合为 `agent_providers`。
 

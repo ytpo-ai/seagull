@@ -1,0 +1,10 @@
+{
+  "projects": [
+    {
+      "name": "Onboarding",
+      "slug": "Onboarding",
+      "description": "帮助团队体验云端到Rock客户端的任务下发",
+      "adminRole": "founder"
+    }
+  ]
+}

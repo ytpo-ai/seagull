@@ -16,6 +16,7 @@ import { EncryptionUtil } from '../../src/shared/utils/encryption.util';
 import { seedBuiltinTools } from '../seed/builtin-tool-seed';
 import { resolveFamily, buildModelId } from '../../apps/agents/src/modules/models/model-taxonomy';
 import { seedTeamRoles, seedTeamBots } from './team-seed-loader';
+import { seedProjects } from './project-seed-loader';
 import {
   SEED_ROOT,
   readJson,
@@ -373,7 +374,7 @@ export async function stepRolesToolsBotsInit(payload?: Record<string, unknown>):
   // 1. 内置工具（seedBuiltinTools 自管连接）
   const toolResult = await seedBuiltinTools('sync');
 
-  // 2. 团队角色 + 半成品 bot（复用团队模版加载器）
+  // 2. 团队角色 + 半成品 bot + 项目种子数据（复用加载器，静默 seed）
   const teamResult = await withDb(async (db) => {
     const record = await getBootstrapRecord(db);
     const defaultModelId = String(record?.defaultModelId || '').trim() || undefined;
@@ -381,6 +382,7 @@ export async function stepRolesToolsBotsInit(payload?: Record<string, unknown>):
     const defaultModel = await resolveDefaultModel(db, defaultModelId);
     const roles = await seedTeamRoles(db, team);
     const bots = await seedTeamBots(db, team, { defaultModel, defaultProviderId });
+    const projects = await seedProjects(db);
     // 全部步骤完成 → 就绪，记录当前 seed manifest 版本
     await upsertBootstrapRecord(db, {
       installedTeamTemplate: team,
@@ -388,7 +390,7 @@ export async function stepRolesToolsBotsInit(payload?: Record<string, unknown>):
       seedManifestVersion: loadManifestVersion(),
     });
     await setStepState(db, 'roles-tools-bots', { status: 'done', finishedAt: new Date() });
-    return { roles, bots };
+    return { roles, bots, projects };
   });
 
   return { toolResult, ...teamResult };

@@ -87,3 +87,4 @@
 | 2026-11-30 | `stepModelsInit` 按渠道白名单（`app/data/seed/models/provider-whitelist.json`，21 渠道）过滤导入，非白名单渠道不在启动时导入；模型写入改为批量 `insertMany` + 分块进度上报（`imported/total`），解决单条写入超时。 |
 | 2026-11-30 | 渠道步骤改为多协议端点（Chat/Responses/Messages，预填 DeepSeek，与渠道编辑页一致）；默认模型选择改为全量模型库搜索，支持 `{渠道}/{关键字}` 精确过滤，选项显示「模型名 + 模型ID（斜杠格式）」。 |
 | 2026-11-30 | 渠道/agent 集合命名统一：`providers` → `agent_providers`、`agents` → `agent_bots`、`mcp_client_servers` → `agent_mcp_client_servers`。 |
+| 2026-11-30 | 新增项目种子数据：`app/data/seed/projects.json` + `project-seed-loader.ts`，在 `roles-tools-bots` 步骤完成后静默 seed（管理员按 `adminRole=founder` 解析 bootstrap 系统管理员员工 id，slug 与 `slugifyName` 一致归一化）；manifest 版本 2 → 3。 |
