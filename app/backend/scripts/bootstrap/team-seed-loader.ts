@@ -174,7 +174,7 @@ export async function seedTeamBots(
         model: defaultModel.model,
         maxTokens: defaultModel.maxTokens || 4096,
         temperature: defaultModel.temperature ?? 0.7,
-        ...(defaultModel.topP !== undefined ? { topP: defaultModel.topP } : {}),
+        topP: defaultModel.topP ?? 1,
         ...(defaultProviderId ? { providerId: defaultProviderId } : {}),
       }
     : undefined;
