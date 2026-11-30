@@ -28,9 +28,20 @@ export interface DashboardOverview {
   byBot: DashboardBotRow[];
 }
 
+export interface DashboardCheckin {
+  id: string;
+  botName: string;
+  executor: string;
+  checkedInAt: string | null;
+}
+
 export const dashboardService = {
   async getOverview(): Promise<DashboardOverview> {
     const res = await api.get('/dashboard/overview');
+    return res.data;
+  },
+  async getCheckins(): Promise<DashboardCheckin[]> {
+    const res = await api.get('/dashboard/checkins');
     return res.data;
   },
 };

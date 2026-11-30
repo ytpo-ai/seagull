@@ -12,7 +12,11 @@ const STEPS: Array<{ key: string; command: BootstrapCommandType; title: string }
   { key: 'models', command: 'models.init', title: '模型库同步' },
   { key: 'channels', command: 'channels.init', title: '渠道初始化' },
   { key: 'roles-tools-bots', command: 'roles-tools-bots.init', title: '团队模版' },
+  { key: 'onboarding-data', command: 'onboarding-data.init', title: 'Onboarding数据' },
 ];
+
+/** 内置工具数量（与 BUILTIN_TOOLS 保持一致，供引导工作总结页展示）。 */
+const BUILTIN_TOOL_COUNT = 25;
 
 function stepIndexFromStatus(status: BootstrapStatusResponse): number {
   const steps = status.steps || {};
@@ -217,6 +221,7 @@ export default function Setup({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState(0);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [finished, setFinished] = useState(false);
 
   // 管理员
   const [email, setEmail] = useState('admin@seagull.dev');
@@ -383,7 +388,7 @@ export default function Setup({ onDone }: { onDone: () => void }) {
     if (step < STEPS.length - 1) {
       setStep(step + 1);
     } else {
-      refreshStatus().then((n) => (n.status === 'ready' ? onDone() : undefined));
+      setFinished(true);
     }
   };
 
@@ -423,6 +428,8 @@ export default function Setup({ onDone }: { onDone: () => void }) {
         );
       } else if (step === 3) {
         await dispatchAndWait('roles-tools-bots.init', { team }, 'roles-tools-bots');
+      } else if (step === 4) {
+        await dispatchAndWait('onboarding-data.init', undefined, 'onboarding-data');
       }
       next();
     } catch {
@@ -451,6 +458,49 @@ export default function Setup({ onDone }: { onDone: () => void }) {
   const modelPercent = modelProgress.total
     ? Math.min(100, Math.round(((modelProgress.imported || 0) / modelProgress.total) * 100))
     : 0;
+
+  if (finished) {
+    const summaryItems = [
+      '管理员账号初始化完成',
+      '模型库内置完成',
+      '渠道和模型设置完成',
+      `内置 ${BUILTIN_TOOL_COUNT} 个工具`,
+      `初始化 Bot 团队，${teamBots.length} 个 Bot`,
+      'Onboarding 项目创建完成',
+      'Onboarding 打卡任务创建完成',
+    ];
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
+        <div className="w-full max-w-xl bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-50 text-green-600">
+              ✓
+            </span>
+            <div>
+              <h1 className="text-xl font-semibold text-gray-900">引导工作已完成</h1>
+              <p className="text-sm text-gray-500 mt-0.5">系统已完成以下初始化：</p>
+            </div>
+          </div>
+          <ul className="mt-5 space-y-2.5">
+            {summaryItems.map((item) => (
+              <li key={item} className="flex items-start gap-2 text-sm text-gray-700">
+                <span className="mt-0.5 shrink-0 text-green-600">✓</span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+          <button
+            className="mt-6 w-full px-4 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700"
+            onClick={() => {
+              window.location.href = '/login';
+            }}
+          >
+            知晓，去登录
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
@@ -585,6 +635,26 @@ export default function Setup({ onDone }: { onDone: () => void }) {
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+          {step === 4 && (
+            <div className="space-y-4">
+              <div>
+                <h2 className="font-medium text-gray-800">Onboarding 数据</h2>
+                <p className="text-xs text-gray-500 mt-1">
+                  初始化 Onboarding 示例项目与打卡任务，用于体验「云端 → Rock 客户端任务下发」。
+                </p>
+              </div>
+              <ul className="space-y-2 text-sm text-gray-700">
+                <li className="flex items-start gap-2">
+                  <span className="mt-0.5 text-blue-600">•</span>
+                  <span>创建 Onboarding 项目（帮助团队体验云端到 Rock 客户端的任务下发）</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="mt-0.5 text-blue-600">•</span>
+                  <span>创建「Onboarding 打卡」任务（调用打卡工具在系统完成打卡）</span>
+                </li>
+              </ul>
             </div>
           )}
         </div>

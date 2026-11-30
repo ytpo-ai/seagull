@@ -19,6 +19,7 @@ import {
   stepChannelsInit,
   stepModelsInit,
   stepRolesToolsBotsInit,
+  stepOnboardingDataInit,
 } from './bootstrap-steps';
 
 const DEDUP_TTL_SECONDS = 24 * 60 * 60;
@@ -37,6 +38,8 @@ async function dispatch(command: BootstrapCommand): Promise<Record<string, unkno
       return stepModelsInit();
     case 'roles-tools-bots.init':
       return stepRolesToolsBotsInit(command.payload);
+    case 'onboarding-data.init':
+      return stepOnboardingDataInit();
     default:
       throw new Error(`Unsupported command type: ${String((command as { commandType?: string }).commandType)}`);
   }

@@ -6,6 +6,7 @@
  *   - models.init         导入 app/data/seed/models/model-catalog.json → agent_model_registry
  *   - channels.init       创建自定义渠道（可跳过；名称 + 协议端点 + API Key + 模型）
  *   - roles-tools-bots.init 内置工具 + 团队角色 + 半成品 bot
+ *   - onboarding-data.init  Onboarding 项目 + 打卡任务（独立引导步骤）
  */
 import { join } from 'path';
 import mongoose from 'mongoose';
@@ -17,6 +18,7 @@ import { seedBuiltinTools } from '../seed/builtin-tool-seed';
 import { resolveFamily, buildModelId } from '../../apps/agents/src/modules/models/model-taxonomy';
 import { seedTeamRoles, seedTeamBots } from './team-seed-loader';
 import { seedProjects } from './project-seed-loader';
+import { seedOnboardingTasks } from './task-seed-loader';
 import {
   SEED_ROOT,
   readJson,
@@ -374,7 +376,7 @@ export async function stepRolesToolsBotsInit(payload?: Record<string, unknown>):
   // 1. 内置工具（seedBuiltinTools 自管连接）
   const toolResult = await seedBuiltinTools('sync');
 
-  // 2. 团队角色 + 半成品 bot + 项目种子数据（复用加载器，静默 seed）
+  // 2. 团队角色 + 半成品 bot（复用团队模版加载器）
   const teamResult = await withDb(async (db) => {
     const record = await getBootstrapRecord(db);
     const defaultModelId = String(record?.defaultModelId || '').trim() || undefined;
@@ -382,16 +384,28 @@ export async function stepRolesToolsBotsInit(payload?: Record<string, unknown>):
     const defaultModel = await resolveDefaultModel(db, defaultModelId);
     const roles = await seedTeamRoles(db, team);
     const bots = await seedTeamBots(db, team, { defaultModel, defaultProviderId });
-    const projects = await seedProjects(db);
-    // 全部步骤完成 → 就绪，记录当前 seed manifest 版本
-    await upsertBootstrapRecord(db, {
-      installedTeamTemplate: team,
-      status: 'ready',
-      seedManifestVersion: loadManifestVersion(),
-    });
+    await upsertBootstrapRecord(db, { installedTeamTemplate: team });
     await setStepState(db, 'roles-tools-bots', { status: 'done', finishedAt: new Date() });
-    return { roles, bots, projects };
+    return { roles, bots };
   });
 
   return { toolResult, ...teamResult };
+}
+
+export async function stepOnboardingDataInit(): Promise<Record<string, unknown>> {
+  bootstrapEnv();
+  return withDb(async (db) => {
+    const projectResult = await seedProjects(db);
+    const projectIdBySlug = new Map(
+      projectResult.projects.map((p) => [p.slug, p.id] as const),
+    );
+    const taskResult = await seedOnboardingTasks(db, { projectIdBySlug });
+    // 全部步骤完成 → 就绪，记录当前 seed manifest 版本
+    await upsertBootstrapRecord(db, {
+      status: 'ready',
+      seedManifestVersion: loadManifestVersion(),
+    });
+    await setStepState(db, 'onboarding-data', { status: 'done', finishedAt: new Date() });
+    return { projects: projectResult, tasks: taskResult };
+  });
 }

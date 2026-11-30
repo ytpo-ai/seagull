@@ -78,13 +78,21 @@ async function resolveAdminIds(db: mongoose.mongo.Db, seed: ProjectSeed): Promis
 export async function seedProjects(
   db: mongoose.mongo.Db,
   options?: { dryRun?: boolean },
-): Promise<{ total: number; created: number; updated: number; skipped: number; dryRun: boolean }> {
+): Promise<{
+  total: number;
+  created: number;
+  updated: number;
+  skipped: number;
+  dryRun: boolean;
+  projects: Array<{ slug: string; name: string; id: string }>;
+}> {
   const dryRun = options?.dryRun === true;
   const { projects = [] } = loadProjects();
 
   let created = 0;
   let updated = 0;
   let skipped = 0;
+  const resolved: Array<{ slug: string; name: string; id: string }> = [];
 
   for (const seed of projects) {
     const name = String(seed.name || '').trim();
@@ -126,13 +134,18 @@ export async function seedProjects(
       );
       created++;
     }
+
+    const saved = await db.collection('projects').findOne(filter);
+    if (saved) {
+      resolved.push({ slug, name, id: String((saved as { _id?: unknown })._id) });
+    }
   }
 
   // 定义里缺少 name 的无效条目。
   const validCount = projects.filter((p) => String(p.name || '').trim()).length;
   skipped = projects.length - validCount;
 
-  return { total: projects.length, created, updated, skipped, dryRun };
+  return { total: projects.length, created, updated, skipped, dryRun, projects: resolved };
 }
 
 async function main() {

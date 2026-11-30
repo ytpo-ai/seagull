@@ -5,6 +5,7 @@ import projectService from '../services/projectService';
 import {
   dashboardService,
   DashboardTotalsMetrics,
+  DashboardCheckin,
 } from '../services/dashboardService';
 import {
   CommandLineIcon,
@@ -30,6 +31,13 @@ function formatTokens(value: number): string {
   if (v >= 1e6) return `${(v / 1e6).toFixed(2)}M`;
   if (v >= 1e3) return `${(v / 1e3).toFixed(1)}K`;
   return String(Math.round(v));
+}
+
+function formatCheckinTime(value: string | null): string {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleString('zh-CN', { hour12: false });
 }
 
 const StatCard: React.FC<{
@@ -147,6 +155,13 @@ const Dashboard: React.FC = () => {
     refetch,
   } = useQuery('dashboard-overview', dashboardService.getOverview, { retry: false });
 
+  const {
+    data: checkins = [],
+    isLoading: loadingCheckins,
+    isError: checkinsError,
+    refetch: refetchCheckins,
+  } = useQuery('dashboard-checkins', dashboardService.getCheckins, { retry: false });
+
   const botCount = useMemo(() => agents.filter((a) => a.isActive).length, [agents]);
   const projectCount = useMemo(() => projects.filter((p) => p.isActive).length, [projects]);
 
@@ -263,6 +278,54 @@ const Dashboard: React.FC = () => {
               color="#16a34a"
               format={formatTokens}
             />
+          </div>
+        )}
+      </div>
+
+      {/* Bot 打卡看板 */}
+      <div className="rounded-lg border border-gray-200 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
+          <div>
+            <p className="text-sm font-semibold text-gray-900">Bot 打卡看板</p>
+            <p className="mt-0.5 text-xs text-gray-500">展示 bot 名、执行器与打卡时间</p>
+          </div>
+        </div>
+
+        {loadingCheckins ? (
+          <div className="px-4 py-8 text-center text-sm text-gray-500">加载中…</div>
+        ) : checkinsError ? (
+          <div className="px-4 py-8 text-center text-sm text-gray-500">
+            <p>数据加载失败</p>
+            <button
+              type="button"
+              onClick={() => refetchCheckins()}
+              className="mt-2 text-blue-600 hover:underline"
+            >
+              重试
+            </button>
+          </div>
+        ) : checkins.length === 0 ? (
+          <div className="px-4 py-8 text-center text-sm text-gray-500">暂无打卡记录</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-gray-100 text-left text-xs text-gray-500">
+                  <th className="px-4 py-2.5 font-medium">Bot 名</th>
+                  <th className="px-4 py-2.5 font-medium">执行器</th>
+                  <th className="px-4 py-2.5 font-medium">打卡时间</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-50">
+                {checkins.map((c: DashboardCheckin) => (
+                  <tr key={c.id}>
+                    <td className="px-4 py-2.5 text-gray-900">{c.botName || '—'}</td>
+                    <td className="px-4 py-2.5 text-gray-700">{c.executor || '—'}</td>
+                    <td className="px-4 py-2.5 text-gray-500">{formatCheckinTime(c.checkedInAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </div>

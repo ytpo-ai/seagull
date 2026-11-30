@@ -24,6 +24,7 @@ import {
   TOOL_ID__TASK_LIST,
   TOOL_ID__TASK_GET,
   TOOL_ID__TASK_UPDATE_STATUS,
+  TOOL_ID__CHECKIN_CREATE,
 } from './builtin-tool-definitions';
 
 export const BUILTIN_TOOLS = [
@@ -542,6 +543,27 @@ export const BUILTIN_TOOLS = [
                 description: '目标状态',
               },
               reason: { type: 'string', description: '流转备注' },
+            },
+          },
+        },
+      },
+      {
+        id: TOOL_ID__CHECKIN_CREATE,
+        name: 'Bot Check-in',
+        debugInput: { executor: 'dsh', note: 'onboarding 打卡' },
+        description: '调用打卡工具在系统完成打卡（记录 bot 名、执行器与打卡时间）',
+        type: 'api_call' as const,
+        category: 'Task Management',
+        authFree: true,
+        requiredPermissions: [],
+        tokenCost: 1,
+        implementation: {
+          type: 'built_in' as const,
+          parameters: {
+            type: 'object',
+            properties: {
+              executor: { type: 'string', description: '执行器（如 dsh / codex / opencode / pi）' },
+              note: { type: 'string', description: '打卡备注（可选）' },
             },
           },
         },

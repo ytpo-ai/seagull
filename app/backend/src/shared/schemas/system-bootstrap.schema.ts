@@ -12,7 +12,7 @@ import { Document } from 'mongoose';
 export const BOOTSTRAP_STATUSES = ['uninitialized', 'initializing', 'migrating', 'ready'] as const;
 export type BootstrapStatus = (typeof BOOTSTRAP_STATUSES)[number];
 
-export const BOOTSTRAP_STEPS = ['admin', 'models', 'channels', 'roles-tools-bots'] as const;
+export const BOOTSTRAP_STEPS = ['admin', 'models', 'channels', 'roles-tools-bots', 'onboarding-data'] as const;
 export type BootstrapStep = (typeof BOOTSTRAP_STEPS)[number];
 
 export type BootstrapStepState = {

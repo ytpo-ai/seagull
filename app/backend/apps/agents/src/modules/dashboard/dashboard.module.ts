@@ -5,6 +5,7 @@ import { DashboardService } from './dashboard.service';
 import { WorkItem, WorkItemSchema } from '../../schemas/work-item.schema';
 import { LlmLog, LlmLogSchema } from '../../schemas/llm-log.schema';
 import { Agent, AgentSchema } from '../../schemas/agent.schema';
+import { BotCheckin, BotCheckinSchema } from '../../schemas/bot-checkin.schema';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { Agent, AgentSchema } from '../../schemas/agent.schema';
       { name: WorkItem.name, schema: WorkItemSchema },
       { name: LlmLog.name, schema: LlmLogSchema },
       { name: Agent.name, schema: AgentSchema },
+      { name: BotCheckin.name, schema: BotCheckinSchema },
     ]),
   ],
   controllers: [DashboardController],

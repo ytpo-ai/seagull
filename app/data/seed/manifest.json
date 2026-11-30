@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "bundles": {
     "base": {
       "team": "base",
@@ -17,6 +17,7 @@
       "bot": "teams/marketing-team/bot.json"
     },
     "models": "models/model-catalog.json",
-    "projects": "projects.json"
+    "projects": "projects.json",
+    "tasks": "tasks.json"
   }
 }

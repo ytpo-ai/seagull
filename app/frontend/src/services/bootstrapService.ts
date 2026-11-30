@@ -1,7 +1,7 @@
 import api from '../lib/axios';
 
 export type BootstrapStatus = 'uninitialized' | 'initializing' | 'migrating' | 'ready';
-export type BootstrapCommandType = 'admin.init' | 'channels.init' | 'models.init' | 'roles-tools-bots.init';
+export type BootstrapCommandType = 'admin.init' | 'channels.init' | 'models.init' | 'roles-tools-bots.init' | 'onboarding-data.init';
 
 export interface BootstrapStepState {
   status?: string;

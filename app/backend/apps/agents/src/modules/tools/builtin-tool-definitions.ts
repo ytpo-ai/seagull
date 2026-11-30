@@ -26,3 +26,4 @@ export const TOOL_ID__TASK_CREATE = 'builtin.work.task.create';
 export const TOOL_ID__TASK_LIST = 'builtin.work.task.list';
 export const TOOL_ID__TASK_GET = 'builtin.work.task.show';
 export const TOOL_ID__TASK_UPDATE_STATUS = 'builtin.work.task.update-status';
+export const TOOL_ID__CHECKIN_CREATE = 'builtin.work.checkin.create';

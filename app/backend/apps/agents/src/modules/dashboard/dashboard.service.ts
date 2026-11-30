@@ -4,6 +4,7 @@ import { Model, Types } from 'mongoose';
 import { WorkItem, WorkItemDocument } from '../../schemas/work-item.schema';
 import { LlmLog, LlmLogDocument } from '../../schemas/llm-log.schema';
 import { Agent, AgentDocument } from '../../schemas/agent.schema';
+import { BotCheckin, BotCheckinDocument } from '../../schemas/bot-checkin.schema';
 
 /** Asia/Shanghai fixed offset（UTC+8，无夏令时）。 */
 const SHANGHAI_OFFSET_MS = 8 * 60 * 60 * 1000;
@@ -34,6 +35,14 @@ export interface DashboardOverview {
   counts: { executing: number; pendingReview: number };
   totals: { today: PeriodTotals; week: PeriodTotals; month: PeriodTotals };
   byBot: BotRow[];
+}
+
+/** Bot 打卡看板条目（概览页）。 */
+export interface DashboardCheckin {
+  id: string;
+  botName: string;
+  executor: string;
+  checkedInAt: Date | null;
 }
 
 type CountMap = Map<string, { today: number; week: number; month: number }>;
@@ -85,6 +94,8 @@ export class DashboardService {
     private readonly llmLogModel: Model<LlmLogDocument>,
     @InjectModel(Agent.name)
     private readonly agentModel: Model<AgentDocument>,
+    @InjectModel(BotCheckin.name)
+    private readonly checkinModel: Model<BotCheckinDocument>,
   ) {}
 
   async getOverview(now = new Date()): Promise<DashboardOverview> {
@@ -106,6 +117,23 @@ export class DashboardService {
       totals: this.summarizeTotals(byBot, taskCounts.accepted, taskCounts.assigned),
       byBot,
     };
+  }
+
+  /** 概览页「Bot 打卡看板」：按打卡时间倒序返回最近打卡记录。 */
+  async getCheckins(limit = 50): Promise<DashboardCheckin[]> {
+    const size = Math.min(200, Math.max(1, Number(limit) || 50));
+    const rows = await this.checkinModel
+      .find()
+      .sort({ checkedInAt: -1 })
+      .limit(size)
+      .lean()
+      .exec();
+    return rows.map((row) => ({
+      id: String((row as { id?: unknown }).id || ''),
+      botName: String((row as { botName?: unknown }).botName || ''),
+      executor: String((row as { executor?: unknown }).executor || ''),
+      checkedInAt: (row as { checkedInAt?: Date | null }).checkedInAt || null,
+    }));
   }
 
   private async countActiveTasks(): Promise<{ executing: number; pendingReview: number }> {

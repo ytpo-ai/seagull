@@ -10,6 +10,7 @@ import { OperationLog, OperationLogSchema } from '../../../../../src/shared/sche
 import { ApiKey, ApiKeySchema } from '../../../../../src/shared/schemas/api-key.schema';
 import { Skill, SkillSchema } from '../../schemas/agent-skill.schema';
 import { AgentRole, AgentRoleSchema } from '../../schemas/agent-role.schema';
+import { BotCheckin, BotCheckinSchema } from '../../schemas/bot-checkin.schema';
 import { ToolService } from './tool.service';
 import { ToolController } from './tool.controller';
 import { ComposioService } from './composio.service';
@@ -29,6 +30,7 @@ import {
   SkillToolHandler,
   WebToolsService,
   TaskToolHandler,
+  CheckinToolHandler,
 } from './builtin';
 import { PromptRegistryAdminModule } from '../prompt-registry/prompt-registry-admin.module';
 import { AgentToolAuthGuard } from './agent-tool-auth.guard';
@@ -64,6 +66,7 @@ import { McpClientModule } from '../mcp-client/mcp-client.module';
       { name: ApiKey.name, schema: ApiKeySchema },
       { name: Skill.name, schema: SkillSchema },
       { name: AgentRole.name, schema: AgentRoleSchema },
+      { name: BotCheckin.name, schema: BotCheckinSchema },
     ]),
   ],
   controllers: [ToolController],
@@ -86,6 +89,7 @@ import { McpClientModule } from '../mcp-client/mcp-client.module';
     AgentRoleToolHandler,
     CommunicationToolHandler,
     TaskToolHandler,
+    CheckinToolHandler,
     AgentToolAuthGuard,
   ],
   exports: [
@@ -106,6 +110,7 @@ import { McpClientModule } from '../mcp-client/mcp-client.module';
     AgentRoleToolHandler,
     CommunicationToolHandler,
     TaskToolHandler,
+    CheckinToolHandler,
     AgentToolAuthGuard,
   ],
 })

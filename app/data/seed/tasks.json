@@ -1,0 +1,11 @@
+{
+  "tasks": [
+    {
+      "title": "Onboarding打卡",
+      "description": "调用打卡工具在系统完成打卡",
+      "type": "task",
+      "projectSlug": "onboarding",
+      "priority": "medium"
+    }
+  ]
+}
