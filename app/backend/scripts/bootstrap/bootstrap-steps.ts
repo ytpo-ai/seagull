@@ -398,19 +398,26 @@ export async function stepRolesToolsBotsInit(payload?: Record<string, unknown>):
 export async function stepOnboardingDataInit(): Promise<Record<string, unknown>> {
   bootstrapEnv();
 
-  // 1. 内置工具兜底同步（含打卡工具，seedBuiltinTools 自管连接）。
-  //    迁移场景下 roles-tools-bots 步骤可能已 done 不再重跑，这里兜底确保新内置工具落库。
-  const toolResult = await seedBuiltinTools('sync');
+  // 迁移检测（独立连接）：seedManifestVersion 已存在说明是既有实例迁移，roles-tools-bots 步骤可能被跳过。
+  const isMigration = await withDb(async (db) => {
+    const record = await getBootstrapRecord(db);
+    return Number(record?.seedManifestVersion || 0) > 0;
+  });
 
-  // 2. Onboarding 项目 + 打卡任务 + rock skill + 打卡工具默认绑定（幂等，可重复执行）。
+  // 迁移兜底：重跑内置工具同步（seedBuiltinTools 自管连接）；
+  // 首次安装时 roles-tools-bots 已同步过，跳过以缩短最后一步耗时。
+  const toolResult = isMigration ? await seedBuiltinTools('sync') : { skipped: true };
+
+  // Onboarding 项目 + 打卡任务 + 兜底 skill + 打卡工具默认绑定（幂等）。
   const dataResult = await withDb(async (db) => {
     const projectResult = await seedProjects(db);
     const projectIdBySlug = new Map(
       projectResult.projects.map((p) => [p.slug, p.id] as const),
     );
     const taskResult = await seedOnboardingTasks(db, { projectIdBySlug });
-    const builtinSkills = await seedBuiltinSkills(db);
-    // 内置默认工具（打卡 + 内部消息）绑定给所有 bot（新增内置工具默认全员可用）。
+    // 迁移兜底：重跑 skill seed；首次安装时 roles-tools-bots 已 seed 过，跳过。
+    const builtinSkills = isMigration ? await seedBuiltinSkills(db) : { skipped: true };
+    // 内置默认工具（打卡 + 内部消息）绑定给所有 bot（幂等，始终执行）。
     const checkinBinding = await db.collection('agent_bots').updateMany(
       {},
       {
