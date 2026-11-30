@@ -84,10 +84,15 @@ export class ConnectorGatewayService {
     return { claims };
   }
 
-  /** 反向推送任务：归属该员工（认领 bot ∪ 专属助理，或负责人为其）的工作队列条目（含 done 终态）。 */
+  /** 反向推送任务：归属该员工（认领 bot ∪ 专属助理，或负责人为其）的工作队列条目 + 员工可见项目内的任务池（含 done 终态）。 */
   async pollTasks(employeeId: string): Promise<{ tasks: Array<Record<string, unknown>> }> {
     const botIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
-    const tasks = await this.workQueueService.listForEmployee(botIds, employeeId);
+    const projectIds = await this.listVisibleProjectIds(employeeId);
+    const [owned, pool] = await Promise.all([
+      this.workQueueService.listForEmployee(botIds, employeeId),
+      this.workQueueService.listPoolTasks(projectIds),
+    ]);
+    const tasks = [...owned, ...pool];
     const skillIds = tasks.flatMap((item) =>
       Array.isArray(item.skills)
         ? item.skills.filter((id): id is string => typeof id === 'string' && id.length > 0)
@@ -98,6 +103,19 @@ export class ConnectorGatewayService {
       `pollTasks employee=${employeeId} botIds=${botIds.join(',') || '(none)'} matched=${tasks.length}`,
     );
     return { tasks: tasks.map((item) => this.toTaskDto(item, skillNames)) };
+  }
+
+  /** 员工可见项目 id 列表；拉取失败时降级为空（任务池不显示，但不影响已归属任务下发）。 */
+  private async listVisibleProjectIds(employeeId: string): Promise<string[]> {
+    try {
+      const projects = await this.internalApiClient.listProjects(employeeId);
+      return projects.map((p) => p.id);
+    } catch (error) {
+      this.logger.warn(
+        `pollTasks listProjects failed for employee=${employeeId}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return [];
+    }
   }
 
   /** 员工可见项目列表（REQ-0072 / REQ-0080）：供 Rock 同步本地 workspace/projects 目录（含 slug 作为目录名）。 */

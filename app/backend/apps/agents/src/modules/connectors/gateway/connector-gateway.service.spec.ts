@@ -22,6 +22,7 @@ describe('ConnectorGatewayService', () => {
     };
     const workQueueService = overrides.workQueueService || {
       listForEmployee: async () => [{ id: 'w1', type: 'task', title: 'T', executorId: 'bot-1', status: 'pending' }],
+      listPoolTasks: async () => [],
       resolveSkillNames: async () => new Map<string, string>(),
     };
     const internalApiClient = overrides.internalApiClient || {
@@ -97,6 +98,7 @@ describe('ConnectorGatewayService', () => {
           employeeArg = employeeId;
           return [{ id: 'w1', type: 'task', title: 'T', executorId: 'bot-1', status: 'pending' }];
         },
+        listPoolTasks: async () => [],
         resolveSkillNames: async () => new Map<string, string>(),
       },
     });
@@ -107,12 +109,58 @@ describe('ConnectorGatewayService', () => {
     expect(employeeArg).toBe('emp-a');
   });
 
+  it('反向推送任务：合并员工可见项目内的任务池（未分配任务）', async () => {
+    let poolArg: string[] | undefined;
+    const service = buildService({
+      internalApiClient: {
+        listProjects: async () => [
+          { id: 'proj-1', name: 'P1', slug: 'p1' },
+          { id: 'proj-2', name: 'P2', slug: 'p2' },
+        ],
+      },
+      workQueueService: {
+        listForEmployee: async () => [
+          { id: 'w1', type: 'task', title: 'T', executorId: 'bot-1', status: 'pending' },
+        ],
+        listPoolTasks: async (projectIds: string[]) => {
+          poolArg = projectIds;
+          return [{ id: 'w2', type: 'task', title: 'Pool', executorId: null, status: 'pending', projectId: 'proj-1' }];
+        },
+        resolveSkillNames: async () => new Map<string, string>(),
+      },
+    });
+    const result = await service.pollTasks('emp-a');
+    expect(poolArg).toEqual(['proj-1', 'proj-2']);
+    expect(result.tasks.map((t) => t.id)).toEqual(['w1', 'w2']);
+    expect(result.tasks[1].executorId).toBeNull();
+  });
+
+  it('反向推送任务：可见项目拉取失败时降级为空任务池（仍下发已归属任务）', async () => {
+    const service = buildService({
+      internalApiClient: {
+        listProjects: async () => {
+          throw new Error('projects_api_request_failed');
+        },
+      },
+      workQueueService: {
+        listForEmployee: async () => [
+          { id: 'w1', type: 'task', title: 'T', executorId: 'bot-1', status: 'pending' },
+        ],
+        listPoolTasks: async () => [],
+        resolveSkillNames: async () => new Map<string, string>(),
+      },
+    });
+    const result = await service.pollTasks('emp-a');
+    expect(result.tasks.map((t) => t.id)).toEqual(['w1']);
+  });
+
   it('反向推送任务：解析技能 id 为 {id, name}', async () => {
     const service = buildService({
       workQueueService: {
         listForEmployee: async () => [
           { id: 'w1', type: 'task', title: 'T', executorId: 'bot-1', status: 'pending', skills: ['sk-1', 'sk-2'] },
         ],
+        listPoolTasks: async () => [],
         resolveSkillNames: async (ids: string[]) => new Map(ids.map((id) => [id, `name-${id}`])),
       },
     });

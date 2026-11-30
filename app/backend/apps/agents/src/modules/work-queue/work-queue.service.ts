@@ -569,6 +569,26 @@ export class WorkQueueService {
   }
 
   /**
+   * 供 ConnectorGateway 反向推送任务用：返回员工可见项目范围内的「任务池」未分配任务
+   * （type=task 且 assignee/executorId 均空），供 Rock 看板「任务池」列展示与领取。
+   * 范围按员工可见项目（projectId ∈ projectIds）过滤；无可见项目时返回空。
+   */
+  async listPoolTasks(projectIds: string[]): Promise<WorkItemDocument[]> {
+    if (projectIds.length === 0) return [];
+    return this.workItemModel
+      .find({
+        type: 'task',
+        status: { $ne: 'cancelled' as WorkItemStatus },
+        assignee: { $in: [null, ''] },
+        executorId: { $in: [null, ''] },
+        projectId: { $in: projectIds },
+      })
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .exec();
+  }
+
+  /**
    * 任务关联的 agent 工具回传事件（REQ-002）：按 taskId 查询 connector 事件，时间升序。
    * 供任务详情展示 tool.call/tool.result/run.complete 等执行轨迹。
    */

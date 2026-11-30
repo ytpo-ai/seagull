@@ -388,6 +388,36 @@ describe('WorkQueueService', () => {
     expect(await service.listForEmployee([], '')).toEqual([]);
   });
 
+  it('listPoolTasks：仅返回可见项目内的未分配任务（type=task 且 assignee/executorId 均空）', async () => {
+    let capturedQuery: any = null;
+    const model: any = {
+      create: async (doc: any) => doc,
+      findOne: () => ({ exec: async () => null }),
+      find: (query: any) => {
+        capturedQuery = query;
+        return { sort: () => ({ limit: () => ({ exec: async () => [item({ id: 'p1', projectId: 'proj-1' })] }) }) };
+      },
+      countDocuments: () => ({ exec: async () => 0 }),
+      findOneAndUpdate: () => ({ exec: async () => null }),
+      updateOne: () => ({ exec: async () => undefined }),
+    };
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any);
+    const result = await service.listPoolTasks(['proj-1', 'proj-2']);
+    expect(result).toHaveLength(1);
+    expect(capturedQuery).toEqual({
+      type: 'task',
+      status: { $ne: 'cancelled' },
+      assignee: { $in: [null, ''] },
+      executorId: { $in: [null, ''] },
+      projectId: { $in: ['proj-1', 'proj-2'] },
+    });
+  });
+
+  it('listPoolTasks：无可见项目时返回空列表', async () => {
+    const service = buildService();
+    expect(await service.listPoolTasks([])).toEqual([]);
+  });
+
   it('run：任务 pending → in-progress 且 executorId 设为执行 bot', async () => {
     const target = item({ type: 'task', status: 'in-progress', executorId: 'bot-1' });
     const service = buildService({
