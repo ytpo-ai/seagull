@@ -224,6 +224,8 @@ export default function Setup({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
   const [summary, setSummary] = useState<BootstrapSummary | null>(null);
+  /** 正在异步轮询执行状态的步骤 key（团队模版/Onboarding 数据等耗时步骤）。 */
+  const [pollingStep, setPollingStep] = useState<string | null>(null);
 
   // 管理员
   const [email, setEmail] = useState('admin@seagull.dev');
@@ -399,6 +401,46 @@ export default function Setup({ onDone }: { onDone: () => void }) {
     return st === 'done' || st === 'skipped';
   };
 
+  // 耗时步骤（团队模版/Onboarding 数据）异步轮询：像模型库同步一样，不阻塞 UI、不设硬超时。
+  useEffect(() => {
+    if (!pollingStep) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setInterval> | undefined;
+
+    const poll = async () => {
+      const s = await bootstrapService.getStatus().catch(() => null);
+      if (cancelled || !s) return;
+      setStatus(s);
+      const st = s.steps?.[pollingStep]?.status;
+      if (st === 'done' || st === 'skipped') {
+        if (timer) {
+          clearInterval(timer);
+          timer = undefined;
+        }
+        setPollingStep(null);
+        setRunning(false);
+        const idx = STEPS.findIndex((item) => item.key === pollingStep);
+        if (idx >= 0 && idx < STEPS.length - 1) setStep(idx + 1);
+        else setFinished(true);
+      } else if (st === 'failed') {
+        if (timer) {
+          clearInterval(timer);
+          timer = undefined;
+        }
+        setPollingStep(null);
+        setRunning(false);
+        setError(s.steps?.[pollingStep]?.error || '步骤执行失败');
+      }
+    };
+
+    poll();
+    timer = setInterval(poll, 1500);
+    return () => {
+      cancelled = true;
+      if (timer) clearInterval(timer);
+    };
+  }, [pollingStep]);
+
   const migrating = status?.status === 'migrating';
   const current = STEPS[step];
 
@@ -429,13 +471,23 @@ export default function Setup({ onDone }: { onDone: () => void }) {
           'channels',
         );
       } else if (step === 3) {
-        await dispatchAndWait('roles-tools-bots.init', { team }, 'roles-tools-bots');
+        // 团队模版耗时较长：改为异步轮询（与模型库同步一致），完成后自动进入下一步。
+        setRunning(true);
+        setError(null);
+        await bootstrapService.dispatch('roles-tools-bots.init', { team });
+        setPollingStep('roles-tools-bots');
+        return;
       } else if (step === 4) {
-        await dispatchAndWait('onboarding-data.init', undefined, 'onboarding-data');
+        setRunning(true);
+        setError(null);
+        await bootstrapService.dispatch('onboarding-data.init', undefined);
+        setPollingStep('onboarding-data');
+        return;
       }
       next();
-    } catch {
-      // 错误已在 dispatchAndWait 中记录
+    } catch (e) {
+      setRunning(false);
+      setError(e instanceof Error ? e.message : String(e));
     }
   };
 
@@ -630,6 +682,9 @@ export default function Setup({ onDone }: { onDone: () => void }) {
                 <h2 className="font-medium text-gray-800">选择团队模版</h2>
                 <p className="text-xs text-gray-500 mt-1">选择团队后，系统将按该模版批量创建 bot。</p>
               </div>
+              {running && (
+                <p className="text-sm text-blue-600">正在初始化团队模版（内置工具 / 角色 / Bot / Skill）…</p>
+              )}
               <div className="flex gap-3">
                 <label className="flex items-center gap-2 text-sm">
                   <input type="radio" name="team" checked={team === 'software-team'} onChange={() => setTeam('software-team')} />
@@ -666,6 +721,9 @@ export default function Setup({ onDone }: { onDone: () => void }) {
                   初始化 Onboarding 示例项目与打卡任务，用于体验「云端 → Rock 客户端任务下发」。
                 </p>
               </div>
+              {running && (
+                <p className="text-sm text-blue-600">正在创建 Onboarding 项目与打卡任务…</p>
+              )}
               <ul className="space-y-2 text-sm text-gray-700">
                 <li className="flex items-start gap-2">
                   <span className="mt-0.5 text-blue-600">•</span>
