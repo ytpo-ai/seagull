@@ -466,6 +466,7 @@ const WorkQueue: React.FC = () => {
   const [pageSize] = useState(20);
   const [showCreate, setShowCreate] = useState(false);
   const [createParentId, setCreateParentId] = useState<string | null>(null);
+  const [createParentProjectId, setCreateParentProjectId] = useState('');
   const [error, setError] = useState('');
   const [detailItem, setDetailItem] = useState<WorkItem | null>(null);
   const [detailEvents, setDetailEvents] = useState<WorkItemEvent[]>([]);
@@ -628,6 +629,7 @@ const WorkQueue: React.FC = () => {
           size="md"
           onClick={() => {
             setCreateParentId(null);
+            setCreateParentProjectId('');
             setShowCreate(true);
           }}
         >
@@ -754,6 +756,7 @@ const WorkQueue: React.FC = () => {
               onBlock={(item) => setReasonAction({ item })}
               onBreakdown={(item) => {
                 setCreateParentId(item.id);
+                setCreateParentProjectId(item.projectId || '');
                 setShowCreate(true);
               }}
               onAction={(fn) => run(fn)}
@@ -801,6 +804,7 @@ const WorkQueue: React.FC = () => {
                       onBlock={() => setReasonAction({ item })}
                       onBreakdown={() => {
                         setCreateParentId(item.id);
+                        setCreateParentProjectId(item.projectId || '');
                         setShowCreate(true);
                       }}
                     />
@@ -831,6 +835,7 @@ const WorkQueue: React.FC = () => {
       {showCreate && (
         <CreateTaskModal
           parentId={createParentId || undefined}
+          defaultProjectId={createParentProjectId || undefined}
           onClose={() => setShowCreate(false)}
           onCreated={async () => {
             setShowCreate(false);
@@ -1580,14 +1585,15 @@ const CreateTaskModal: React.FC<{
   onClose: () => void;
   onCreated: () => void;
   parentId?: string;
-}> = ({ onClose, onCreated, parentId }) => {
+  defaultProjectId?: string;
+}> = ({ onClose, onCreated, parentId, defaultProjectId }) => {
   const [step, setStep] = useState<CreateStep>('basic');
 
   // ---- Step 1: 基础信息 ----
   const [type, setType] = useState<WorkItemType>('task');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [projectId, setProjectId] = useState('');
+  const [projectId, setProjectId] = useState(defaultProjectId || '');
   const [assignee, setAssignee] = useState(''); // 负责人 employee id
   const [priority, setPriority] = useState('');
   const [dueAt, setDueAt] = useState('');
@@ -1677,6 +1683,7 @@ const CreateTaskModal: React.FC<{
 
   const handleNext = () => {
     if (!title.trim()) return;
+    if (type === 'task' && !projectId) return;
     setStep('assignment');
   };
 
@@ -1686,6 +1693,7 @@ const CreateTaskModal: React.FC<{
 
   const handleSubmit = async (skipAssignment = false) => {
     if (!title.trim()) return;
+    if (type === 'task' && !projectId) return;
     setSubmitting(true);
     try {
       await workQueueService.create({
@@ -1709,7 +1717,7 @@ const CreateTaskModal: React.FC<{
   };
 
   const selectedEmployee = employees.find((e) => e.id === assignee);
-  const canGoNext = title.trim().length > 0;
+  const canGoNext = title.trim().length > 0 && (type !== 'task' || !!projectId);
 
   return (
     <Sheet
@@ -1768,7 +1776,9 @@ const CreateTaskModal: React.FC<{
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-foreground mb-1">项目</label>
+                <label className="block text-sm font-medium text-foreground mb-1">
+                  项目 {type === 'task' && <span className="text-destructive">*</span>}
+                </label>
                 {loadingOptions ? (
                   <div className="w-full border border-border rounded-lg px-3 py-2 text-sm text-muted-foreground">
                     加载中…
@@ -1779,7 +1789,9 @@ const CreateTaskModal: React.FC<{
                     onChange={(e) => setProjectId(e.target.value)}
                     className="w-full"
                   >
-                    <option value="">不指定项目</option>
+                    <option value="" disabled={type === 'task'}>
+                      {type === 'task' ? '请选择项目' : '不指定项目'}
+                    </option>
                     {projects.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name}

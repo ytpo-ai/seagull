@@ -49,6 +49,10 @@ export class WorkQueueService {
     const now = new Date().toISOString();
     // 需求不参与执行分配：忽略执行者；任务指定执行者 = 预分配（D2），初始态恒为 pending（待执行）
     const isTask = input.type === 'task';
+    // 任务必须归属项目（任务池/看板按员工可见项目下发，无项目任务会变成不可见的孤儿条目）。
+    if (isTask && !String(input.projectId || '').trim()) {
+      throw new BadRequestException('task requires a projectId');
+    }
     const executorId = isTask ? input.executorId || null : null;
     const hasExecutor = isTask && !!input.executorId;
     const doc = await this.workItemModel.create({

@@ -83,12 +83,20 @@ describe('WorkQueueService', () => {
       type: 'task',
       title: '实现登录',
       createdBy: 'human-1',
+      projectId: 'proj-1',
       executorId: 'bot-1',
     });
     expect(doc.status).toBe('pending');
     expect(doc.executorId).toBe('bot-1');
     expect(doc.history).toHaveLength(1);
     expect(doc.history[0].action).toBe('assigned');
+  });
+
+  it('create：任务未指定项目时抛错', async () => {
+    const service = buildService();
+    await expect(
+      service.create({ type: 'task', title: '实现登录', createdBy: 'human-1' }),
+    ).rejects.toThrow(/projectId/);
   });
 
   it('create：需求忽略 executorId（executorId 恒 null）', async () => {
