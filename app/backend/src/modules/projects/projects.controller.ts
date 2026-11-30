@@ -20,8 +20,6 @@ import {
   AddMemberDto,
 } from './dto/project.dto';
 
-const INTERNAL_CONTEXT_SECRET = process.env.INTERNAL_CONTEXT_SECRET || 'internal-context-secret';
-
 @Controller('projects')
 export class ProjectsController {
   private readonly logger = new Logger(ProjectsController.name);
@@ -40,7 +38,10 @@ export class ProjectsController {
       return null;
     }
 
-    if (!verifyEncodedContext(encoded, signature, INTERNAL_CONTEXT_SECRET)) {
+    // 惰性读取密钥：模块级常量会在 ConfigModule 加载 .env 之前求值，
+    // 导致永远取到默认值；这里改为每次请求时实时读取，与 gateway/agents 签名侧保持一致。
+    const contextSecret = process.env.INTERNAL_CONTEXT_SECRET || 'internal-context-secret';
+    if (!verifyEncodedContext(encoded, signature, contextSecret)) {
       this.logger.debug('User context signature verification failed, treating as internal call');
       return null;
     }
