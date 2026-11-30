@@ -120,7 +120,7 @@ export async function seedBuiltinSkills(db: mongoose.mongo.Db, options?: { dryRu
       await db.collection('agent_skills').updateOne(
         { slug },
         {
-          $set: { ...doc, id },
+          $set: doc,
           $setOnInsert: {
             id,
             createdAt: now,
