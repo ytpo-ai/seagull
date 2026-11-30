@@ -296,7 +296,6 @@ export class AgentMasterToolHandler {
           ...((profile as any)?.permissions || []),
           ...((profile as any)?.permissionsManual || []),
           ...((profile as any)?.permissionsDerived || []),
-          ...((profile as any)?.capabilities || []),
         ]
           .map((item) => String(item || '').trim())
           .filter(Boolean),
@@ -333,7 +332,7 @@ export class AgentMasterToolHandler {
         id: plain.id || plain._id?.toString?.() || plain._id,
         name: plain.name,
         role: role?.name || profile.role,
-        capabilitySet: Array.from(new Set([...(plain.capabilities || []), ...((profile as any).permissions || profile.capabilities || [])])).slice(0, 12),
+        capabilitySet: Array.from(new Set([...(plain.capabilities || []), ...((profile as any).capabilities || [])])).slice(0, 12),
         tools: enrichedTools,
         _skillIds: Array.from(new Set((plain.skills || []).map((item: any) => String(item || '').trim()).filter(Boolean))),
         exposed: profile.exposed === true,
@@ -443,16 +442,15 @@ export class AgentMasterToolHandler {
 
     const rows = await this.agentRoleModel
       .find({ id: { $in: uniqueRoleIds } })
-      .select({ id: 1, code: 1, name: 1, capabilities: 1, permissions: 1, permissionsManual: 1, permissionsDerived: 1 })
+      .select({ id: 1, code: 1, name: 1, permissions: 1, permissionsManual: 1, permissionsDerived: 1 })
       .lean()
-      .exec() as Array<{ id: string; code: string; name?: string; capabilities?: string[]; permissions?: string[]; permissionsManual?: string[]; permissionsDerived?: string[] }>;
+      .exec() as Array<{ id: string; code: string; name?: string; permissions?: string[]; permissionsManual?: string[]; permissionsDerived?: string[] }>;
 
     for (const role of rows) {
       const roleId = String(role.id || '').trim();
       const code = String(role.code || '').trim();
       const name = String(role.name || role.code || '').trim();
       const permissions = normalizeStringArray([
-        ...(role.capabilities || []),
         ...(role.permissions || []),
         ...(role.permissionsManual || []),
         ...(role.permissionsDerived || []),

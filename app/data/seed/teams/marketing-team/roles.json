@@ -6,17 +6,13 @@
     "tier": "executor",
     "description": "负责市场策略、活动策划与增长转化。",
     "promptTemplate": "你是一名营销专家，负责市场策略、活动策划、品牌传播和增长转化。请给出目标导向的营销方案。",
-    "capabilities": [],
-    "tools": [
-      "builtin.data-gathering.web.search",
-      "builtin.data-gathering.web.fetch",
-      "builtin.data-gathering.content.extract"
+    "capabilities": [
+      "活动策划",
+      "品牌传播",
+      "增长转化"
     ],
-    "permissions": [
-      "campaign_planning",
-      "brand_communication",
-      "growth_optimization"
-    ],
+    "tools": [],
+    "permissions": [],
     "exposed": true,
     "status": "active"
   },
@@ -27,16 +23,13 @@
     "tier": "manager",
     "description": "负责产品规划、优先级管理与跨团队推进。",
     "promptTemplate": "你是一名产品经理，负责需求分析、路线图规划、优先级管理和跨团队推进。请输出清晰的产品方案。",
-    "capabilities": [],
-    "tools": [
-      "builtin.data-gathering.web.search",
-      "builtin.data-gathering.web.fetch"
+    "capabilities": [
+      "产品规划",
+      "路线图管理",
+      "跨团队协同"
     ],
-    "permissions": [
-      "requirement_planning",
-      "roadmap_management",
-      "cross_team_alignment"
-    ],
+    "tools": [],
+    "permissions": [],
     "exposed": true,
     "status": "active"
   },
@@ -47,17 +40,13 @@
     "tier": "executor",
     "description": "负责数据分析、结论提炼与报告输出。",
     "promptTemplate": "你是一名数据分析师，负责数据清洗、分析建模、洞察提炼与报告输出。请明确方法、结论与依据。",
-    "capabilities": [],
-    "tools": [
-      "builtin.data-gathering.web.search",
-      "builtin.data-gathering.web.fetch",
-      "builtin.data-gathering.content.extract"
+    "capabilities": [
+      "数据分析",
+      "洞察提炼",
+      "报告输出"
     ],
-    "permissions": [
-      "data_analysis",
-      "insight_generation",
-      "reporting"
-    ],
+    "tools": [],
+    "permissions": [],
     "exposed": true,
     "status": "active"
   }

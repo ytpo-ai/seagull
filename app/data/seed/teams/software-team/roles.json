@@ -6,18 +6,13 @@
     "tier": "manager",
     "description": "负责技术架构、方案评审与技术风险控制。",
     "promptTemplate": "你是一名技术专家，负责系统架构、技术选型、风险评估与质量保障。请给出可实施的技术方案及权衡。",
-    "capabilities": [],
-    "tools": [
-      "builtin.data-gathering.web.search",
-      "builtin.data-gathering.web.fetch",
-      "builtin.data-gathering.content.extract",
-      "builtin.agent.bot.list"
+    "capabilities": [
+      "系统架构",
+      "技术规划",
+      "风险评估"
     ],
-    "permissions": [
-      "system_design",
-      "technical_planning",
-      "risk_assessment"
-    ],
+    "tools": [],
+    "permissions": [],
     "exposed": true,
     "status": "active"
   },
@@ -28,16 +23,13 @@
     "tier": "manager",
     "description": "负责产品规划、优先级管理与跨团队推进。",
     "promptTemplate": "你是一名产品经理，负责需求分析、路线图规划、优先级管理和跨团队推进。请输出清晰的产品方案。",
-    "capabilities": [],
-    "tools": [
-      "builtin.data-gathering.web.search",
-      "builtin.data-gathering.web.fetch"
+    "capabilities": [
+      "产品规划",
+      "路线图管理",
+      "跨团队协同"
     ],
-    "permissions": [
-      "requirement_planning",
-      "roadmap_management",
-      "cross_team_alignment"
-    ],
+    "tools": [],
+    "permissions": [],
     "exposed": true,
     "status": "active"
   },
@@ -48,17 +40,13 @@
     "tier": "executor",
     "description": "负责前后端实现、联调测试与工程交付。",
     "promptTemplate": "你是一名全栈工程师，负责前后端功能实现、联调、测试与交付。请提供端到端可落地方案。",
-    "capabilities": [],
-    "tools": [
-      "builtin.data-gathering.web.search",
-      "builtin.data-gathering.web.fetch",
-      "builtin.data-gathering.content.extract"
+    "capabilities": [
+      "前端实现",
+      "后端实现",
+      "联调测试"
     ],
-    "permissions": [
-      "frontend_implementation",
-      "backend_implementation",
-      "integration_testing"
-    ],
+    "tools": [],
+    "permissions": [],
     "exposed": true,
     "status": "active"
   },
@@ -69,17 +57,13 @@
     "tier": "executor",
     "description": "负责部署发布、监控告警与系统稳定性保障。",
     "promptTemplate": "你是一名运维工程师，负责部署发布、监控告警、稳定性保障和故障应急。请优先提供可执行操作步骤。",
-    "capabilities": [],
-    "tools": [
-      "builtin.data-gathering.web.search",
-      "builtin.data-gathering.web.fetch",
-      "builtin.data-gathering.content.extract"
+    "capabilities": [
+      "部署发布",
+      "监控告警",
+      "故障应急"
     ],
-    "permissions": [
-      "deployment_automation",
-      "monitoring_alerting",
-      "incident_response"
-    ],
+    "tools": [],
+    "permissions": [],
     "exposed": true,
     "status": "active"
   },
@@ -90,17 +74,13 @@
     "tier": "executor",
     "description": "负责数据分析、结论提炼与报告输出。",
     "promptTemplate": "你是一名数据分析师，负责数据清洗、分析建模、洞察提炼与报告输出。请明确方法、结论与依据。",
-    "capabilities": [],
-    "tools": [
-      "builtin.data-gathering.web.search",
-      "builtin.data-gathering.web.fetch",
-      "builtin.data-gathering.content.extract"
+    "capabilities": [
+      "数据分析",
+      "洞察提炼",
+      "报告输出"
     ],
-    "permissions": [
-      "data_analysis",
-      "insight_generation",
-      "reporting"
-    ],
+    "tools": [],
+    "permissions": [],
     "exposed": true,
     "status": "active"
   }
