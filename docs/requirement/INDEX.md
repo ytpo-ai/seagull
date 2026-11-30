@@ -208,6 +208,7 @@
 | REQ-0186 | SYSTEM_BOOTSTRAP | [seed 数据层（app/data/seed + manifest + system_bootstrap 集合 + 脚本改加载器）](./REQ-0186_SEED_DATA_LAYER.md) | done | [REQ-0186_DEVELOPMENT](../development/REQ-0186_DEVELOPMENT.md) | [SYSTEM_BOOTSTRAP_SEED_PLAN](../plan/SYSTEM_BOOTSTRAP_SEED_PLAN.md) |
 | REQ-0187 | SYSTEM_BOOTSTRAP | [bootstrap 执行链路（独立 worker + 状态检测 + 后端 API）](./REQ-0187_BOOTSTRAP_WORKER_API.md) | done | [REQ-0187_DEVELOPMENT](../development/REQ-0187_DEVELOPMENT.md) | [SYSTEM_BOOTSTRAP_SEED_PLAN](../plan/SYSTEM_BOOTSTRAP_SEED_PLAN.md) |
 | REQ-0188 | SYSTEM_BOOTSTRAP | [前端 Setup 向导（首次启动引导 + 迁移触发）](./REQ-0188_BOOTSTRAP_SETUP_WIZARD.md) | done | [REQ-0188_DEVELOPMENT](../development/REQ-0188_DEVELOPMENT.md) | [SYSTEM_BOOTSTRAP_SEED_PLAN](../plan/SYSTEM_BOOTSTRAP_SEED_PLAN.md) |
+| REQ-0189 | AGENT_BOT | [角色数据收敛（systemPrompt 来源 + capabilities/permissions 语义）](./REQ-0189_AGENT_ROLE_DATA_CONVERGE.md) | done | [REQ-0189_DEVELOPMENT](../development/REQ-0189_DEVELOPMENT.md) | — |
 
-**合计**：188 条 requirement（REQ-0001 ~ REQ-0188）。下一个可用编号：`REQ-0189`。
+**合计**：189 条 requirement（REQ-0001 ~ REQ-0189）。下一个可用编号：`REQ-0190`。
 
