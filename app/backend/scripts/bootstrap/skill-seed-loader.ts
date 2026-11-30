@@ -49,7 +49,7 @@ type SkillSeedResult = {
   binding: { assistantBots: number; bound: number; defaultActiveIds: string[] };
 };
 
-export async function seedRockSkills(db: mongoose.mongo.Db, options?: { dryRun?: boolean }): Promise<SkillSeedResult> {
+export async function seedBuiltinSkills(db: mongoose.mongo.Db, options?: { dryRun?: boolean }): Promise<SkillSeedResult> {
   const dryRun = options?.dryRun === true;
   const files = existsSync(SKILLS_DIR)
     ? readdirSync(SKILLS_DIR)
@@ -173,7 +173,7 @@ async function main() {
   await mongoose.connect(getMongoUri());
   try {
     const db = mongoose.connection.db!;
-    const result = await seedRockSkills(db, { dryRun });
+    const result = await seedBuiltinSkills(db, { dryRun });
     // eslint-disable-next-line no-console
     console.log('[skill-seed-loader] rock skills:', JSON.stringify(result));
   } finally {

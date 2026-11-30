@@ -19,8 +19,8 @@ import { resolveFamily, buildModelId } from '../../apps/agents/src/modules/model
 import { seedTeamRoles, seedTeamBots } from './team-seed-loader';
 import { seedProjects } from './project-seed-loader';
 import { seedOnboardingTasks } from './task-seed-loader';
-import { seedRockSkills } from './skill-seed-loader';
-import { TOOL_ID__CHECKIN_CREATE } from '../../apps/agents/src/modules/tools/builtin-tool-definitions';
+import { seedBuiltinSkills } from './skill-seed-loader';
+import { TOOL_ID__CHECKIN_CREATE, TOOL_ID__SEND_INTERNAL_MESSAGE } from '../../apps/agents/src/modules/tools/builtin-tool-definitions';
 import {
   SEED_ROOT,
   readJson,
@@ -386,10 +386,10 @@ export async function stepRolesToolsBotsInit(payload?: Record<string, unknown>):
     const defaultModel = await resolveDefaultModel(db, defaultModelId);
     const roles = await seedTeamRoles(db, team);
     const bots = await seedTeamBots(db, team, { defaultModel, defaultProviderId });
-    const rockSkills = await seedRockSkills(db);
+    const builtinSkills = await seedBuiltinSkills(db);
     await upsertBootstrapRecord(db, { installedTeamTemplate: team });
     await setStepState(db, 'roles-tools-bots', { status: 'done', finishedAt: new Date() });
-    return { roles, bots, rockSkills };
+    return { roles, bots, builtinSkills };
   });
 
   return { toolResult, ...teamResult };
@@ -409,11 +409,14 @@ export async function stepOnboardingDataInit(): Promise<Record<string, unknown>>
       projectResult.projects.map((p) => [p.slug, p.id] as const),
     );
     const taskResult = await seedOnboardingTasks(db, { projectIdBySlug });
-    const rockSkills = await seedRockSkills(db);
-    // 打卡工具默认绑定给所有 bot（REQ-0195：新增内置工具默认全员可用）。
+    const builtinSkills = await seedBuiltinSkills(db);
+    // 内置默认工具（打卡 + 内部消息）绑定给所有 bot（新增内置工具默认全员可用）。
     const checkinBinding = await db.collection('agent_bots').updateMany(
       {},
-      { $addToSet: { tools: TOOL_ID__CHECKIN_CREATE }, $set: { updatedAt: new Date() } },
+      {
+        $addToSet: { tools: { $each: [TOOL_ID__CHECKIN_CREATE, TOOL_ID__SEND_INTERNAL_MESSAGE] } },
+        $set: { updatedAt: new Date() },
+      },
     );
     // 全部步骤完成 → 就绪，记录当前 seed manifest 版本
     await upsertBootstrapRecord(db, {
@@ -424,7 +427,7 @@ export async function stepOnboardingDataInit(): Promise<Record<string, unknown>>
     return {
       projects: projectResult,
       tasks: taskResult,
-      rockSkills,
+      builtinSkills,
       checkinBound: checkinBinding.modifiedCount,
     };
   });
