@@ -19,6 +19,7 @@ import { resolveFamily, buildModelId } from '../../apps/agents/src/modules/model
 import { seedTeamRoles, seedTeamBots } from './team-seed-loader';
 import { seedProjects } from './project-seed-loader';
 import { seedOnboardingTasks } from './task-seed-loader';
+import { seedRockSkills } from './skill-seed-loader';
 import {
   SEED_ROOT,
   readJson,
@@ -384,9 +385,10 @@ export async function stepRolesToolsBotsInit(payload?: Record<string, unknown>):
     const defaultModel = await resolveDefaultModel(db, defaultModelId);
     const roles = await seedTeamRoles(db, team);
     const bots = await seedTeamBots(db, team, { defaultModel, defaultProviderId });
+    const rockSkills = await seedRockSkills(db);
     await upsertBootstrapRecord(db, { installedTeamTemplate: team });
     await setStepState(db, 'roles-tools-bots', { status: 'done', finishedAt: new Date() });
-    return { roles, bots };
+    return { roles, bots, rockSkills };
   });
 
   return { toolResult, ...teamResult };

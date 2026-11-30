@@ -15,7 +15,7 @@ import {
 import { AgentTier, getTierByAgentRoleCode, normalizeAgentTier } from '../../../../../src/shared/agent-tier';
 import { normalizePosition } from '../../../../../src/shared/position';
 
-/** 任务回执 skill 稳定 slug（`docs/skill/rock-task-receipt.md` 同步，REQ-0076）。 */
+/** 任务回执 skill 稳定 slug（`app/data/seed/skills/rock-task-receipt.md` 同步，REQ-0076）。 */
 const RECEIPT_SKILL_SLUG = 'rock-task-receipt';
 /** 专属助理角色 code（D-035），其不绑定任务回执 skill。 */
 const ASSISTANT_ROLE_CODE = 'human-exclusive-assistant';
