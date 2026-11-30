@@ -12,7 +12,7 @@
 | Agent Session | session-77959d4e-5c3e-48e2-b6c8-237ca62b5f50 |
 | 状态 | done |
 | 创建日期 | 2026-11-29 |
-| 最后更新 | 2026-11-29 |
+| 最后更新 | 2026-11-30 |
 
 ## 2. 需求描述
 
@@ -29,7 +29,7 @@
 - [ ] `app/data/seed/manifest.json` 存在，含全局版本号 `version` 与 bundle 清单。
 - [ ] `app/data/seed/teams/software-team/` 与 `app/data/seed/teams/marketing-team/` 下各有 `roles.json` + `bot.json`，角色含 `tier` 显式字段。
 - [ ] `app/data/seed/models/model-catalog.json` 为模型库本地化快照；`app/data/seed/channels/presets.json` 为渠道预设。
-- [ ] 新增 `system_bootstrap` 集合 schema（status / seedManifestVersion / installedTeamTemplate / defaultModelId / steps / 时间戳）。
+- [ ] 新增 `system_bootstrap` 集合 schema（status / seedManifestVersion / installedTeamTemplate / defaultModelId / defaultProviderId / steps / 时间戳）。
 - [ ] `scripts/seed/` 加载器改为从 `app/data/seed/` 读数据写库，不再内联角色数据。
 - [ ] 内置工具仍以 `builtin-tool-catalog.ts` 为单一来源，不入 app/data/seed。
 
@@ -59,7 +59,7 @@
 
 | 日期 | 问题简述 | 文档 |
 |------|----------|------|
-| — | — | — |
+| 2026-11-30 | `system_bootstrap` 增加 `defaultProviderId`；`seedTeamBots` 写入完整模型对象 + 渠道 `providerId` | — |
 
 ## 5. 备注
 

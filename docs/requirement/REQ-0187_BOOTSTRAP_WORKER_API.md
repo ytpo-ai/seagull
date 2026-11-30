@@ -12,7 +12,7 @@
 | Agent Session | session-77959d4e-5c3e-48e2-b6c8-237ca62b5f50 |
 | 状态 | done |
 | 创建日期 | 2026-11-29 |
-| 最后更新 | 2026-11-29 |
+| 最后更新 | 2026-11-30 |
 
 ## 2. 需求描述
 
@@ -38,7 +38,7 @@
 
 - worker 复用 `memo-write-command-consumer.service.ts` 的 `brpop` + dedup + 重试/死信 + result channel 范式，但作为**独立 ts-node 常驻进程**（非 Nest 上下文）运行，自连 Mongo + Redis（`shared/env-loader`）。
 - 状态检测逻辑放 gateway（或 worker 内），暴露 `GET /api/bootstrap/status`；`POST /api/bootstrap/commands` 由 gateway 提供，写入 Redis list。
-- 半成品 bot 模型绑定规则：`channels.init` 选定 `defaultModelId` 后 `roles-tools-bots.init` 复用；未选则 bot `model` 留空。
+- 半成品 bot 模型绑定规则：`channels.init` 记录默认模型 `defaultModelId` 与渠道 `defaultProviderId`（`agent_providers._id`）后，`roles-tools-bots.init` 从模型库解析完整模型对象（id/name/provider/model/maxTokens/temperature/topP）并绑定渠道 `providerId`；未选渠道则 bot `model` 留空。
 
 ### 影响范围
 
@@ -60,7 +60,7 @@
 
 | 日期 | 问题简述 | 文档 |
 |------|----------|------|
-| — | — | — |
+| 2026-11-30 | 团队 bot 仅写入裸 `model.id`、未绑定渠道 `providerId`，导致模型设置展示为空 | — |
 
 ## 5. 备注
 

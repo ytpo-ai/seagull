@@ -2,7 +2,7 @@
  * 团队模版加载器（REQ-0186 数据层 → 写库）。
  * 从 app/data/seed/teams/{base,<team>} 读取 roles.json + bot.json，幂等写入：
  *   - agent_roles（按 code 幂等 upsert）
- *   - agents（半成品 bot 骨架，isActive=false，model 未绑定）
+ *   - agents（半成品 bot 骨架，isActive=false，model 按传入的默认模型/渠道绑定；未提供时留空）
  *
  * 数据源与脚本分离：本文件只做「读 JSON → 写库」，不含业务角色数据。
  * 独立运行：npx ts-node -r tsconfig-paths/register scripts/bootstrap/team-seed-loader.ts --team=software-team [--dry-run]
@@ -35,6 +35,17 @@ type BotDefaults = {
   model?: unknown;
   personality?: Record<string, number>;
   learningAbility?: number;
+};
+
+/** 团队 bot 绑定的默认模型（完整字段），由 bootstrap 步骤从模型库解析后传入。 */
+type DefaultModelSeed = {
+  id: string;
+  name: string;
+  provider: string;
+  model: string;
+  maxTokens?: number;
+  temperature?: number;
+  topP?: number;
 };
 
 type BotSeed = { roleCode: string; name: string };
@@ -140,7 +151,7 @@ export async function seedTeamRoles(db: mongoose.mongo.Db, team: string, options
 export async function seedTeamBots(
   db: mongoose.mongo.Db,
   team: string,
-  options?: { dryRun?: boolean; defaultModelId?: string },
+  options?: { dryRun?: boolean; defaultModel?: DefaultModelSeed; defaultProviderId?: string },
 ): Promise<{
   team: string;
   botCount: number;
@@ -153,6 +164,20 @@ export async function seedTeamBots(
   const roles = loadTeamRoles(team);
   const roleByCode = new Map(roles.map((r) => [String(r.code || '').trim(), r]));
   const defaults = agentsFile.defaults || {};
+  const defaultModel = options?.defaultModel;
+  const defaultProviderId = String(options?.defaultProviderId || '').trim() || undefined;
+  const model = defaultModel
+    ? {
+        id: defaultModel.id,
+        name: defaultModel.name,
+        provider: defaultModel.provider,
+        model: defaultModel.model,
+        maxTokens: defaultModel.maxTokens || 4096,
+        temperature: defaultModel.temperature ?? 0.7,
+        ...(defaultModel.topP !== undefined ? { topP: defaultModel.topP } : {}),
+        ...(defaultProviderId ? { providerId: defaultProviderId } : {}),
+      }
+    : undefined;
 
   let created = 0;
   let updated = 0;
@@ -177,7 +202,7 @@ export async function seedTeamBots(
       tools: normalizeStrings(role.tools),
       permissions: normalizeStrings(role.permissions),
       isActive: defaults.isActive === true,
-      model: options?.defaultModelId ? { id: String(options.defaultModelId).trim() } : undefined,
+      model,
       personality: defaults.personality || { workEthic: 80, creativity: 75, leadership: 70, teamwork: 80 },
       learningAbility: Number(defaults.learningAbility ?? 80),
       updatedAt: new Date(),

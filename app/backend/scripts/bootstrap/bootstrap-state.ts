@@ -17,6 +17,7 @@ export type BootstrapRecord = {
   seedManifestVersion?: number;
   installedTeamTemplate?: string;
   defaultModelId?: string;
+  defaultProviderId?: string;
   steps?: Record<string, unknown>;
   createdAt?: Date;
   updatedAt?: Date;

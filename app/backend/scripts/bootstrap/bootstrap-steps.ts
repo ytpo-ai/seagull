@@ -196,8 +196,9 @@ export async function stepChannelsInit(payload?: Record<string, unknown>): Promi
 
     // 幂等：同名渠道已存在则跳过创建
     const existing = await db.collection('agent_providers').findOne({ name });
+    let providerId: string | undefined;
     if (!existing) {
-      await db.collection('agent_providers').insertOne({
+      const inserted = await db.collection('agent_providers').insertOne({
         name,
         type,
         authType: 'api-key',
@@ -210,10 +211,13 @@ export async function stepChannelsInit(payload?: Record<string, unknown>): Promi
         createdAt: new Date(),
         updatedAt: new Date(),
       });
+      providerId = String(inserted.insertedId);
+    } else {
+      providerId = String(existing._id);
     }
 
-    // 记录默认模型，供 roles-tools-bots 步骤给 bot 批量设置默认模型
-    await upsertBootstrapRecord(db, { defaultModelId });
+    // 记录默认模型 + 渠道（_id），供 roles-tools-bots 步骤给 bot 批量绑定默认模型/渠道
+    await upsertBootstrapRecord(db, { defaultModelId, defaultProviderId: providerId });
     await setStepState(db, 'channels', { status: 'done', finishedAt: new Date() });
     return { created: !existing, name, defaultModelId };
   });
@@ -324,6 +328,41 @@ export async function stepModelsInit(): Promise<Record<string, unknown>> {
   });
 }
 
+/** 团队 bot 绑定的默认模型信息（从模型库解析出的完整字段，避免只写裸 id 导致前端展示为空）。 */
+type DefaultModelSeed = {
+  id: string;
+  name: string;
+  provider: string;
+  model: string;
+  maxTokens?: number;
+  temperature?: number;
+  topP?: number;
+};
+
+/** 按 defaultModelId 从模型库解析完整模型对象；未命中时按 `{provider}/{model}` 派生最小信息兜底。 */
+async function resolveDefaultModel(
+  db: mongoose.mongo.Db,
+  modelId: string | undefined,
+): Promise<DefaultModelSeed | undefined> {
+  if (!modelId) return undefined;
+  const doc = await db.collection('agent_model_registry').findOne({ id: modelId });
+  if (doc) {
+    return {
+      id: String(doc.id || modelId),
+      name: String(doc.name || modelId),
+      provider: String(doc.provider || '').trim(),
+      model: String(doc.model || '').trim(),
+      maxTokens: typeof doc.maxTokens === 'number' ? doc.maxTokens : undefined,
+      temperature: typeof doc.temperature === 'number' ? doc.temperature : undefined,
+      topP: typeof doc.topP === 'number' ? doc.topP : undefined,
+    };
+  }
+  const slash = modelId.indexOf('/');
+  const provider = slash > 0 ? modelId.slice(0, slash) : '';
+  const model = slash > 0 ? modelId.slice(slash + 1) : modelId;
+  return { id: modelId, name: modelId, provider, model };
+}
+
 export async function stepRolesToolsBotsInit(payload?: Record<string, unknown>): Promise<Record<string, unknown>> {
   bootstrapEnv();
   const team = String(payload?.team || '').trim();
@@ -338,8 +377,10 @@ export async function stepRolesToolsBotsInit(payload?: Record<string, unknown>):
   const teamResult = await withDb(async (db) => {
     const record = await getBootstrapRecord(db);
     const defaultModelId = String(record?.defaultModelId || '').trim() || undefined;
+    const defaultProviderId = String(record?.defaultProviderId || '').trim() || undefined;
+    const defaultModel = await resolveDefaultModel(db, defaultModelId);
     const roles = await seedTeamRoles(db, team);
-    const bots = await seedTeamBots(db, team, { defaultModelId });
+    const bots = await seedTeamBots(db, team, { defaultModel, defaultProviderId });
     // 全部步骤完成 → 就绪，记录当前 seed manifest 版本
     await upsertBootstrapRecord(db, {
       installedTeamTemplate: team,

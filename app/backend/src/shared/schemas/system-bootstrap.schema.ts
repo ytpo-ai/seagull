@@ -38,6 +38,9 @@ export class SystemBootstrap {
   @Prop({ trim: true })
   defaultModelId?: string;
 
+  @Prop({ trim: true })
+  defaultProviderId?: string;
+
   @Prop({ type: Object, default: {} })
   steps: Partial<Record<BootstrapStep, BootstrapStepState>>;
 
