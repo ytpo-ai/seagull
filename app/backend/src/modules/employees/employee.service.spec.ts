@@ -163,4 +163,54 @@ describe('EmployeeService createAndBindExclusiveAssistant', () => {
     await service.createAndBindExclusiveAssistant('emp-1');
     expect(agentClientService.createAgent).toHaveBeenCalledWith(expect.objectContaining({ isActive: false }));
   });
+
+  it('inherits skills and defaultActiveSkillIds from the template', async () => {
+    const employee: any = {
+      id: 'emp-2',
+      type: 'human',
+      name: '李四',
+      email: 'lisi@example.com',
+      exclusiveAssistantAgentId: undefined,
+      aiProxyAgentId: undefined,
+      position: undefined,
+      positionId: undefined,
+      save: async function () {
+        return this;
+      },
+    };
+    const employeeModel: any = {
+      findOne: jest.fn((query: any) => {
+        if (query?.id === 'emp-2') return { exec: async () => employee };
+        return { exec: async () => null };
+      }),
+    };
+    const agentClientService: any = {
+      getAllAgents: async () => [
+        {
+          id: 'global-agent',
+          name: '全局模版',
+          assistantTemplateScope: 'global',
+          isActive: true,
+          skills: ['skill-1', 'skill-2'],
+          defaultActiveSkillIds: ['skill-1'],
+          tools: ['builtin.foo'],
+          model: { id: 'm', name: 'M', provider: 'p', model: 'm' },
+        },
+      ],
+      getAgent: async () => null,
+      createAgent: jest.fn(async (data: any) => ({ id: 'assist-new', ...data })),
+    };
+    const positionModel: any = {
+      findOne: () => ({ lean: () => ({ exec: async () => null }) }),
+    };
+    const service = new EmployeeService(employeeModel, {} as any, positionModel, agentClientService, {} as any);
+
+    await service.createAndBindExclusiveAssistant('emp-2');
+    expect(agentClientService.createAgent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        skills: ['skill-1', 'skill-2'],
+        defaultActiveSkillIds: ['skill-1'],
+      }),
+    );
+  });
 });

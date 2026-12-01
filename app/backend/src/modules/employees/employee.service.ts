@@ -670,6 +670,11 @@ export class EmployeeService implements OnModuleInit {
     };
     const learningAbility = templateAgent?.learningAbility ?? 85;
     const config = templateAgent?.config;
+    // 模版技能继承：绑定的 skill 与默认激活 skill 一起继承（REQ-0196 增补）。
+    const skills = templateAgent?.skills?.length ? templateAgent.skills : [];
+    const defaultActiveSkillIds = templateAgent?.defaultActiveSkillIds?.length
+      ? templateAgent.defaultActiveSkillIds
+      : [];
 
     let createdAssistant: Agent;
     try {
@@ -681,6 +686,8 @@ export class EmployeeService implements OnModuleInit {
         systemPrompt,
         isActive: false, // REQ-0196：创建即禁用，接受邀请后启用
         tools,
+        skills,
+        defaultActiveSkillIds,
         permissions,
         personality,
         learningAbility,
