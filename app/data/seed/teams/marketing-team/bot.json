@@ -1,6 +1,6 @@
 {
   "defaults": {
-    "isActive": false,
+    "isActive": true,
     "model": null,
     "personality": {
       "workEthic": 80,

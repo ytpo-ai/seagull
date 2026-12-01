@@ -60,7 +60,7 @@
 
 ## 4. Skill 机制
 
-专属助理的能力由**分层 Skill** 承载（`app/data/seed/skills/rock-*.md`，boot 时按 slug 幂等写入 `agent_skills` 并绑定）：
+专属助理的能力由**分层 Skill** 承载（`app/data/seed/skills/rock-*.md`，boot 时按 slug 幂等写入 `agent_skills`；绑定关系由 `roles.json` 的 `human-exclusive-assistant.skills` / `defaultActiveSkillIds` 字段驱动，不再硬编码）：
 
 - **默认激活**：`rock-assistant-work-guidance`（工作指导）常驻，定义通用人格、工具约定与「场景 → skill」激活规则，入 `defaultActiveSkillIds`。
 - **按场景动态检索**：接到任务后按「读技能目录摘要 → 匹配 slug → `skill-get` 取全文 → 严格执行」的协议注入对应 skill，而非一次性全量注入。

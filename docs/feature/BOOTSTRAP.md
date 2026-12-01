@@ -10,7 +10,7 @@
 | Agent Session | session-2d134e30-7d44-4e38-971c-4268752315b9 |
 | 状态 | in-progress |
 | 创建日期 | 2026-11-29 |
-| 最后更新 | 2026-11-30 |
+| 最后更新 | 2026-12-01 |
 
 ## 1. 功能设计
 
@@ -19,19 +19,19 @@
 把系统「首次启动初始化」与「seed 数据/格式变化后的迁移」从手动脚本升级为**前端引导 + 后端 worker 执行**的可观测流程：
 
 - 启动后检测三态：`uninitialized`（首次启动）/ `migration_needed`（manifest 版本落后）/ `ready`。
-- 首次启动分步引导：管理员账号 → 模型库同步（按渠道白名单过滤导入 + 进度展示）→ 渠道（DeepSeek 默认 + 多协议端点 + 全量模型库选默认模型）→ 团队模版（角色 + 内置工具 + 半成品 bot，展示 bot 卡片）→ Onboarding 数据（示例项目 + 打卡任务）→ 引导工作总结页（「知晓，去登录」）。
+- 首次启动分步引导：管理员账号 → 模型库同步（按渠道白名单过滤导入 + 进度展示）→ 渠道（DeepSeek 默认 + 多协议端点 + 全量模型库选默认模型）→ 团队模版（内置工具 → 内置 skill → 角色 → 半成品 bot；专属助理绑定管理员并设为全局模版，展示 bot 卡片）→ Onboarding 数据（示例项目 + 打卡任务）→ 引导工作总结页（「知晓，去登录」）。
 - 种子数据与脚本分离：数据落 `app/data/seed/`（JSON + 全局 manifest 版本号），脚本只负责「读数据 → 写库」。
 
 ### 数据结构
 
 - `app/data/seed/manifest.json`：`{ "version": <int>, "bundles": [...] }`，全局单版本号，版本递增即触发迁移。
-- `app/data/seed/teams/<team-code>/roles.json` + `bot.json`：团队模版（角色 code/name/tier/tools/permissions/promptTemplate + 半成品 bot 定义，bot 含独立 name）。
+- `app/data/seed/teams/<team-code>/roles.json` + `bot.json`：团队模版（角色 code/name/tier/tools/skills/defaultActiveSkillIds/permissions/promptTemplate + 半成品 bot 定义，bot 含独立 name + isActive）。
 - `app/data/seed/models/model-catalog.json`：模型库本地化快照（导入时按白名单过滤）。
 - `app/data/seed/models/provider-whitelist.json`：模型外部渠道白名单（21 渠道），`stepModelsInit` 只导入白名单内渠道的模型。
 - `app/data/seed/projects.json`：项目种子数据（name/slug/description + 管理员标记 `adminRole`/`adminIds`），由 `onboarding-data` 步骤 seed 到 `projects` 集合（`project-seed-loader.ts`）。
 - `app/data/seed/tasks.json`：任务种子数据（title/description/type/projectSlug），由 `onboarding-data` 步骤 seed 到 `work_items`（`task-seed-loader.ts`，executorId 空 = 任务池）。
-- `app/data/seed/skills/`：rock skill 文档（13 个 `rock-*.md`），由 `roles-tools-bots` 步骤复用 `SkillDocLoaderService.parseContent` 解析 → 按 slug 幂等写 `agent_skills`，并绑定给专属助理 bot（`rock-assistant-work-guidance` 入 `defaultActiveSkillIds`）。
-- DB 集合 `system_bootstrap`：`status` / `seedManifestVersion` / `installedTeamTemplate` / `defaultModelId` / `steps`（分步进度，含 `imported/total`）/ 时间戳。
+- `app/data/seed/skills/`：rock skill 文档（13 个 `rock-*.md`），由 `roles-tools-bots` 步骤复用 `SkillDocLoaderService.parseContent` 解析 → 按 slug 幂等写 `agent_skills`；bot 按 `roles.json` 的 `skills`/`defaultActiveSkillIds`（slug）解析成 id 绑定（专属助理角色预置全部 rock skill，`rock-assistant-work-guidance` 入 `defaultActiveSkillIds`）。
+- DB 集合 `system_bootstrap`：`status` / `seedManifestVersion` / `installedTeamTemplate` / `defaultModelId` / `defaultProviderId` / `steps`（分步进度，含 `imported/total`）/ 时间戳。
 - 模型 ID 格式统一为 `{渠道}/{模型}`（如 `deepseek/deepseek-flash`）；渠道集合为 `agent_providers`。
 
 ### 核心逻辑

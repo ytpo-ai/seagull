@@ -16,10 +16,10 @@ import { hashPassword } from '../../src/shared/utils/password.util';
 import { EncryptionUtil } from '../../src/shared/utils/encryption.util';
 import { seedBuiltinTools } from '../seed/builtin-tool-seed';
 import { resolveFamily, buildModelId } from '../../apps/agents/src/modules/models/model-taxonomy';
-import { seedTeamRoles, seedTeamBots } from './team-seed-loader';
+import { seedTeamRoles, seedTeamBots, applyRoleSkillsToBots } from './team-seed-loader';
 import { seedProjects } from './project-seed-loader';
 import { seedOnboardingTasks } from './task-seed-loader';
-import { seedBuiltinSkills } from './skill-seed-loader';
+import { seedSkillDocs } from './skill-seed-loader';
 import { TOOL_ID__CHECKIN_CREATE, TOOL_ID__SEND_INTERNAL_MESSAGE } from '../../apps/agents/src/modules/tools/builtin-tool-definitions';
 import {
   SEED_ROOT,
@@ -368,6 +368,48 @@ async function resolveDefaultModel(
   return { id: modelId, name: modelId, provider, model };
 }
 
+/** 把专属助理 bot（seed 内置）绑定给系统管理员（founder）并设为全局模版（assistantTemplateScope=global）。 */
+async function bindExclusiveAssistantToAdmin(db: mongoose.mongo.Db): Promise<{
+  adminId?: string;
+  assistantBotId?: string;
+  bound: boolean;
+  templateSet: boolean;
+}> {
+  const admin = await db.collection('u_employees').findOne({ type: 'human', role: 'founder' });
+  const assistantBot = await db.collection('agent_bots').findOne({
+    roleId: 'role-human-exclusive-assistant',
+    seed: true,
+  });
+
+  const adminId = admin ? String((admin as { id?: unknown }).id || '').trim() || undefined : undefined;
+  const assistantBotId = assistantBot ? String(assistantBot._id) : undefined;
+  if (!adminId || !assistantBotId) {
+    return { adminId, assistantBotId, bound: false, templateSet: false };
+  }
+
+  await db.collection('u_employees').updateOne(
+    { id: adminId },
+    {
+      $set: {
+        exclusiveAssistantAgentId: assistantBotId,
+        aiProxyAgentId: assistantBotId,
+        allowAIProxy: true,
+        updatedAt: new Date(),
+      },
+    },
+  );
+  // 先清掉其它 bot 已占用的全局模版（重跑幂等，保证 seed 专属助理为唯一全局模版）
+  await db.collection('agent_bots').updateMany(
+    { _id: { $ne: assistantBot._id }, assistantTemplateScope: 'global' },
+    { $unset: { assistantTemplateScope: 1 }, $set: { updatedAt: new Date() } },
+  );
+  await db.collection('agent_bots').updateOne(
+    { _id: assistantBot._id },
+    { $set: { assistantTemplateScope: 'global', updatedAt: new Date() } },
+  );
+  return { adminId, assistantBotId, bound: true, templateSet: true };
+}
+
 export async function stepRolesToolsBotsInit(payload?: Record<string, unknown>): Promise<Record<string, unknown>> {
   bootstrapEnv();
   const team = String(payload?.team || '').trim();
@@ -378,18 +420,29 @@ export async function stepRolesToolsBotsInit(payload?: Record<string, unknown>):
   // 1. 内置工具（seedBuiltinTools 自管连接）
   const toolResult = await seedBuiltinTools('sync');
 
-  // 2. 团队角色 + 半成品 bot（复用团队模版加载器）
+  // 2. 内置 skill（写文档）→ 团队角色 → 半成品 bot → 专属助理绑定/全局模版
   const teamResult = await withDb(async (db) => {
     const record = await getBootstrapRecord(db);
     const defaultModelId = String(record?.defaultModelId || '').trim() || undefined;
     const defaultProviderId = String(record?.defaultProviderId || '').trim() || undefined;
     const defaultModel = await resolveDefaultModel(db, defaultModelId);
+
+    // 2.1 内置 skill（只写文档，产出 slug→id 供 bot 绑定）
+    const skillResult = await seedSkillDocs(db);
+    const skillIdBySlug = new Map(skillResult.skills.map((s) => [s.slug, s.id] as const));
+
+    // 2.2 团队角色
     const roles = await seedTeamRoles(db, team);
-    const bots = await seedTeamBots(db, team, { defaultModel, defaultProviderId });
-    const builtinSkills = await seedBuiltinSkills(db);
+
+    // 2.3 半成品 bot（按 role.skills 解析 slug→id）
+    const bots = await seedTeamBots(db, team, { defaultModel, defaultProviderId, skillIdBySlug });
+
+    // 2.4 专属助理绑定 Admin + 全局模版
+    const assistant = await bindExclusiveAssistantToAdmin(db);
+
     await upsertBootstrapRecord(db, { installedTeamTemplate: team });
     await setStepState(db, 'roles-tools-bots', { status: 'done', finishedAt: new Date() });
-    return { roles, bots, builtinSkills };
+    return { roles, bots, skills: skillResult, assistant };
   });
 
   return { toolResult, ...teamResult };
@@ -415,8 +468,18 @@ export async function stepOnboardingDataInit(): Promise<Record<string, unknown>>
       projectResult.projects.map((p) => [p.slug, p.id] as const),
     );
     const taskResult = await seedOnboardingTasks(db, { projectIdBySlug });
-    // 迁移兜底：重跑 skill seed；首次安装时 roles-tools-bots 已 seed 过，跳过。
-    const builtinSkills = isMigration ? await seedBuiltinSkills(db) : { skipped: true };
+    // 迁移兜底：重跑 skill 文档 seed + 按 roles.json 刷 bot 技能；首次安装时 roles-tools-bots 已处理，跳过。
+    const skillResult = isMigration ? await seedSkillDocs(db) : { skipped: true };
+    let skillApply: { skipped?: boolean; updated?: number } = { skipped: true };
+    if (isMigration) {
+      const record = await getBootstrapRecord(db);
+      const installedTeam = String(record?.installedTeamTemplate || '').trim();
+      if (installedTeam) {
+        const skillList = 'skills' in skillResult ? skillResult.skills : [];
+        const skillIdBySlug = new Map(skillList.map((s) => [s.slug, s.id] as const));
+        skillApply = await applyRoleSkillsToBots(db, installedTeam, skillIdBySlug);
+      }
+    }
     // 内置默认工具（打卡 + 内部消息）绑定给所有 bot（幂等，始终执行）。
     const checkinBinding = await db.collection('agent_bots').updateMany(
       {},
@@ -434,7 +497,8 @@ export async function stepOnboardingDataInit(): Promise<Record<string, unknown>>
     return {
       projects: projectResult,
       tasks: taskResult,
-      builtinSkills,
+      skills: skillResult,
+      skillApply,
       checkinBound: checkinBinding.modifiedCount,
     };
   });

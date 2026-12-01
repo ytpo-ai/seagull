@@ -26,6 +26,8 @@ type RoleSeed = {
   capabilities?: string[];
   tools?: string[];
   permissions?: string[];
+  skills?: string[];
+  defaultActiveSkillIds?: string[];
   exposed?: boolean;
   status?: string;
 };
@@ -48,7 +50,7 @@ type DefaultModelSeed = {
   topP?: number;
 };
 
-type BotSeed = { roleCode: string; name: string; seed?: boolean };
+type BotSeed = { roleCode: string; name: string; seed?: boolean; isActive?: boolean };
 type AgentsFile = { defaults?: BotDefaults; bots?: BotSeed[] };
 
 function readJson<T>(filePath: string): T {
@@ -89,6 +91,21 @@ async function derivePermissionsFromTools(db: mongoose.mongo.Db, tools: string[]
     (Array.isArray(t.requiredPermissions) ? t.requiredPermissions : []).map((p: any) => String(p?.id || '').trim()).filter(Boolean),
   );
   return normalizeStrings(ids);
+}
+
+/** 把角色声明的 skill slug（roles.json）解析为 agent_skills.id；未命中（未 seed）则丢弃。 */
+export function resolveRoleSkillIds(
+  role: Pick<RoleSeed, 'skills' | 'defaultActiveSkillIds'>,
+  skillIdBySlug?: Map<string, string>,
+): { skills: string[]; defaultActiveSkillIds: string[] } {
+  const resolve = (slugs?: string[]) =>
+    normalizeStrings(slugs)
+      .map((slug) => skillIdBySlug?.get(slug))
+      .filter((id): id is string => Boolean(id));
+  return {
+    skills: resolve(role.skills),
+    defaultActiveSkillIds: resolve(role.defaultActiveSkillIds),
+  };
 }
 
 export async function seedTeamRoles(db: mongoose.mongo.Db, team: string, options?: { dryRun?: boolean }): Promise<{
@@ -151,7 +168,12 @@ export async function seedTeamRoles(db: mongoose.mongo.Db, team: string, options
 export async function seedTeamBots(
   db: mongoose.mongo.Db,
   team: string,
-  options?: { dryRun?: boolean; defaultModel?: DefaultModelSeed; defaultProviderId?: string },
+  options?: {
+    dryRun?: boolean;
+    defaultModel?: DefaultModelSeed;
+    defaultProviderId?: string;
+    skillIdBySlug?: Map<string, string>;
+  },
 ): Promise<{
   team: string;
   botCount: number;
@@ -166,6 +188,7 @@ export async function seedTeamBots(
   const defaults = agentsFile.defaults || {};
   const defaultModel = options?.defaultModel;
   const defaultProviderId = String(options?.defaultProviderId || '').trim() || undefined;
+  const skillIdBySlug = options?.skillIdBySlug;
   const model = defaultModel
     ? {
         id: defaultModel.id,
@@ -191,6 +214,8 @@ export async function seedTeamBots(
     }
     const roleId = role.id || `role-${role.code}`;
     const name = String(bot.name || role.name || role.code).trim();
+    const isActive = bot.isActive !== undefined ? bot.isActive === true : defaults.isActive === true;
+    const { skills, defaultActiveSkillIds } = resolveRoleSkillIds(role, skillIdBySlug);
 
     const doc = {
       name,
@@ -201,7 +226,9 @@ export async function seedTeamBots(
       capabilities: normalizeStrings(role.capabilities),
       tools: normalizeStrings(role.tools),
       permissions: normalizeStrings(role.permissions),
-      isActive: defaults.isActive === true,
+      skills,
+      defaultActiveSkillIds,
+      isActive,
       seed: bot.seed === true,
       model,
       personality: defaults.personality || { workEthic: 80, creativity: 75, leadership: 70, teamwork: 80 },
@@ -226,6 +253,37 @@ export async function seedTeamBots(
   }
 
   return { team, botCount: (agentsFile.bots || []).length, created, updated, dryRun };
+}
+
+/** 迁移兜底：按 roles.json 的 skills/defaultActiveSkillIds 只刷 bot 的技能字段（幂等，仅对有 skill 的角色）。 */
+export async function applyRoleSkillsToBots(
+  db: mongoose.mongo.Db,
+  team: string,
+  skillIdBySlug?: Map<string, string>,
+): Promise<{ team: string; botCount: number; updated: number }> {
+  const agentsFile = loadTeamBots(team);
+  const roles = loadTeamRoles(team);
+  const roleByCode = new Map(roles.map((r) => [String(r.code || '').trim(), r]));
+
+  let botCount = 0;
+  let updated = 0;
+  for (const bot of agentsFile.bots || []) {
+    const role = roleByCode.get(String(bot.roleCode || '').trim());
+    if (!role) continue;
+    const { skills, defaultActiveSkillIds } = resolveRoleSkillIds(role, skillIdBySlug);
+    if (!skills.length && !defaultActiveSkillIds.length) continue;
+
+    botCount++;
+    const roleId = role.id || `role-${role.code}`;
+    const name = String(bot.name || role.name || role.code).trim();
+    const res = await db.collection('agent_bots').updateOne(
+      { roleId, name },
+      { $set: { skills, defaultActiveSkillIds, updatedAt: new Date() } },
+    );
+    updated += res.modifiedCount || 0;
+  }
+
+  return { team, botCount, updated };
 }
 
 async function main() {

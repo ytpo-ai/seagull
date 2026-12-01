@@ -11,7 +11,10 @@
       "品牌传播",
       "增长转化"
     ],
-    "tools": [],
+    "tools": [
+      "builtin.work.message.create",
+      "builtin.work.checkin.create"
+    ],
     "permissions": [],
     "exposed": true,
     "status": "active"
@@ -28,7 +31,10 @@
       "路线图管理",
       "跨团队协同"
     ],
-    "tools": [],
+    "tools": [
+      "builtin.work.message.create",
+      "builtin.work.checkin.create"
+    ],
     "permissions": [],
     "exposed": true,
     "status": "active"
@@ -45,7 +51,10 @@
       "洞察提炼",
       "报告输出"
     ],
-    "tools": [],
+    "tools": [
+      "builtin.work.message.create",
+      "builtin.work.checkin.create"
+    ],
     "permissions": [],
     "exposed": true,
     "status": "active"
