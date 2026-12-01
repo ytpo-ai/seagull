@@ -140,6 +140,17 @@ const Agents: React.FC = () => {
     }
     return map;
   }, [members]);
+  // 专属助理等绑定 bot：按 exclusiveAssistantAgentId / aiProxyAgentId 反查绑定员工（REQ-0202 增补）
+  const boundAssistantOwnerMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const member of members) {
+      const assistantAgentId = member.exclusiveAssistantAgentId || member.aiProxyAgentId;
+      if (assistantAgentId) {
+        map.set(assistantAgentId, member.name || member.email || member.id);
+      }
+    }
+    return map;
+  }, [members]);
   const claimableSet = useMemo(
     () => new Set(claimContext?.claimableAgentIds || []),
     [claimContext],
@@ -426,7 +437,10 @@ const Agents: React.FC = () => {
               modelChannelName={
                 providerNameMap.get((agent.model as any)?.providerId) || agent.model?.provider
               }
-              ownerName={claimedBy ? employeeNameMap.get(claimedBy) : undefined}
+              ownerName={
+                boundAssistantOwnerMap.get(resolvedId) ||
+                (claimedBy ? employeeNameMap.get(claimedBy) : undefined)
+              }
               isStartingChat={startingChatAgentId === getAgentId(agent)}
               hasAvatarLoadError={!!avatarLoadErrors[agentId]}
               onAvatarError={() => setAvatarLoadErrors((prev) => ({ ...prev, [agentId]: true }))}
