@@ -774,7 +774,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                         onClick={() =>
                           setSelectedSkillIds((prev) => (prev.includes(skill.id) ? prev : [...prev, skill.id]))
                         }
-                        className="shrink-0 inline-flex items-center justify-center rounded-md bg-primary p-1.5 text-primary-foreground hover:bg-primary/90"
+                        className="shrink-0 inline-flex items-center justify-center rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                         title="绑定"
                         aria-label="绑定"
                       >
