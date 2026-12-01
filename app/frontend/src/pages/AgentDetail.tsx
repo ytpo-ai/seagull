@@ -85,6 +85,7 @@ const AgentDetail: React.FC = () => {
   };
 
   const isExclusiveAssistant = !!agent && businessRoles.some((r) => r.id === agent.roleId && r.code === 'human-exclusive-assistant');
+  const isSeedBot = agent?.seed === true;
 
   const handleViewSessionFromLog = (sessionId: string) => {
     setPendingSessionId(sessionId);
@@ -146,6 +147,10 @@ const AgentDetail: React.FC = () => {
   };
 
   const handleDelete = () => {
+    if (agent?.seed === true) {
+      setIsDeleteOpen(false);
+      return;
+    }
     if (!agentId) {
       showToast('error', 'Bot ID 无效，无法删除');
       return;
@@ -380,10 +385,14 @@ const AgentDetail: React.FC = () => {
         open={isDeleteOpen}
         onClose={() => setIsDeleteOpen(false)}
         onConfirm={handleDelete}
-        title="删除 Bot"
-        description={`确定要删除「${agent?.name || ''}」吗？此操作不可撤销。`}
-        confirmText="删除"
-        variant="danger"
+        title={isSeedBot ? '内置 Bot 不可删除' : '删除 Bot'}
+        description={
+          isSeedBot
+            ? `「${agent?.name || ''}」是内置 Bot（seed 过程创建），不可删除。`
+            : `确定要删除「${agent?.name || ''}」吗？此操作不可撤销。`
+        }
+        confirmText={isSeedBot ? '知道了' : '删除'}
+        variant={isSeedBot ? 'default' : 'danger'}
         loading={deleteAgentMutation.isLoading}
       />
 

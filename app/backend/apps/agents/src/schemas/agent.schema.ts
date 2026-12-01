@@ -79,6 +79,10 @@ export class Agent {
   @Prop({ default: true })
   isActive: boolean;
 
+  /** 内置 seed Bot 标记（base team 4 个平台默认 Bot 不可删除，REQ-0199） */
+  @Prop({ type: Boolean, default: false })
+  seed?: boolean;
+
   /** 生命周期状态（AGENT_HANDOVER.MD §6）：active→superseded/archived；归档 agent 不再接收新任务/新记忆写入 */
   @Prop({ enum: AGENT_LIFECYCLE_STATUSES, default: 'active', index: true })
   lifecycleStatus?: AgentLifecycleStatus;

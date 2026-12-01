@@ -48,7 +48,7 @@ type DefaultModelSeed = {
   topP?: number;
 };
 
-type BotSeed = { roleCode: string; name: string };
+type BotSeed = { roleCode: string; name: string; seed?: boolean };
 type AgentsFile = { defaults?: BotDefaults; bots?: BotSeed[] };
 
 function readJson<T>(filePath: string): T {
@@ -202,6 +202,7 @@ export async function seedTeamBots(
       tools: normalizeStrings(role.tools),
       permissions: normalizeStrings(role.permissions),
       isActive: defaults.isActive === true,
+      seed: bot.seed === true,
       model,
       personality: defaults.personality || { workEthic: 80, creativity: 75, leadership: 70, teamwork: 80 },
       learningAbility: Number(defaults.learningAbility ?? 80),

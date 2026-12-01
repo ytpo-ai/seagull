@@ -519,6 +519,10 @@ export class AgentService {
     if (!existingAgent) {
       return false;
     }
+    // REQ-0199：内置 seed Bot（base team 4 个平台默认 Bot）不可删除。
+    if ((existingAgent as any).seed === true) {
+      throw new BadRequestException('内置 Bot 不可删除');
+    }
     const result = await this.agentModel.deleteOne({ _id: (existingAgent as any)._id }).exec();
     return Boolean(result.deletedCount && result.deletedCount > 0);
   }

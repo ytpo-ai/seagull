@@ -8,7 +8,7 @@ import { apiKeyService } from '../../services/apiKeyService';
 import type { ApiKey } from '../../services/apiKeyService';
 import { providerService } from '../../services/providerService';
 import { skillService } from '../../services/skillService';
-import type { PromptTemplateRef, Skill } from '../../types';
+import type { AIModel, PromptTemplateRef, Skill } from '../../types';
 import { Sheet, ConfirmDialog } from '../ui';
 import { useToast } from '../../hooks/useToast';
 import Toast from '../Toast';
@@ -86,6 +86,22 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   const { data: skills = [] } = useQuery<Skill[]>('skills-active', () => skillService.getSkills({ status: 'active' }));
   const selectedProvider = activeProviders.find((p) => p.id === selectedProviderId);
 
+  // 模型 id → 内部渠道名（Provider 名称）映射，用于模型选项「内部渠道」展示（REQ-0201）。
+  const modelChannelMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const provider of activeProviders) {
+      for (const modelId of provider.supportedModels || []) {
+        if (!map.has(modelId)) map.set(modelId, provider.name);
+      }
+    }
+    return map;
+  }, [activeProviders]);
+
+  const getModelChannelName = (model: AIModel): string => {
+    if (selectedProvider) return selectedProvider.name;
+    return modelChannelMap.get(model.id) || model.provider;
+  };
+
   // 渠道驱动的模型过滤：选择了渠道则按渠道 supportedModels 过滤，否则回退到 API Key 过滤
   const selectableModels = useMemo(() => {
     if (selectedProviderId) {
@@ -152,13 +168,10 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   const { getRoleCodeByRoleId, syncRoleChange } = useAgentFormSync({ businessRoles, toolPermissionSets });
   const selectedRoleCode = getRoleCodeByRoleId(roleId);
   const {
-    toolProviderFilter,
-    setToolProviderFilter,
     toolNamespaceFilter,
     setToolNamespaceFilter,
     allowedToolIds,
     allowedTools,
-    providerOptions,
     namespaceOptions,
     groupedTools,
   } = useAgentToolFilter({ availableTools, toolPermissionSets, selectedRoleCode });
@@ -458,7 +471,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                 <option value="">请选择模型...</option>
                 {displayModels.models.map((model) => (
                   <option key={model.id} value={model.id}>
-                    {model.name} ({model.provider}) - {formatModelPriceSummary(model)}
+                    {getModelChannelName(model)}/{model.name}-{formatModelPriceSummary(model)}
                   </option>
                 ))}
               </select>
@@ -570,21 +583,11 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
               />
               <span className="ml-2">自动赋权（默认开启）：勾选工具时自动补齐工具所需权限</span>
             </label>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              <select
-                value={toolProviderFilter}
-                onChange={(e) => setToolProviderFilter(e.target.value)}
-                className="border border-input rounded-md px-2 py-1.5 text-xs"
-              >
-                <option value="">全部 Provider</option>
-                {providerOptions.map((provider) => (
-                  <option key={provider} value={provider}>{provider}</option>
-                ))}
-              </select>
+            <div className="mb-2">
               <select
                 value={toolNamespaceFilter}
                 onChange={(e) => setToolNamespaceFilter(e.target.value)}
-                className="border border-input rounded-md px-2 py-1.5 text-xs"
+                className="border border-input rounded-md px-2 py-1.5 text-xs w-full"
               >
                 <option value="">全部 Namespace</option>
                 {namespaceOptions.map((namespace) => (

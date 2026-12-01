@@ -2,8 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { useQuery } from 'react-query';
 import { ChevronDownIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import type { Agent, Skill, Tool } from '../../types';
-import { apiKeyService } from '../../services/apiKeyService';
-import type { ApiKey } from '../../services/apiKeyService';
 import { skillService } from '../../services/skillService';
 import { toolService } from '../../services/toolService';
 import { modelService } from '../../services/modelService';
@@ -81,7 +79,6 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({ agent, roleName, tie
 
   const { data: tools = [] } = useQuery<Tool[]>('tools', toolService.getTools);
   const { data: skills = [] } = useQuery<Skill[]>(['skills-all'], () => skillService.getSkills());
-  const { data: apiKeys = [] } = useQuery<ApiKey[]>('api-keys', () => apiKeyService.getAllApiKeys());
   const { data: deprecatedModels = [] } = useQuery('deprecated-models', modelService.getDeprecatedModels, {
     staleTime: 5 * 60 * 1000,
   });
@@ -108,10 +105,6 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({ agent, roleName, tie
   const boundSkills = useMemo(() => agent.skills || [], [agent.skills]);
   const defaultActiveSkillIds = useMemo(() => new Set(agent.defaultActiveSkillIds || []), [agent.defaultActiveSkillIds]);
   const boundTools = useMemo(() => agent.tools || [], [agent.tools]);
-  const boundApiKey = useMemo(
-    () => apiKeys.find((key) => key.id === agent.apiKeyId || key._id === agent.apiKeyId),
-    [apiKeys, agent.apiKeyId],
-  );
   const dailyCostLimit = extractDailyCostBudgetLimit(agent.config as Record<string, unknown> | undefined);
   const positionLabel = agent.position ? POSITION_LABEL_MAP[agent.position] || agent.position : '';
   const promptText = (agent.systemPrompt || '').trim();
@@ -166,7 +159,6 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({ agent, roleName, tie
           <Field label="模型 ID">{agent.model?.model}</Field>
           <Field label="渠道">{channelName}</Field>
           <Field label="支持的协议">{channelProtocols === undefined || channelProtocols.length === 0 ? undefined : channelProtocols.map((p) => PROTOCOL_LABELS[p] ?? p).join(' / ')}</Field>
-          <Field label="API 密钥">{boundApiKey?.name}</Field>
           <Field label="每日 Cost 额度">{dailyCostLimit ? `$${dailyCostLimit}` : '未设置'}</Field>
         </dl>
         {isModelDeprecated && (
@@ -184,16 +176,26 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({ agent, roleName, tie
         {boundSkills.length === 0 ? (
           <EmptyHint>尚未绑定技能，可在「编辑」中从技能库选择。</EmptyHint>
         ) : (
-          <ul className="flex flex-wrap gap-2">
+          <ul className="divide-y divide-border">
             {boundSkills.map((skillId) => {
               const skill = skillMap.get(String(skillId));
+              const tags = Array.isArray(skill?.tags) ? skill.tags.filter(Boolean) : [];
               return (
-                <li
-                  key={String(skillId)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-2.5 py-1 text-xs text-foreground"
-                >
-                  <span>{skill?.name || '已下线技能'}</span>
-                  {defaultActiveSkillIds.has(String(skillId)) && <Badge variant="success">默认</Badge>}
+                <li key={String(skillId)} className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm text-foreground">{skill?.name || '已下线技能'}</p>
+                    {skill?.description && (
+                      <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{skill.description}</p>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {tags.length > 0 && (
+                      <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                        {tags.join(' / ')}
+                      </span>
+                    )}
+                    {defaultActiveSkillIds.has(String(skillId)) && <Badge variant="success">默认</Badge>}
+                  </div>
                 </li>
               );
             })}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { MagnifyingGlassIcon, PlusIcon } from '@heroicons/react/24/outline';
+import { ArrowPathIcon, MagnifyingGlassIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { TIER_FILTER_OPTIONS } from './constants';
 import type { AgentSort, TierFilter } from './types';
 import type { Project } from '../../types';
@@ -10,6 +10,8 @@ interface AgentListHeaderProps {
   searchKeyword: string;
   onSearchKeywordChange: (value: string) => void;
   onOpenCreate: () => void;
+  onRefresh: () => void;
+  isRefreshing?: boolean;
   projectIdFilter?: string;
   onProjectIdFilterChange?: (value: string | undefined) => void;
   projects?: Project[];
@@ -23,6 +25,8 @@ export const AgentListHeader: React.FC<AgentListHeaderProps> = ({
   searchKeyword,
   onSearchKeywordChange,
   onOpenCreate,
+  onRefresh,
+  isRefreshing,
   projectIdFilter,
   onProjectIdFilterChange,
   projects,
@@ -37,6 +41,15 @@ export const AgentListHeader: React.FC<AgentListHeaderProps> = ({
           <p className="mt-1 text-sm text-muted-foreground">管理和配置AI AgentBot</p>
         </div>
         <div className="flex items-center gap-3">
+          <button
+            onClick={onRefresh}
+            disabled={isRefreshing}
+            title="刷新列表"
+            className="inline-flex items-center px-3 py-2 border border-input text-sm font-medium rounded-md text-foreground hover:bg-muted disabled:opacity-50"
+          >
+            <ArrowPathIcon className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+            刷新
+          </button>
           <button
             onClick={onOpenCreate}
             className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"

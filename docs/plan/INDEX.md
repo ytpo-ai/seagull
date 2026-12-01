@@ -281,5 +281,6 @@
 | PLAN-0282 | [SYSTEM_BOOTSTRAP_SEED_PLAN.md](./SYSTEM_BOOTSTRAP_SEED_PLAN.md) | 系统启动初始化与 Seed 数据化重构 | approved |
 | PLAN-0283 | [MODEL_CHANNEL_ID_WHITELIST_PLAN.md](./MODEL_CHANNEL_ID_WHITELIST_PLAN.md) | 模型 id 归一化（`{provider}/{model}`）+ 外部渠道白名单 | approved |
 | PLAN-0284 | [EXCLUSIVE_ASSISTANT_LIFECYCLE_TEMPLATE_PLAN.md](./EXCLUSIVE_ASSISTANT_LIFECYCLE_TEMPLATE_PLAN.md) | 专属助理创建时机与全局/岗位模版优化 | done |
+| PLAN-0285 | [AGENT_BOT_MGMT_OPTIMIZATION_PLAN.md](./AGENT_BOT_MGMT_OPTIMIZATION_PLAN.md) | Seagull Bot 管理优化（不可删除 + 列表卡片 + 创建向导 + 详情页） | approved |
 
-**合计**： 261 个计划文档。
+**合计**： 262 个计划文档。

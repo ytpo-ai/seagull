@@ -11,9 +11,9 @@
     "learningAbility": 80
   },
   "bots": [
-    { "roleCode": "human-resources-manager", "name": "人事助理" },
-    { "roleCode": "human-exclusive-assistant", "name": "个人助理" },
-    { "roleCode": "meeting-assistant", "name": "会议秘书" },
-    { "roleCode": "system-builtin-agent", "name": "系统助理" }
+    { "roleCode": "human-resources-manager", "name": "Hr总监", "seed": true },
+    { "roleCode": "human-exclusive-assistant", "name": "个人助理", "seed": true },
+    { "roleCode": "meeting-assistant", "name": "会议助理", "seed": true },
+    { "roleCode": "system-builtin-agent", "name": "系统助理", "seed": true }
   ]
 }

@@ -127,6 +127,8 @@ export interface Agent {
   promptTemplateRef?: PromptTemplateRef;
   isActive: boolean;
   lifecycleStatus?: 'active' | 'superseded' | 'archived';
+  /** 内置 seed Bot 标记（base team 平台默认 Bot，不可删除，REQ-0199） */
+  seed?: boolean;
   tools: string[]; // 可使用的工具ID列表
   skills?: string[]; // 已启用技能ID列表（绑定池）
   defaultActiveSkillIds?: string[]; // 默认激活技能ID子集（⊆ skills，常驻注入全文）

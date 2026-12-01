@@ -75,6 +75,10 @@ export interface AgentCardProps {
   tierLabel: string;
   /** 所属项目名称（无项目时展示「全局」） */
   projectName?: string;
+  /** 模型渠道名（内部渠道 Provider 名称，未绑定回退外部 provider，REQ-0200） */
+  modelChannelName?: string;
+  /** Bot 主人（认领该 Bot 的员工名，未认领显示「未认领」，REQ-0200） */
+  ownerName?: string;
   isStartingChat: boolean;
   hasAvatarLoadError: boolean;
   onAvatarError: () => void;

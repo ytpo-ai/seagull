@@ -66,34 +66,32 @@ export const useAgentListData = (params: AgentListDataParams = {}) => {
     return map;
   }, [businessRoles]);
 
+  // REQ-0200：变更后主动刷新列表（invalidate + 强制 refetch，修复编辑后列表不刷新）。
+  const refreshAgents = () => {
+    queryClient.invalidateQueries('agents');
+    queryClient.refetchQueries('agents');
+  };
+
   const deleteAgentMutation = useMutation(agentService.deleteAgent, {
-    onSuccess: () => {
-      queryClient.invalidateQueries('agents');
-    },
+    onSuccess: refreshAgents,
   });
 
   const toggleAgentMutation = useMutation(
     ({ id, isActive }: { id: string; isActive: boolean }) => agentService.updateAgent(id, { isActive }),
     {
-      onSuccess: () => {
-        queryClient.invalidateQueries('agents');
-      },
+      onSuccess: refreshAgents,
     },
   );
 
   const updateAgentMutation = useMutation(
     ({ id, updates }: { id: string; updates: Partial<Agent> }) => agentService.updateAgent(id, updates),
     {
-      onSuccess: () => {
-        queryClient.invalidateQueries('agents');
-      },
+      onSuccess: refreshAgents,
     },
   );
 
   const createAgentMutation = useMutation(agentService.createAgent, {
-    onSuccess: () => {
-      queryClient.invalidateQueries('agents');
-    },
+    onSuccess: refreshAgents,
   });
 
   return {

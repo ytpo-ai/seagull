@@ -6,6 +6,7 @@ import { authService } from '../services/authService';
 import { meetingService } from '../services/meetingService';
 import projectService from '../services/projectService';
 import { connectorService } from '../services/connectorService';
+import { providerService } from '../services/providerService';
 import { employeeService, EmployeeType } from '../services/employeeService';
 import type { Agent } from '../types';
 import { useToast } from '../hooks/useToast';
@@ -101,6 +102,15 @@ const Agents: React.FC = () => {
     return map;
   }, [projects]);
 
+  const { data: activeProviders = [] } = useQuery('providers-active', providerService.listActive);
+  const providerNameMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const provider of activeProviders) {
+      if (provider?.id) map.set(provider.id, provider.name);
+    }
+    return map;
+  }, [activeProviders]);
+
   const queryClient = useQueryClient();
   const { data: currentUser } = useQuery('current-user', () => authService.getCurrentUser());
   const { data: claimContext } = useQuery('connector-claims-all', connectorService.listAllClaims);
@@ -121,6 +131,15 @@ const Agents: React.FC = () => {
     () => members.filter((member) => member.type === EmployeeType.HUMAN),
     [members],
   );
+  const employeeNameMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const member of members) {
+      if (member?.id) {
+        map.set(member.id, member.name || member.email || member.id);
+      }
+    }
+    return map;
+  }, [members]);
   const claimableSet = useMemo(
     () => new Set(claimContext?.claimableAgentIds || []),
     [claimContext],
@@ -187,23 +206,29 @@ const Agents: React.FC = () => {
           ? releaseMutation.isLoading
           : false;
 
-  const confirmTitle =
-    confirmAction?.kind === 'delete'
+  const isSeedDelete = confirmAction?.kind === 'delete' && confirmAction.agent.seed === true;
+
+  const confirmTitle = isSeedDelete
+    ? '内置 Bot 不可删除'
+    : confirmAction?.kind === 'delete'
       ? '删除 AgentBot'
       : confirmAction?.kind === 'toggle'
         ? (confirmAction.agent.isActive ? '停用 AgentBot' : '启用 AgentBot')
         : '释放认领';
 
   const confirmDescription = confirmAction
-    ? confirmAction.kind === 'delete'
-      ? `确定要删除「${confirmAction.agent.name}」吗？此操作不可撤销。`
-      : confirmAction.kind === 'toggle'
-        ? `确定要${confirmAction.agent.isActive ? '停用' : '启用'}「${confirmAction.agent.name}」吗？`
-        : `确定要释放「${confirmAction.agent.name}」的认领吗？`
+    ? isSeedDelete
+      ? `「${confirmAction.agent.name}」是内置 Bot（seed 过程创建），不可删除。`
+      : confirmAction.kind === 'delete'
+        ? `确定要删除「${confirmAction.agent.name}」吗？此操作不可撤销。`
+        : confirmAction.kind === 'toggle'
+          ? `确定要${confirmAction.agent.isActive ? '停用' : '启用'}「${confirmAction.agent.name}」吗？`
+          : `确定要释放「${confirmAction.agent.name}」的认领吗？`
     : '';
 
-  const confirmText =
-    confirmAction?.kind === 'toggle'
+  const confirmText = isSeedDelete
+    ? '知道了'
+    : confirmAction?.kind === 'toggle'
       ? (confirmAction.agent.isActive ? '停用' : '启用')
       : confirmAction?.kind === 'release'
         ? '释放'
@@ -212,6 +237,10 @@ const Agents: React.FC = () => {
   const executeConfirm = () => {
     if (!confirmAction) return;
     const { kind, agent } = confirmAction;
+    if (kind === 'delete' && agent.seed === true) {
+      setConfirmAction(null);
+      return;
+    }
     const id = getAgentId(agent);
     if (!id) {
       showToast('error', 'AgentBot ID 无效，无法执行操作');
@@ -365,6 +394,8 @@ const Agents: React.FC = () => {
         searchKeyword={searchKeyword}
         onSearchKeywordChange={setSearchKeyword}
         onOpenCreate={() => setIsCreateModalOpen(true)}
+        onRefresh={() => refetchAgents()}
+        isRefreshing={isFetching}
         projectIdFilter={projectIdFilter}
         onProjectIdFilterChange={setProjectIdFilter}
         projects={projects}
@@ -392,6 +423,10 @@ const Agents: React.FC = () => {
               roleName={getRoleDisplayName(role)}
               tierLabel={getTierLabel(agentTier)}
               projectName={agent.projectId ? projectMap.get(agent.projectId) : undefined}
+              modelChannelName={
+                providerNameMap.get((agent.model as any)?.providerId) || agent.model?.provider
+              }
+              ownerName={claimedBy ? employeeNameMap.get(claimedBy) : undefined}
               isStartingChat={startingChatAgentId === getAgentId(agent)}
               hasAvatarLoadError={!!avatarLoadErrors[agentId]}
               onAvatarError={() => setAvatarLoadErrors((prev) => ({ ...prev, [agentId]: true }))}
@@ -584,7 +619,7 @@ const Agents: React.FC = () => {
         title={confirmTitle}
         description={confirmDescription}
         confirmText={confirmText}
-        variant={confirmAction?.kind === 'toggle' ? 'default' : 'danger'}
+        variant={isSeedDelete || confirmAction?.kind === 'toggle' ? 'default' : 'danger'}
         loading={confirmLoading}
       />
 
