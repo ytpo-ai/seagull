@@ -28,7 +28,7 @@
 4. 工具设置确认已移除 provider 下拉（仅 namespace 筛选）。
 5. 技能设置去掉「类别筛选」与「已绑定/未绑定筛选」，列表拆「已绑 / 待选」两个 Tab：
    - 「已绑」：每项含「解绑」+「选为默认/取消默认」按钮。
-   - 「待选」：每项仅「绑定」按钮。
+   - 「待选」：每项仅「绑定」按钮，仅加载「全局 + bot 所属项目」的 skill（过滤其他项目 skill），并展示所属项目/全局标签。
 
 ### 2.3 验收条件
 
@@ -37,12 +37,13 @@
 - [ ] 编辑「基本信息」可修改所属项目（改绑/解绑），保存生效。
 - [ ] 工具设置无 provider 下拉。
 - [ ] 技能设置无类别/绑定筛选，拆「已绑 / 待选」两个 Tab，交互符合描述。
+- [ ] 「待选」仅加载「全局 + bot 所属项目」的 skill，并展示所属项目/全局标签。
 
 ## 3. 技术方案摘要
 
 - `CreateAgentModal`：新增 `projectId` 状态 + 「所属项目」下拉，提交透传 `projectId`；复用 `projectService.getProjects`。
 - `EditAgentModal`：Tab 类型改为 `'basic' | 'model' | 'tools' | 'skills'`，默认 `basic`；重排 Tab 按钮；新增 `projectId` 状态 + 「所属项目」下拉，保存透传 `projectId`（空串解绑）。
-- 技能设置：移除 `skillCategoryFilter` / `skillBindFilter` / `skillCategories`，新增 `skillTab: 'bound' | 'unbound'`；列表按 `selectedSkillIds` 分「已绑 / 待选」，按钮交互改造。
+- 技能设置：移除 `skillCategoryFilter` / `skillBindFilter` / `skillCategories`，新增 `skillTab: 'bound' | 'unbound'`；列表按 `selectedSkillIds` 分「已绑 / 待选」，按钮交互改造；「待选」按 `skill.projectId` 过滤（仅全局 + bot 所属项目），并展示所属项目/全局标签。
 
 ### 影响范围
 

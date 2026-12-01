@@ -86,6 +86,20 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   const { data: activeProviders = [] } = useQuery('providers-active', providerService.listActive);
   const { data: skills = [] } = useQuery<Skill[]>('skills-active', () => skillService.getSkills({ status: 'active' }));
   const { data: projects = [] } = useQuery<Project[]>('projects', projectService.getProjects);
+  const projectNameMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const project of projects) {
+      if (project?.id) map.set(project.id, project.name);
+    }
+    return map;
+  }, [projects]);
+
+  const getSkillScopeLabel = (skill: Skill): string => {
+    const skillProjectId = String(skill.projectId || '').trim();
+    if (!skillProjectId) return '全局';
+    return projectNameMap.get(skillProjectId) || '项目';
+  };
+
   const selectedProvider = activeProviders.find((p) => p.id === selectedProviderId);
 
   // 模型 id → 内部渠道名（Provider 名称）映射，用于模型选项「内部渠道」展示（REQ-0201）。
@@ -148,10 +162,16 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
     [skills, selectedSkillIds, skillMatchesKeyword],
   );
 
-  const unboundSkills = useMemo(
-    () => skills.filter((skill) => !selectedSkillIds.includes(skill.id) && skillMatchesKeyword(skill)),
-    [skills, selectedSkillIds, skillMatchesKeyword],
-  );
+  const unboundSkills = useMemo(() => {
+    const botProjectId = String(projectId || '').trim();
+    return skills.filter((skill) => {
+      if (selectedSkillIds.includes(skill.id)) return false;
+      if (!skillMatchesKeyword(skill)) return false;
+      const skillProjectId = String(skill.projectId || '').trim();
+      // 待选仅加载「全局 + bot 所属项目」的 skill，过滤掉其他项目 skill（REQ-0202）
+      return !skillProjectId || skillProjectId === botProjectId;
+    });
+  }, [skills, selectedSkillIds, skillMatchesKeyword, projectId]);
 
   const parsedCapabilities = useMemo(() => {
     return capabilitiesText
@@ -741,7 +761,12 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                   <div key={skill.id} className="border border-border rounded-md p-2 hover:bg-muted">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-foreground">{skill.name}</p>
+                        <p className="flex items-center gap-2 text-sm font-medium text-foreground">
+                          <span className="truncate">{skill.name}</span>
+                          <span className="shrink-0 inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                            {getSkillScopeLabel(skill)}
+                          </span>
+                        </p>
                         {skill.description && <p className="text-xs text-muted-foreground mt-0.5">{skill.description}</p>}
                       </div>
                       <button
