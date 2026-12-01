@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircleIcon, LockClosedIcon, GlobeAltIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import { CheckCircleIcon, LockClosedIcon, GlobeAltIcon, MagnifyingGlassIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { useQuery } from 'react-query';
 import { PromptTemplateRefPicker } from '../PromptTemplateRefPicker';
 import type { AgentTestResult } from '../../services/agentService';
@@ -774,9 +774,11 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                         onClick={() =>
                           setSelectedSkillIds((prev) => (prev.includes(skill.id) ? prev : [...prev, skill.id]))
                         }
-                        className="shrink-0 rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground hover:bg-primary/90"
+                        className="shrink-0 inline-flex items-center justify-center rounded-md bg-primary p-1.5 text-primary-foreground hover:bg-primary/90"
+                        title="绑定"
+                        aria-label="绑定"
                       >
-                        绑定
+                        <PlusIcon className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
