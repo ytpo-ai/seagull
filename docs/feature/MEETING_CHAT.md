@@ -128,7 +128,7 @@ enum ParticipantRole {
 - 会议上下文采用分层注入与 fingerprint 抑制：静态/半静态 blocks（身份基线、领域、协作、工具规格、任务信息）仅在首次或变更时注入，变更时优先增量
 - runtime 持久化分层：初始 system 快照写入 `run.metadata.initialSystemMessages` 供审计。
 - 历史描述“`agent_messages` 不落盘 system 消息”（已弃用）：当前实现在部分 tool-calling 分支会落库中间 system 消息。
-- 会议分配执行遵循闭环规则：优先由 `meeting-sensitive-planner` 技能约束“一次确认后自动执行”，回执优先输出“已分配 + 已通知 + 下一检查点”三段式结构
+- 会议分配执行遵循闭环规则：“一次确认后自动执行”，回执优先输出“已分配 + 已通知 + 下一检查点”三段式结构
 - 会议异常兜底：优先由 `meeting-resilience` 技能处理空回复/生成异常；未命中技能时自动重试一次，仍为空则返回“操作进行中，1 分钟内补充回执。”
 - 系统上下文注入顺序改为由 builder 链统一编排（identity -> toolset -> domain -> collaboration -> task -> memory），避免多源 system prompt 冲突
 - Runtime 会话落盘顺序优化：首轮运行仅落盘触发 user 消息，system 上下文通过 run metadata 审计

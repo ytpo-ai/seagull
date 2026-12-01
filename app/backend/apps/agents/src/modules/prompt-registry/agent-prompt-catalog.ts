@@ -34,7 +34,7 @@ export const AGENT_PROMPTS = {
     'meeting-execution-policy',
     'meeting',
     'meeting-execution-policy',
-    '会议执行策略请优先遵循已激活技能 `meeting-sensitive-planner` 与 `meeting-resilience`。\n' +
+    '会议执行策略请优先遵循已激活技能 `meeting-resilience`。\n' +
       '若未激活对应技能，遵循最小原则：用户明确同意后直接执行，不做重复确认。',
   ),
 

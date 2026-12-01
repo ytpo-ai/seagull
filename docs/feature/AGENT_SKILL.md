@@ -48,9 +48,8 @@
     - 若 Skill 配置了 `promptTemplateRef: { scene, role }`，运行时优先解析 PromptTemplate：解析成功则替换 `skill.content`，解析失败则回退原 `skill.content`。
     - content 加载失败时仅告警，不阻断任务执行（fail-open）。
    - 当前内置场景映射：
-     - 会议执行与异常：`meeting-sensitive-planner`、`meeting-resilience`
+     - 会议执行与异常：`meeting-resilience`
      - 讨论场景优先激活：`category=discussion` 或标签/名称命中 discussion 信号
-     - 模型管理 grounding：`model-management-grounding`
      - 通用运行时基线：`agent-runtime-baseline`
      - Before-Step 强制动作模板：`forced-action-template`
 5. 缓存策略：
