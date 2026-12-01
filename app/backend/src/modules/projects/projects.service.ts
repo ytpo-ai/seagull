@@ -65,7 +65,7 @@ export class ProjectsService {
     if (!userContext) return true;
     const employee = await this.employeeModel.findOne({ id: userContext.employeeId }).exec();
     if (!employee) return false;
-    return (normalizeAgentRoleTier(employee.tier) || getTierByEmployeeRole(employee.role)) === 'admin';
+    return normalizeAgentRoleTier(employee.tier) === 'admin' || getTierByEmployeeRole(employee.role) === 'admin';
   }
 
   /** 获取当前用户有权限访问的项目 ID 列表；null 视为全部 */
@@ -78,7 +78,7 @@ export class ProjectsService {
     const employee = await this.employeeModel.findOne({ id: userContext.employeeId }).exec();
     if (!employee) return [];
 
-    if ((normalizeAgentRoleTier(employee.tier) || getTierByEmployeeRole(employee.role)) === 'admin') {
+    if (normalizeAgentRoleTier(employee.tier) === 'admin' || getTierByEmployeeRole(employee.role) === 'admin') {
       const projects = await this.projectModel.find().select({ _id: 1 }).exec();
       return projects.map((p) => p._id.toString());
     }
