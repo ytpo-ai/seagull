@@ -41,6 +41,7 @@ Seagull Bot 管理（`/agents`）存在若干交互与数据一致性问题：se
 | REQ-0199 | 内置 Bot 不可删除（seed 标记 + 删除保护 + 前端确认弹框提示） | [链接](../requirement/REQ-0199_BUILTIN_BOT_SEED_PROTECT.md) | draft |
 | REQ-0200 | Bot 列表页与卡片重构（刷新 + footer 折叠 + 主人 + 标签分行） | [链接](../requirement/REQ-0200_BOT_LIST_CARD_REFACTOR.md) | draft |
 | REQ-0201 | 创建 Bot 三步向导 + 详情页展示优化（隐藏 api-key + 技能列表） | [链接](../requirement/REQ-0201_BOT_CREATE_WIZARD_DETAIL.md) | draft |
+| REQ-0202 | Bot 创建/编辑弹窗优化（项目选择 + Tab 顺序 + 技能设置重构） | [链接](../requirement/REQ-0202_BOT_CREATE_EDIT_MODAL_OPT.md) | draft |
 
 ## 6. 关键影响点
 

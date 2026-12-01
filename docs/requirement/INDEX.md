@@ -221,6 +221,7 @@
 | REQ-0199 | AGENT_BOT | [内置 Bot 不可删除（seed 标记 + 删除保护）](./REQ-0199_BUILTIN_BOT_SEED_PROTECT.md) | in-progress | [REQ-0199_DEVELOPMENT](../development/REQ-0199_DEVELOPMENT.md) | [AGENT_BOT_MGMT_OPTIMIZATION_PLAN](../plan/AGENT_BOT_MGMT_OPTIMIZATION_PLAN.md) |
 | REQ-0200 | AGENT_BOT | [Bot 列表页与卡片重构（刷新 + footer 折叠 + 主人 + 标签分行）](./REQ-0200_BOT_LIST_CARD_REFACTOR.md) | in-progress | [REQ-0200_DEVELOPMENT](../development/REQ-0200_DEVELOPMENT.md) | [AGENT_BOT_MGMT_OPTIMIZATION_PLAN](../plan/AGENT_BOT_MGMT_OPTIMIZATION_PLAN.md) |
 | REQ-0201 | AGENT_BOT | [创建 Bot 三步向导 + 详情页展示优化](./REQ-0201_BOT_CREATE_WIZARD_DETAIL.md) | in-progress | [REQ-0201_DEVELOPMENT](../development/REQ-0201_DEVELOPMENT.md) | [AGENT_BOT_MGMT_OPTIMIZATION_PLAN](../plan/AGENT_BOT_MGMT_OPTIMIZATION_PLAN.md) |
+| REQ-0202 | AGENT_BOT | [Bot 创建/编辑弹窗优化（项目选择 + Tab 顺序 + 技能设置重构）](./REQ-0202_BOT_CREATE_EDIT_MODAL_OPT.md) | in-progress | [REQ-0202_DEVELOPMENT](../development/REQ-0202_DEVELOPMENT.md) | [AGENT_BOT_MGMT_OPTIMIZATION_PLAN](../plan/AGENT_BOT_MGMT_OPTIMIZATION_PLAN.md) |
 
-**合计**：201 条 requirement（REQ-0001 ~ REQ-0201）。下一个可用编号：`REQ-0202`。
+**合计**：202 条 requirement（REQ-0001 ~ REQ-0202）。下一个可用编号：`REQ-0203`。
 

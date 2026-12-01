@@ -7,8 +7,9 @@ import { agentService } from '../../services/agentService';
 import { apiKeyService } from '../../services/apiKeyService';
 import type { ApiKey } from '../../services/apiKeyService';
 import { providerService } from '../../services/providerService';
+import projectService from '../../services/projectService';
 import { skillService } from '../../services/skillService';
-import type { AIModel, PromptTemplateRef, Skill } from '../../types';
+import type { AIModel, Project, PromptTemplateRef, Skill } from '../../types';
 import { Sheet, ConfirmDialog } from '../ui';
 import { useToast } from '../../hooks/useToast';
 import Toast from '../Toast';
@@ -56,7 +57,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   const initialRoleTier = normalizeTier(businessRoles.find((role) => role.id === agent.roleId)?.tier);
   const initialAgentTier = normalizeTier(agent.tier || initialRoleTier);
 
-  const [activeTab, setActiveTab] = useState<'model' | 'tools' | 'skills' | 'basic'>('model');
+  const [activeTab, setActiveTab] = useState<'basic' | 'model' | 'tools' | 'skills'>('basic');
   const [autoGrantPermissions, setAutoGrantPermissions] = useState(true);
   const [selectedModelId, setSelectedModelId] = useState(agent.model?.id || '');
   const [modelSearchKeyword, setModelSearchKeyword] = useState('');
@@ -65,6 +66,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   const [selectedTools, setSelectedTools] = useState<string[]>(agent.tools || []);
   const [name, setName] = useState(agent.name || '');
   const [roleId, setRoleId] = useState(agent.roleId || '');
+  const [projectId, setProjectId] = useState(agent.projectId || '');
   const [tier, setTier] = useState(initialAgentTier);
   const [systemPrompt, setSystemPrompt] = useState(agent.systemPrompt || '');
   const [promptTemplateRef, setPromptTemplateRef] = useState<PromptTemplateRef | undefined>(agent.promptTemplateRef);
@@ -76,14 +78,14 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   const [selectedSkillIds, setSelectedSkillIds] = useState<string[]>(agent.skills || []);
   const [defaultActiveSkillIds, setDefaultActiveSkillIds] = useState<string[]>(agent.defaultActiveSkillIds || []);
   const [skillSearchKeyword, setSkillSearchKeyword] = useState('');
-  const [skillCategoryFilter, setSkillCategoryFilter] = useState('');
-  const [skillBindFilter, setSkillBindFilter] = useState<'all' | 'bound' | 'unbound'>('all');
+  const [skillTab, setSkillTab] = useState<'bound' | 'unbound'>('bound');
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
   const [showPromptPicker, setShowPromptPicker] = useState(false);
 
   const { data: apiKeys = [] } = useQuery<ApiKey[]>('api-keys', () => apiKeyService.getAllApiKeys());
   const { data: activeProviders = [] } = useQuery('providers-active', providerService.listActive);
   const { data: skills = [] } = useQuery<Skill[]>('skills-active', () => skillService.getSkills({ status: 'active' }));
+  const { data: projects = [] } = useQuery<Project[]>('projects', projectService.getProjects);
   const selectedProvider = activeProviders.find((p) => p.id === selectedProviderId);
 
   // 模型 id → 内部渠道名（Provider 名称）映射，用于模型选项「内部渠道」展示（REQ-0201）。
@@ -129,34 +131,27 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
     return isProviderCompatible(selectedModel.provider, key.provider) && key.isActive !== false;
   });
 
-  const skillCategories = useMemo(() => {
-    return Array.from(new Set(skills.map((skill) => skill.category).filter(Boolean))).sort();
-  }, [skills]);
-
-  const filteredSkills = useMemo(() => {
+  const skillMatchesKeyword = useMemo(() => {
     const keyword = skillSearchKeyword.trim().toLowerCase();
-    return skills.filter((skill) => {
-      if (skillCategoryFilter && skill.category !== skillCategoryFilter) return false;
-      if (skillBindFilter === 'bound' && !selectedSkillIds.includes(skill.id)) return false;
-      if (skillBindFilter === 'unbound' && selectedSkillIds.includes(skill.id)) return false;
+    return (skill: Skill): boolean => {
+      if (!keyword) return true;
+      const haystack = [skill.name, skill.description, skill.slug, skill.category, ...(skill.tags || [])]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(keyword);
+    };
+  }, [skillSearchKeyword]);
 
-      if (keyword) {
-        const haystack = [
-          skill.name,
-          skill.description,
-          skill.slug,
-          skill.category,
-          ...(skill.tags || []),
-        ]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase();
-        if (!haystack.includes(keyword)) return false;
-      }
+  const boundSkills = useMemo(
+    () => skills.filter((skill) => selectedSkillIds.includes(skill.id) && skillMatchesKeyword(skill)),
+    [skills, selectedSkillIds, skillMatchesKeyword],
+  );
 
-      return true;
-    });
-  }, [skills, skillSearchKeyword, skillCategoryFilter, skillBindFilter, selectedSkillIds]);
+  const unboundSkills = useMemo(
+    () => skills.filter((skill) => !selectedSkillIds.includes(skill.id) && skillMatchesKeyword(skill)),
+    [skills, selectedSkillIds, skillMatchesKeyword],
+  );
 
   const parsedCapabilities = useMemo(() => {
     return capabilitiesText
@@ -183,6 +178,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
     selectedModelId !== (agent.model?.id || '') ||
     selectedProviderId !== ((agent.model as any)?.providerId || '') ||
     selectedApiKeyId !== (agent.apiKeyId || '') ||
+    projectId !== (agent.projectId || '') ||
     !arraysEqual(selectedTools, agent.tools || []) ||
     name.trim() !== (agent.name || '').trim() ||
     roleId.trim() !== (agent.roleId || '').trim() ||
@@ -272,6 +268,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
         ...(selectedProviderId ? { providerId: selectedProviderId } : {}),
       },
       apiKeyId: selectedApiKeyId || undefined,
+      projectId: projectId.trim(),
       tools: selectedAllowedTools,
       permissions: nextPermissions,
       name: name.trim(),
@@ -358,6 +355,16 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
       <div className="mt-4 border-b border-border mb-5">
           <nav className="-mb-px flex space-x-6">
             <button
+              onClick={() => setActiveTab('basic')}
+              className={`py-2 text-sm font-medium border-b-2 ${
+                activeTab === 'basic'
+                  ? 'border-primary-600 text-primary-600'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              基本信息
+            </button>
+            <button
               onClick={() => setActiveTab('model')}
               className={`py-2 text-sm font-medium border-b-2 ${
                 activeTab === 'model'
@@ -365,7 +372,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                   : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
-              模型
+              模型设置
             </button>
             <button
               onClick={() => setActiveTab('tools')}
@@ -375,7 +382,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                   : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
-              工具管理
+              工具设置
             </button>
             <button
               onClick={() => setActiveTab('skills')}
@@ -385,17 +392,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                   : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
-              技能
-            </button>
-            <button
-              onClick={() => setActiveTab('basic')}
-              className={`py-2 text-sm font-medium border-b-2 ${
-                activeTab === 'basic'
-                  ? 'border-primary-600 text-primary-600'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              基础信息
+              技能设置
             </button>
           </nav>
         </div>
@@ -652,7 +649,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
         {activeTab === 'skills' && (
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground">
-              勾选「绑定」将 skill 加入该 Agent 的绑定池（运行时可检索激活）；「默认激活」的 skill 会常驻注入全文（仅对已绑定的 skill 生效）。
+              将 Skill 绑定到该 Agent 的绑定池（运行时可检索激活）；「选为默认」的 Skill 会常驻注入全文（仅对已绑定的 Skill 生效）。
             </p>
 
             <div className="relative">
@@ -666,88 +663,100 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <select
-                value={skillCategoryFilter}
-                onChange={(e) => setSkillCategoryFilter(e.target.value)}
-                className="border border-input rounded-md px-2 py-1.5 text-xs text-foreground focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+            <div className="flex items-center gap-4 border-b border-border">
+              <button
+                type="button"
+                onClick={() => setSkillTab('bound')}
+                className={`py-2 text-sm font-medium border-b-2 ${
+                  skillTab === 'bound'
+                    ? 'border-primary-600 text-primary-600'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                }`}
               >
-                <option value="">全部类别</option>
-                {skillCategories.map((category) => (
-                  <option key={category} value={category}>{category}</option>
-                ))}
-              </select>
-              <select
-                value={skillBindFilter}
-                onChange={(e) => setSkillBindFilter(e.target.value as 'all' | 'bound' | 'unbound')}
-                className="border border-input rounded-md px-2 py-1.5 text-xs text-foreground focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                已绑（{boundSkills.length}）
+              </button>
+              <button
+                type="button"
+                onClick={() => setSkillTab('unbound')}
+                className={`py-2 text-sm font-medium border-b-2 ${
+                  skillTab === 'unbound'
+                    ? 'border-primary-600 text-primary-600'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                }`}
               >
-                <option value="all">全部（已绑定 + 未绑定）</option>
-                <option value="bound">已绑定</option>
-                <option value="unbound">未绑定</option>
-              </select>
+                待选（{unboundSkills.length}）
+              </button>
             </div>
 
-            <p className="text-xs text-muted-foreground">
-              共 {skills.length} 个 Skill，已绑定 {selectedSkillIds.length} 个
-              {filteredSkills.length !== skills.length ? `，当前筛选 ${filteredSkills.length} 个` : ''}
-            </p>
-
             <div className="max-h-[58vh] overflow-y-auto border border-border rounded-md p-3 space-y-2">
-              {skills.length === 0 && <p className="text-xs text-muted-foreground">暂无可绑定的 active skill</p>}
-              {skills.length > 0 && filteredSkills.length === 0 && (
-                <p className="text-xs text-muted-foreground">没有匹配当前搜索 / 筛选条件的 Skill</p>
-              )}
-              {filteredSkills.map((skill) => {
-                const bound = selectedSkillIds.includes(skill.id);
-                const defaultActive = bound && defaultActiveSkillIds.includes(skill.id);
-                return (
+              {skillTab === 'bound' ? (
+                boundSkills.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">暂无已绑定的 Skill</p>
+                ) : (
+                  boundSkills.map((skill) => {
+                    const defaultActive = defaultActiveSkillIds.includes(skill.id);
+                    return (
+                      <div key={skill.id} className="border border-border rounded-md p-2 hover:bg-muted">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-foreground">{skill.name}</p>
+                            {skill.description && <p className="text-xs text-muted-foreground mt-0.5">{skill.description}</p>}
+                          </div>
+                          <div className="flex shrink-0 items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDefaultActiveSkillIds((prev) =>
+                                  defaultActive ? prev.filter((id) => id !== skill.id) : [...prev, skill.id],
+                                )
+                              }
+                              className={`rounded-md border px-2 py-1 text-xs ${
+                                defaultActive
+                                  ? 'border-success/30 bg-success/10 text-success hover:bg-success/20'
+                                  : 'border-input text-foreground hover:bg-muted'
+                              }`}
+                            >
+                              {defaultActive ? '取消默认' : '选为默认'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedSkillIds((prev) => prev.filter((id) => id !== skill.id));
+                                setDefaultActiveSkillIds((prev) => prev.filter((id) => id !== skill.id));
+                              }}
+                              className="rounded-md border border-destructive/30 bg-destructive/10 px-2 py-1 text-xs text-destructive hover:bg-destructive/20"
+                            >
+                              解绑
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )
+              ) : unboundSkills.length === 0 ? (
+                <p className="text-xs text-muted-foreground">暂无可选的 Skill</p>
+              ) : (
+                unboundSkills.map((skill) => (
                   <div key={skill.id} className="border border-border rounded-md p-2 hover:bg-muted">
                     <div className="flex items-start justify-between gap-3">
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-sm font-medium text-foreground">{skill.name}</p>
                         {skill.description && <p className="text-xs text-muted-foreground mt-0.5">{skill.description}</p>}
                       </div>
-                      <div className="flex flex-col items-end gap-1.5">
-                        <label className="inline-flex items-center text-xs text-foreground">
-                          <input
-                            type="checkbox"
-                            checked={bound}
-                            onChange={(e) => {
-                              const next = e.target.checked
-                                ? [...selectedSkillIds, skill.id]
-                                : selectedSkillIds.filter((id) => id !== skill.id);
-                              setSelectedSkillIds(next);
-                              if (!e.target.checked) {
-                                setDefaultActiveSkillIds((prev) => prev.filter((id) => id !== skill.id));
-                              }
-                            }}
-                            className="h-4 w-4 rounded border-input text-primary-600 focus:ring-primary-500"
-                          />
-                          <span className="ml-2">绑定</span>
-                        </label>
-                        {bound && (
-                          <label className="inline-flex items-center text-xs text-foreground">
-                            <input
-                              type="checkbox"
-                              checked={defaultActive}
-                              onChange={(e) => {
-                                setDefaultActiveSkillIds((prev) => (
-                                  e.target.checked
-                                    ? [...prev, skill.id]
-                                    : prev.filter((id) => id !== skill.id)
-                                ));
-                              }}
-                              className="h-4 w-4 rounded border-input text-primary-600 focus:ring-primary-500"
-                            />
-                            <span className="ml-2">默认激活</span>
-                          </label>
-                        )}
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedSkillIds((prev) => (prev.includes(skill.id) ? prev : [...prev, skill.id]))
+                        }
+                        className="shrink-0 rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground hover:bg-primary/90"
+                      >
+                        绑定
+                      </button>
                     </div>
                   </div>
-                );
-              })}
+                ))
+              )}
             </div>
           </div>
         )}
@@ -763,6 +772,25 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                 className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
                 placeholder="例如: 智能助手"
               />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-1">所属项目</label>
+              <select
+                value={projectId}
+                onChange={(e) => setProjectId(e.target.value)}
+                className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+              >
+                <option value="">全局（无项目）</option>
+                {projects.map((project) => (
+                  <option key={project.id} value={project.id}>{project.name}</option>
+                ))}
+              </select>
+              {agent.projectId && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  该 Bot 已绑定项目，改为其他项目前需先选择「全局（无项目）」解绑。
+                </p>
+              )}
             </div>
 
             <div>

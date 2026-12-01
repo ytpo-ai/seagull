@@ -8,11 +8,12 @@ import Toast from '../Toast';
 import { apiKeyService } from '../../services/apiKeyService';
 import type { ApiKey } from '../../services/apiKeyService';
 import { providerService } from '../../services/providerService';
+import projectService from '../../services/projectService';
 import type { AgentTier } from '../../services/agentService';
 import { useAgentFormSync } from './hooks/useAgentFormSync';
 import { useAgentToolFilter } from './hooks/useAgentToolFilter';
 import type { CreateAgentModalProps } from './types';
-import type { AIModel } from '../../types';
+import type { AIModel, Project } from '../../types';
 import {
   buildAutoGrantedPermissions,
   filterAndSortModelsByApiKeys,
@@ -61,6 +62,7 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
     providerId: string;
     apiKeyId: string;
     selectedTools: string[];
+    projectId: string;
   }>({
     name: '',
     roleId: '',
@@ -72,10 +74,12 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
     providerId: '',
     apiKeyId: '',
     selectedTools: [] as string[],
+    projectId: '',
   });
 
   const { data: apiKeys = [] } = useQuery<ApiKey[]>('api-keys', () => apiKeyService.getAllApiKeys());
   const { data: activeProviders = [] } = useQuery('providers-active', providerService.listActive);
+  const { data: projects = [] } = useQuery<Project[]>('projects', projectService.getProjects);
   const selectedProvider = activeProviders.find((p) => p.id === formData.providerId);
 
   // 模型 id → 内部渠道名（Provider 名称）映射，用于模型选项「内部渠道」展示（REQ-0201）。
@@ -230,6 +234,7 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
         ...(formData.providerId ? { providerId: formData.providerId } : {}),
       },
       apiKeyId: formData.apiKeyId || undefined,
+      projectId: formData.projectId || undefined,
       isActive: true,
       tools: formData.selectedTools,
       permissions: nextPermissions,
@@ -289,6 +294,20 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
                   className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
                   placeholder="例如: 智能助手"
                 />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-1">所属项目</label>
+                <select
+                  value={formData.projectId}
+                  onChange={(e) => setFormData({ ...formData, projectId: e.target.value })}
+                  className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                >
+                  <option value="">全局（无项目）</option>
+                  {projects.map((project) => (
+                    <option key={project.id} value={project.id}>{project.name}</option>
+                  ))}
+                </select>
               </div>
 
               <div>
