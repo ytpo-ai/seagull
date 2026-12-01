@@ -102,6 +102,7 @@ export interface CreateEmployeeDto {
   allowAIProxy?: boolean;
   aiProxyAgentId?: string;
   exclusiveAssistantAgentId?: string;
+  syncAssistant?: boolean;
 }
 
 export interface UpdateEmployeeDto {
@@ -215,6 +216,16 @@ class EmployeeService {
 
   async createAndBindExclusiveAssistant(id: string): Promise<Employee> {
     const response = await api.post(`/employees/${id}/exclusive-assistant/auto-create`);
+    return response.data;
+  }
+
+  async resolveAssistantTemplate(positionId?: string): Promise<{
+    templateAgentId: string | null;
+    templateAgentName: string | null;
+    source: 'position' | 'global' | 'default';
+  }> {
+    const params = positionId ? `?positionId=${encodeURIComponent(positionId)}` : '';
+    const response = await api.get(`/employees/assistant-template/resolve${params}`);
     return response.data;
   }
 

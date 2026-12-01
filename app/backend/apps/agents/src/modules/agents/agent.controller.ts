@@ -289,6 +289,15 @@ export class AgentController {
     return this.agentService.deleteRole(id);
   }
 
+  /** 查询已占用的助理模版（全局 + 各岗位），供前端禁用选项 */
+  @Get('assistant-templates')
+  async listAssistantTemplates() {
+    return {
+      success: true,
+      data: await this.agentService.listAssistantTemplates(),
+    };
+  }
+
   @Get(':id')
   async getAgent(@Param('id') id: string) {
     const agent = await this.agentService.getAgent(id);
@@ -448,13 +457,17 @@ export class AgentController {
     return this.agentHandoverService.listForAgent(id);
   }
 
-  /** 将专属助理角色 Bot 设为某岗位的助理模版（每岗位至多一个） */
+  /** 将专属助理角色 Bot 设为助理模版（全局或岗位；全局仅 1，每岗位至多 1） */
   @Post(':id/assistant-template')
   async setAssistantTemplate(
     @Param('id') id: string,
-    @Body() body: { position?: string },
+    @Body() body: { scope?: 'global' | 'position'; position?: string },
   ) {
-    const agent = await this.agentService.setAssistantTemplate(id, String(body?.position || '').trim());
+    const scope = body?.scope === 'global' ? 'global' : body?.scope === 'position' ? 'position' : undefined;
+    const agent = await this.agentService.setAssistantTemplate(id, {
+      scope: scope || 'position',
+      position: String(body?.position || '').trim(),
+    });
     return {
       success: true,
       data: agent,

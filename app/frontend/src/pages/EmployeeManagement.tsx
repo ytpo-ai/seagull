@@ -19,7 +19,7 @@ import {
 import { departmentService, Department } from '../services/departmentService';
 import { positionService, Position } from '../services/positionService';
 import { authService } from '../services/authService';
-import { Button, Input, Select, Badge, Sheet, ConfirmDialog } from '../components/ui';
+import { Button, Input, Select, Badge, Sheet, Modal, ConfirmDialog } from '../components/ui';
 import { useToast } from '../hooks/useToast';
 import Toast from '../components/Toast';
 import {
@@ -467,7 +467,7 @@ const EmployeeTab: React.FC<{
         </div>
       )}
 
-      <EmployeeFormSheet
+      <EmployeeFormModal
         open={showCreate}
         onClose={() => setShowCreate(false)}
         title="添加员工"
@@ -481,7 +481,7 @@ const EmployeeTab: React.FC<{
       />
 
       {editing && (
-        <EmployeeFormSheet
+        <EmployeeFormModal
           open
           onClose={() => setEditing(null)}
           title="编辑员工"
@@ -544,7 +544,7 @@ function findPendingInvitationLink(employee: Employee, invitations: Invitation[]
   return pending ? buildInvitationLink(pending.code, pending.linkToken) : null;
 }
 
-const EmployeeFormSheet: React.FC<{
+const EmployeeFormModal: React.FC<{
   open: boolean;
   onClose: () => void;
   title: string;
@@ -559,6 +559,7 @@ const EmployeeFormSheet: React.FC<{
     departmentId?: string;
     positionId?: string;
     status?: EmployeeStatus;
+    syncAssistant?: boolean;
   }) => void;
 }> = ({ open, onClose, title, departments, positions, loading, employee, onSubmit }) => {
   const [form, setForm] = useState({
@@ -569,6 +570,7 @@ const EmployeeFormSheet: React.FC<{
     positionId: employee?.positionId || '',
     status: employee?.status || EmployeeStatus.ACTIVE,
   });
+  const [syncAssistant, setSyncAssistant] = useState(true);
 
   React.useEffect(() => {
     setForm({
@@ -579,7 +581,16 @@ const EmployeeFormSheet: React.FC<{
       positionId: employee?.positionId || '',
       status: employee?.status || EmployeeStatus.ACTIVE,
     });
+    setSyncAssistant(true);
   }, [employee, open]);
+
+  const { data: templateResolve } = useQuery(
+    ['assistant-template-resolve', form.positionId],
+    () => employeeService.resolveAssistantTemplate(form.positionId || undefined),
+    { enabled: syncAssistant },
+  );
+  const templateSourceLabel =
+    templateResolve?.source === 'position' ? '岗位模版' : templateResolve?.source === 'global' ? '全局模版' : '默认配置';
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -589,12 +600,12 @@ const EmployeeFormSheet: React.FC<{
       tier: form.tier,
       departmentId: form.departmentId || undefined,
       positionId: form.positionId || undefined,
-      ...(employee ? { status: form.status } : {}),
+      ...(employee ? { status: form.status } : { syncAssistant }),
     });
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title={title} width="max-w-lg">
+    <Modal open={open} onClose={onClose} title={title} width="max-w-lg">
       <form onSubmit={handleSubmit} className="space-y-4">
         <Field label="用户名" required>
           <Input
@@ -645,12 +656,33 @@ const EmployeeFormSheet: React.FC<{
             </Select>
           </Field>
         )}
+        {!employee && (
+          <div className="rounded-md border border-border p-3">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={syncAssistant}
+                onChange={(e) => setSyncAssistant(e.target.checked)}
+                className="h-4 w-4"
+              />
+              <span className="text-sm text-foreground">同步创建助理</span>
+            </label>
+            {syncAssistant && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                将使用的模版助理：
+                {templateResolve
+                  ? `${templateResolve.templateAgentName || '默认配置'}（${templateSourceLabel}）`
+                  : '解析中…'}
+              </p>
+            )}
+          </div>
+        )}
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="secondary" onClick={onClose} disabled={loading}>取消</Button>
           <Button type="submit" variant="primary" loading={loading}>{employee ? '保存修改' : '添加'}</Button>
         </div>
       </form>
-    </Sheet>
+    </Modal>
   );
 };
 

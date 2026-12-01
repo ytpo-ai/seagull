@@ -6,6 +6,7 @@ import {
   ClipboardDocumentIcon,
   EllipsisHorizontalIcon,
   PencilSquareIcon,
+  TagIcon,
   TrashIcon,
 } from '@heroicons/react/24/outline';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -19,7 +20,7 @@ import {
   SessionTab,
   useAgentDetail,
 } from '../components/agent-detail';
-import { EditAgentModal, useAgentListData } from '../components/agents';
+import { AssistantTemplateModal, EditAgentModal, useAgentListData } from '../components/agents';
 import { agentService } from '../services/agentService';
 import { Button, ConfirmDialog, Sheet } from '../components/ui';
 import Toast from '../components/Toast';
@@ -56,6 +57,7 @@ const AgentDetail: React.FC = () => {
   const [isHandoverOpen, setIsHandoverOpen] = useState(() => searchParams.get('tab') === 'handover');
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isTemplateOpen, setIsTemplateOpen] = useState(false);
   const [pendingSessionId, setPendingSessionId] = useState('');
 
   const {
@@ -81,6 +83,8 @@ const AgentDetail: React.FC = () => {
     if (!agentId) return;
     queryClient.invalidateQueries(AGENT_DETAIL_QUERY_KEYS.detail(agentId));
   };
+
+  const isExclusiveAssistant = !!agent && businessRoles.some((r) => r.id === agent.roleId && r.code === 'human-exclusive-assistant');
 
   const handleViewSessionFromLog = (sessionId: string) => {
     setPendingSessionId(sessionId);
@@ -252,6 +256,21 @@ const AgentDetail: React.FC = () => {
                         </button>
                       )}
                     </Menu.Item>
+                    {isExclusiveAssistant && (
+                      <Menu.Item>
+                        {({ active }) => (
+                          <button
+                            onClick={() => setIsTemplateOpen(true)}
+                            className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground ${
+                              active ? 'bg-muted' : ''
+                            }`}
+                          >
+                            <TagIcon className="h-4 w-4" />
+                            模版
+                          </button>
+                        )}
+                      </Menu.Item>
+                    )}
                     <Menu.Item>
                       {({ active }) => (
                         <button
@@ -342,6 +361,14 @@ const AgentDetail: React.FC = () => {
           isLoading={updateAgentMutation.isLoading}
           onClose={() => setIsEditOpen(false)}
           onSave={handleSave}
+        />
+      )}
+
+      {isTemplateOpen && agent && (
+        <AssistantTemplateModal
+          agent={agent}
+          onClose={() => setIsTemplateOpen(false)}
+          onChanged={invalidateDetail}
         />
       )}
 

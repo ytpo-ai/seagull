@@ -14,6 +14,7 @@ import { ConfirmDialog } from '../components/ui';
 import {
   AgentCard,
   AgentListHeader,
+  AssistantTemplateModal,
   CreateAgentModal,
   EditAgentModal,
   getRoleDisplayName,
@@ -135,6 +136,7 @@ const Agents: React.FC = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingAgent, setEditingAgent] = useState<Agent | null>(null);
+  const [templateAgent, setTemplateAgent] = useState<Agent | null>(null);
   const [startingChatAgentId, setStartingChatAgentId] = useState('');
   const [avatarLoadErrors, setAvatarLoadErrors] = useState<Record<string, boolean>>({});
   const [claimAssignAgent, setClaimAssignAgent] = useState<Agent | null>(null);
@@ -401,6 +403,8 @@ const Agents: React.FC = () => {
                 setIsEditModalOpen(true);
               }}
               onDelete={() => handleDelete(agent)}
+              isExclusiveAssistant={role?.code === 'human-exclusive-assistant'}
+              onSetTemplate={() => setTemplateAgent(agent)}
               isClaimable={isClaimable}
               claimState={claimState}
               isClaiming={isClaiming}
@@ -520,6 +524,14 @@ const Agents: React.FC = () => {
               },
             );
           }}
+        />
+      )}
+
+      {templateAgent && (
+        <AssistantTemplateModal
+          agent={templateAgent}
+          onClose={() => setTemplateAgent(null)}
+          onChanged={() => refetchAgents()}
         />
       )}
 

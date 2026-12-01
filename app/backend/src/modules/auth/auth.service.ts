@@ -4,6 +4,7 @@ import { Model } from 'mongoose';
 import { Employee, EmployeeDocument, EmployeeType, EmployeeStatus } from '../../shared/schemas/employee.schema';
 import { PasswordReset, PasswordResetDocument } from '../../shared/schemas/password-reset.schema';
 import { InvitationService } from '../invitations/invitation.service';
+import { EmployeeService } from '../employees/employee.service';
 import { AgentRoleTier } from '../../shared/role-tier';
 import { v4 as uuidv4 } from 'uuid';
 import * as crypto from 'crypto';
@@ -67,6 +68,7 @@ export class AuthService {
     @InjectModel(Employee.name) private employeeModel: Model<EmployeeDocument>,
     @InjectModel(PasswordReset.name) private passwordResetModel: Model<PasswordResetDocument>,
     private readonly invitationService: InvitationService,
+    private readonly employeeService: EmployeeService,
     private readonly redisService: RedisService,
   ) {}
 
@@ -239,6 +241,13 @@ export class AuthService {
       });
 
       await this.invitationService.linkEmployee(invitation.id, employee.id);
+
+      // REQ-0196：独立邀请首次建员工，同步创建专属助理（isActive=false），best-effort。
+      await this.employeeService.provisionOnboarding(employee.id).catch((error) => {
+        this.logger.warn(
+          `Onboarding provisioning failed for ${employee.id}: ${error instanceof Error ? error.message : 'unknown error'}`,
+        );
+      });
     }
 
     const token = this.generateToken(employee as EmployeeDocument);
@@ -277,6 +286,13 @@ export class AuthService {
     await employee.save();
 
     await this.invitationService.markAcceptedByEmployee(employeeId, employee.email);
+
+    // REQ-0196：接受邀请（首次设密码）后启用专属助理。
+    await this.employeeService.activateExclusiveAssistant(employeeId).catch((error) => {
+      this.logger.warn(
+        `Activate exclusive assistant failed for ${employeeId}: ${error instanceof Error ? error.message : 'unknown error'}`,
+      );
+    });
 
     this.logger.log(`Initial password set for employee ${employeeId}`);
     return this.toProfile(employee);

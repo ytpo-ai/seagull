@@ -34,6 +34,8 @@ export interface CreateEmployeeDto {
   allowAIProxy?: boolean;
   aiProxyAgentId?: string;
   exclusiveAssistantAgentId?: string;
+  /** 是否同步创建专属助理（默认 true；false 则跳过 onboarding 与助理创建）。 */
+  syncAssistant?: boolean;
 }
 
 export interface UpdateEmployeeDto {
@@ -139,6 +141,35 @@ export class EmployeeService implements OnModuleInit {
         (agent) => agent.assistantTemplatePosition === position && agent.isActive !== false,
       ) || null
     );
+  }
+
+  /** 查找全局助理模版 Bot（全局至多一个，取首个 active）。 */
+  private async findGlobalAssistantTemplate(): Promise<Agent | null> {
+    const agents = await this.agentClientService.getAllAgents();
+    return (
+      (agents || []).find(
+        (agent) => agent.assistantTemplateScope === 'global' && agent.isActive !== false,
+      ) || null
+    );
+  }
+
+  /** 从员工的 position / positionId 解析出岗位 code（兼容岗位 DB 实体）。 */
+  private async resolveEmployeePosition(employee: Employee): Promise<Position | undefined> {
+    let position = normalizePosition(employee.position);
+    if (employee.positionId) {
+      const positionDoc = await this.positionModel.findOne({ id: employee.positionId }).lean().exec();
+      position = positionDoc ? normalizePosition(positionDoc.code) : position;
+    }
+    return position;
+  }
+
+  /** 从 positionId 解析出岗位 code。 */
+  private async resolvePositionByPositionId(positionId?: string): Promise<Position | undefined> {
+    if (!positionId) {
+      return undefined;
+    }
+    const positionDoc = await this.positionModel.findOne({ id: positionId }).lean().exec();
+    return positionDoc ? normalizePosition(positionDoc.code) : undefined;
   }
 
   private async attachAssistantNames(employees: EmployeeDocument[]): Promise<Array<Employee & { exclusiveAssistantName?: string; passwordSet: boolean }>> {
@@ -278,10 +309,13 @@ export class EmployeeService implements OnModuleInit {
       this.logger.warn(`Auto-create invitation failed for ${saved.id}: ${error instanceof Error ? error.message : 'unknown error'}`);
     });
 
-    // REQ-012: 加账号即分配专属助理 + 落 onboarding(pending)，best-effort 不阻断开户。
-    await this.provisionOnboarding(saved.id).catch((error) => {
-      this.logger.warn(`Onboarding provisioning failed for ${saved.id}: ${error instanceof Error ? error.message : 'unknown error'}`);
-    });
+    // REQ-0196: 加账号即分配专属助理（isActive=false）+ 落 onboarding(pending)，best-effort 不阻断开户。
+    // syncAssistant=false 时跳过（后续可手动「生成助理」）。
+    if (dto.syncAssistant !== false) {
+      await this.provisionOnboarding(saved.id).catch((error) => {
+        this.logger.warn(`Onboarding provisioning failed for ${saved.id}: ${error instanceof Error ? error.message : 'unknown error'}`);
+      });
+    }
 
     return saved;
   }
@@ -605,18 +639,13 @@ export class EmployeeService implements OnModuleInit {
     const assistantName = await this.buildAssistantName(this.buildAssistantDisplayName(ownerDisplayName));
     const assistantRoleId = process.env.DEFAULT_EXCLUSIVE_ASSISTANT_ROLE_ID || 'role-human-exclusive-assistant';
 
-    // 按岗位继承：优先复用该岗位的助理模版 Bot（每岗位至多一个）。
-    // 岗位由「枚举」改为「DB 实体」后，从 positionId 解析出岗位 code 再映射到历史枚举。
-    let position = normalizePosition(employee.position);
-    if (employee.positionId) {
-      const positionDoc = await this.positionModel.findOne({ id: employee.positionId }).lean().exec();
-      position = positionDoc ? normalizePosition(positionDoc.code) : position;
-    }
-    const templateAgent = position
-      ? await this.findAssistantTemplate(position)
-      : null;
-    if (position && templateAgent) {
-      this.logger.log(`Found assistant template for position ${position}: ${templateAgent.id}`);
+    // 按模版继承：岗位模版优先，其次全局模版，无则默认配置（REQ-0196）。
+    const position = await this.resolveEmployeePosition(employee);
+    const positionTemplate = position ? await this.findAssistantTemplate(position) : null;
+    const templateAgent = positionTemplate || (await this.findGlobalAssistantTemplate());
+    if (templateAgent) {
+      const source = positionTemplate ? `position ${position}` : 'global';
+      this.logger.log(`Found assistant template (${source}): ${templateAgent.id}`);
     }
 
     const model = templateAgent?.model || this.pickDefaultAssistantModel();
@@ -650,7 +679,7 @@ export class EmployeeService implements OnModuleInit {
         model,
         capabilities,
         systemPrompt,
-        isActive: true,
+        isActive: false, // REQ-0196：创建即禁用，接受邀请后启用
         tools,
         permissions,
         personality,
@@ -691,6 +720,42 @@ export class EmployeeService implements OnModuleInit {
     return employee;
   }
 
+  /** 解析某岗位创建专属助理时将使用的模版（岗位 → 全局 → 默认），供前端展示。 */
+  async resolveAssistantTemplate(positionId?: string): Promise<{
+    templateAgentId: string | null;
+    templateAgentName: string | null;
+    source: 'position' | 'global' | 'default';
+  }> {
+    const position = await this.resolvePositionByPositionId(positionId);
+    const positionTemplate = position ? await this.findAssistantTemplate(position) : null;
+    if (positionTemplate) {
+      return {
+        templateAgentId: String(positionTemplate.id || '').trim() || null,
+        templateAgentName: positionTemplate.name || null,
+        source: 'position',
+      };
+    }
+    const globalTemplate = await this.findGlobalAssistantTemplate();
+    if (globalTemplate) {
+      return {
+        templateAgentId: String(globalTemplate.id || '').trim() || null,
+        templateAgentName: globalTemplate.name || null,
+        source: 'global',
+      };
+    }
+    return { templateAgentId: null, templateAgentName: null, source: 'default' };
+  }
+
+  /** 员工接受邀请后启用其专属助理（isActive=true）。 */
+  async activateExclusiveAssistant(employeeId: string): Promise<void> {
+    const employee = await this.employeeModel.findOne({ id: employeeId }).exec();
+    const assistantId = employee?.exclusiveAssistantAgentId || employee?.aiProxyAgentId;
+    if (!assistantId) {
+      return;
+    }
+    await this.agentClientService.updateAgent(assistantId, { isActive: true });
+  }
+
   /** 查询员工入职引导记录。 */
   async getOnboarding(employeeId: string): Promise<EmployeeOnboarding | null> {
     return this.onboardingModel.findOne({ employeeId }).lean().exec();
@@ -711,8 +776,8 @@ export class EmployeeService implements OnModuleInit {
     return this.transitionOnboarding(employeeId, OnboardingStatus.SKIPPED);
   }
 
-  /** 落 pending onboarding 并 best-effort 自动创建专属助理。 */
-  private async provisionOnboarding(employeeId: string): Promise<void> {
+  /** 落 pending onboarding 并 best-effort 自动创建专属助理（isActive=false）。 */
+  async provisionOnboarding(employeeId: string): Promise<void> {
     await this.onboardingModel.create({ employeeId, status: OnboardingStatus.PENDING });
     try {
       const employee = await this.createAndBindExclusiveAssistant(employeeId);

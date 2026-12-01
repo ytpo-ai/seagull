@@ -144,7 +144,8 @@ export interface Agent {
   projectId?: string; // 所属孵化项目ID，为空表示全局 Agent
   projectRole?: 'manager' | 'member'; // 项目内角色（管理/非管理）
   position?: string; // 岗位（专属助理继承维度）
-  assistantTemplatePosition?: string; // 助理模版岗位 code（仅专属助理角色）
+  assistantTemplatePosition?: string; // 岗位助理模版：岗位 code（仅专属助理角色，scope=position 时有效）
+  assistantTemplateScope?: 'global' | 'position'; // 助理模版范围：global=全局唯一 / position=岗位模版
   createdAt: Date;
   updatedAt: Date;
 }

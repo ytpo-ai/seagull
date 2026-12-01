@@ -58,3 +58,109 @@ describe('EmployeeService onboarding', () => {
     expect(await service.markOnboardingDone('missing')).toBeNull();
   });
 });
+
+describe('EmployeeService assistant template resolution', () => {
+  const buildService = (agents: any[], positionCode?: string) => {
+    const agentClientService: any = {
+      getAllAgents: async () => agents,
+      getAgent: async () => null,
+      createAgent: async () => ({ id: 'agent-new' }),
+      updateAgent: jest.fn(async () => ({})),
+    };
+    const positionModel: any = {
+      findOne: () => ({
+        lean: () => ({ exec: async () => (positionCode ? { code: positionCode } : null) }),
+      }),
+    };
+    const service = new EmployeeService({} as any, {} as any, positionModel, agentClientService, {} as any);
+    return { service, agentClientService };
+  };
+
+  it('prefers position template over global', async () => {
+    const { service } = buildService(
+      [
+        { id: 'pos-agent', name: '岗位模版', assistantTemplatePosition: 'engineering', isActive: true },
+        { id: 'global-agent', name: '全局模版', assistantTemplateScope: 'global', isActive: true },
+      ],
+      'engineering',
+    );
+    expect(await service.resolveAssistantTemplate('pos-1')).toEqual({
+      templateAgentId: 'pos-agent',
+      templateAgentName: '岗位模版',
+      source: 'position',
+    });
+  });
+
+  it('falls back to global template when no position template', async () => {
+    const { service } = buildService(
+      [{ id: 'global-agent', name: '全局模版', assistantTemplateScope: 'global', isActive: true }],
+      'engineering',
+    );
+    expect(await service.resolveAssistantTemplate('pos-1')).toEqual({
+      templateAgentId: 'global-agent',
+      templateAgentName: '全局模版',
+      source: 'global',
+    });
+  });
+
+  it('falls back to default when no template exists', async () => {
+    const { service } = buildService([], 'engineering');
+    expect(await service.resolveAssistantTemplate('pos-1')).toEqual({
+      templateAgentId: null,
+      templateAgentName: null,
+      source: 'default',
+    });
+  });
+});
+
+describe('EmployeeService exclusive assistant activation', () => {
+  it('activates the bound assistant', async () => {
+    const employeeModel: any = {
+      findOne: () => ({ exec: async () => ({ exclusiveAssistantAgentId: 'assist-1' }) }),
+    };
+    const agentClientService: any = {
+      updateAgent: jest.fn(async () => ({})),
+      getAllAgents: async () => [],
+    };
+    const service = new EmployeeService(employeeModel, {} as any, {} as any, agentClientService, {} as any);
+
+    await service.activateExclusiveAssistant('emp-1');
+    expect(agentClientService.updateAgent).toHaveBeenCalledWith('assist-1', { isActive: true });
+  });
+});
+
+describe('EmployeeService createAndBindExclusiveAssistant', () => {
+  it('creates the assistant as inactive (isActive=false)', async () => {
+    const employee: any = {
+      id: 'emp-1',
+      type: 'human',
+      name: '张三',
+      email: 'zhangsan@example.com',
+      exclusiveAssistantAgentId: undefined,
+      aiProxyAgentId: undefined,
+      position: undefined,
+      positionId: undefined,
+      save: async function () {
+        return this;
+      },
+    };
+    const employeeModel: any = {
+      findOne: jest.fn((query: any) => {
+        if (query?.id === 'emp-1') return { exec: async () => employee };
+        return { exec: async () => null };
+      }),
+    };
+    const agentClientService: any = {
+      getAllAgents: async () => [],
+      getAgent: async () => null,
+      createAgent: jest.fn(async (data: any) => ({ id: 'assist-new', ...data })),
+    };
+    const positionModel: any = {
+      findOne: () => ({ lean: () => ({ exec: async () => null }) }),
+    };
+    const service = new EmployeeService(employeeModel, {} as any, positionModel, agentClientService, {} as any);
+
+    await service.createAndBindExclusiveAssistant('emp-1');
+    expect(agentClientService.createAgent).toHaveBeenCalledWith(expect.objectContaining({ isActive: false }));
+  });
+});

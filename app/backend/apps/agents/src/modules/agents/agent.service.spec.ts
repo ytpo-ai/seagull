@@ -1,6 +1,5 @@
 import { AgentService } from './agent.service';
 import { BadRequestException, Logger } from '@nestjs/common';
-
 describe('AgentService agent lookup query', () => {
   it('uses id lookup for non-ObjectId identifiers', () => {
     const service = Object.create(AgentService.prototype);
@@ -167,5 +166,26 @@ describe('AgentService updateAgent tier behavior', () => {
       expect.not.objectContaining({ tier: expect.any(String) }),
       { new: true },
     );
+  });
+});
+
+describe('AgentService assistant template listing', () => {
+  it('returns global template and position templates', async () => {
+    const agentModel = {
+      find: jest.fn().mockReturnValue({
+        exec: async () => [
+          { id: 'g', name: '全局模版', assistantTemplateScope: 'global' },
+          { id: 'p1', name: '研发模版', assistantTemplateScope: 'position', assistantTemplatePosition: 'engineering' },
+          { id: 'legacy', name: '产品模版', assistantTemplatePosition: 'product' },
+        ],
+      }),
+    } as any;
+    const service = new AgentService(agentModel, {} as any, {} as any, {} as any, {} as any);
+
+    const result = await service.listAssistantTemplates();
+
+    expect(result.global).toEqual({ agentId: 'g', name: '全局模版' });
+    expect(result.positions).toHaveLength(2);
+    expect(result.positions.map((p) => p.position).sort()).toEqual(['engineering', 'product']);
   });
 });

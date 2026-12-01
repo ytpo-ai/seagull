@@ -16,7 +16,6 @@ import { ModelTestPanel } from './ModelTestPanel';
 import { useAgentFormSync } from './hooks/useAgentFormSync';
 import { useAgentToolFilter } from './hooks/useAgentToolFilter';
 import type { EditAgentModalProps } from './types';
-import { POSITION_OPTIONS } from './constants';
 import {
   buildAutoGrantedPermissions,
   filterAndSortModelsByApiKeys,
@@ -41,11 +40,6 @@ const promptTemplateRefEqual = (a?: PromptTemplateRef, b?: PromptTemplateRef) =>
   if (!a && !b) return true;
   if (!a || !b) return false;
   return a.scene === b.scene && a.role === b.role;
-};
-
-const getErrorMessage = (error: unknown, fallback: string): string => {
-  const message = (error as any)?.response?.data?.message;
-  return typeof message === 'string' && message ? message : fallback;
 };
 
 export const EditAgentModal: React.FC<EditAgentModalProps> = ({
@@ -86,9 +80,6 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   const [skillBindFilter, setSkillBindFilter] = useState<'all' | 'bound' | 'unbound'>('all');
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
   const [showPromptPicker, setShowPromptPicker] = useState(false);
-  const [assistantTemplatePosition, setAssistantTemplatePosition] = useState<string | undefined>(
-    agent.assistantTemplatePosition,
-  );
 
   const { data: apiKeys = [] } = useQuery<ApiKey[]>('api-keys', () => apiKeyService.getAllApiKeys());
   const { data: activeProviders = [] } = useQuery('providers-active', providerService.listActive);
@@ -160,7 +151,6 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
 
   const { getRoleCodeByRoleId, syncRoleChange } = useAgentFormSync({ businessRoles, toolPermissionSets });
   const selectedRoleCode = getRoleCodeByRoleId(roleId);
-  const isExclusiveAssistant = selectedRoleCode === 'human-exclusive-assistant';
   const {
     toolProviderFilter,
     setToolProviderFilter,
@@ -239,38 +229,6 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
       return;
     }
     onClose();
-  };
-
-  const handleSetTemplate = async (position: string) => {
-    const withMongoId = agent as typeof agent & { _id?: string };
-    const id = withMongoId.id || withMongoId._id;
-    if (!id) {
-      showToast('error', 'AgentBot ID 无效，无法设置岗位模版');
-      return;
-    }
-    try {
-      await agentService.setAssistantTemplate(id, position);
-      setAssistantTemplatePosition(position);
-      showToast('success', '已设为岗位模版');
-    } catch (error) {
-      showToast('error', getErrorMessage(error, '设置岗位模版失败'));
-    }
-  };
-
-  const handleClearTemplate = async () => {
-    const withMongoId = agent as typeof agent & { _id?: string };
-    const id = withMongoId.id || withMongoId._id;
-    if (!id) {
-      showToast('error', 'AgentBot ID 无效，无法取消岗位模版');
-      return;
-    }
-    try {
-      await agentService.clearAssistantTemplate(id);
-      setAssistantTemplatePosition(undefined);
-      showToast('success', '已取消岗位模版');
-    } catch (error) {
-      showToast('error', getErrorMessage(error, '取消岗位模版失败'));
-    }
   };
 
   const handleSave = () => {
@@ -834,42 +792,6 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
               </select>
               <p className="mt-1 text-xs text-muted-foreground">建议与角色默认层级保持一致；不一致会被后端校验拒绝。</p>
             </div>
-
-            {isExclusiveAssistant && (
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1">岗位模版</label>
-                {assistantTemplatePosition ? (
-                  <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted px-3 py-2">
-                    <span className="text-sm text-foreground">
-                      当前岗位：
-                      <span className="font-medium text-primary">
-                        {POSITION_OPTIONS.find((p) => p.value === assistantTemplatePosition)?.label || assistantTemplatePosition}
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleClearTemplate}
-                      className="text-xs text-destructive hover:text-destructive"
-                    >
-                      取消模版
-                    </button>
-                  </div>
-                ) : (
-                  <select
-                    value=""
-                    onChange={(e) => {
-                      if (e.target.value) handleSetTemplate(e.target.value);
-                    }}
-                    className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
-                  >
-                    <option value="">选择岗位...</option>
-                    {POSITION_OPTIONS.map((p) => (
-                      <option key={p.value} value={p.value}>{p.label}</option>
-                    ))}
-                  </select>
-                )}
-              </div>
-            )}
 
             <div>
               <label className="block text-sm font-medium text-foreground mb-1">能力集 (逗号分隔)</label>

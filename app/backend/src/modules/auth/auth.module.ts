@@ -5,6 +5,7 @@ import { PasswordReset, PasswordResetSchema } from '../../shared/schemas/passwor
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { InvitationModule } from '../invitations/invitation.module';
+import { EmployeeModule } from '../employees/employee.module';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { InvitationModule } from '../invitations/invitation.module';
       { name: PasswordReset.name, schema: PasswordResetSchema },
     ]),
     InvitationModule,
+    EmployeeModule,
   ],
   controllers: [AuthController],
   providers: [AuthService],

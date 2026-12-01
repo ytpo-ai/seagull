@@ -5,6 +5,7 @@ export * from './AgentCard';
 export * from './AgentListHeader';
 export * from './CreateAgentModal';
 export * from './EditAgentModal';
+export * from './AssistantTemplateModal';
 export * from './ModelTestPanel';
 export * from './hooks/useAgentListData';
 export * from './hooks/useAgentToolFilter';

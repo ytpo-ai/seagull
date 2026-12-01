@@ -44,6 +44,15 @@ export class EmployeeController {
     };
   }
 
+  @Get('assistant-template/resolve')
+  async resolveAssistantTemplate(@Query('positionId') positionId?: string) {
+    const resolved = await this.employeeService.resolveAssistantTemplate(positionId);
+    return {
+      success: true,
+      data: resolved,
+    };
+  }
+
   @Get(':id')
   async getEmployee(@Param('id') id: string) {
     const employee = await this.employeeService.getEmployee(id);

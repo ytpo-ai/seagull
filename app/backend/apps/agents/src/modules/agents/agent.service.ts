@@ -228,8 +228,11 @@ export class AgentService {
     return this.agentModel.find(query).exec();
   }
 
-  /** 将专属助理角色 Bot 设为某岗位的助理模版（每岗位至多一个）。 */
-  async setAssistantTemplate(agentId: string, position: string): Promise<Agent> {
+  /** 将专属助理角色 Bot 设为助理模版（全局或岗位；全局仅 1，每岗位至多 1）。 */
+  async setAssistantTemplate(
+    agentId: string,
+    input: { scope: 'global' | 'position'; position?: string },
+  ): Promise<Agent> {
     const agent = await this.agentModel.findOne(this.buildAgentLookupQuery(agentId)).exec();
     if (!agent) {
       throw new NotFoundException(`Agent not found: ${agentId}`);
@@ -240,40 +243,93 @@ export class AgentService {
       throw new BadRequestException('Only exclusive assistant agents can be set as assistant template');
     }
 
-    const normalizedPosition = normalizePosition(position);
-    if (!normalizedPosition) {
-      throw new BadRequestException('Invalid position');
+    const scope = input?.scope;
+    if (scope !== 'global' && scope !== 'position') {
+      throw new BadRequestException('Invalid assistant template scope');
     }
 
-    const conflict = await this.agentModel
-      .findOne({
-        _id: { $ne: agent._id },
-        assistantTemplatePosition: normalizedPosition,
-      })
-      .exec();
-    if (conflict) {
-      throw new BadRequestException(`Position ${normalizedPosition} already has an assistant template`);
+    if (scope === 'global') {
+      const conflict = await this.agentModel
+        .findOne({ _id: { $ne: agent._id }, assistantTemplateScope: 'global' })
+        .exec();
+      if (conflict) {
+        throw new BadRequestException('Global assistant template already exists');
+      }
+      agent.assistantTemplateScope = 'global';
+      agent.assistantTemplatePosition = undefined;
+    } else {
+      const normalizedPosition = normalizePosition(input?.position);
+      if (!normalizedPosition) {
+        throw new BadRequestException('Invalid position');
+      }
+      const conflict = await this.agentModel
+        .findOne({
+          _id: { $ne: agent._id },
+          assistantTemplatePosition: normalizedPosition,
+        })
+        .exec();
+      if (conflict) {
+        throw new BadRequestException(`Position ${normalizedPosition} already has an assistant template`);
+      }
+      agent.assistantTemplateScope = 'position';
+      agent.assistantTemplatePosition = normalizedPosition;
+      agent.position = normalizedPosition;
     }
 
-    agent.assistantTemplatePosition = normalizedPosition;
-    agent.position = normalizedPosition;
     agent.updatedAt = new Date();
     await agent.save();
-    this.logger.log(`Set assistant template for agent ${agentId}: ${normalizedPosition}`);
+    this.logger.log(
+      `Set assistant template for agent ${agentId}: ${scope}${scope === 'position' ? ` ${agent.assistantTemplatePosition}` : ''}`,
+    );
     return agent;
   }
 
-  /** 取消某 Bot 的助理模版身份。 */
+  /** 取消某 Bot 的助理模版身份（同时清除全局/岗位两种模版标记）。 */
   async clearAssistantTemplate(agentId: string): Promise<Agent | null> {
     const agent = await this.agentModel.findOne(this.buildAgentLookupQuery(agentId)).exec();
     if (!agent) {
       throw new NotFoundException(`Agent not found: ${agentId}`);
     }
+    agent.assistantTemplateScope = undefined;
     agent.assistantTemplatePosition = undefined;
     agent.updatedAt = new Date();
     await agent.save();
     this.logger.log(`Cleared assistant template for agent ${agentId}`);
     return agent;
+  }
+
+  /** 查询已占用的助理模版（全局 + 各岗位），供前端禁用选项。 */
+  async listAssistantTemplates(): Promise<{
+    global: { agentId: string; name: string } | null;
+    positions: Array<{ position: string; agentId: string; name: string }>;
+  }> {
+    const agents = await this.agentModel
+      .find({
+        $or: [
+          { assistantTemplateScope: 'global' },
+          { assistantTemplatePosition: { $type: 'string' } },
+        ],
+      })
+      .exec();
+
+    const globalAgent = agents.find((a) => a.assistantTemplateScope === 'global');
+    const positionAgents = agents.filter(
+      (a) => typeof a.assistantTemplatePosition === 'string' && a.assistantTemplatePosition,
+    );
+
+    const agentId = (a: AgentDocument): string => String(a.id || a._id || '').trim();
+    const agentName = (a: AgentDocument): string => String(a.name || '').trim();
+
+    return {
+      global: globalAgent
+        ? { agentId: agentId(globalAgent), name: agentName(globalAgent) }
+        : null,
+      positions: positionAgents.map((a) => ({
+        position: String(a.assistantTemplatePosition),
+        agentId: agentId(a),
+        name: agentName(a),
+      })),
+    };
   }
 
   async updateAgent(agentId: string, updates: Partial<Agent>): Promise<Agent | null> {

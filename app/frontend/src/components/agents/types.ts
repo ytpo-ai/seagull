@@ -83,6 +83,9 @@ export interface AgentCardProps {
   onToggleActive: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  /** 专属助理角色（human-exclusive-assistant）才展示「模版」入口 */
+  isExclusiveAssistant: boolean;
+  onSetTemplate: () => void;
   /** 认领交互（CONNECTOR_REQ-005） */
   isClaimable: boolean;
   claimState: 'mine' | 'others' | 'unclaimed';

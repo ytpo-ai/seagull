@@ -134,7 +134,11 @@ export class Agent {
   position?: Position; // 岗位（专属助理继承维度，与 role/tier 解耦）
 
   @Prop({ type: String })
-  assistantTemplatePosition?: string; // 若此 Bot 是某岗位的助理模版，记录岗位 code；每岗位至多一个模版
+  assistantTemplatePosition?: string; // 岗位助理模版：记录岗位 code；每岗位至多一个模版（scope=position 时有效）
+
+  /** 助理模版范围：global=全局唯一模版 / position=岗位模版（配合 assistantTemplatePosition）。 */
+  @Prop({ type: String, enum: ['global', 'position'] })
+  assistantTemplateScope?: 'global' | 'position';
 }
 
 export const AgentSchema = SchemaFactory.createForClass(Agent);
@@ -149,5 +153,14 @@ AgentSchema.index(
   {
     unique: true,
     partialFilterExpression: { assistantTemplatePosition: { $type: 'string' } },
+  },
+);
+
+// 全局助理模版唯一（scope=global 非空才参与唯一约束）
+AgentSchema.index(
+  { assistantTemplateScope: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { assistantTemplateScope: 'global' },
   },
 );

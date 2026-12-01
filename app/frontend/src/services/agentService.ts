@@ -504,15 +504,24 @@ export const agentService = {
     return response.data;
   },
 
-  // 设为岗位助理模版（每岗位至多一个，仅专属助理角色）
-  async setAssistantTemplate(id: string, position: string): Promise<Agent> {
-    const response = await api.post(`/agents/${id}/assistant-template`, { position });
+  // 设为助理模版（全局或岗位；全局仅 1，每岗位 1，仅专属助理角色）
+  async setAssistantTemplate(id: string, input: { scope: 'global' | 'position'; position?: string }): Promise<Agent> {
+    const response = await api.post(`/agents/${id}/assistant-template`, input);
     return response.data;
   },
 
-  // 取消岗位助理模版
+  // 取消助理模版
   async clearAssistantTemplate(id: string): Promise<Agent> {
     const response = await api.delete(`/agents/${id}/assistant-template`);
+    return response.data;
+  },
+
+  // 查询已占用的助理模版（全局 + 各岗位）
+  async listAssistantTemplates(): Promise<{
+    global: { agentId: string; name: string } | null;
+    positions: Array<{ position: string; agentId: string; name: string }>;
+  }> {
+    const response = await api.get('/agents/assistant-templates');
     return response.data;
   },
 

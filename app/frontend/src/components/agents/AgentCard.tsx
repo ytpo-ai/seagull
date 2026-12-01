@@ -8,6 +8,7 @@ import {
   PencilIcon,
   PowerIcon,
   SparklesIcon,
+  TagIcon,
   TrashIcon,
   UserCircleIcon,
   WrenchScrewdriverIcon,
@@ -28,6 +29,8 @@ export const AgentCard: React.FC<AgentCardProps> = ({
   onToggleActive,
   onEdit,
   onDelete,
+  isExclusiveAssistant,
+  onSetTemplate,
   isClaimable,
   claimState,
   isClaiming,
@@ -192,6 +195,21 @@ export const AgentCard: React.FC<AgentCardProps> = ({
                   </button>
                 )}
               </Menu.Item>
+              {isExclusiveAssistant && (
+                <Menu.Item>
+                  {({ active }) => (
+                    <button
+                      onClick={onSetTemplate}
+                      className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground ${
+                        active ? 'bg-muted' : ''
+                      }`}
+                    >
+                      <TagIcon className="h-4 w-4" />
+                      模版
+                    </button>
+                  )}
+                </Menu.Item>
+              )}
               <Menu.Item>
                 {({ active }) => (
                   <button
