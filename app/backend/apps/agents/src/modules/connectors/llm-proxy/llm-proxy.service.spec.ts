@@ -105,7 +105,7 @@ describe('LlmProxyService', () => {
       },
     });
     await service.complete('sk-agent-good', { model: 'requested-model', messages: [{ role: 'user', content: 'hi' }] });
-    expect(lookupQuery.$or).toContainEqual({ id: 'requested-model' });
+    expect(lookupQuery).toEqual({ id: 'requested-model' });
   });
 
   it('模型路由：中继占位模型 seagull-relay 回落到 bot 绑定模型', async () => {
@@ -122,9 +122,48 @@ describe('LlmProxyService', () => {
       model: 'seagull-relay',
       messages: [{ role: 'user', content: 'hi' }],
     });
-    expect(lookupQuery.$or).toContainEqual({ id: 'model-1' });
-    expect(lookupQuery.$or).not.toContainEqual({ id: 'seagull-relay' });
+    expect(lookupQuery).toEqual({ id: 'model-1' });
     expect(res.choices[0].message.content).toBe('hello');
+  });
+
+  it('模型路由：id 优先匹配，避免误命中第三方渠道 model 字段带 provider/ 前缀的模型', async () => {
+    const queries: any[] = [];
+    let routedModel: any;
+    // 复现：官方渠道模型 id=`deepseek/deepseek-flash`，但第三方渠道（tencent-tokenhub）存在
+    // model=`deepseek/deepseek-flash` 的同名字段。旧 `$or` 查询会误命中第三方条目，
+    // 导致把 `deepseek/deepseek-flash` 透传给官方上游（400）。
+    const service = buildService({
+      agentModel: {
+        findOne: () => ({
+          exec: async () => ({
+            ...agent,
+            model: { id: 'deepseek/deepseek-flash', provider: 'deepseek', model: 'deepseek-flash', providerId: 'prov-1' },
+          }),
+        }),
+      },
+      modelRegistryModel: {
+        findOne: (q: any) => {
+          queries.push(q);
+          if (q.id === 'deepseek/deepseek-flash') {
+            return { exec: async () => ({ id: 'deepseek/deepseek-flash', provider: 'deepseek', model: 'deepseek-flash', status: 'active' }) };
+          }
+          // 若走到裸 model 名兜底，返回第三方带前缀条目（复现旧 bug）。
+          return { exec: async () => ({ id: 'tencent-tokenhub/deepseek-deepseek-flash', provider: 'tencent-tokenhub', model: 'deepseek/deepseek-flash', status: 'active' }) };
+        },
+      },
+      proxyService: {
+        chat: async (m: any) => {
+          routedModel = m;
+          return { content: 'ok', usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 }, finishReason: 'stop', model: m.model };
+        },
+      },
+    });
+
+    await service.completeForBot('employee-a', 'agent-1', { model: 'seagull-relay', messages: [{ role: 'user', content: 'hi' }] });
+
+    expect(queries[0]).toEqual({ id: 'deepseek/deepseek-flash' });
+    expect(routedModel.model).toBe('deepseek-flash');
+    expect(routedModel.provider).toBe('deepseek');
   });
 
   it('流式回传 tool_calls delta 与 tool_calls finish_reason', async () => {

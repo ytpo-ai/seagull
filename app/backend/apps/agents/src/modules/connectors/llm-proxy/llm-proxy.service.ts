@@ -633,14 +633,36 @@ export class LlmProxyService {
       throw new HttpException('未配置模型', HttpStatus.BAD_REQUEST);
     }
 
-    const model = await this.modelRegistryModel
-      .findOne({ $or: [{ id: modelKey }, { model: modelKey }] })
-      .exec();
+    const model = await this.resolveModel(agent, modelKey);
     if (!model || model.status === 'disabled') {
       throw new HttpException(`模型不可用: ${modelKey}`, HttpStatus.BAD_REQUEST);
     }
 
     return { model, modelKey, routingReason };
+  }
+
+  /**
+   * 解析模型路由目标。
+   *
+   * `modelKey` 可能是全局唯一 id（`{provider}/{model}`，如 `deepseek/deepseek-flash`），
+   * 也可能是裸上游模型名。必须**先按 id 精确匹配**，否则 `$or` 会误命中第三方渠道里
+   * `model` 字段本身带 `provider/` 前缀的条目（如 tencent-tokenhub 的 `deepseek/deepseek-flash`），
+   * 导致把带渠道前缀的模型名透传给官方渠道上游。
+   * 裸名兜底时约束在 agent 绑定的 provider 下，避免跨渠道同名歧义。
+   */
+  private async resolveModel(agent: AgentDocument, modelKey: string): Promise<ModelRegistryDocument | null> {
+    const byId = await this.modelRegistryModel.findOne({ id: modelKey }).exec();
+    if (byId) return byId;
+
+    const providerScope = String(agent.model?.provider || '').trim().toLowerCase();
+    if (providerScope) {
+      const byProviderModel = await this.modelRegistryModel
+        .findOne({ provider: providerScope, model: modelKey })
+        .exec();
+      if (byProviderModel) return byProviderModel;
+    }
+
+    return this.modelRegistryModel.findOne({ model: modelKey }).exec();
   }
 
   private async checkQuota(agentId: string, agent: AgentDocument): Promise<boolean> {
