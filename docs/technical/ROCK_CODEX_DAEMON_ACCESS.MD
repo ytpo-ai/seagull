@@ -11,10 +11,12 @@ Codex 的「非子进程」接入 = 连接本机常驻 **app-server daemon** 的
 
 | 项 | 值 |
 |---|---|
-| 传输 | Unix domain socket（控制 socket） |
+| 传输 | Unix domain socket（控制 socket），**WebSocket 帧**（HTTP Upgrade） |
 | 默认路径 | `$CODEX_HOME` 或 `~/.codex` + `/app-server-control/app-server-control.sock` |
-| 协议 | app-server JSON-RPC（`@deepseek-ai/dsh-sdk-protocol` `JsonRpcLineTransport` 承担 framing/关联，`CodexAppServerWire` 承担产品方法） |
-| 连接 | `net.connect({ path })`；连接失败（ECONNREFUSED/ENOENT）→ `initialize` fail loud |
+| 协议 | app-server JSON-RPC（`CodexAppServerWire` 承担产品方法）；`ws+unix://`（`ws` 库）承担 WebSocket 握手与帧，`WebSocketDuplex` 把「每帧一条 JSON-RPC」适配成 `JsonRpcLineTransport` 所需的换行分隔字节流 |
+| 连接 | `new WebSocket('ws+unix://' + path)`；连接失败（ECONNREFUSED/ENOENT）→ `initialize` fail loud |
+
+> ⚠️ 早期实现误以为 daemon socket 与 stdio 一样用 JSONL 换行 framing（`net.connect` + `JsonRpcLineTransport`）；实测 codex 0.173+ 的 `--listen unix://` 走 WebSocket，raw JSONL 会被 daemon 关闭。2026-12-05 起改为 WebSocket 传输。
 
 ## 2. 协议（`CodexAppServerWire`）
 
@@ -55,5 +57,5 @@ rock-app 使用：`transport: socket`、`permissionMode: approve-for-me`。
 
 ## 6. 风险
 
-- daemon socket 帧格式 / 每连接 `initialize` 语义 / `ephemeral:false` 落盘行为需 real-product 实测。
+- ~~daemon socket 帧格式 / 每连接 `initialize` 语义~~：已实测确认 codex 0.173+ 的 `unix://` 走 WebSocket（HTTP Upgrade），raw JSONL 被拒；已改为 `ws+unix://`。
 - socket 路径是否尊重 `CODEX_HOME` 待实测；会话持久化带来磁盘/隐私累积。

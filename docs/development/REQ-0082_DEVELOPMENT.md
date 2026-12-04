@@ -55,7 +55,9 @@
 ## 5. 踩坑记录
 
 - **anthropic-messages 必需 `max_tokens`**：`cloud-llm-adapter.buildAnthropicBody` 在 `options.maxTokens === undefined` 时省略 `max_tokens`，网关/上游对 `kimi-k3` 返回 in-band `error` SSE 事件（`max_tokens: must be >= 1`），而 `handleAnthropicSseLine` 的 `default` 分支静默吞掉该事件 → 无 `finish` chunk → 日志记为「stream ended before completion」、父 agent 空响应、不派发子代理。修复：`resolveModel` 声明 `defaultMaxTokens`，由 harness 在 stream 前物化。
+- **codex daemon socket 是 WebSocket 不是 JSONL（2026-12-05 修正）**：早期实现误以为 daemon 控制 socket 与 stdio 一样用换行 JSONL framing（`net.connect` + `JsonRpcLineTransport`）。实测 codex 0.173+ 的 `--listen unix://` 走 HTTP Upgrade → WebSocket，raw JSONL 连接会被 daemon 关闭（「app-server protocol stream closed」）。修复：`connectDaemonWebSocket` 用 `ws+unix://`（`ws` 库）做握手，`WebSocketDuplex` 把「每帧一条 JSON-RPC」适配成换行字节流复用 `JsonRpcLineTransport`。E2E 实测（real daemon socket）返回 `PONG`。commit `9b0d8876c6`。
 - **codex 模型全局性**：codex 的 `model`/`model_provider` 是 `config.toml` 全局配置（一个 `CODEX_HOME` 一个 bot）。`thread/start.model` 可覆盖线程级模型，但 provider 仍是全局；多 bot 需 per-bot `CODEX_HOME`（deferred，见 `rock-config-codex.md` 备注）。
+- **MCP 工具命名不一致（待跟进）**：打卡任务 prompt 用 `builtin_work_checkin_create`（下划线），而 Seagull MCP server 暴露 `builtin.work.checkin.create`（点分四段，REQ-0176）。codex 侧按 prompt 找 `builtin_work_checkin_create` 找不到 → turn `badRequest`/`product-error`。命名生成点在 Seagull 任务派发链路，需进一步定位并统一为点分命名。
 
 ## 6. 关联 Fix
 
