@@ -279,6 +279,7 @@ export async function stepModelsInit(): Promise<Record<string, unknown>> {
       seen.add(pairKey);
       seen.add(`id\u0000${id}`);
 
+      const family = resolveFamily(modelName);
       const doc: Record<string, unknown> = {
         id,
         name: String(entry.name || modelName),
@@ -286,9 +287,11 @@ export async function stepModelsInit(): Promise<Record<string, unknown>> {
         model: modelName,
         deprecated: entry.status === 'deprecated',
         source: 'app/data/seed',
-        family: resolveFamily(modelName),
+        family,
         capabilities: deriveCapabilities(entry),
         temperature: entry.reasoning ? 1 : 0.7,
+        // Kimi 推理模型（Moonshot）采样参数固定为 temperature=1 / top_p=0.95，否则上游返回 400
+        ...(entry.reasoning && family === 'kimi' ? { topP: 0.95 } : {}),
         createdAt: now,
         updatedAt: now,
       };

@@ -105,14 +105,17 @@ export class ModelManagementService implements OnModuleInit {
       const deprecated = entry.status === 'deprecated';
       if (deprecated) deprecatedCount += 1;
 
+      const family = resolveFamily(model);
       const setFields: Record<string, any> = {
         name: entry.name || model,
         deprecated,
         source: 'models.dev',
-        family: resolveFamily(model),
+        family,
         capabilities: this.deriveCapabilities(entry),
         // models.dev 不提供 temperature，按「是否推理模型」写默认值：推理模型只接受 temperature=1，其余用 0.7
         temperature: entry.reasoning ? 1 : this.settings.defaultTemperature,
+        // Kimi 推理模型（Moonshot）采样参数固定为 temperature=1 / top_p=0.95，否则上游返回 400
+        ...(entry.reasoning && family === 'kimi' ? { topP: 0.95 } : {}),
       };
       if (entry.cost) setFields.cost = entry.cost;
       if (entry.contextLength !== undefined) setFields.contextLength = entry.contextLength;
