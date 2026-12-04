@@ -125,14 +125,25 @@ export class ModelManagementController {
     return this.modelManagementService.updateModel(id, updates);
   }
 
+  /** 模型 id 形如 `{provider}/{model}`（含斜杠），单段 `:id` 无法匹配，按两段还原 id 后更新。 */
+  @Put('models/:provider/:model')
+  updateModelByProviderAndModel(
+    @Param('provider') provider: string,
+    @Param('model') model: string,
+    @Body() updates: Partial<ModelPayload>,
+  ) {
+    return this.modelManagementService.updateModel(`${provider}/${model}`, updates);
+  }
+
   @Delete('models/:id')
   deleteModel(@Param('id') id: string) {
     return this.modelManagementService.deleteModel(id);
   }
 
+  /** 模型 id 形如 `{provider}/{model}`（含斜杠），单段 `:id` 无法匹配，按两段还原 id 后删除。 */
   @Delete('models/:provider/:model')
   deleteModelByProviderAndModel(@Param('provider') provider: string, @Param('model') model: string) {
-    return this.modelManagementService.deleteModelByProviderAndModel(provider, decodeURIComponent(model));
+    return this.modelManagementService.deleteModel(`${provider}/${model}`);
   }
 
   @Get('settings')
