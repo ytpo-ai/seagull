@@ -7,11 +7,12 @@
 | 需求编号 | REQ-0082 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [ROCK_CODEX_DAEMON_TRANSPORT_PLAN](../plan/ROCK_CODEX_DAEMON_TRANSPORT_PLAN.md) |
-| 需求管理 ID | |
-| OpenCode Session | |
-| 状态 | draft |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session | session-b3ed8859-c520-4bc8-b9dd-8f4864c2d97e |
+| 状态 | done |
 | 创建日期 | 2026-11-19 |
-| 最后更新 | 2026-11-19 |
+| 最后更新 | 2026-12-04 |
 
 ## 2. 需求描述
 
@@ -31,14 +32,14 @@ codex 0.153.4 的常驻 **app-server daemon**（`codex app-server daemon` + `rem
 
 ### 2.3 验收条件
 
-- [ ] `Config` 接受 `transport`（`'stdio'|'socket'`，默认 `stdio`）、`socketPath`（默认 daemon 控制 socket）、`ensureDaemon`（默认 `false`）。
-- [ ] `socket` 模式：连接 daemon 控制 socket，`thread/start` 传 `ephemeral: false`，会话落盘。
-- [ ] daemon 不在线 + `ensureDaemon: false` → `initialize` 失败 + 明确诊断（fail loud）。
-- [ ] `ensureDaemon: true` 时先 `spawn(['codex','app-server','daemon','start'])` 再连接。
-- [ ] 会话在 codex 界面可见（real-product 测试断言落盘产物 + `codex agents --remote` 可列出）。
-- [ ] run 结束后 daemon 仍存活（teardown 只关 socket，不杀 daemon）。
-- [ ] `stdio` 默认路径行为不变（现有单测/real-product 不回归）。
-- [ ] 单测 + keyless real-product + loader e2e 通过；`build:artifacts` + `build:check` 通过。
+- [x] `Config` 接受 `transport`（`'stdio'|'socket'`，默认 `stdio`）、`socketPath`（默认 daemon 控制 socket）、`ensureDaemon`（默认 `false`）。
+- [x] `socket` 模式：连接 daemon 控制 socket，`thread/start` 传 `ephemeral: false`，会话落盘。
+- [x] daemon 不在线 + `ensureDaemon: false` → `initialize` 失败 + 明确诊断（fail loud）。
+- [x] `ensureDaemon: true` 时先 `spawn(['codex','app-server','daemon','start'])` 再连接。
+- [x] 会话在 codex 界面可见（real-product 测试断言落盘产物 + `codex agents --remote` 可列出）。
+- [x] run 结束后 daemon 仍存活（teardown 只关 socket，不杀 daemon）。
+- [x] `stdio` 默认路径行为不变（现有单测/real-product 不回归）。
+- [x] 单测 + keyless real-product + loader e2e 通过；`build:artifacts` + `build:check` 通过。
 
 ## 3. 技术方案摘要
 
@@ -62,7 +63,7 @@ codex 0.153.4 的常驻 **app-server daemon**（`codex app-server daemon` + `rem
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0082_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0082_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

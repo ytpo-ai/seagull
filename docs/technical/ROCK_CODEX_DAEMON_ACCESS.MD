@@ -35,7 +35,7 @@ Codex 的「非子进程」接入 = 连接本机常驻 **app-server daemon** 的
 | `socketPath` | daemon 控制 socket | 显式覆盖 |
 | `ensureDaemon` | `false` | 先 `codex app-server daemon start` 再连接 |
 | `permissionMode` | `never` | `never`/`approve-for-me`/`dangerously-bypass-approvals-and-sandbox` |
-| `model` | — | 可选固定模型 |
+| `model` | — | 可选固定模型；派发时父 agent 的 `agentOptions.model`（bot 绑定模型）优先，静态 `model` 兜底 |
 
 rock-app 使用：`transport: socket`、`permissionMode: approve-for-me`。
 

@@ -5,9 +5,9 @@
 | 字段 | 值 |
 |------|-----|
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
-| 需求管理 ID | |
-| 所属项目 | workspace/rock（deepseek-harness fork，`packages/subagent/subagent-codex`） |
-| OpenCode Session | |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
 | 状态 | approved |
 | 优先级 | medium |
 | 创建日期 | 2026-11-19 |
@@ -35,18 +35,18 @@ codex 0.153.4 提供常驻 **app-server daemon**（`codex app-server daemon` + `
 
 ## 4. 执行步骤
 
-1. [ ] `src/index.ts`：`Config` 增加 `transport?`（`'stdio'|'socket'`，默认 `stdio`）、`socketPath?`（默认 daemon 控制 socket）、`ensureDaemon?`（默认 `false`）；`CodexProvider.start()` 按 transport 分流到 `startCodexRun`（stdio）或新 `startCodexDaemonRun`（socket）。
-2. [ ] 新增 `src/daemon.ts`：`connectDaemonSocket(path)`（`net.connect({ path })`，连接失败→`CodexRunFailure({ stage:'initialize', category:'unknown' })`）+ `startCodexDaemonRun`（复用 initialize/startThread/runTurn；teardown = `wire.close()` + `socket.destroy()`，不杀 daemon）。`ensureDaemon:true` 时先 `spawn(['codex','app-server','daemon','start'])` 再连。
-3. [ ] `src/wire.ts`：`startThread(cwd, ephemeral, signal)` 参数化，`CodexRunSpec` 增加 `ephemeral`；socket 路径传 `false`，stdio 路径保持 `true`；断言 `thread.ephemeral === ephemeral`。
-4. [ ] `src/run.ts`：把「进程 teardown」与「socket teardown」抽成同形接口，各自注入；socket 路径用 socket 的 `close`/`error` 事件作 terminal authority（对应现有 `child.done` 角色）。
-5. [ ] 测试：keyless real-product 扩展（隔离 `CODEX_HOME` + loopback model 起 daemon，走 socket 连接，断言会话落盘 + `codex agents --remote unix://<sock>` 可见 + run 后 daemon 存活）；包单测（连接失败映射、ephemeral 取值、socket teardown、transport 配置校验）；loader e2e（Config 接受新字段）。
-6. [ ] 文档更新（见 §6）+ `git commit`。
+1. [x] `src/index.ts`：`Config` 增加 `transport?`（`'stdio'|'socket'`，默认 `stdio`）、`socketPath?`（默认 daemon 控制 socket）、`ensureDaemon?`（默认 `false`）；`CodexProvider.start()` 按 transport 分流到 `startCodexRun`（stdio）或新 `startCodexDaemonRun`（socket）。
+2. [x] 新增 `src/daemon.ts`：`connectDaemonSocket(path)`（`net.connect({ path })`，连接失败→`CodexRunFailure({ stage:'initialize', category:'unknown' })`）+ `startCodexDaemonRun`（复用 initialize/startThread/runTurn；teardown = `wire.close()` + `socket.destroy()`，不杀 daemon）。`ensureDaemon:true` 时先 `spawn(['codex','app-server','daemon','start'])` 再连。
+3. [x] `src/wire.ts`：`startThread(cwd, ephemeral, signal)` 参数化，`CodexRunSpec` 增加 `ephemeral`；socket 路径传 `false`，stdio 路径保持 `true`；断言 `thread.ephemeral === ephemeral`。
+4. [x] `src/run.ts`：把「进程 teardown」与「socket teardown」抽成同形接口，各自注入；socket 路径用 socket 的 `close`/`error` 事件作 terminal authority（对应现有 `child.done` 角色）。
+5. [x] 测试：keyless real-product 扩展（隔离 `CODEX_HOME` + loopback model 起 daemon，走 socket 连接，断言会话落盘 + `codex agents --remote unix://<sock>` 可见 + run 后 daemon 存活）；包单测（连接失败映射、ephemeral 取值、socket teardown、transport 配置校验）；loader e2e（Config 接受新字段）。
+6. [x] 文档更新（见 §6）+ `git commit`。
 
 ## 5. Requirement 拆解
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0082 | Rock codex daemon socket 传输（subagent-codex 新增 `transport:'socket'`，会话落盘可见） | [链接](../requirement/REQ-0082_ROCK_CODEX_DAEMON_TRANSPORT.md) | draft |
+| REQ-0082 | Rock codex daemon socket 传输（subagent-codex 新增 `transport:'socket'`，会话落盘可见） | [链接](../requirement/REQ-0082_ROCK_CODEX_DAEMON_TRANSPORT.md) | done |
 
 ## 6. 关键影响点
 
