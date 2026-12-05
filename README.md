@@ -140,7 +140,7 @@ pnpm dev  # frontend (3000)
 API 已按微服务拆分，详细接口请查看：
 
 - `docs/api/API.md`（API 总览索引）
-- `docs/api/gateway-api.md`
+- `docs/api/GATEWAY_API.md`
 - `docs/api/agents-api.md`
 - `docs/api/legacy-api.md`
 - `docs/api/ws-api.md`

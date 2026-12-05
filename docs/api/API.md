@@ -8,7 +8,7 @@
 
 ## 文档索引
 
-- `docs/api/gateway-api.md`
+- `docs/api/GATEWAY_API.md`
   - 统一入口、分流策略、内部签名头说明
 - `docs/api/agents-api.md`
   - Agents 服务接口（agents/tools/skills/models/model-management）
