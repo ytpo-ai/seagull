@@ -5,12 +5,12 @@
 - 标题：
 - 日期：YYYY-MM-DD
 - 负责人：
-- 关联 Requirement：<!-- [REQ-NNN](../../requirement/<MODULE>_REQ-<NNN>_<BRIEF>.md)，无则留空 -->
-- 所属 Feature：<!-- [<FEATURE>](../../feature/<MODULE>.md)，无则留空 -->
-- 需求管理 ID：<!-- 工程智能需求管理系统中的 ID，可选 -->
+- 关联 Requirement：<!-- [REQ-NNN](../requirement/<MODULE>_REQ-<NNN>_<BRIEF>.md)，无则留空 -->
+- 所属 Feature：<!-- [<FEATURE>](../feature/<MODULE>.md)，无则留空 -->
+- 所属项目：<!-- 可填多个项目，用 + 分隔（如 Seagull + Rock），可选 -->
 - 内部编号：<!-- YYYY-MM-DD-<brief>（文件名即标识） -->
-- Agent Name：<!-- 当前 harness：dsh / opencode，通过 shell 判断（$DSH_SHELL / $OPENCODE） -->
-- Agent Session：<!-- 执行修复的 DSH/Agent session 标识，通过 shell 读取 $DSH_SESSION_ID 填入，可选 -->
+- Agent Name：<!-- 当前 Agent 工具标识，写入方式见 docs/skill/agent-session-recording.md -->
+- Agent Session：<!-- 执行修复的 会话标识（session id），写入方式见 docs/skill/agent-session-recording.md，可选 -->
 - 是否落盘（用户确认）：是 / 否
 
 ## 2. 问题现象

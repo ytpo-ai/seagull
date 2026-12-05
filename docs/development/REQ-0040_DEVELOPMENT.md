@@ -3,6 +3,14 @@
 > 日期：2026-11-16
 > Requirement：[REQ-0040](../requirement/REQ-0040_RESPONSES_TOOL_ROUNDTRIP.md)
 > Plan：[CONNECTOR_LLM_PROXY_RESPONSES_PLAN](../plan/CONNECTOR_LLM_PROXY_RESPONSES_PLAN.md)
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0040_DEVELOPMENT |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 
 ## 1. 实现摘要
 
@@ -35,5 +43,5 @@
 
 ## 5. 阻塞项 / 待办
 
-- **thin-relay → codex 委派未跑通**（任务分发最后一环）：thin-relay 的 chat/completions 流式路径疑似未把工具调用（`delta.tool_calls`）流式回传给 cloud-llm-adapter，且需确认 `agentId` 是否传成 botId。见 [CONNECTOR_TASK_DISTRIBUTION_DEBUGGING](../issue/fix/2026-11-16-connector-task-distribution-debugging.md)。
+- **thin-relay → codex 委派未跑通**（任务分发最后一环）：thin-relay 的 chat/completions 流式路径疑似未把工具调用（`delta.tool_calls`）流式回传给 cloud-llm-adapter，且需确认 `agentId` 是否传成 botId。见 [CONNECTOR_TASK_DISTRIBUTION_DEBUGGING](../fix/2026-11-16-connector-task-distribution-debugging.md)。
 - gateway-reporter 把 `run.complete` outcome 字符串化成 `[object Object]`（待修）。

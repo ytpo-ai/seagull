@@ -6,7 +6,7 @@
 - 日期：2026-07-09
 - 负责人：opencode
 - 关联 Requirement：
-- 所属 Feature：[Agent Skill（技能管理与绑定）](../../feature/AGENT_SKILL.md)
+- 所属 Feature：[Agent Skill（技能管理与绑定）](../feature/AGENT_SKILL.md)
 - 需求管理 ID：
 - OpenCode Session：
 - 是否落盘（用户确认）：是

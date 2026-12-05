@@ -3,6 +3,14 @@
 > 日期：2026-11-16
 > Requirement：[REQ-0039](../requirement/REQ-0039_LLM_PROXY_RESPONSES.md)
 > Plan：[CONNECTOR_LLM_PROXY_RESPONSES_PLAN](../plan/CONNECTOR_LLM_PROXY_RESPONSES_PLAN.md)
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0039_DEVELOPMENT |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 
 ## 1. 实现摘要
 
@@ -40,4 +48,4 @@ LLM Proxy 新增 Responses API 端点，复用既有 8 步流水线（connector 
 
 - 工具往返（`function_call`/`function_call_output`）见 REQ-017。
 - codex 期望的 `reasoning.encrypted_content` 暂不返回（defer），codex 可无推理摘要运行。
-- 完整「thin-relay → codex 委派」链路（任务分发最后一环）未跑通，见 [CONNECTOR_TASK_DISTRIBUTION_DEBUGGING](../issue/fix/2026-11-16-connector-task-distribution-debugging.md)。
+- 完整「thin-relay → codex 委派」链路（任务分发最后一环）未跑通，见 [CONNECTOR_TASK_DISTRIBUTION_DEBUGGING](../fix/2026-11-16-connector-task-distribution-debugging.md)。

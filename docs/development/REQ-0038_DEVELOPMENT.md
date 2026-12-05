@@ -1,5 +1,14 @@
 # 开发记录：REQ-0038_SESSION_LAUNCH_EVENT_FLOW
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0038_DEVELOPMENT |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
+
 ## 1. 摘要
 
 打通「执行=B」的会话拉起与会话注册链路：`rock-tasks.runTask` 在分配后启动 thin-relay 会话（`ctx.agents.create` + `followup` 灌入任务），并经后端 `registerSession` 端点把 `sessionId↔botId` 写入 `connector_sessions`，使 `gateway-reporter` 上报的事件能被 Seagull `report()` 认领校验接受。
@@ -32,6 +41,6 @@
 
 ## 4. 待办 / 已知问题
 
-- **thin-relay LLM → 触发 codex 委派仍未打通**：本次会话验证到「会话拉起 + 事件回流」通，但 thin-relay 的模型在测试中**直接回文本、未调用 `subagent_codex`**（`connector_events` 无 `tool.call`）。后续调试（agentId 是否传成 botId、工具调用是否被流式回传）见 [CONNECTOR 任务分发链路调试](../issue/fix/2026-11-16-connector-task-distribution-debugging.md) 的两个假设 A/B。
+- **thin-relay LLM → 触发 codex 委派仍未打通**：本次会话验证到「会话拉起 + 事件回流」通，但 thin-relay 的模型在测试中**直接回文本、未调用 `subagent_codex`**（`connector_events` 无 `tool.call`）。后续调试（agentId 是否传成 botId、工具调用是否被流式回传）见 [CONNECTOR 任务分发链路调试](../fix/2026-11-16-connector-task-distribution-debugging.md) 的两个假设 A/B。
 - **次要 bug**：`gateway-reporter` 把 `run.complete` 的 `outcome` 对象 `String()` 成 `[object Object]`，应 JSON 序列化。
 - 测试数据 `e2e-test-session-1`/`e2e-event-1` 待清理；rock `pnpm-lock.yaml` 未同步 rock-tasks 新增依赖（下次 `pnpm install` 补）。

@@ -7,9 +7,9 @@
 | 需求编号 | REQ-<NNNN> |
 | 所属 Feature | [<FEATURE_NAME>](../feature/<MODULE>.md) |
 | 所属 Plan | [<PLAN_NAME>](../plan/<PLAN_FILE>.md) |
-| 需求管理 ID | <!-- 工程智能需求管理系统中的 ID，留空则表示未关联 --> |
-| Agent Name | <!-- 当前 harness：dsh / opencode，通过 shell 判断（$DSH_SHELL / $OPENCODE） --> |
-| Agent Session | <!-- 产出该需求的 DSH/Agent session 标识，通过 shell 读取 $DSH_SESSION_ID 填入，可选 --> |
+| 所属项目 | <!-- 可填多个项目，用 + 分隔（如 Seagull + Rock），可选 --> |
+| Agent Name | <!-- 当前 Agent 工具标识，写入方式见 docs/skill/agent-session-recording.md --> |
+| Agent Session | <!-- 产出该需求的 会话标识（session id），写入方式见 docs/skill/agent-session-recording.md，可选 --> |
 | 状态 | draft / in-progress / in-review / done / blocked |
 | 创建日期 | YYYY-MM-DD |
 | 最后更新 | YYYY-MM-DD |
@@ -54,7 +54,7 @@
 
 | 日期 | 问题简述 | 文档 |
 |------|----------|------|
-| <!-- YYYY-MM-DD --> | <!-- 问题描述 --> | [fix](../issue/fix/<FIX_FILE>.md) |
+| <!-- YYYY-MM-DD --> | <!-- 问题描述 --> | [fix](../fix/<FIX_FILE>.md) |
 
 ## 5. 备注
 

@@ -77,5 +77,5 @@ data/template/
     ├── feature/RULES.md, INDEX.md
     ├── dailylog/RULES.md, day/, week/
     ├── guide/TEST_GUIDELINE.MD, ANALYSIS_GUIDELINE.MD
-    ├── technical/, plan/, issue/fix/, api/, development/
+    ├── technical/, plan/, fix/, api/, development/
 ```

@@ -8,8 +8,9 @@
 | 关联 Requirement | [REQ-<NNNN>](../requirement/REQ-<NNNN>_<BRIEF>.md) |
 | 所属 Feature | [<FEATURE_NAME>](../feature/<MODULE>.md) |
 | 所属 Plan | [<PLAN_NAME>](../plan/<PLAN_FILE>.md) |
-| Agent Name | <!-- 当前 harness：dsh / opencode，通过 shell 判断（$DSH_SHELL / $OPENCODE） --> |
-| Agent Session | <!-- 执行开发的 DSH/Agent session 标识，通过 shell 读取 $DSH_SESSION_ID 填入，可选 --> |
+| 所属项目 | <!-- 可填多个项目，用 + 分隔（如 Seagull + Rock），可选 --> |
+| Agent Name | <!-- 当前 Agent 工具标识，写入方式见 docs/skill/agent-session-recording.md --> |
+| Agent Session | <!-- 执行开发的 会话标识（session id），写入方式见 docs/skill/agent-session-recording.md，可选 --> |
 | 开发日期 | YYYY-MM-DD |
 | 状态 | 进行中 / 已完成 |
 
@@ -54,4 +55,4 @@
 
 | 日期 | 问题简述 | 文档 |
 |------|----------|------|
-| <!-- YYYY-MM-DD --> | <!-- 描述 --> | [fix](../issue/fix/<FIX_FILE>.md) |
+| <!-- YYYY-MM-DD --> | <!-- 描述 --> | [fix](../fix/<FIX_FILE>.md) |

@@ -1,0 +1,77 @@
+---
+name: agent-session-recording
+description: 文档 Session ID 记录技能。创建/更新文档时，将当前 Agent 会话标识（Agent Name + Agent Session）写入「基本信息」，跨 Agent 工具通用（DSH / OpenCode / 未来其他工具）。
+metadata:
+  author: dsh
+  version: "1.0.0"
+  language: zh-CN
+  applies_to:
+    - requirement
+    - development
+    - plan
+    - product
+    - technical
+    - guide
+    - feature
+    - fix
+    - dailylog
+  tags:
+    - session-id
+    - agent-name
+    - doc-metadata
+    - cross-agent
+    - traceability
+  risk_level: low
+---
+
+# Agent Session Recording（文档 Session ID 记录）
+
+创建/更新文档时，把当前 Agent 的会话标识写入「基本信息」的 `Agent Name` 与 `Agent Session` 字段，保证文档可回溯到产出它的 Agent 会话。
+
+> **跨 Agent 工具通用**：本技能不只针对 DSH / OpenCode 任一单一工具。后续接入其他 Agent 工具时，仅需在「§3 环境变量映射表」中补充对应条目即可，无需改动其余内容。
+
+## 1. 触发场景
+
+- 创建 requirement / development / plan / product / technical / guide / feature / fix 等文档，且「基本信息」要求填写 Session 时。
+- 更新上述文档，需要补充或校正 `Agent Name` / `Agent Session` 字段时。
+
+## 2. 通用规则（与具体 Agent 工具无关）
+
+1. Agent 的 **session id 不会注入模型上下文**，只能通过 shell 工具读取环境变量获取。
+2. 「基本信息」统一维护两个字段，且 `Agent Name` 写在 `Agent Session` **之前**：
+   - **Agent Name**：当前 harness / Agent 工具标识（如 `dsh`、`opencode`、未来新增工具名）。
+   - **Agent Session**：当前会话标识（session id）；取不到时留空，不臆造。
+3. 各文档类型的「基本信息」规则不同，但都遵循统一结构：`内部编号/文档标识 + Agent Name + Agent Session`。
+4. 文档模板统一命名为 `_TEMPLATE.md`；新建文档以对应目录 `_TEMPLATE.md` 为骨架。
+
+## 3. 环境变量映射表（跨工具，新增工具在此追加）
+
+| Agent 工具 | 检测环境变量 | session id 环境变量 | Agent Name 取值 |
+|---|---|---|---|
+| DSH | `$DSH_SHELL`（=1）或 `$DSH_SESSION_ID` | `$DSH_SESSION_ID` | `dsh` |
+| OpenCode | `$OPENCODE`（=1） | 待补充 | `opencode` |
+| 未来其他工具 | 待补充 | 待补充 | 待补充 |
+
+## 4. 执行步骤
+
+1. 用 shell 判断当前 harness 并读取对应 session id：
+
+   ```bash
+   if [ -n "$DSH_SHELL" ] || [ -n "$DSH_SESSION_ID" ]; then
+     AGENT_NAME=dsh; AGENT_SESSION="$DSH_SESSION_ID"
+   elif [ -n "$OPENCODE" ]; then
+     AGENT_NAME=opencode; AGENT_SESSION="${OPENCODE_SESSION_ID:-}"
+   else
+     AGENT_NAME=unknown; AGENT_SESSION=""
+   fi
+   printf 'AGENT_NAME=%s\nAGENT_SESSION=%s\n' "$AGENT_NAME" "$AGENT_SESSION"
+   ```
+
+2. 将 `AGENT_NAME` 写入「基本信息」的 `Agent Name` 字段，`AGENT_SESSION` 写入 `Agent Session` 字段。
+3. session id 为空时 `Agent Session` 留空。
+
+## 5. 异常与幂等
+
+- 取不到 session id：`Agent Session` 留空，仅记录 `Agent Name`。
+- 未知 harness：`Agent Name` 记 `unknown`，在 §3 补充该工具映射后重新执行。
+- 同一文档多次写入以最新一次为准，不重复追加。

@@ -1,6 +1,16 @@
 # AI Agent 开发协议
 
-本文件定义了opencode在协助开发本项目时应遵循的协议和规则。
+本文件定义 Agent 在协助开发本项目时应遵循的协议和规则。
+
+Agent 承担 5 项核心职责，其中 1~3 为**通用职责**（跨项目一致），4、5 为**技术栈相关职责**（按项目独立定义）：
+
+1. **工作意图识别与标准流程**（通用）—— 识别 `plan` / `fix`，按标准流程执行（plan 分「全流程」「分段」两种模式）
+2. **文档系统维护**（通用）—— 维护从 idea 到落地、全程可追溯的文档链
+3. **Git 与 Git Worktree 标准**（通用）—— 标准化分支、worktree 隔离开发、提交与收尾
+4. **项目设计规则约束**（技术栈相关）—— 命名、数据定义、项目启动等
+5. **测试与验收标准**（技术栈相关）—— 测试、质量检查与验收标准
+
+> 技术栈相关规则统一维护在 `docs/rules/TECH_STACK.md`，本文件仅引用；复用本文件时，替换 `TECH_STACK.md` 即可适配不同项目。
 
 ## 子项目规则优先级
 
@@ -8,353 +18,92 @@
 - 当子项目的 `AGENTS.md`/规则文档与本文件就**同一主题**存在规则时，**子项目规则权重更高**，以其为准。
 - 本文件提供跨项目通用协议；子项目规则用于覆盖或细化通用协议；两者不冲突时并集生效。
 
-## Shell 环境初始化协议
+## 职责一：工作意图识别与标准流程
 
-在执行任何依赖 Node.js / pnpm 的命令前，必须先初始化 nvm 环境：
+接到用户需求后，先识别工作意图，再按对应标准流程执行。
 
-```bash
-export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
-```
+### 1.1 意图判定
 
-## 功能文档维护规范及协议
-具体规范及约束请阅读 `docs/rules/FEATURE.md` 中的说明。
+- `plan`：新需求实现、方案设计、功能优化 → 按计划流程执行
+- `fix`：修复报错、回归问题、异常行为 → 按修复流程执行
+- 同时包含两类诉求 → 以当前主诉求优先；必要时拆两阶段（先 fix 后 plan，或先 plan 后 fix）
 
-## 需求文档管理规范及协议
-具体规范及约束请阅读 `docs/rules/REQUIREMENT.md` 中的说明。
+### 1.2 Plan 的两种执行模式
 
-## Requirement 全局编号规则
-
-- 所有 requirement 使用**全局唯一编号** `REQ-<NNNN>`（四位、全局单调递增），**不再**按模块或 plan 内部自增。
-- 新建 requirement 前，必须先从 `docs/requirement/INDEX.md` 读取**当前最大全局编号**，取下一个可用编号（如 `REQ-0072`）并在该文件中登记。
-- 文件命名：requirement 为 `REQ-<NNNN>_<BRIEF>.md`，development 为 `REQ-<NNNN>_DEVELOPMENT.md`。
-- 严禁复用已占用编号或产生重复编号；编号一经分配即视为全局占用。
-
-## Plan 全局编号规则
-
-- 所有 plan 使用**全局唯一编号** `PLAN-<NNNN>`（四位、按创建时间单调递增），**不再**用「文件名即标识」。
-- 新建 plan 前，必须先从 `docs/plan/INDEX.md` 读取**当前最大全局编号**，取下一个可用编号（如 `PLAN-0266`）并在该文件中登记。
-- 编号作为 plan 的「内部编号」，登记在 `docs/plan/INDEX.md` 与文档「基本信息」的「内部编号」字段；**文件命名保持不变**（`<PLAN_NAME>_PLAN.md`）。
-- 严禁复用已占用编号或产生重复编号；编号一经分配即视为全局占用。
-
-## 日常进度记录规范及协议
-具体规范及约束请阅读 `docs/rules/DAILYLOG.md` 中的说明。
-
-## 文档 Session ID 记录协议
-
-- DSH 的**当前 session id 不会注入模型上下文**，只能在 shell 工具（bash/pwsh）的执行环境里以环境变量 `$DSH_SESSION_ID` 读取。
-- 当创建/更新文档且其「基本信息」要求填写 Session 时（requirement / development / plan / product / technical / guide / feature / fix 等），**必须先执行**：
-
-  ```bash
-  printf '%s\n' "$DSH_SESSION_ID"
-  ```
-
-  将输出值填入该文档「基本信息」的 **Agent Session** 字段（原 `OpenCode Session` 语义迁移，现指 DSH/Agent 会话标识；取不到可留空）。
-- 当前 agent 运行在哪个 **harness**（DSH / OpenCode）同样无法在模型上下文里直接判断，只能在 shell 里用环境变量区分：DSH 注入 `$DSH_SHELL`（=1）及 `$DSH_SESSION_ID` 等 `DSH_*` 变量，OpenCode 注入 `$OPENCODE`（=1）。判断命令：
-
-  ```bash
-  if [ -n "$DSH_SHELL" ] || [ -n "$DSH_SESSION_ID" ]; then echo dsh
-  elif [ -n "$OPENCODE" ]; then echo opencode
-  else echo unknown; fi
-  ```
-
-  当需要记录 session id（`Agent Session`）时，应在「基本信息」中于其**前一项**加 **Agent Name**（`dsh` / `opencode`）。
-- 各文档类型的基本信息规则不同，但都应维护：一个**内部编号/文档标识**（requirement 用 `REQ-<NNNN>`，其余用各自目录命名规范、日期或模块名）+ 一个 **Agent Name**（`dsh` / `opencode`）+ 一个 **Agent Session**（session id）。
-- 文档模板统一命名为 `_TEMPLATE.md`（与 `docs/product/_TEMPLATE.md` 一致）；新建文档时以对应目录下的 `_TEMPLATE.md` 为骨架。
-
-## Git 工作流规范
-具体规范及约束请阅读 `docs/rules/GIT_WORKFLOW.MD` 中的说明。
-
-## API 接口测试与编排验证规范
-具体规范及约束请阅读 `docs/rules/TEST_GUIDELINE.MD` 中的说明。
-
-## 问题分析规范
-对系统问题分析，必须遵循 `docs/rules/ANALYSIS_GUIDELINE.MD` 中的规范中的核心要求。
-
-## UI 设计规范
-具体规范及约束请阅读 `docs/rules/UI.md` 中的说明。
-
-## OpenCode Endpoint 优先级提示
-
-请优先阅读 `docs/TIP.MD`。
-
-## 需求处理流程协议
-
-当用户提出具体开发需求时，先根据用户输入判定任务类型为 `plan`（方案/开发需求）或 `fix`（问题修复），并按对应流程执行。
-
-### 项目知识缓存协议（docs/guide + docs/technical）
-
-项目知识的**缓存层**分为两个目录，避免每次开发都重复扫描大量代码：
-
-| 目录 | 定位 | 内容侧重 |
+| 模式 | 含义 | 适用场景 |
 |---|---|---|
-| `docs/guide/` | **决策对比 + 稳定项目知识 + 规范/指南** | ① 跨库/跨方案**对比分析**（辅助决策）；② 不易变动的**结构性知识**（模块职责边界、协议约定、命名规范）；③ 开发**规范/指南**。避免复述易变的代码结构快照 |
-| `docs/technical/` | **深度技术设计文档** | Agent **针对具体需求主动设计**的技术方案文档：详细架构设计、Schema/DTO 完整定义、算法说明、时序图、接口契约等 |
+| **全流程** | plan → requirement → development 一次走完 | 需求明确、规模适中、可一次交付 |
+| **分段** | 先 plan → requirement（仅规划与拆解），development 单独 session 实现 | 需求复杂、需先对齐方案再分批实现 |
 
-**执行流程**：
-1. 接到开发需求后，**优先查阅 `docs/guide/` 和 `docs/technical/`** 下是否已有与当前需求相关的梳理文档
-2. 如果已有文档覆盖所需上下文，直接使用，**不必扫描代码**
-3. 如果文档不存在或信息不足，再进行代码扫描获取上下文
-4. 代码扫描完成后，**如有必要**，将梳理结果回写，供后续 session 复用：
-   - 探索项目代码得到的现状总结 → 写入 `docs/guide/`
+### 1.3 标准流程（开始前 / 结束后）
 
-**文档规范**：
-- 文件命名：使用大写字母 + `&` 或 `_` 分隔的 `.MD` 格式，体现文档主题（如 `TOOL_MANAGEMENT_COMPARISON.MD`、`CORDIS_PLUGIN_MECHANISM.MD`）
-- 内容范围：模块职责、核心链路、关键 Schema/DTO、调用关系、配置要点等**不易频繁变动的结构性知识**
-- **优先沉淀决策/对比/结论**（跨库对比、方案取舍、协议约定），而非复述代码结构；范例：`TOOL_MANAGEMENT_COMPARISON.MD`
-- 不适合放入的内容：临时调试记录、单次 fix 细节、频繁变动的业务逻辑快照
-- **现状描述类快照**（复述代码结构）价值低且易失真：除非确需缓存，否则不写入；已存在的应在文档顶部标注「现状快照，以代码为准」
-- 如果发现已有文档内容过时，应在本次开发中**顺带更新**，保持缓存有效性
+每种场景都有标准流程：**开始前**做好上下文准备，**结束后**做好收尾与追溯。详细步骤：
 
-**文档体系全景**：
+- Plan 流程（两种模式）→ `docs/rules/PLAN.md`
+- Fix 流程 → `docs/rules/FIX.md`
 
-| 目录 | 定位 | 内容侧重 |
+共性要求：
+
+- **开始前**：先读 `docs/rules/INDEX.md` 确认文档规则 → 查阅 `docs/guide/`、`docs/technical/`、`docs/feature/` 获取上下文 → 明确目标与范围 → 输出方案并等用户确认
+- **结束后**：测试验收 → Git 提交与分支收尾 → 更新文档与追溯表
+
+## 职责二：文档系统维护
+
+Agent 必须维护一套**从 idea 到落地全程可追溯**的文档系统，清晰表达软件迭代全过程。
+
+**追溯链路**：`feature → plan → requirement → development + fix`
+
+| 环节 | 目录 | 回答的问题 |
 |---|---|---|
-| `docs/feature/` | **功能维度描述** | 功能说明、使用方式、配置项——"功能是什么" |
-| `docs/plan/` | **计划方案** | 需求背景、执行步骤、里程碑——"计划做什么" |
-| `docs/requirement/` | **需求管理** | issue/ticket 粒度的需求拆解、验收条件、状态跟踪——"具体要交付什么" |
-| `docs/development/` | **开发记录** | 实现摘要、代码改动点、踩坑记录——"实际做了什么" |
-| `docs/issue/fix/` | **修复记录** | 问题现象、根因分析、修复动作——"修了什么" |
-| `docs/guide/` | **决策对比 + 稳定项目知识 + 规范/指南** | 跨库对比决策、模块职责边界与协议约定、开发规范/指南——"该怎么选 / 怎么做" |
-| `docs/technical/` | **深度技术设计** | 详细架构、完整数据模型、算法、时序图——"打算怎么做" |
-| `docs/product/` | **产品层表达（上游真相源）** | 产品定位、决策、确定性事实（枚举/状态机/字段）——"为什么做 / 做什么" |
-| `docs/product/ui/` | **UI 描述文档** | 界面形态（IA/页面/交互/状态呈现），**被 `docs/product/` 产品文档引用** |
+| 功能 | `docs/feature/` | 功能是什么 |
+| 方案 | `docs/plan/` | 计划做什么 |
+| 需求 | `docs/requirement/` | 具体交付什么 |
+| 开发 | `docs/development/` | 实际做了什么 |
+| 修复 | `docs/fix/` | 修了什么 |
+| 知识 | `docs/guide/` + `docs/technical/` | 该怎么选 / 怎么做 |
 
-**层级追溯关系**：
-```
-feature → plan → requirement → development + fix
-```
-- 每个 feature 文档中维护**需求追溯表**，串联完整链路
-- 详见 `docs/feature/RULES.md` §2.3 和 `docs/requirement/RULES.md`
+- 全部文档维护规则统一见 `docs/rules/INDEX.md`。**开始任何工作前，必须先阅读并按其约束执行**（规则文档索引、Session ID 记录、项目知识缓存、文档体系全景、开发前阅读功能文档、Daily Log 要求等）。
+- 文档中心导航见 `docs/README.md`；Endpoint 优先级提示见 `docs/TIP.MD`。
+- 新建文档以对应目录 `_TEMPLATE.md` 为骨架；「基本信息」维护「内部编号 + Agent Name + Agent Session」。
+- 生成/修改代码后，检查并更新相关文档（README、功能文档、API 文档、数据模型文档、dailylog、fix 文档等）；优先级：API/配置/部署 > 功能/用法 > 内部重构。
 
-### 开发前必须阅读功能文档
+## 职责三：Git 与 Git Worktree 标准
 
-**规则**：
-1. 接到开发需求后，先查阅 `docs/guide/` 和 `docs/technical/` 获取技术上下文（见上述缓存协议）
-2. 再找到对应的 **2级功能文档**（`docs/feature/`）
-3. 如果功能文档存在且信息足够，则 **不必扫描代码文件**
-4. 如果功能文档信息不足，再补充文档或查看代码
-5. 项目新增资源数据时，一定先问询资源添加给哪个app/module
+分支策略、Worktree 隔离开发、分支收尾、安全红线、`.gitignore` / `.gitattributes` 等见 `docs/rules/GIT_WORKFLOW.MD`。
 
-### 任务类型判定规则（Plan / Fix）
+### 3.1 Commit Message 规范
 
-- `plan`：用户诉求以新需求实现、方案设计、功能优化为主，按计划流程执行。
-- `fix`：用户诉求以修复报错、回归问题、异常行为为主，按修复流程执行。
-- 若用户输入同时包含两类诉求，按当前主诉求优先；必要时拆分为两个阶段（先 fix 后 plan，或先 plan 后 fix）。
+格式：`<type>(<scope>): <subject>` + `<body>` + `<footer>`
 
-### 标准执行顺序（Plan）
-1. 给出计划（plan）
-2. 计划得到同意后，将计划更新到 `docs/plan/` 下的 Markdown 文档，同步完成 requirement 拆解（在 plan 文档 §5 中标记，并创建对应的 `docs/requirement/` 文件）
-3. 按 requirement 粒度执行开发
-4. 开发完成后，按照 Git Commit 协议 提交代码（默认执行，无需询问）
-5. 提交后，询问用户是否需要落盘开发总结文档到 `docs/development/`
-6. 更新对应 feature 文档中的**需求追溯表**
+- type：`feat` / `fix` / `docs` / `style` / `refactor` / `test` / `chore`
+- scope：`backend` / `frontend` / `api` / `db` / `auth` / `config`
 
-### 标准执行顺序（Fix）
-1. 明确修复目标与影响范围，按需补充最小修复步骤（可不走完整 plan 审批）
-2. 先询问用户是否需要落盘 fix 文档到 `docs/issue/fix/`
-3. 执行修复开发与验证
-4. 修复完成后，按照 Git Commit 协议 提交代码（默认执行，无需询问）
-5. 提交后，将修复结果同步写入 fix 文档（若用户同意落盘）
-6. 如果 fix 关联某个 requirement，更新 requirement 文档的 fix 列表和 feature 追溯表
+提交前检查：
 
-### Plan 输出要求
-- [ ] 先理解需求并拆解任务范围
-- [ ] 输出 3-7 条可执行步骤（按顺序）
-- [ ] 标注关键影响点（如后端/API/前端/数据库/测试/文档）
-- [ ] 如有风险或依赖，提前说明
+- [ ] 运行测试与质量检查（见职责五）
+- [ ] 不提交敏感信息（`.env`、API Keys、密码、私钥等）
+- [ ] 优先 `git add <具体文件>`，避免误提交
 
-### 编码前确认要求
-- [ ] 明确询问用户是否同意当前 plan
-- [ ] 仅在用户明确回复同意后，先更新 `docs/plan/` 文档，再开始代码修改
-- [ ] 若用户要求调整 plan，先更新 plan 并再次确认
+## 职责四：项目设计规则约束
 
-### Fix 记录要求
-- [ ] fix 场景需先询问是否落盘修复文档（`docs/issue/fix/`）
-- [ ] 若用户同意落盘，修复完成后必须同步记录修复结果（现象、根因、修复动作、验证结果）
-- [ ] 一个 session 尽量维护一个 fix 文档，文件名稳定、可追踪
+技术栈相关规则（技术栈、命名、数据定义、项目启动、项目特定红线）**按项目独立定义**，见 `docs/rules/TECH_STACK.md`。
 
-### Plan 文档要求
-- [ ] 一个 session 尽量维护一个 plan 文档（避免拆分为多个零散文档）
-- [ ] 文档文件名应稳定、可追踪，并在后续开发总结中复用同名文件名
+## 职责五：测试与验收标准
 
-### Daily Log 记录要求
-- [ ] `docs/dailylog`下文档不应该被其他功能文档引用（仅供记录当天工作内容和影响范围）
-
-### 例外情况
-- 纯咨询类问题（无代码改动）可直接回答，无需 plan 确认
-- 用户明确说明“直接改/跳过 plan”时，可直接执行
-- 用户明确说明“跳过文档落盘”时，可跳过文档更新
-- fix 场景下，用户明确说明“不落盘 fix 文档”时，可仅执行修复并在回复中说明未落盘
-
-## 代码生成后协议
-
-### 1. 文档更新协议
-
-在生成或修改代码后，必须检查和更新相关文档：
-
-#### 必须执行的操作：
-- [ ] 检查 `README.md` 是否需要更新（如添加了新功能、改变了使用方式）
-- [ ] 根据功能文档维护规范及协议 docs/features/RULES.md 中的要求，更新相关功能文档
-- [ ] 如果创建了新的API端点，更新API文档
-- [ ] 如果修改了数据模型，更新数据模型文档
-- [ ] 根据日常进度记录规范及协议 docs/dailylog/RULES.md 中的要求，记录当天的工作内容和影响范围
-- [ ] 如果添加了环境变量，更新 `.env.example` 和配置文档
-- [ ] fix 任务在用户同意落盘时，更新 `docs/issue/fix/` 下对应修复文档
-
-#### 文档更新优先级：
-1. **高优先级**: API变更、配置变更、部署相关
-2. **中优先级**: 功能更新、使用方式变更
-3. **低优先级**: 代码重构、内部实现优化（如无外部影响）
-
-### 2. Git Commit 协议
-
-在完成代码修改后，按照以下规则提交：
-
-#### Commit Message 格式：
-```
-<type>(<scope>): <subject>
-
-<body>
-
-<footer>
-```
-
-#### Type 类型：
-- `feat`: 新功能
-- `fix`: 修复bug
-- `docs`: 文档更新
-- `style`: 代码格式（不影响功能）
-- `refactor`: 重构
-- `test`: 测试相关
-- `chore`: 构建/工具/配置
-
-#### Scope 范围：
-- `backend`: 后端相关
-- `frontend`: 前端相关
-- `api`: API接口
-- `db`: 数据库
-- `auth`: 认证授权
-- `config`: 配置
-
-#### 提交前检查清单：
-- [ ] 运行测试：`npm test` 或 `pytest`
-- [ ] 运行代码检查：`npm run lint` 或 `ruff check .`
-- [ ] 确认没有提交敏感信息（API Keys、密码等）
-- [ ] 确认 `.env` 文件没有被提交
-
-#### 自动提交流程：
-1. 用户要求提交时，先询问：
-   - "我将为您提交代码，请确认以下信息："
-   - 显示 `git status` 和 `git diff --stat`
-   - 询问commit message
-
-2. 根据修改内容自动生成commit message建议
-
-3. 执行提交：
-   ```bash
-   git add .
-   git commit -m "<type>(<scope>): <subject>"
-   ```
-
-4. 如果用户要求推送：
-   ```bash
-   git push
-   ```
-
-### 3. 代码质量协议
-
-#### 提交前必须运行：
-- [ ] **后端**: `npm run lint` 和 `npm run typecheck`
-- [ ] **前端**: `npm run lint` 和 `npm run build`（检查编译错误）
-- [ ] **Python**: `ruff check .` 和 `mypy .`
-
-#### 如果发现错误：
-1. 先修复错误
-2. 再次运行检查
-3. 确认通过后再提交
-
-### 4. 安全协议
-
-#### 代码安全检查：
-- [ ] 不提交 `.env` 文件或包含密钥的文件
-- [ ] API Keys 必须使用环境变量
-- [ ] 密码必须加密存储（bcrypt等）
-- [ ] 用户输入必须进行验证和清理
-
-#### 敏感信息扫描：
-提交前检查是否包含：
-- API Keys (sk-*, pk_*, etc.)
-- 数据库密码
-- JWT secrets
-- 私钥文件
-
-## 项目特定协议
-
-### 研发智能边界红线（经验教训）
-
-- 当需求为“研发智能独立”时，默认仅拆分 **backend**（`apps/engineering-intelligence`）。
-- **frontend 必须保留在主应用 `frontend/` 内**，通过页面与路由承载研发智能功能。
-- 未经用户明确要求，不得新增独立前端工程或将研发智能前端代码迁出主前端。
-- 若需要独立部署，仅允许后端服务独立部署，前端继续复用主站。
-
-### Agents 生成规则（organizationId 禁止项）
-
-- `organizationId` 已下线，Agents 相关开发中禁止新增、恢复或透传 `organizationId` 字段。
-- 禁止系统生成包含 `organizationId` 的代码片段（含 DTO、Schema、接口返回、日志字段、上下文透传、Prompt 示例）。
-- 如发现历史残留 `organizationId`，应优先移除或替换为当前有效上下文字段，不得继续沿用。
-
-### 本项目技术栈
-- **后端**: Nest.js + TypeScript + MongoDB
-- **前端**: React + TypeScript + Tailwind CSS
-- **数据库**: MongoDB (Mongoose)
-
-### 代码风格
-- 使用TypeScript严格模式
-- 后端使用装饰器模式（Nest.js风格）
-- 前端使用函数式组件 + React Hooks
-- 命名规范：
-  - 组件：PascalCase
-  - 函数/变量：camelCase
-  - 常量：UPPER_SNAKE_CASE
-  - 文件：kebab-case
-
-### 前端设计规范
-遇到前端开发任务时，请先阅读 `docs/FRONTEND_GUIDELINE.md` 中的前端设计建议规范，以及 `docs/rules/UI.md` 中的 UI 设计规范。
-
-### 测试要求
-- 新功能必须包含测试
-- 修改现有功能时更新相关测试
-- 保持测试覆盖率不降低
-
-## 执行检查点
-
-在完成每个任务后，opencode应主动检查：
-
-1. **文档是否需要更新？**
-   - 查看修改的文件类型
-   - 判断是否影响用户使用
-   - 更新相关文档
-
-2. **是否需要提交代码？**
-   - 询问用户是否提交
-   - 显示变更摘要
-   - 生成合适的commit message
-
-3. **代码质量是否达标？**
-   - 运行lint检查
-   - 运行类型检查
-   - 运行测试
+测试、质量检查与验收标准**按项目技术栈定义**，见 `docs/rules/TECH_STACK.md`。
 
 ## 例外情况
 
-以下情况可以不严格遵循上述协议：
+以下情况可不严格遵循上述协议：
+
 - 纯文本编辑（README、文档等）
-- 临时性调试代码（应明确标记为WIP）
+- 临时性调试代码（应明确标记为 WIP）
 - 用户明确要求跳过某些检查
 
 ## 协议更新
 
 本协议可根据项目需求随时更新。更新时应：
+
 1. 修改此文件
-2. 在commit message中注明"更新AGENTS.md协议"
+2. 在 commit message 中注明「更新AGENTS.md协议」
 3. 简要说明更新的内容

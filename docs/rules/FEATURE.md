@@ -42,7 +42,7 @@ meeting/orchestration/session
 
 | Plan | Requirement | Development | Fix |
 |------|------------|-------------|-----|
-| [plan 名称](../plan/xxx.md) | [REQ-<NNNN> 简述](../requirement/xxx.md) | [开发记录](../development/xxx.md) | [fix](../issue/fix/xxx.md) |
+| [plan 名称](../plan/xxx.md) | [REQ-<NNNN> 简述](../requirement/xxx.md) | [开发记录](../development/xxx.md) | [fix](../fix/xxx.md) |
 
 ## 3. 相关文档
 - 规划文档 (docs/plan/)
@@ -65,7 +65,7 @@ meeting/orchestration/session
 
 | Plan | Requirement | Development | Fix |
 |------|------------|-------------|-----|
-| [PLAN 名称](../plan/<PLAN>.md) | [REQ-<NNNN> 简述](../requirement/<REQ>.md) | [开发记录](../development/<DEV>.md) | [fix-1](../issue/fix/<FIX>.md) |
+| [PLAN 名称](../plan/<PLAN>.md) | [REQ-<NNNN> 简述](../requirement/<REQ>.md) | [开发记录](../development/<DEV>.md) | [fix-1](../fix/<FIX>.md) |
 | 同上 | [REQ-<NNNN> 简述](../requirement/<REQ>.md) | [开发记录](../development/<DEV>.md) | — |
 ```
 
@@ -95,8 +95,7 @@ meeting/orchestration/session
 
 **规则**：
 1. 接到开发需求后，先找到对应的 **2级功能文档**
-2. 如果功能文档存在且信息足够，则 **不必扫描代码文件**
-3. 如果功能文档信息不足，再补充文档或查看代码
+2. 从功能文档中收集功能设计意图，明确意图后再工作；需要时可继续阅读代码确认细节
 
 ### 3.2 文档更新时机
 
@@ -145,7 +144,7 @@ feature (功能模块)           docs/feature/<MODULE>.md
   └── plan (计划方案)        docs/plan/<MODULE>_<PLAN_NAME>_PLAN.md
         └── requirement      docs/requirement/REQ-<NNNN>_<BRIEF>.md
               ├── development docs/development/REQ-<NNNN>_DEVELOPMENT.md
-              └── fix         docs/issue/fix/YYYY-MM-DD-<brief>.md
+              └── fix         docs/fix/YYYY-MM-DD-<brief>.md
 ```
 
 - 各层文档模板见对应目录下的 `_TEMPLATE.md`
@@ -156,7 +155,7 @@ feature (功能模块)           docs/feature/<MODULE>.md
 
 ## 6. 约束执行检查点
 
-在 opencode 完成功能开发后，必须检查：
+在 Agent 完成功能开发后，必须检查：
 
 - [ ] 功能文档是否已更新？
 - [ ] 功能文档的**需求追溯表**是否已补充？

@@ -6,10 +6,9 @@
 |------|-----|
 | 内部编号 | PLAN-<NNNN>（全局唯一编号，从 `docs/plan/INDEX.md` 读取下一个） |
 | 所属 Feature | [<FEATURE_NAME>](../feature/<MODULE>.md) |
-| 需求管理 ID | <!-- 工程智能需求管理系统中的 ID，可选 --> |
-| 所属项目 | <!-- 孵化项目 ID，可选 --> |
-| Agent Name | <!-- 当前 harness：dsh / opencode，通过 shell 判断（$DSH_SHELL / $OPENCODE） --> |
-| Agent Session | <!-- 产出该 plan 的 DSH/Agent session 标识，通过 shell 读取 $DSH_SESSION_ID 填入，可选 --> |
+| 所属项目 | <!-- 可填多个项目，用 + 分隔（如 Seagull + Rock），可选 --> |
+| Agent Name | <!-- 当前 Agent 工具标识，写入方式见 docs/skill/agent-session-recording.md --> |
+| Agent Session | <!-- 产出该 plan 的 会话标识（session id），写入方式见 docs/skill/agent-session-recording.md，可选 --> |
 | 状态 | draft / approved / in-progress / done |
 | 优先级 | low / medium / high / critical |
 | 创建日期 | YYYY-MM-DD |

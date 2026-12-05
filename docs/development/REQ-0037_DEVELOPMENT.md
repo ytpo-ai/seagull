@@ -1,5 +1,14 @@
 # 开发记录：REQ-0037_TASK_CARD_EXECUTE
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0037_DEVELOPMENT |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
+
 ## 1. 摘要
 
 把 Rock「任务管理」面板从只读平铺表格升级为卡片视图，并给任务卡加「执行」按钮（选/换 bot、无 bot 禁用），打通「执行=分配」这一步。后端新增 run 端点 + pollTasks 历史支持；修复 rock-tasks/rock-bot-manager/gateway-reporter 的 identity 解析（信封解析 + 从 onboarding 解析真实 employeeId）。
@@ -35,4 +44,4 @@
 ## 4. 待办 / 后续
 
 - 「执行=B（启动 thin-relay 会话委派外部工具 + 事件回流）」为 REQ-015，见 [REQ-0038_DEVELOPMENT](./REQ-0038_DEVELOPMENT.md)。
-- 调试交接详见 [CONNECTOR 任务分发链路调试](../issue/fix/2026-11-16-connector-task-distribution-debugging.md)。
+- 调试交接详见 [CONNECTOR 任务分发链路调试](../fix/2026-11-16-connector-task-distribution-debugging.md)。

@@ -16,7 +16,7 @@ feature (功能模块)
 
 ### 2.1 Requirement 拆分判定规则
 
-每个 requirement 对应一次完整的 `develop → review` 周期（= 一组 OpenCode session）。拆分过多会导致 plan 的执行碎片化，因此遵循以下判定标准：
+每个 requirement 对应一次完整的 `develop → review` 周期（= 一组 Agent session）。拆分过多会导致 plan 的执行碎片化，因此遵循以下判定标准：
 
 **核心原则：只有"可独立验收"的子交付物才拆为独立 requirement。**
 
@@ -45,6 +45,13 @@ plan 拆分决策树：
               ├── ≤ 3 个 → 1 plan → N requirement
               └── > 3 个 → plan 粒度过大，先拆分 plan
 ```
+
+## 全局编号规则
+
+- 所有 requirement 使用**全局唯一编号** `REQ-<NNNN>`（四位、全局单调递增），**不再**按模块或 plan 内部自增。
+- 新建 requirement 前，必须先从 `docs/requirement/INDEX.md` 读取**当前最大全局编号**，取下一个可用编号（如 `REQ-0072`）并在该文件中登记。
+- 文件命名：requirement 为 `REQ-<NNNN>_<BRIEF>.md`，development 为 `REQ-<NNNN>_DEVELOPMENT.md`。
+- 严禁复用已占用编号或产生重复编号；编号一经分配即视为全局占用。
 
 ## 3. 文件命名规范
 
@@ -77,11 +84,11 @@ REQ-0024_ROCK_LOCAL_LOOP.md
 
 每个 requirement 文档中维护：
 - **development 文档**：指向 `docs/development/REQ-<NNNN>_DEVELOPMENT.md`
-- **fix 文档列表**：指向 `docs/issue/fix/` 下的修复记录
+- **fix 文档列表**：指向 `docs/fix/` 下的修复记录
 
 ### 4.3 Session 关联
 
-- **Agent Session**（可选）：记录产出该需求的 DSH/Agent session 标识，便于回溯讨论上下文；通过 shell 读取 `$DSH_SESSION_ID` 获取（原 `OpenCode Session` 语义迁移）
+- **Agent Session**（可选）：记录产出该需求的 Agent 会话标识，便于回溯讨论上下文；写入方式见 `docs/skill/agent-session-recording.md`
 
 ## 5. 文档内容要求
 

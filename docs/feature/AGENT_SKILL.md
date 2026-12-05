@@ -82,7 +82,7 @@
 |------|------|
 | `technical/AGENT_SKILL_DB_REDIS_PROGRESSIVE_LOADING_DESIGN.md` | Skill 元数据/正文分层与 DB+Redis 技术设计 |
 | `technical/AGENT_SKILL_PROGRESSIVE_LOADING_RUNTIME_DESIGN.md` | Skill 渐进式加载运行时路由、冲突处理与可观测设计 |
-| `api/agents-api.md` | Skills API 现状与渐进式加载接口契约 |
+| `api/AGENTS_API.md` | Skills API 现状与渐进式加载接口契约 |
 
 ---
 
@@ -133,4 +133,4 @@
 | [SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN](../plan/SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN.md) | [REQ-0095 Skill 创建体验重构](../requirement/REQ-0095_SKILL_CREATE_EXPERIENCE.md) | [待创建](../development/REQ-0095_DEVELOPMENT.md) | — |
 | [SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN](../plan/SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN.md) | [REQ-0096 Skill 页 UI 规范化](../requirement/REQ-0096_SKILL_UI_COMPLIANCE.md) | [待创建](../development/REQ-0096_DEVELOPMENT.md) | — |
 | [SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN](../plan/SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN.md) | [REQ-0097 Skill 生命周期 UI](../requirement/REQ-0097_SKILL_LIFECYCLE_UI.md) | [待创建](../development/REQ-0097_DEVELOPMENT.md) | — |
-| — | — | — | [2026-07-09-agent-skill-injection-truncation](../issue/fix/2026-07-09-agent-skill-injection-truncation.md) |
+| — | — | — | [2026-07-09-agent-skill-injection-truncation](../fix/2026-07-09-agent-skill-injection-truncation.md) |

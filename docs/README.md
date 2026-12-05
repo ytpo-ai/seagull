@@ -10,7 +10,7 @@
 | `docs/plan/` | 计划方案（计划做什么） | — |
 | `docs/requirement/` | 需求管理（具体交付什么） | — |
 | `docs/development/` | 开发记录（实际做了什么） | [CHANGELOG.md](./development/CHANGELOG.md) |
-| `docs/issue/fix/` | 修复记录（修了什么） | — |
+| `docs/fix/` | 修复记录（修了什么） | — |
 | `docs/guide/` | 决策对比 + 稳定项目知识 + 规范/指南 | [BACKEND_GUIDELINE.md](./guide/BACKEND_GUIDELINE.md)、[FRONTEND_GUIDELINE.md](./guide/FRONTEND_GUIDELINE.md) |
 | `docs/technical/` | 深度技术设计（打算怎么做） | — |
 | `docs/architecture/` | 架构设计 | [ARCHITECTURE.md](./architecture/ARCHITECTURE.md)、[MICROSERVICES_MIGRATION.md](./architecture/MICROSERVICES_MIGRATION.md) |

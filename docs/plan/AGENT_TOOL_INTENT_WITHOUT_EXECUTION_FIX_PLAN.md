@@ -54,4 +54,4 @@ Agent 在收到工具执行指令时，连续多轮输出自然语言描述（�
 - 无 API / 数据库 / 前端变更
 
 ## 关联文档
-- Fix 记录：`docs/issue/fix/2026-03-23-agent-tool-intent-without-execution.md`
+- Fix 记录：`docs/fix/2026-03-23-agent-tool-intent-without-execution.md`
