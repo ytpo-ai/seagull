@@ -167,8 +167,6 @@ Orchestration 任务改派字段补充：
 
 ## EI 会话与项目管理（`/ei`）
 
-> OpenCode Serve（`4098`）直连参数规范与 `directory` 约束见：`docs/api/opencode-api.md`
->
 > 项目记录集合为 `ei_projects`，支持三类来源：`local` / `opencode` / `github`。
 > 绑定约束：一个 local 项目可绑定多个 opencode 项目，但最多一个 github 仓库。
 > GitHub token 通过 `githubApiKeyId` 引用 API Key，不通过项目接口返回明文。

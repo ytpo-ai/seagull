@@ -316,4 +316,3 @@ JSONL 示例：
 2. 相关文档：
    - `docs/feature/AGENT_RUNTIME.md`
    - `docs/plan/OPENCODE_AGENT_TASK_SSE_WORKER_PLAN.md`
-   - `docs/api/opencode-api.md`

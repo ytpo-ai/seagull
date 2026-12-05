@@ -305,4 +305,3 @@ SSE Header：
 
 - `docs/plan/AGENT_TASK_SSE_MULTI_SERVE_PLAN.md`
 - `docs/feature/AGENT_RUNTIME.md`
-- `docs/api/opencode-api.md`

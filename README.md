@@ -144,7 +144,6 @@ API 已按微服务拆分，详细接口请查看：
 - `docs/api/agents-api.md`
 - `docs/api/legacy-api.md`
 - `docs/api/WebSocket_API.md`
-- `docs/api/opencode-api.md`
 
 ## 🛠️ 开发指南
 
