@@ -14,7 +14,7 @@
   - Agents 服务接口（agents/tools/skills/models/model-management）
 - `docs/api/legacy-api.md`
   - Legacy 服务接口（meetings/hr/orchestration/messages 等）
-- `docs/api/ws-api.md`
+- `docs/api/WebSocket_API.md`
   - WebSocket 订阅协议、事件通道与消息格式
 - `docs/api/opencode-api.md`
   - OpenCode Serve（4098）直连接口与 directory 参数规范
