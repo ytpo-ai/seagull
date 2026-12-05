@@ -224,7 +224,6 @@ enum ParticipantRole {
 
 ### 技术文档 (docs/technical/)
 
-| `agent-action-logs-api.md` | Agent 行为日志查询/内部写入 API |
 | `MEETING_EXPLICIT_PHRASE_COMMANDS.md` | 会议显式短语命令语法与清单 |
 | `MEETINGS_PAGE_SPLIT_REFACTOR_ARCHITECTURE.MD` | Meetings 前端页面拆分后的模块职责与目录结构（guide） |
 
