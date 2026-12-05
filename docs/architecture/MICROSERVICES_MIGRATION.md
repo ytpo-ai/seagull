@@ -14,7 +14,6 @@
 - `ws`（3003）：WebSocket 推送层（`/ws`）
 - `legacy`（3001）：未迁移模块（auth / hr / employees / meetings / message-center / projects / scheduler 等）
 - `channel`（3006）：消息通道服务（飞书等消息聚合转发）
-- `life-script`（3101，外部独立部署）：八字分析预测孵化项目，由 Gateway 转发
 
 > 研发智能（EI / `engineering-intelligence`，3004）、计划编排（orchestration）、讨论空间（discussion）等模块已于 2026-10-28 删除，不再作为迁移目标。
 
@@ -35,7 +34,6 @@
 - `/api/inner-messages/**` -> `AGENTS_SERVICE_URL`
 - `/api/inner-message-subscriptions/**` -> `AGENTS_SERVICE_URL`
 - `/api/message-center/inner-messages/**` -> `AGENTS_SERVICE_URL`
-- `/api/life-script/**` -> `LIFE_SCRIPT_BASE_URL`
 - 其他 `/api/**` -> `LEGACY_SERVICE_URL`
 
 ## 服务间安全与上下文

@@ -50,8 +50,7 @@ Gateway 是前后端之间的**统一入口**，对外屏蔽后端微服务拆�
    | `/api/inner-message-subscriptions` | `/api/message-center/inner-messages` | `/api/work-queue` |
    | `/api/hr/evaluations` | `/api/connectors` | |
 
-3. **`/api/life-script`** → Life-Script（外部独立部署）
-4. **其余 `/api/*`** → Legacy（兜底）
+3. **其余 `/api/*`** → Legacy（兜底）
 
 ### 2.3 路径改写
 
@@ -99,7 +98,6 @@ Gateway 是前后端之间的**统一入口**，对外屏蔽后端微服务拆�
 1. **公开路径判定**（无需 Token）：
    - 白名单：`/api/auth/login`、`/api/auth/invite-login`、`/api/auth/reset-password/set`、`/api/auth/verify`、`/api/auth/refresh`、`/api/invitations/validate`、`/api/health`
    - 前缀：`/api/bootstrap/`
-   - 路由规则：`/api/life-script/upload`（任意方法）、`/api/life-script/submissions`（仅 POST）
 2. **提取 Bearer Token**：优先 `Authorization: Bearer <token>`，其次 query 参数 `access_token`。
 3. **按前缀分流**：
    - `sk-proj-` → Project API Key 认证（§3.3）
