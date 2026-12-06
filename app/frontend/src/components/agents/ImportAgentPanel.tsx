@@ -1,8 +1,11 @@
 import React, { useRef, useState } from 'react';
+import { useQuery } from 'react-query';
 import { ArrowUpTrayIcon, ExclamationCircleIcon } from '@heroicons/react/24/outline';
 import { useToast } from '../../hooks/useToast';
 import Toast from '../Toast';
 import type { AgentBusinessRole } from '../../services/agentService';
+import { skillService } from '../../services/skillService';
+import type { Skill } from '../../types';
 import type { CreateAgentPayload } from './types';
 import { parseAgentJson } from './agent-json';
 
@@ -42,6 +45,11 @@ export const ImportAgentPanel: React.FC<ImportAgentPanelProps> = ({
 }) => {
   const { toast, showToast, clearToast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // 导出 JSON 里的技能是 slug，导入时需要映射回目标环境的 skill id。
+  const { data: skills, isLoading: isLoadingSkills } = useQuery<Skill[]>(
+    'skills-all',
+    () => skillService.getSkills(),
+  );
   const [jsonText, setJsonText] = useState('');
   const [fileName, setFileName] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
@@ -72,7 +80,7 @@ export const ImportAgentPanel: React.FC<ImportAgentPanelProps> = ({
   };
 
   const handleSubmit = () => {
-    const result = parseAgentJson(jsonText, { roles: businessRoles });
+    const result = parseAgentJson(jsonText, { roles: businessRoles, skills });
     if (!result.ok) {
       setErrors(result.errors);
       showToast('error', 'JSON 校验失败，请检查配置');
@@ -88,8 +96,12 @@ export const ImportAgentPanel: React.FC<ImportAgentPanelProps> = ({
       <div className="rounded-md border border-border bg-muted/30 p-3">
         <p className="text-sm text-foreground">导入 Bot JSON 配置</p>
         <p className="mt-1 text-xs text-muted-foreground">
-          选择本地 .json 文件，或直接粘贴配置。渠道（Channel）、API Key、专属助理模版等敏感字段会被忽略。
+          选择本地 .json 文件，或直接粘贴配置。渠道（Channel）、API Key、专属助理模版等敏感字段会被忽略；
+          项目归属、personality / learningAbility / config 使用默认值；未设置渠道的 Bot 将以停用状态创建。
         </p>
+        {isLoadingSkills && (
+          <p className="mt-1 text-xs text-primary-600">正在加载技能列表，用于把 skill slug 解析为技能…</p>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -149,7 +161,7 @@ export const ImportAgentPanel: React.FC<ImportAgentPanelProps> = ({
         <button
           type="button"
           onClick={handleSubmit}
-          disabled={isLoading || isReading || !jsonText.trim()}
+          disabled={isLoading || isReading || isLoadingSkills || !jsonText.trim()}
           className="rounded-md bg-primary-600 px-4 py-2 text-primary-foreground hover:bg-primary-700 disabled:opacity-50"
         >
           {isLoading ? '创建中...' : '导入并创建 Bot'}

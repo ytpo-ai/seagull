@@ -12,7 +12,8 @@
 | Agent Session | ses_db4802dc7ffeylFWvvBhaCMGH0 |
 | 状态 | done |
 | 创建日期 | 2026-12-06 |
-| 最后更新 | 2026-12-06 |
+| 最后更新 | 2026-12-07 |
+| 最近更新 Agent | deepseek-flash / ses_db2ef2ec6ffev4oQtiJRvIFTPY |
 
 ## 2. 需求描述
 
@@ -22,17 +23,20 @@ Bot 管理页目前只能通过「创建 Bot」三步向导手动填写，或通
 
 ### 2.2 目标
 
-1. Bot 卡片「⋯」菜单新增「复制」操作：弹窗内提供「复制数据到剪贴板」与「下载json文件」。
-2. 导出的 JSON 不包含渠道（Channel）、API Key、专属助理模版等敏感/环境相关字段。
+1. Bot 卡片「⋯」菜单提供「导出」操作：弹窗内提供「复制数据到剪贴板」与「下载json文件」。
+2. 导出的 JSON 不包含渠道（Channel）、API Key、专属助理模版等敏感/环境相关字段，也不包含项目归属、personality / learningAbility / config。
 3. Bot 创建弹窗拆分为「手动编辑（默认）」与「导入」两个 Tab。
 4. 「导入」支持选择本地 Bot JSON 文件，或直接粘贴/编辑 JSON 文本创建 Bot。
-5. 导入时校验 JSON 结构与必填字段，成功后复用现有创建接口。
+5. 导入时校验 JSON 结构与必填字段，成功后复用现有创建接口；导出的技能以 slug 表达，导入时解析回目标环境的 skill id；未绑定渠道的 Bot 以停用状态创建。
 
 ### 2.3 验收条件
 
-- [ ] 卡片「⋯」菜单出现「复制」菜单项（位于「克隆」下方）。
+- [ ] 卡片「⋯」菜单出现「导出」菜单项（位于「克隆」下方）。
 - [ ] 点击「复制」打开弹窗，包含配置预览、「复制数据到剪贴板」「下载json文件」两个操作。
-- [ ] 导出 JSON 不含 `model.providerId`、`apiKeyId`、`assistantTemplateScope`、`assistantTemplatePosition`，以及 `id/_id/seed/lifecycleStatus/createdAt/updatedAt/salary/performanceScore/projectRole/position`。
+- [ ] 导出 JSON 不含 `model.providerId`、`apiKeyId`、`assistantTemplateScope`、`assistantTemplatePosition`，以及 `id/_id/seed/lifecycleStatus/createdAt/updatedAt/salary/performanceScore/projectRole/position/projectId/personality/learningAbility/config`。
+- [ ] 导出的 `skills` / `defaultActiveSkillIds` 使用 skill slug；导入时按 slug 解析为目标环境的 skill id（兼容旧版 id）。
+- [ ] 导入时 `projectId` / `personality` / `learningAbility` / `config` 一律忽略，使用后端默认值。
+- [ ] 导入创建时若未绑定渠道（`model.providerId`），强制 `isActive=false`。
 - [ ] 创建弹窗默认打开「手动编辑」Tab，原有三步向导行为不变。
 - [ ] 「导入」Tab 可选择 `.json` 文件或直接输入 JSON。
 - [ ] 导入 JSON 缺少 `name` / `roleId` / `model` 必要字段、JSON 语法错误、角色不存在或层级不一致时，展示明确错误且不提交。
@@ -70,6 +74,7 @@ Bot 管理页目前只能通过「创建 Bot」三步向导手动填写，或通
 
 ## 5. 备注
 
-- 导出 JSON 保留 `projectId`（组织归属，非敏感）；导入时可携带，缺失时创建为全局 Bot。
-- 导入会自动忽略 `apiKeyId`、`assistantTemplate*`、`model.providerId` 等敏感/渠道字段。
-- 导入的 `skills` 需在目标环境存在，否则后端返回 `Invalid skills`，通过错误 toast 提示。
+- 2026-12-07 优化后：导出 JSON 不再保留 `projectId`（项目归属不跨环境复制），也不再包含 `personality` / `learningAbility` / `config`；导入时这些设置统一回到默认值（全局 Bot + 默认人格 / 学习能力 80 / 空 config）。
+- 导入会自动忽略 `apiKeyId`、`assistantTemplate*` 等敏感字段；`model.providerId` 若在 JSON 中显式提供则保留，否则导入 Bot 强制 `isActive=false`。
+- 导出的 `skills` / `defaultActiveSkillIds` 使用 skill slug；导入时按 slug 解析为目标环境 skill id，兼容旧版直接使用 id 的 JSON。目标环境不存在的技能会给出明确错误。
+- 卡片菜单与弹窗文案统一为「导出」；弹窗内的「复制数据到剪贴板」保留剪贴板复制语义。

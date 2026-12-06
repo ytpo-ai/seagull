@@ -1,8 +1,8 @@
 import React, { Fragment } from 'react';
 import { Menu, Transition } from '@headlessui/react';
 import {
+  ArrowDownTrayIcon,
   ChatBubbleLeftRightIcon,
-  ClipboardDocumentIcon,
   CpuChipIcon,
   DocumentDuplicateIcon,
   EllipsisHorizontalIcon,
@@ -256,8 +256,8 @@ export const AgentCard: React.FC<AgentCardProps> = ({
                         active ? 'bg-muted' : ''
                       }`}
                     >
-                      <ClipboardDocumentIcon className="h-4 w-4" />
-                      复制
+                      <ArrowDownTrayIcon className="h-4 w-4" />
+                      导出
                     </button>
                   )}
                 </Menu.Item>

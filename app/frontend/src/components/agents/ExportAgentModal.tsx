@@ -1,9 +1,11 @@
 import React, { useMemo } from 'react';
+import { useQuery } from 'react-query';
 import { ArrowDownTrayIcon, ClipboardDocumentIcon } from '@heroicons/react/24/outline';
 import { Modal } from '../ui';
 import { useToast } from '../../hooks/useToast';
 import Toast from '../Toast';
-import type { Agent } from '../../types';
+import type { Agent, Skill } from '../../types';
+import { skillService } from '../../services/skillService';
 import {
   buildAgentJsonFilename,
   buildAgentJsonText,
@@ -16,10 +18,26 @@ interface ExportAgentModalProps {
   onClose: () => void;
 }
 
-/** Bot 配置复制/导出弹窗：复制到剪贴板或下载 JSON 文件（REQ-0204）。 */
+/** Bot 配置导出弹窗：复制到剪贴板或下载 JSON 文件（REQ-0204）。 */
 export const ExportAgentModal: React.FC<ExportAgentModalProps> = ({ agent, onClose }) => {
   const { toast, showToast, clearToast } = useToast();
-  const jsonText = useMemo(() => buildAgentJsonText(agent), [agent]);
+  // 导出时把 skill id 换成 slug，便于在目标环境中重新匹配技能。
+  const { data: skills = [], isLoading: isLoadingSkills } = useQuery<Skill[]>(
+    'skills-all',
+    () => skillService.getSkills(),
+  );
+  const skillSlugMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const skill of skills) {
+      if (skill?.id && skill?.slug) map.set(String(skill.id), String(skill.slug));
+    }
+    return map;
+  }, [skills]);
+
+  const jsonText = useMemo(
+    () => buildAgentJsonText(agent, { skillSlugMap }),
+    [agent, skillSlugMap],
+  );
   const filename = useMemo(() => buildAgentJsonFilename(agent.name), [agent.name]);
 
   const handleCopy = async () => {
@@ -44,7 +62,7 @@ export const ExportAgentModal: React.FC<ExportAgentModalProps> = ({ agent, onClo
     <Modal
       open
       onClose={onClose}
-      title={`复制「${agent.name}」配置`}
+      title={`导出「${agent.name}」配置`}
       width="max-w-2xl"
       footer={
         <div className="flex items-center justify-end gap-3">
@@ -58,7 +76,8 @@ export const ExportAgentModal: React.FC<ExportAgentModalProps> = ({ agent, onClo
           <button
             type="button"
             onClick={handleDownload}
-            className="inline-flex items-center gap-1.5 px-4 py-2 border border-input rounded-md text-foreground hover:bg-muted"
+            disabled={isLoadingSkills}
+            className="inline-flex items-center gap-1.5 px-4 py-2 border border-input rounded-md text-foreground hover:bg-muted disabled:opacity-50"
           >
             <ArrowDownTrayIcon className="h-4 w-4" />
             下载json文件
@@ -66,7 +85,8 @@ export const ExportAgentModal: React.FC<ExportAgentModalProps> = ({ agent, onClo
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-primary-600 text-white hover:bg-primary-700"
+            disabled={isLoadingSkills}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50"
           >
             <ClipboardDocumentIcon className="h-4 w-4" />
             复制数据到剪贴板
@@ -79,8 +99,12 @@ export const ExportAgentModal: React.FC<ExportAgentModalProps> = ({ agent, onClo
           以下 JSON 可直接用于「创建 Bot → 导入」。
         </p>
         <p className="text-xs text-muted-foreground">
-          已排除渠道（Channel）、API Key、专属助理模版，以及 id / seed / 时间戳等身份与运行时字段。
+          已排除渠道（Channel）、API Key、专属助理模版、项目归属、personality / learningAbility / config，以及
+          id / seed / 时间戳等身份与运行时字段；技能以 skill slug 导出。
         </p>
+        {isLoadingSkills && (
+          <p className="text-xs text-primary-600">正在加载技能列表，加载完成后可导出 skill slug…</p>
+        )}
         <textarea
           readOnly
           value={jsonText}

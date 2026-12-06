@@ -1,4 +1,4 @@
-import type { Agent, AIModel } from '../../types';
+import type { Agent, AIModel, Skill } from '../../types';
 import type { AgentBusinessRole, AgentTier } from '../../services/agentService';
 import type { CreateAgentPayload } from './types';
 import { getTierLabel, normalizeTier } from './utils';
@@ -27,6 +27,10 @@ export const AGENT_JSON_EXCLUDED_FIELDS = [
   'assistantTemplatePosition',
   'assistantTemplateScope',
   'apiKeyId',
+  'projectId',
+  'personality',
+  'learningAbility',
+  'config',
 ] as const;
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
@@ -61,8 +65,27 @@ const sanitizeModel = (model?: AIModel): Record<string, unknown> | undefined => 
   return sanitized;
 };
 
-/** 构造可导出的 Bot 配置对象（不含渠道 / API Key / 专属助理模版等字段）。 */
-export const buildAgentExport = (agent: Agent): Record<string, unknown> => {
+export interface BuildAgentExportOptions {
+  /** skill id → slug 映射；导出时优先输出 slug，未命中则回退原始 id。 */
+  skillSlugMap?: Map<string, string>;
+}
+
+const mapSkillIdsToSlugs = (
+  skillIds: string[] | undefined,
+  skillSlugMap?: Map<string, string>,
+): string[] => (skillIds || []).map((skillId) => skillSlugMap?.get(skillId) || skillId);
+
+/**
+ * 构造可导出的 Bot 配置对象。
+ *
+ * 不包含渠道 / API Key / 专属助理模版等敏感字段；
+ * 同时按产品约定排除 projectId、personality、learningAbility、config，
+ * 导入时这些设置统一回到默认值。
+ */
+export const buildAgentExport = (
+  agent: Agent,
+  options: BuildAgentExportOptions = {},
+): Record<string, unknown> => {
   const payload: Record<string, unknown> = {
     name: agent.name,
     roleId: agent.roleId,
@@ -72,12 +95,9 @@ export const buildAgentExport = (agent: Agent): Record<string, unknown> => {
     systemPrompt: agent.systemPrompt || '',
     isActive: agent.isActive,
     tools: agent.tools || [],
-    skills: agent.skills || [],
-    defaultActiveSkillIds: agent.defaultActiveSkillIds || [],
+    skills: mapSkillIdsToSlugs(agent.skills, options.skillSlugMap),
+    defaultActiveSkillIds: mapSkillIdsToSlugs(agent.defaultActiveSkillIds, options.skillSlugMap),
     permissions: agent.permissions || [],
-    personality: agent.personality,
-    learningAbility: agent.learningAbility,
-    config: agent.config || {},
   };
 
   if (agent.promptTemplateRef?.scene && agent.promptTemplateRef?.role) {
@@ -87,16 +107,13 @@ export const buildAgentExport = (agent: Agent): Record<string, unknown> => {
     };
   }
 
-  // projectId 属于组织归属信息（非敏感），保留以便复制到同实例的其他 Bot。
-  if (agent.projectId) {
-    payload.projectId = agent.projectId;
-  }
-
   return payload;
 };
 
-export const buildAgentJsonText = (agent: Agent): string =>
-  JSON.stringify(buildAgentExport(agent), null, 2);
+export const buildAgentJsonText = (
+  agent: Agent,
+  options: BuildAgentExportOptions = {},
+): string => JSON.stringify(buildAgentExport(agent, options), null, 2);
 
 /** 生成安全的下载文件名：去掉路径分隔符等非法字符。 */
 export const buildAgentJsonFilename = (name?: string): string => {
@@ -199,6 +216,7 @@ const parseModel = (value: unknown, errors: string[]): CreateAgentPayload['model
   const maxTokens = readOptionalNumber(value.maxTokens, 'model.maxTokens', errors) ?? 4096;
   const temperature = readOptionalNumber(value.temperature, 'model.temperature', errors);
   const topP = readOptionalNumber(value.topP, 'model.topP', errors);
+  const providerId = isNonEmptyString(value.providerId) ? value.providerId.trim() : undefined;
 
   let reasoning: CreateAgentPayload['model']['reasoning'];
   if (value.reasoning !== undefined && value.reasoning !== null) {
@@ -236,34 +254,46 @@ const parseModel = (value: unknown, errors: string[]): CreateAgentPayload['model
     maxTokens,
     ...(temperature !== undefined ? { temperature } : {}),
     ...(topP !== undefined ? { topP } : {}),
+    ...(providerId ? { providerId } : {}),
     ...(reasoning ? { reasoning } : {}),
   };
 };
 
-const parsePersonality = (
-  value: unknown,
+/**
+ * 把导入 JSON 中的技能标识（slug 或 id）解析成后端使用的 skill id。
+ * 目标环境提供技能列表时：优先按 slug 匹配，兼容旧版导出里的 id；未命中项记入错误。
+ * 未提供技能列表时（如单元测试）原样透传，交给后端做存在性校验。
+ */
+const resolveSkillTokens = (
+  tokens: string[],
+  field: string,
+  skills: Skill[] | undefined,
   errors: string[],
-): CreateAgentPayload['personality'] | undefined => {
-  if (value === undefined || value === null) return undefined;
-  if (!isPlainObject(value)) {
-    errors.push('personality 必须是对象');
-    return undefined;
+): string[] => {
+  if (!skills) return tokens;
+
+  const bySlug = new Map<string, string>();
+  const byId = new Map<string, string>();
+  for (const skill of skills) {
+    if (!skill?.id) continue;
+    byId.set(skill.id, skill.id);
+    if (skill.slug) bySlug.set(skill.slug, skill.id);
   }
 
-  const result: Record<string, number> = {};
-  (['workEthic', 'creativity', 'leadership', 'teamwork'] as const).forEach((key) => {
-    const item = value[key];
-    if (item === undefined) return;
-    if (typeof item !== 'number' || !Number.isFinite(item)) {
-      errors.push(`personality.${key} 必须是数字`);
-      return;
+  const resolved: string[] = [];
+  const seen = new Set<string>();
+  for (const token of tokens) {
+    const skillId = bySlug.get(token) || byId.get(token);
+    if (!skillId) {
+      errors.push(`${field} 中存在未知技能：${token}（请先在技能管理中创建或同步）`);
+      continue;
     }
-    result[key] = item;
-  });
-
-  return Object.keys(result).length > 0
-    ? (result as unknown as CreateAgentPayload['personality'])
-    : undefined;
+    if (!seen.has(skillId)) {
+      seen.add(skillId);
+      resolved.push(skillId);
+    }
+  }
+  return resolved;
 };
 
 const parsePromptTemplateRef = (
@@ -288,6 +318,8 @@ const parsePromptTemplateRef = (
 export interface ValidateAgentJsonOptions {
   /** 可选：用于校验角色是否存在、层级是否匹配。 */
   roles?: AgentBusinessRole[];
+  /** 可选：目标环境技能列表，用于把导出 JSON 中的 skill slug 解析回 skill id。 */
+  skills?: Skill[];
 }
 
 export type AgentJsonValidationResult =
@@ -297,7 +329,10 @@ export type AgentJsonValidationResult =
 /**
  * 解析并校验 Bot JSON。
  *
- * - 自动忽略敏感/环境相关字段（apiKeyId / assistantTemplate* / model.providerId 等）。
+ * - 自动忽略敏感/环境相关字段（apiKeyId / assistantTemplate* 等）。
+ * - projectId / personality / learningAbility / config 统一忽略，创建时使用后端默认值。
+ * - skills / defaultActiveSkillIds 支持 slug 或 id，存在技能列表时统一解析为 id。
+ * - 没有绑定渠道（model.providerId）时强制 isActive=false。
  * - 必填：name、roleId、model（id / name / provider / model）。
  */
 export const parseAgentJson = (
@@ -354,10 +389,16 @@ export const parseAgentJson = (
 
   const capabilities = readStringArray(raw.capabilities, 'capabilities', errors);
   const tools = readStringArray(raw.tools, 'tools', errors);
-  const skills = readStringArray(raw.skills, 'skills', errors);
-  const defaultActiveSkillIds = readStringArray(
-    raw.defaultActiveSkillIds,
+  const skills = resolveSkillTokens(
+    readStringArray(raw.skills, 'skills', errors),
+    'skills',
+    options.skills,
+    errors,
+  );
+  const defaultActiveSkillIds = resolveSkillTokens(
+    readStringArray(raw.defaultActiveSkillIds, 'defaultActiveSkillIds', errors),
     'defaultActiveSkillIds',
+    options.skills,
     errors,
   );
   const permissions = readStringArray(raw.permissions, 'permissions', errors);
@@ -380,26 +421,14 @@ export const parseAgentJson = (
     }
   }
 
-  let config: Record<string, unknown> = {};
-  if (raw.config !== undefined && raw.config !== null) {
-    if (!isPlainObject(raw.config)) {
-      errors.push('config 必须是 JSON 对象');
-    } else {
-      config = raw.config;
-    }
+  // 模型能力不健全（未设置渠道）时不允许处于活跃状态；导出 JSON 本身不含渠道，
+  // 因此导入创建的 Bot 默认停用，需在编辑页补齐渠道后再启用。
+  if (!model?.providerId) {
+    isActive = false;
   }
 
-  let projectId = '';
-  if (raw.projectId !== undefined && raw.projectId !== null) {
-    if (typeof raw.projectId !== 'string') {
-      errors.push('projectId 必须是字符串');
-    } else {
-      projectId = raw.projectId.trim();
-    }
-  }
-
-  const personality = parsePersonality(raw.personality, errors);
-  const learningAbility = readOptionalNumber(raw.learningAbility, 'learningAbility', errors);
+  // projectId / personality / learningAbility / config 按产品约定不参与导入，
+  // 保持后端 createAgent 的默认值（全局 Bot + 默认人格 / 学习能力 / 空 config）。
   const promptTemplateRef = parsePromptTemplateRef(raw.promptTemplateRef, errors);
 
   if (errors.length > 0 || !model) {
@@ -418,10 +447,6 @@ export const parseAgentJson = (
     skills,
     defaultActiveSkillIds,
     permissions,
-    ...(personality ? { personality } : {}),
-    ...(learningAbility !== undefined ? { learningAbility } : {}),
-    ...(projectId ? { projectId } : {}),
-    config,
     ...(promptTemplateRef ? { promptTemplateRef } : {}),
   } as unknown as CreateAgentPayload;
 
