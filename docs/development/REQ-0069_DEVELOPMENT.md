@@ -1,5 +1,14 @@
 # 开发记录：REQ-0069（Rock 端补齐）
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0069_DEVELOPMENT |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
+
 ## 1. 摘要
 
 补齐 Rock 员工工作台的任务面板：概览页补 loading/error/retry 三态并本地化 bot 名与任务状态；任务面板补「提交验收/继续」动作（两端闭环）；工作记录从仅 tool 两类扩展到 step/turn 事件（结构化渲染）；修复工作记录 loading 文案错用（加载中显示成「加载失败」）。

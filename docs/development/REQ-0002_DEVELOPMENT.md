@@ -7,7 +7,9 @@
 | 关联 Requirement | [REQ-001 记忆接线 + 编排层基座](../requirement/REQ-0002_MEMORY_WIRING_BASE.md) |
 | 所属 Feature | [AGENT_MEMO](../feature/AGENT_MEMO.md)（记忆）· [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md)（上下文注入） |
 | 所属 Plan | [SEAGULL_CP_M0_MEMORY_WIRING_PLAN](../plan/SEAGULL_CP_M0_MEMORY_WIRING_PLAN.md) |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 开发日期 | 2026-11-14 |
 | 状态 | 已完成 |
 

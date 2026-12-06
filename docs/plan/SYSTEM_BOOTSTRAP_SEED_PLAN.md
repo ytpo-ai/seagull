@@ -6,7 +6,6 @@
 |------|-----|
 | 内部编号 | PLAN-0282 |
 | 所属 Feature | [system/bootstrap](../feature/BOOTSTRAP.md) |
-| 需求管理 ID | — |
 | 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-2d134e30-7d44-4e38-971c-4268752315b9 |

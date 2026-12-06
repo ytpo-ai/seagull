@@ -121,4 +121,4 @@ Agent 创建/更新时：
 
 - 计划主文档：`docs/plan/MCP_PROFILE_GOVERNANCE_MASTER_PLAN.md`
 - 开发沉淀：`docs/development/MCP_PROFILE_GOVERNANCE_MASTER_PLAN.md`
-- API 文档：`docs/api/agents-api.md`
+- API 文档：`docs/api/AGENTS_API.md`

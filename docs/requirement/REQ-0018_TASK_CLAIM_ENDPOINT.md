@@ -7,8 +7,9 @@
 | 需求编号 | REQ-0018 |
 | 所属 Feature | [WORK_QUEUE](../feature/WORK_QUEUE.md)（工作队列 / 领取） |
 | 所属 Plan | [SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN](../plan/SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN.md) |
-| 需求管理 ID | — |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 状态 | revoked（已回退） |
 | 回退原因 | 方向调整：云端 spawn 模型改为本地 ConnectorClient（Rock，基于 DSH）+ 认领模型（D-033），见 `EXTERNAL_AGENT_LAUNCH_AND_TASK_ACQUISITION.MD` v6 |
 | 创建日期 | 2026-11-14 |

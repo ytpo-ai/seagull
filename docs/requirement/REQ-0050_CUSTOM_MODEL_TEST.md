@@ -7,8 +7,9 @@
 | 需求编号 | REQ-008 |
 | 所属 Feature | [AGENT_MODEL_CHANNEL](../feature/AGENT_MODEL_CHANNEL.md) |
 | 所属 Plan | [MODEL_CHANNEL_PROVIDER_MANAGEMENT_OPTIMIZATION_PLAN](../plan/MODEL_CHANNEL_PROVIDER_MANAGEMENT_OPTIMIZATION_PLAN.md) |
-| 需求管理 ID | — |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 状态 | done |
 | 创建日期 | 2026-11-12 |
 | 最后更新 | 2026-11-12 |

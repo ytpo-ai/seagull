@@ -7,6 +7,9 @@
 | 需求编号 | REQ-0107 |
 | 所属 Feature | [WORK_QUEUE](../feature/WORK_QUEUE.md)（工作队列） |
 | 所属 Plan | [ROCK_WORK_QUEUE_UI_REPLICA_PLAN](../plan/ROCK_WORK_QUEUE_UI_REPLICA_PLAN.md) |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
 | 状态 | in-review |
 | 创建日期 | 2026-11-21 |
 

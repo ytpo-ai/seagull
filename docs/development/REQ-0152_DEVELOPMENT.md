@@ -8,6 +8,7 @@
 | 关联 Requirement | [REQ-0152](../requirement/REQ-0152_DELETE_LEGACY_PROVIDER_CODE.md) |
 | 所属 Feature | [AGENT_MODEL_CHANNEL](../feature/AGENT_MODEL_CHANNEL.md) |
 | 所属 Plan | [LEGACY_LLM_PROVIDER_CLEANUP_PLAN](../plan/LEGACY_LLM_PROVIDER_CLEANUP_PLAN.md) |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-eb1c7070-286c-4b6e-b18e-0f9d72d59880 |
 | 开发日期 | 2026-11-27 |

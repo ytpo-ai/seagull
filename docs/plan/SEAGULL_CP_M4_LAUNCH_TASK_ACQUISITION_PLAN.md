@@ -15,9 +15,9 @@
 |------|-----|
 | 所属 Feature | [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md)（connectors / daemon）· [AGENT_BOT](../feature/AGENT_BOT.md)（实习生/角色） |
 | 上游 roadmap | [SEAGULL_CONTROL_PLANE_PLAN](./SEAGULL_CONTROL_PLANE_PLAN.md) §4 M4（B 轨） |
-| 需求管理 ID | — |
-| 所属项目 | — |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 状态 | revoked（已回退） |
 | 优先级 | high |
 | 创建日期 | 2026-11-14 |

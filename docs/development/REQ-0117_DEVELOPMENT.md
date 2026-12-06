@@ -7,7 +7,9 @@
 | 关联 Requirement | [REQ-0117](../requirement/REQ-0117_AGENT_EDIT_CREATE_DRAWER_PROMPT.md) |
 | 所属 Feature | [Agent BOT Management](../feature/AGENT_BOT.md) |
 | 所属 Plan | [AGENT_MG_UI_COMPLIANCE_PLAN](../plan/AGENT_MG_UI_COMPLIANCE_PLAN.md) |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 开发日期 | 2026-11-22 |
 | 状态 | 已完成 |
 

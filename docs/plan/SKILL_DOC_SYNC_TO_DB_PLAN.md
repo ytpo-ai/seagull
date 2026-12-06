@@ -34,7 +34,7 @@
 - 后端：`app/backend/apps/agents/src/modules/skills/*`（module/controller/service/new loader）
 - 前端：`frontend/src/services/skillService.ts`、`frontend/src/pages/Skills.tsx`
 - 配置文档：`docs/skill/*.md`
-- 文档：`docs/guide/SKILL_LOAD.md`、`docs/feature/AGENT_SKILL.md`、`docs/api/agents-api.md`、`docs/dailylog/day/*.md`
+- 文档：`docs/guide/SKILL_LOAD.md`、`docs/feature/AGENT_SKILL.md`、`docs/api/AGENTS_API.md`、`docs/dailylog/day/*.md`
 
 ## 风险与依赖
 

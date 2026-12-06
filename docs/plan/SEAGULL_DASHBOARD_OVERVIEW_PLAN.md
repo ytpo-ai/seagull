@@ -6,8 +6,7 @@
 |------|-----|
 | 内部编号 | PLAN-0271 |
 | 所属 Feature | [USAGE_BILLING](../feature/USAGE_BILLING.md)（token 口径）· [WORK_QUEUE](../feature/WORK_QUEUE.md) / [CONNECTOR](../feature/CONNECTOR.md)（执行任务口径） |
-| 需求管理 ID | — |
-| 所属项目 | Seagull 主站（`app/backend` + `app/frontend`） |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-7f5dbfef-d9ab-4656-94a6-9e5a6486b792 |
 | 状态 | done |

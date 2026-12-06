@@ -7,7 +7,7 @@
 | 需求编号 | REQ-0196 |
 | 所属 Feature | [AGENT_BOT](../feature/AGENT_BOT.md) |
 | 所属 Plan | [EXCLUSIVE_ASSISTANT_LIFECYCLE_TEMPLATE_PLAN](../plan/EXCLUSIVE_ASSISTANT_LIFECYCLE_TEMPLATE_PLAN.md) |
-| 需求管理 ID | — |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-e38d18f9-c6b0-4ef4-9a7e-7d8be995a3f4 |
 | 状态 | in-review |

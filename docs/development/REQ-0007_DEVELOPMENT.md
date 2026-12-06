@@ -1,6 +1,14 @@
 # Development: REQ-0007_AGENT_API_KEY（Agent API Key 生命周期）
 
 > 关联 Plan：`docs/plan/SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN.md` · Requirement：`docs/requirement/REQ-0007_AGENT_API_KEY.md`
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0007_DEVELOPMENT |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 
 ## 1. 结论
 

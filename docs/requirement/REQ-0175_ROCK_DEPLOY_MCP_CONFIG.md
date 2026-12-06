@@ -7,7 +7,7 @@
 | 需求编号 | REQ-0175 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [SEAGULL_MCP_SERVER_PLAN](../plan/SEAGULL_MCP_SERVER_PLAN.md) |
-| 需求管理 ID |  |
+| 所属项目 | rock |
 | Agent Name | dsh |
 | Agent Session | session-46ff1bda-03f9-4bcc-b209-eee470402b77 |
 | 状态 | done |

@@ -6,8 +6,7 @@
 |------|-----|
 | 内部编号 | ROCK_LOG_PAGE_REFRESH_FILTER_ADAPTER（文件名即标识） |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（Rock / LLM Relay / 可观测） |
-| 需求管理 ID | — |
-| 所属项目 | Rock（`workspace/rock`，`@rock/rock-observability` + `@rock/rock-llm-relay` + `@rock/cloud-llm-adapter` + `@rock/rock-log-store`） |
+| 所属项目 | rock |
 | Agent Name | dsh |
 | Agent Session | session-6adcb7fb-a866-438b-9493-618515da1b52 |
 | 状态 | done |

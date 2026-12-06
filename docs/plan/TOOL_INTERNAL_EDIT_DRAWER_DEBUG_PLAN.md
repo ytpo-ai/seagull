@@ -6,7 +6,6 @@
 |------|-----|
 | 内部编号 | PLAN-0281 |
 | 所属 Feature | [AGENT_TOOL](../feature/AGENT_TOOL.md) |
-| 需求管理 ID | — |
 | 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-eb788b0c-b797-43f5-8ca2-e4e97c4d5dac |

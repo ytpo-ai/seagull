@@ -7,6 +7,9 @@
 | 关联 Requirement | [REQ-0090 Rock 复用 dsh web Remote API 作为 DSH 常驻执行后端](../requirement/REQ-0090_ROCK_DSH_WORKER.md) |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [ROCK_DSH_WORKER_PLAN](../plan/ROCK_DSH_WORKER_PLAN.md) |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
 | 开发日期 | 2026-11-19 |
 | 状态 | 已完成 |
 

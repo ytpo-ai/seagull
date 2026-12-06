@@ -1,5 +1,14 @@
 # 开发记录：REQ-0103（Rock 任务看板）
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0103_DEVELOPMENT |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
+
 ## 1. 摘要
 
 Rock 员工工作台「Work Queue」由「当前任务 / 历史任务」双 tab 列表改为**纯看板**（6 列：任务池 + 5 进度列），`done` 并入看板列、去掉历史 tab；支持列显隐、每列 20 条「更多」、截止 <1h / blocked 红框、状态独立配色（新增 violet）。

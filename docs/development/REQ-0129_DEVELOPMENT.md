@@ -7,7 +7,9 @@
 | 关联 Requirement | [REQ-0129](../requirement/REQ-0129_PROTOCOL_UI_DEPLOY.md) |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [LLM_WIRE_PROTOCOL_AGENT_LEVEL_PLAN](../plan/LLM_WIRE_PROTOCOL_AGENT_LEVEL_PLAN.md) |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 开发日期 | 2026-11-24 |
 | 状态 | 已完成 |
 

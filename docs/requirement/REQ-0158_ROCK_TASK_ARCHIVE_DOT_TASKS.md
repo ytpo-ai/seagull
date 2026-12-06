@@ -7,6 +7,7 @@
 | 需求编号 | REQ-0158 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [ROCK_CLIENT_OPTIMIZATION_PLAN](../plan/ROCK_CLIENT_OPTIMIZATION_PLAN.md) |
+| 所属项目 | rock |
 | Agent Name | dsh |
 | Agent Session | session-b52e7e16-41ab-47c6-8699-55458888d747 |
 | 状态 | in-review |

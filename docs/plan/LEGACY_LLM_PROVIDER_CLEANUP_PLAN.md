@@ -6,8 +6,7 @@
 |------|-----|
 | 内部编号 | PLAN-0269 |
 | 所属 Feature | [AGENT_MODEL_CHANNEL](../feature/AGENT_MODEL_CHANNEL.md) |
-| 需求管理 ID | — |
-| 所属项目 | — |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-eb1c7070-286c-4b6e-b18e-0f9d72d59880 |
 | 状态 | done |

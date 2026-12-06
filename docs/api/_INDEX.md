@@ -10,9 +10,9 @@
 
 - `docs/api/GATEWAY_API.md`
   - 统一入口、分流策略、内部签名头说明
-- `docs/api/agents-api.md`
+- `docs/api/AGENTS_API.md`
   - Agents 服务接口（agents/tools/skills/models/model-management）
-- `docs/api/legacy-api.md`
+- `docs/api/LEGACY_API.md`
   - Legacy 服务接口（meetings/hr/orchestration/messages 等）
 - `docs/api/WebSocket_API.md`
   - WebSocket 订阅协议、事件通道与消息格式

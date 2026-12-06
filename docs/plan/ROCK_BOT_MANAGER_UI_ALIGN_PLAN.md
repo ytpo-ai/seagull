@@ -5,9 +5,9 @@
 | 字段 | 值 |
 |------|-----|
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（Rock / Bot 管理） |
-| 需求管理 ID | REQ-0120 / REQ-0121 / REQ-0122 |
-| 所属项目 | Rock（`workspace/rock`，`@rock/rock-bot-manager`）+ Rock 侧联动（`seagull-identity` / `rock-tasks`） |
-| OpenCode Session | — |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session | — |
 | 状态 | approved |
 | 优先级 | high |
 | 创建日期 | 2026-11-23 |

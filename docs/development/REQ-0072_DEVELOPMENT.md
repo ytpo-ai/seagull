@@ -7,6 +7,9 @@
 | 关联 Requirement | [REQ-0072 Rock 本地工作空间](../requirement/REQ-0072_ROCK_WORKSPACE.md) |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [ROCK_TASK_ARCHIVE_PLAN](../plan/ROCK_TASK_ARCHIVE_PLAN.md) |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
 | 开发日期 | 2026-11-17 |
 | 状态 | 已完成 |
 

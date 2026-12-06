@@ -26,7 +26,7 @@
    - 规则：模型列表场景必须返回模型字段结构，禁止回答 Agent 列表
 
 5. 文档更新
-   - `docs/api/API.md`：补充 `model_mcp_list_models` 能力、会议模型列表特例与调用示例
+   - `docs/api/_INDEX.md`：补充 `model_mcp_list_models` 能力、会议模型列表特例与调用示例
    - `README.md`：补充工具清单、工具 API 列表、会议模型列表行为说明
 
 ## 关键修复点

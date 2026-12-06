@@ -78,7 +78,7 @@
 - `app/backend/src/modules/meetings/meeting.controller.ts`
 - `app/backend/src/modules/meetings/meeting.service.ts`
 - `README.md`
-- `docs/api/API.md`
+- `docs/api/_INDEX.md`
 - `docs/plan/MEETING_CHAT_UPGRADE_PLAN.md`
 
 ## 验证结果

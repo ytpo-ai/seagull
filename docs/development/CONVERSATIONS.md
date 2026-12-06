@@ -326,7 +326,7 @@ docs/
 ├── feature/
 │   └── FUNCTIONS.md         # 功能清单
 ├── api/
-│   └── API.md              # API文档
+│   └── _INDEX.md              # API文档
 ├── guide/
 │   └── USER_GUIDE.md       # 使用指南
 └── development/

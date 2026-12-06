@@ -82,8 +82,8 @@
 
 | 文件 | 说明 |
 |------|------|
-| `api/legacy-api.md` | legacy 与 agents 服务边界说明（含迁移注记） |
-| `api/agents-api.md` | agents 服务 API 清单（含 inner-message 路由） |
+| `api/LEGACY_API.md` | legacy 与 agents 服务边界说明（含迁移注记） |
+| `api/AGENTS_API.md` | agents 服务 API 清单（含 inner-message 路由） |
 
 ## 4. 相关代码文件
 

@@ -7,6 +7,9 @@
 | 需求编号 | REQ-0094 |
 | 所属 Feature | [AGENT_SKILL](../feature/AGENT_SKILL.md)（Agent 技能绑定） |
 | 所属 Plan | [SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN](../plan/SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN.md) |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 | 状态 | draft |
 | 创建日期 | 2026-11-19 |
 

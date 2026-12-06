@@ -1,5 +1,14 @@
 # 开发记录：REQ-0098（任务管理 Skill 选择与注入 + 任务列表 UI 优化）
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0098_DEVELOPMENT |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
+
 ## 1. 摘要
 
 本次以「任务管理 Skill 选择与注入」为主线，并顺带完成「任务列表 UI 交互优化」。核心链路：Seagull 任务创建/编辑时可选择 skill（按执行 Bot 过滤 + 模糊搜索），skill ID 落库 `work_items.skills`；Rock 拉起任务时从云端拉取 skill body，统一渲染为 `<skill_content>` 块注入到任务 prompt（codex/opencode/dsh 子进程透传）。任务列表交互同步收敛：指派合并进编辑、标题点击进详情、低频操作折叠进「更多」、验收收敛为单一弹窗。

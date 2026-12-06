@@ -6,8 +6,7 @@
 |------|-----|
 | 内部编号 | PLAN-0199 |
 | 所属 Feature | — |
-| 需求管理 ID | — |
-| 所属项目 | — |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | — |
 | 状态 | — |
@@ -80,7 +79,7 @@
 - [x] 移除 `authenticateByInternalSignature`（废弃 INTERNAL_CONTEXT_SECRET 外部认证）
 - [x] 网关代理转发 `x-project-api-key-context` 头到下游服务
 - [x] 网关单元测试更新 + 新增 Project API Key 测试用例
-- [x] 生成 `docs/api/PROJECT_API_KEY.md` 接入文档
+- [x] 生成 `docs/guide/PROJECT_API_KEY_GUIDE.md` 接入文档
 
 ## 影响点
 

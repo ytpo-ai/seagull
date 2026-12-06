@@ -1,6 +1,14 @@
 # Development: REQ-0003_MEM0_INTEGRATION（部署落地 + adapter 对齐 v2.2.1）
 
 > 关联 Plan：`docs/plan/SEAGULL_CP_M1_MEM0_INTEGRATION_PLAN.md` · Requirement：`docs/requirement/REQ-0003_MEM0_INTEGRATION.md`
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0003_DEVELOPMENT |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 
 ## 1. 结论
 

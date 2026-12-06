@@ -7,7 +7,9 @@
 | 关联 Requirement | [REQ-0118](../requirement/REQ-0118_AGENT_MG_SEMANTIC_UI_COMPONENTS.md) |
 | 所属 Feature | [Agent BOT Management](../feature/AGENT_BOT.md) |
 | 所属 Plan | [AGENT_MG_UI_COMPLIANCE_PLAN](../plan/AGENT_MG_UI_COMPLIANCE_PLAN.md) |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 开发日期 | 2026-11-22（收尾轮 2026-11-23） |
 | 状态 | 已完成 |
 

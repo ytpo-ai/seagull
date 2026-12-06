@@ -7,7 +7,7 @@
 | 需求编号 | REQ-0192 |
 | 所属 Feature | [AGENT_MODEL_CHANNEL](../feature/AGENT_MODEL_CHANNEL.md) |
 | 所属 Plan | [MODEL_CHANNEL_ID_WHITELIST_PLAN](../plan/MODEL_CHANNEL_ID_WHITELIST_PLAN.md) |
-| 需求管理 ID | — |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-bd149c94-ad6e-47b7-a5bd-a67a10f7f96a |
 | 状态 | draft |

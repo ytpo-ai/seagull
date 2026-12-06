@@ -42,8 +42,9 @@ YYYY-MM-DD 工作日志
 ### 记录触发条件
 
 #### 必须记录（自动执行）
-当产生以下文档变更时，**必须**补一条 dailylog，无需询问用户：
+以下情况**必须**补一条 dailylog，无需询问用户：
 
+- `plan` / `requirement` / `development` / `fix` 各环节执行后，都要维护 dailylog
 - 新增/更新 `docs/feature/` 下的功能文档
 - 新增/更新 `docs/product/` 下的产品文档
 - 新增/更新 `docs/requirement/` 下的需求文档

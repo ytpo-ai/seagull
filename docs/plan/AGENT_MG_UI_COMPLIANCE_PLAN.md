@@ -5,9 +5,9 @@
 | 字段 | 值 |
 |------|-----|
 | 所属 Feature | [Agent BOT 管理](../feature/AGENT_BOT.md) |
-| 需求管理 ID | REQ-0116 / REQ-0117 / REQ-0118（已落地）、REQ-0119（待登记，见 §5） |
-| 所属项目 | Seagull |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 状态 | in-progress |
 | 优先级 | high |
 | 创建日期 | 2026-11-22 |
@@ -207,7 +207,7 @@
 
 ## 5. Requirement 拆解（拟，开工时登记）
 
-> 开工时按以下拆分登记到 `docs/requirement/INDEX.md` 并创建文件（全局唯一编号 REQ-<NNNN>）。
+> 开工时按以下拆分登记到 `docs/requirement/_INDEX.md` 并创建文件（全局唯一编号 REQ-<NNNN>）。
 
 | 批次 | 需求简述 | 对应 UI 项 |
 |------|----------|-----------|
@@ -256,5 +256,5 @@
 
    当前 UI 暴露粗糙：默认只注入 `execution.provider=opencode`，`budget.dailyCost` 已单独抽成「每日 Cost 额度」字段，其余高级字段（endpoint / modelPolicy / taskRouting 等）只能手写 JSON。**建议**把 Config JSON 收敛为「高级配置」折叠区，而非删除；是否隐藏待产品决策。
 5. **执行进度（收尾完成）**：B1~B4 已落地并收尾（REQ-0116/0117/0118 状态 `in-review`）。收尾轮补齐 UI-11 分页（后端 `GET /agents` 分页/排序/搜索/层级筛选 + 前端分页控件）与弹窗全量语义色迁移，`tsc` 与 `npm run build` 均通过。剩余：B5 交互回归测试、创建抽屉化（用户已确认暂不需要）。工具编辑相关问题（UI-05/06/22）仍暂不处理。
-6. **B6 新增说明（2026-11-23）**：用户第三轮诉求已在 §3「用户第三轮诉求」与 §4 B6 记录，需求编号拟 `REQ-0119`（开工时在 `docs/requirement/INDEX.md` 登记并创建 `REQ-0119_AGENT_DETAIL_BASIC_INFO_TAB.md`）。B6 为**新增功能**（非合规缺陷），实现上要求最大限度复用现有组件（`EditAgentModal` / `ConfirmDialog` / `Sheet` / `HandoverTab`），不新增后端接口。
+6. **B6 新增说明（2026-11-23）**：用户第三轮诉求已在 §3「用户第三轮诉求」与 §4 B6 记录，需求编号拟 `REQ-0119`（开工时在 `docs/requirement/_INDEX.md` 登记并创建 `REQ-0119_AGENT_DETAIL_BASIC_INFO_TAB.md`）。B6 为**新增功能**（非合规缺陷），实现上要求最大限度复用现有组件（`EditAgentModal` / `ConfirmDialog` / `Sheet` / `HandoverTab`），不新增后端接口。
 7. **B6 执行结果（2026-11-23，REQ-0119）**：已落地。详情页 Tab 收敛为 `基础信息 | Session | 日志 | 备忘录`（默认「基础信息」），头部操作收敛为 `…` 更多操作菜单（内含 编辑 / 交接 / 删除）；新增 `components/agent-detail/BasicInfoTab.tsx`（只读信息卡：基础设置〔含能力集/Prompt〕/ 模型 / 技能 / 工具，id 全部解析为名称）；交接复用 `HandoverTab` 并包进 `ui/Sheet` 右侧抽屉，`?tab=handover` 深链自动展开；`useAgentDetail` 补充 `role` / `tierLabel`。`tsc --noEmit` 与 `npm run build` 均通过，Vite dev 模块转换正常。剩余：人工点击回归（B6-7）。

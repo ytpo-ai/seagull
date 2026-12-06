@@ -7,7 +7,7 @@
 | 需求编号 | REQ-0156 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（Rock / ConnectorClient 概览面板） |
 | 所属 Plan | [ROCK_CONSOLE_UI_REFACTOR_PLAN](../plan/ROCK_CONSOLE_UI_REFACTOR_PLAN.md) |
-| 需求管理 ID | — |
+| 所属项目 | rock |
 | Agent Name | dsh |
 | Agent Session | session-7f5dbfef-d9ab-4656-94a6-9e5a6486b792 |
 | 状态 | in-progress |

@@ -1,5 +1,14 @@
 # 开发记录：REQ-0088_ROCK_BOT_UI_COMPLIANCE
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0088_DEVELOPMENT |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
+
 ## 1. 摘要
 
 UI 规则合规：provider 由自由文本改为下拉（`ctx.llm.listProviders()`）、禁用原因用 `title` 承载、CSS 保持 `--dsw-*` token。

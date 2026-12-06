@@ -6,8 +6,7 @@
 |------|-----|
 | 内部编号 | PLAN-0246 |
 | 所属 Feature | [WORK_QUEUE](../feature/WORK_QUEUE.md) |
-| 需求管理 ID | — |
-| 所属项目 | — |
+| 所属项目 | rock |
 | Agent Name | dsh |
 | Agent Session | — |
 | 状态 | approved |

@@ -6,8 +6,7 @@
 |------|-----|
 | 内部编号 | PLAN-0263 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
-| 需求管理 ID | — |
-| 所属项目 | — |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-fedd2126-2e24-427d-82ff-109c1cc6a6fe |
 | 状态 | done |

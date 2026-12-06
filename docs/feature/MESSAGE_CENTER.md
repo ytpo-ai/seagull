@@ -51,7 +51,7 @@
 
 | 文件 | 说明 |
 |------|------|
-| `api/legacy-api.md` | legacy message-center 接口定义 |
+| `api/LEGACY_API.md` | legacy message-center 接口定义 |
 
 ## 3. 相关代码文件
 

@@ -3,6 +3,14 @@
 > 日期：2026-11-14
 > Requirement：[REQ-0026](../requirement/REQ-0026_EVENT_PROVENANCE_E2E.md)
 > Plan：[SEAGULL_CP_M4B_REPLAN_ROCK_PLAN](../plan/SEAGULL_CP_M4B_REPLAN_ROCK_PLAN.md)
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0026_DEVELOPMENT |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 
 ## 1. 实现摘要
 

@@ -54,7 +54,7 @@
 
 | 文件 | 说明 |
 |------|------|
-| `api/agents-api.md` | MCP 工具 ID 与 create-agent 参数约定 |
+| `api/AGENTS_API.md` | MCP 工具 ID 与 create-agent 参数约定 |
 
 ---
 

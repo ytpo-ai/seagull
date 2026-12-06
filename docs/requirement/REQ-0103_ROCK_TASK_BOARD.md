@@ -5,6 +5,14 @@
 > 所属 Plan：[TASK_MANAGEMENT_BOARD_PLAN](../plan/TASK_MANAGEMENT_BOARD_PLAN.md)
 > 所属 Feature：[WORK_QUEUE](../feature/WORK_QUEUE.md)
 > UI 描述：[ui/ROCK_TASK_PANEL.md](../product/ui/ROCK_TASK_PANEL.md)
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 需求编号 | REQ-0103 |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
 
 ## 1. 需求背景
 

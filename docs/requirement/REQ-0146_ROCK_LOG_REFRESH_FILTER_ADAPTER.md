@@ -7,7 +7,7 @@
 | 需求编号 | REQ-0146 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（Rock / LLM Relay / 可观测） |
 | 所属 Plan | [ROCK_LOG_PAGE_REFRESH_FILTER_ADAPTER_PLAN](../plan/ROCK_LOG_PAGE_REFRESH_FILTER_ADAPTER_PLAN.md) |
-| 需求管理 ID | — |
+| 所属项目 | rock |
 | Agent Name | dsh |
 | Agent Session | session-6adcb7fb-a866-438b-9493-618515da1b52 |
 | 状态 | in-review |

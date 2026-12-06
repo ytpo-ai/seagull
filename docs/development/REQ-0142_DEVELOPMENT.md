@@ -8,6 +8,8 @@
 | 关联 Requirement | [REQ-0142](../requirement/REQ-0142_PROVIDER_UNBIND_PRESET_AND_MODEL_COUNT.md) |
 | 所属 Feature | [Model Channel（模型接入渠道与模型库）](../feature/AGENT_MODEL_CHANNEL.md) |
 | 所属 Plan | [MODEL_CHANNEL_UI_OPTIMIZATION_PLAN](../plan/MODEL_CHANNEL_UI_OPTIMIZATION_PLAN.md) |
+| 所属项目 | seagull |
+| Agent Name | dsh |
 | Agent Session | session-bdffe2ab-5d8a-40c4-9677-5cb1571018d1 |
 | 开发日期 | 2026-11-25 |
 | 状态 | 已完成 |

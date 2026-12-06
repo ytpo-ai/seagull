@@ -1,5 +1,14 @@
 # 开发记录：REQ-0068（WorkQueue.tsx 全面重写）
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0068_DEVELOPMENT |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
+
 ## 1. 摘要
 
 WorkQueue.tsx 从「早期手写阶段」收敛为设计系统落地：服务端数据切 react-query（useQuery + invalidateQueries），建立 `components/ui/`（Sheet/Badge/Button/Input/Select/Textarea），5 个 modal 全部改右侧抽屉 Sheet，状态/类型/结果用语义 Badge，补分页/搜索/排序/空态引导/历史本地化，并把全部原生控件替换为统一组件、全部硬编码色值替换为语义 token。

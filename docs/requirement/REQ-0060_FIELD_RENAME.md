@@ -7,6 +7,9 @@
 | 需求编号 | REQ-0060 |
 | 所属 Feature | [WORK_QUEUE](../feature/WORK_QUEUE.md)（任务队列） |
 | 所属 Plan | [TASK_MANAGEMENT_P0_PLAN](../plan/TASK_MANAGEMENT_P0_PLAN.md) |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 | 状态 | done |
 | 创建日期 | 2026-11-16 |
 

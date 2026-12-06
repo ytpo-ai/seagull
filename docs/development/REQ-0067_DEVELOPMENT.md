@@ -1,5 +1,14 @@
 # 开发记录：REQ-0067（驳回/阻塞 reason + 执行 Bot 生命周期 UI）
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0067_DEVELOPMENT |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
+
 ## 1. 摘要
 
 `reject`/`block` 增 reason 字段并沉淀进 history；前端补齐执行 Bot 生命周期 UI（指派/换 Bot/交接/阻塞/解除阻塞）；编辑改 `executorId` 通过「换 Bot/交接」入口实现（不绕过 history）。顺带修复 `assign`/`handoff` 对任务做「同状态换执行者」时被迁移表误拦（pending→pending 非法）的 bug。

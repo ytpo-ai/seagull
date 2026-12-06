@@ -32,7 +32,7 @@
 
 - 后端/API：`agents runtime` 新增按 owner 查询 session 列表能力；gateway 增加对应透传接口。
 - 前端：`AgentDetail` 新增 Session 查询与展示区域。
-- 文档：`docs/api/agents-api.md` 增补 session 查询说明。
+- 文档：`docs/api/AGENTS_API.md` 增补 session 查询说明。
 
 ## 风险与依赖
 

@@ -34,7 +34,7 @@
 
 - 后端：`app/backend/apps/agents/src/modules/tools/tool.service.ts`
 - 后端：`app/backend/apps/agents/src/modules/memos/memo.service.ts`
-- 文档：`docs/api/agents-api.md`、`docs/feature/AGENT_TOOL.md`
+- 文档：`docs/api/AGENTS_API.md`、`docs/feature/AGENT_TOOL.md`
 
 ## 4. 风险与依赖
 

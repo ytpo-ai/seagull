@@ -4,6 +4,14 @@
 > Requirement：[REQ-0136](../requirement/REQ-0136_LLM_LOG_PAGE.md)
 > Plan：[SEAGULL_LLM_LOGS_PAGE_PLAN](../plan/SEAGULL_LLM_LOGS_PAGE_PLAN.md)
 > 技术设计：[LLM_LOG_FORWARD_LOG](../technical/LLM_LOG_FORWARD_LOG.MD)
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0136_DEVELOPMENT |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 
 ## 1. 实现摘要
 

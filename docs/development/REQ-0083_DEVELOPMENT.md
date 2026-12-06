@@ -1,5 +1,14 @@
 # 开发记录：REQ-0083_BOT_CARD_MODEL_PROJECT
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0083_DEVELOPMENT |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
+
 ## 1. 摘要
 
 统一 bot 卡片补「模型 + 所属项目」：Seagull `seat-claim` 下发 `agent.model`/`agent.projectId`，Rock `seagull-identity` 透传，`rock-bot-manager` 投影到 `BotRow` 并渲染到卡片。

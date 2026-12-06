@@ -30,12 +30,12 @@
 4. 实现弃用二次确认，提交后执行弃用请求并刷新列表，避免误操作。
 5. 增加保存/弃用 loading 与错误提示，保证操作可感知、可回滚。
 6. 完成前端 lint/build 验证，确保列表筛选、执行入口、权限集管理不受影响。
-7. 更新 `docs/feature/AGENT_TOOL.md` 与 `docs/api/agents-api.md`，补充工具管理“修改/弃用”能力说明。
+7. 更新 `docs/feature/AGENT_TOOL.md` 与 `docs/api/AGENTS_API.md`，补充工具管理“修改/弃用”能力说明。
 
 ## Impacts
 - Frontend: `frontend/src/pages/Tools.tsx`, `frontend/src/services/toolService.ts`
 - Backend API: `/tools/:id`（PUT/DELETE）
-- Docs: `docs/feature/AGENT_TOOL.md`, `docs/api/agents-api.md`
+- Docs: `docs/feature/AGENT_TOOL.md`, `docs/api/AGENTS_API.md`
 
 ## Risks/Dependencies
 - 当前“弃用”通过删除接口落地，需在文档中明确其语义（管理端弃用=下线/移除）。

@@ -7,6 +7,9 @@
 | 需求编号 | REQ-0075 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（Rock / ConnectorClient） |
 | 所属 Plan | [ROCK_ONBOARDING_WIZARD_PLAN](../plan/ROCK_ONBOARDING_WIZARD_PLAN.md) |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
 | 状态 | in-progress |
 | 创建日期 | 2026-11-17 |
 | 分支 | rock/connector-client（Rock）+ feat/rock-onboarding-wizard（Seagull） |

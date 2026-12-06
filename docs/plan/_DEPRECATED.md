@@ -1,7 +1,7 @@
 # 废弃 Plan 清单（Deprecated Plans）
 
 > 本文件记录 `docs/plan/` 下已弃用（deprecated）的计划文档。
-> 这些文档已归档至 [`docs/plan/archived/`](./archived/)，不再出现在 [`docs/plan/INDEX.md`](./INDEX.md) 的活跃清单中。
+> 这些文档已归档至 [`docs/plan/archived/`](./archived/)，不再出现在 [`docs/plan/_INDEX.md`](./_INDEX.md) 的活跃清单中。
 > 编号一经分配即视为全局占用，**严禁复用**；本清单仅用于追溯，不参与新 plan 编号分配。
 
 ## 状态图例

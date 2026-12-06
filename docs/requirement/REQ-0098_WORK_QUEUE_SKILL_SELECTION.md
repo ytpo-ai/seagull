@@ -3,6 +3,14 @@
 > 全局编号：REQ-0098
 > 状态：in-review
 > 所属 Plan：[WORK_QUEUE_SKILL_SELECTION_PLAN](../plan/WORK_QUEUE_SKILL_SELECTION_PLAN.md)
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 需求编号 | REQ-0098 |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 
 ## 1. 需求背景
 

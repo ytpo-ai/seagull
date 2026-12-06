@@ -7,8 +7,9 @@
 | 需求编号 | REQ-0136 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（Seagull / LLM Proxy / 可观测） |
 | 所属 Plan | [SEAGULL_LLM_LOGS_PAGE_PLAN](../plan/SEAGULL_LLM_LOGS_PAGE_PLAN.md) |
-| 需求管理 ID | — |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 状态 | in-review |
 | 创建日期 | 2026-11-25 |
 | 最后更新 | 2026-11-25 |

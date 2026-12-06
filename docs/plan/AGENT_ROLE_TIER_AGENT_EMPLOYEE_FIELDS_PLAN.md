@@ -16,7 +16,7 @@
 
 ## 需求理解
 
-- 基于 `docs/architecture/AGENT_ROLE_TIER_ARCHITECTURE.md`，将现有 `Agent`、`Role`、`Employee` 的角色治理从“角色名硬编码”升级为“tier 驱动”。
+- 将现有 `Agent`、`Role`、`Employee` 的角色治理从“角色名硬编码”升级为“tier 驱动”。
 - 收敛角色数据源：`agents` 应用 legacy `/roles` 与主后端 `roles` 模块统一为单一 Role Registry。
 - 统一 `EmployeeRole` 与 `AgentRole` 层级模型，建立稳定映射，避免两套体系并行演进。
 - 当前阶段保持“轻审计”原则：审计字段最小化，不引入复杂事件流水。

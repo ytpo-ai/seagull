@@ -29,7 +29,7 @@
 4. 删除 `app/backend/src/modules/tasks/` 下 controller/service/module 文件。
 5. 删除 `app/backend/src/shared/schemas/task.schema.ts`，并将仍需的执行任务类型改为独立共享类型（避免继续依赖旧 tasks 模块命名）。
 6. 运行 lint/typecheck 做回归验证。
-7. 更新 `docs/feature/INDEX.md` 与 `docs/dailylog/day/2026-03-16.md`。
+7. 更新 `docs/feature/_INDEX.md` 与 `docs/dailylog/day/2026-03-16.md`。
 
 ## 4. 关键影响点
 

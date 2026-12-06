@@ -119,7 +119,7 @@
 
 ### 3.6 文档与测试
 
-- [ ] **API 文档更新**：`docs/api/agents-api.md`
+- [ ] **API 文档更新**：`docs/api/AGENTS_API.md`
 - [ ] **功能文档更新**：`docs/feature/AGENT_TOOL.md`
 - [ ] **回归测试**：registry 查询、filter 筛选、执行链路、stats 聚合
 
@@ -163,4 +163,4 @@
 
 - 工具统一架构设计：`docs/technical/TOOLING_UNIFICATION_ARCHITECTURE_DESIGN.md`
 - 工具迁移清单：`docs/plan/archived/TOOLING_UNIFICATION_TOOL_MIGRATION_CHECKLIST.md`
-- API 文档：`docs/api/agents-api.md`
+- API 文档：`docs/api/AGENTS_API.md`

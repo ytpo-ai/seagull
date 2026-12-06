@@ -7,8 +7,9 @@
 | 需求编号 | REQ-0020 |
 | 所属 Feature | [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md)（connectors / 进程生命周期） |
 | 所属 Plan | [SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN](../plan/SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN.md) |
-| 需求管理 ID | — |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 状态 | revoked（已回退） |
 | 回退原因 | 方向调整：云端 spawn 子进程改为本地 ConnectorClient（Rock，基于 DSH）本地 spawn + 出站上报，见 `EXTERNAL_AGENT_LAUNCH_AND_TASK_ACQUISITION.MD` v6 |
 | 创建日期 | 2026-11-14 |

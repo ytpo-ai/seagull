@@ -6,8 +6,7 @@
 |------|-----|
 | 内部编号 | PLAN-0222 |
 | 所属 Feature | [WORK_QUEUE](../feature/WORK_QUEUE.md) |
-| 需求管理 ID | — |
-| 所属项目 | — |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | — |
 | 状态 | done |

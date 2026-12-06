@@ -1,6 +1,14 @@
 # Development: REQ-0013_AGENT_CONNECTOR_SPI（Connector SPI + registry + internal）
 
 > 关联 Plan：`docs/plan/SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN.md` · Requirement：`docs/requirement/REQ-0013_AGENT_CONNECTOR_SPI.md`
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0013_DEVELOPMENT |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 
 ## 1. 结论
 

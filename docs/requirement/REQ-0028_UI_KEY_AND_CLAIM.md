@@ -7,8 +7,9 @@
 | 需求编号 | REQ-0028 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（Rock / ConnectorGateway / 认领模型） |
 | 所属 Plan | [CONNECTOR_UI_KEY_AND_CLAIM_PLAN](../plan/CONNECTOR_UI_KEY_AND_CLAIM_PLAN.md) |
-| 需求管理 ID | — |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 状态 | in-progress |
 | 创建日期 | 2026-11-15 |
 | 分支 | feat/connector-ui-key-claim |

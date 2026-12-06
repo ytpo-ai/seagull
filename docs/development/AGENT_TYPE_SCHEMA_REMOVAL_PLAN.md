@@ -43,7 +43,7 @@
   - MCP profile 接口路由参数改为 `:roleCode`。
 - `frontend/src/services/agentService.ts`
   - 对应前端 API 客户端参数改为 `roleCode`。
-- `docs/api/agents-api.md`
+- `docs/api/AGENTS_API.md`
   - 更新 role-only 契约说明与 MCP profile 路由。
 - `docs/feature/AGENT_MEMO.md`
   - Identity 模板移除“历史类型”描述。

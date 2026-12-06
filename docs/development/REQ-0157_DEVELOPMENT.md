@@ -8,6 +8,7 @@
 | 关联 Requirement | [REQ-0157](../requirement/REQ-0157_PROVIDER_SUPPORT_MODELS_UI.md) |
 | 所属 Feature | [AGENT_MODEL_CHANNEL](../feature/AGENT_MODEL_CHANNEL.md) |
 | 所属 Plan | [MODEL_CHANNEL_PROVIDER_SUPPORT_MODELS_UI_PLAN](../plan/MODEL_CHANNEL_PROVIDER_SUPPORT_MODELS_UI_PLAN.md) |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-9bf0c8ef-f3e6-4754-b068-9852937b2d9f |
 | 开发日期 | 2026-11-27 |

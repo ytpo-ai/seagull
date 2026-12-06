@@ -1,6 +1,14 @@
 # Development: REQ-0009_AGENT_HANDOVER（岗位交接）
 
 > 关联 Plan：`docs/plan/SEAGULL_CP_M5_HANDOVER_PLAN.md` · Requirement：`docs/requirement/REQ-0009_AGENT_HANDOVER.md`
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0009_DEVELOPMENT |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 
 ## 1. 结论
 

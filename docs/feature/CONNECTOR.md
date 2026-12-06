@@ -114,7 +114,7 @@
 |---|---|---|
 | **agent bot** | Seagull 注册的虚拟席位（无执行能力） | 云端 |
 | **认领（claim）** | 员工排他认领 agent bot（D-033） | 云端 |
-| **Rock（ConnectorClient）** | 员工工作台，clone DSH 独立仓库 | 本地 |
+| **Rock（ConnectorClient）** | 员工工作台，基于 **DeepSeek Harness（DSH）fork 二次开发**（`workspace/rock/` 独立仓库） | 本地 |
 | **ConnectorGateway** | 云端网关（接收上报 + 反向推送 + 下发认领） | 云端 |
 | **agent 工具** | Codex / DSH / opencode 等真实执行引擎（常驻 daemon / server，经 socket / REST / HTTP 委派，非 spawn 子进程） | 本地 |
 
@@ -156,4 +156,4 @@
 ## 3. 相关代码文件
 
 - 后端：`app/backend/apps/agents/src/modules/connectors/`（connector-session / llm-proxy / connector-event / connector-registry / internal）
-- Rock（独立仓库）：`workspace/rock/`（clone 自 `deepseek-ai/deepseek-harness`）
+- Rock（独立仓库）：`workspace/rock/`（基于 DeepSeek Harness（DSH）fork 二次开发 = DSH 本体 + `packages/rock/*` Rock 专属插件 + `packages/subagent/subagent-*` 外部执行器委托器）

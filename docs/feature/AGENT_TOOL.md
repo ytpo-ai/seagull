@@ -115,7 +115,7 @@
 | `technical/TOOL_ID_NAMESPACE_FORMAT_OPTIMIZATION_DESIGN.md` | Tool ID 五段式命名与 namespace 分类设计 |
 | `technical/AGENT_TOOL_AUTH_JWT_CREDENTIAL_TECHNICAL_DESIGN.md` | Agent 凭证换 token + JWT 工具鉴权升级设计 |
 | `technical/TOOL_SERVICE_SPLIT_BUILTIN_UNIFICATION_DESIGN.md` | ToolService 拆分（Facade+Registry+Execution+Dispatcher）技术设计 |
-| `api/agents-api.md` | Tools/Agent/MCP 相关接口清单 |
+| `api/AGENTS_API.md` | Tools/Agent/MCP 相关接口清单 |
 
 ---
 

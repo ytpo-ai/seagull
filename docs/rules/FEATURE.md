@@ -133,7 +133,7 @@ meeting/orchestration/session
 
 ## 4. 现有功能模块
 
-docs/feature/INDEX.md 中列出了当前系统的主要功能模块
+docs/feature/_INDEX.md 中列出了当前系统的主要功能模块
 
 ---
 

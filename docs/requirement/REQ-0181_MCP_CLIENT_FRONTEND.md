@@ -7,7 +7,7 @@
 | 需求编号 | REQ-0181 |
 | 所属 Feature | [AGENT_TOOL](../feature/AGENT_TOOL.md) |
 | 所属 Plan | [MCP_TOOL_CLIENT_PLAN](../plan/MCP_TOOL_CLIENT_PLAN.md) |
-| 需求管理 ID |  |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-e9bdedcc-6ab9-4766-9f99-a9866857fc92 |
 | 状态 | done |

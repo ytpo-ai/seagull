@@ -340,7 +340,7 @@
 | `technical/AGENT_TASK_SSE_MULTI_SERVE_TECHNICAL_DESIGN.md` | Agent Task SSE 化与 Multi-Serve OpenCode 技术设计 |
 | `technical/AGENT_EXECUTOR_ENGINE_ROUTING_TECHNICAL_DESIGN.md` | Agent Executor Engine 路由分层与扩展机制技术设计 |
 | `technical/OPENCODE_MULTI_ENV_COLLAB_TECHNICAL_DESIGN.md` | local/ecds 多环境协同与 ingest 同步设计 |
-| `api/agents-api.md` | Runtime Hooks 与 Run Control API 清单 |
+| `api/AGENTS_API.md` | Runtime Hooks 与 Run Control API 清单 |
 | `plan/MEMO_ASYNC_WRITE_QUEUE_PLAN.md` | memo 写入异步化改造方案 |
 
 ---

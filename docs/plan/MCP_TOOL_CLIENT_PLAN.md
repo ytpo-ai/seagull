@@ -6,8 +6,7 @@
 |------|-----|
 | 内部编号 | PLAN-0279 |
 | 所属 Feature | [AGENT_TOOL](../feature/AGENT_TOOL.md) |
-| 需求管理 ID | — |
-| 所属项目 | — |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-e9bdedcc-6ab9-4766-9f99-a9866857fc92 |
 | 状态 | approved |
@@ -73,7 +72,7 @@
 - **前端**：工具管理页 `/tools` 新增「MCP 工具」Tab（server CRUD + 工具预览 + 绑定），原「工具」Tab 改名「内部工具」；工具管理页/Agent 编辑页展示 `mcp.*` 动态工具。
 - **数据库**：新增 MCP server 配置与动态工具缓存集合（server 鉴权凭证加密存储）；`agent.tools` 纳入 `mcp.*`。
 - **API**：MCP server 配置 CRUD、工具发现/刷新、动态工具列表接口。
-- **文档**：`docs/technical/MCP_TOOL_CLIENT_DESIGN.md`、`docs/api/agents-api.md`、`docs/guide/TOOL_MANAGEMENT_COMPARISON.MD`、feature 追溯表、daily log。
+- **文档**：`docs/technical/MCP_TOOL_CLIENT_DESIGN.md`、`docs/api/AGENTS_API.md`、`docs/guide/TOOL_MANAGEMENT_COMPARISON.MD`、feature 追溯表、daily log。
 
 ## 7. 风险与依赖
 

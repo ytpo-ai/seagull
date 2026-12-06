@@ -1,143 +1,327 @@
-# 架构设计文档（微服务现状）
+# 架构设计文档（Seagull 云 + Rock 端 + 多端 Runtime）
 
-## 系统总览
+## 0. 基本信息
 
-当前系统为前后端分离 + 后端 Nest Monorepo 多应用架构。
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | ARCHITECTURE（文件名即标识） |
+| 所属项目 | Seagull（含 `workspace/rock` 孵化子项目） |
+| Agent Name | dsh |
+| Agent Session | session-67804ed4-af5b-471e-9ff7-0d2af41c76d4 |
+| 创建日期 | 2026-11-11 |
+| 最后更新 | 2026-12-06 |
+
+## 1. 定位
+
+本文是 Seagull 系统的**总架构文档**，回答三个问题：
+
+1. **Seagull 前后端 + Rock + 外部 Agent（DSH / OpenCode / Codex / 其他）之间是什么关系？**
+2. **LLM 请求在「Rock ↔ Seagull」之间如何转发（核心设计）？**
+3. **代码库整体结构长什么样（seagull / rock / workspace）？**
+
+一句话概括：
+
+> **Seagull 是「Agent 控制平面」（云端，不直接执行），Rock 是「本地执行工作台」（ConnectorClient，DSH fork），把云端虚拟席位（agent bot）经「认领 + 绑定」落到员工个人电脑上，由真实执行器（Codex / DSH / OpenCode / Claude Code 等）干活；LLM 调用全程经「Rock 中转 → Seagull 云端 Proxy」回流，保证角色、记忆、额度、模型路由的云端闭环。**
+
+## 2. 系统全景：云 + 端
+
+系统由「**云端控制平面（Seagull）** + **本地执行工作台（Rock）** + **真实执行器**」三层组成。
 
 ```text
-Frontend (React + TS)
-        |
-        | HTTP / WebSocket
-        v
-Gateway (3100)
-   |
-   +------------------------------> Agents Service (3002)
-   |                                   |
-   |                                   +--> Redis Pub/Sub
-   |
-   +------------------------------> Channel Service (3006)
-   |                                   |
-   |                                   +--> 消息通道聚合（飞书等）
-   |
-   +------------------------------> Legacy Service (3001)
-   |                                   |
-   |                                   +--> MongoDB
-   |
-   +------------------------------> LifeScript Service (3101, 外部独立部署)
-
-WebSocket Service (3003) <------------- Redis Pub/Sub
+┌─────────────────────────── Seagull 云端（控制平面）───────────────────────────┐
+│                                                                              │
+│  Frontend (React+TS, :3000)                                                  │
+│       │ HTTP / WebSocket                                                     │
+│       ▼                                                                      │
+│  Gateway (:3100) ────┬──► Agents (:3002)   ── LLM Proxy / ConnectorGateway    │
+│                      │        │              (connectors/llm-proxy,           │
+│                      │        │               connectors/gateway,             │
+│                      │        │               seat-claim, connector-client,   │
+│                      │        │               runtime, proxy, memory)         │
+│                      │        │                                              │
+│                      ├──► Legacy (:3001) ── auth/hr/meetings/projects/...    │
+│                      ├──► WS (:3003)      ── Redis Pub/Sub 推送               │
+│                      └──► Channel (:3006) ── 飞书等外部渠道                    │
+│                                                                              │
+│  MongoDB / Redis                                                             │
+└──────────────────────────────────────────────────────────────────────────────┘
+        ▲ 上报 / LLM 转发 / 反向任务推送（HTTP，connector key / agent key）
+        │
+┌───────┴──────────────────── Rock 本地端（员工电脑，DSH fork）──────────────────┐
+│                                                                              │
+│  Rock = DeepSeek Harness fork + 专属插件（packages/rock/*）                    │
+│  · agent-loop 多条目：每个 agent bot = 一个 agent 条目（thin relay 委派器）      │
+│  · seagull-identity      认领 ∪ 本地自定义 bot → 渲染 agent 条目                │
+│  · cloud-llm-adapter     委托器主请求 → 直连云端 Proxy(:3100)                  │
+│  · rock-llm-relay        loopback 中继(:4090) → 外部执行器的 base_url 指向它    │
+│  · gateway-reporter      事件出站上报（离线 SQLite 缓冲补传）                   │
+│  · rock-bot-manager      bot 绑定/部署/调试控制台                              │
+│  · rock-observability    本地 session 轮/步/token 观测                          │
+│                                                                              │
+│  subagent 委派器：subagent-{codex, dsh-sdk, dsh-remote, opencode,             │
+│                    claude-code, acp}（把任务交给真实执行器）                    │
+└──────────────────────────────────────────────────────────────────────────────┘
+        │ spawn / socket / REST / stdio（绑定 toolType）
+        ▼
+┌──────────────────────── 真实执行器（本地已装 agent 工具）──────────────────────┐
+│  Codex（daemon socket / stdio） · DSH（stdio SDK / web Remote API）            │
+│  OpenCode（REST + Basic） · Claude Code · ACP · 其他                          │
+│                                                                              │
+│  它们的 LLM base_url 都指向 Rock 内网 relay(:4090)，模型调用经 Rock 溯源后      │
+│  转发到云端 Proxy，因此执行器无需感知 Seagull 的额度/记忆/路由。                 │
+└──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-## Monorepo 应用边界
+## 3. 核心概念
 
-后端应用定义见 `app/backend/nest-cli.json`，当前包含 5 个应用：
+| 概念 | 含义 | 位置 |
+|---|---|---|
+| **agent bot** | Seagull 注册的 agent 成员（岗位/角色/席位），**本身无执行能力** | 云端 |
+| **人类员工** | 认领 agent bot 的团队成员，是 bot 的「执行者」 | 团队 |
+| **认领（claim）** | 员工认领 agent bot，建立 `bot ↔ 员工` 绑定（排他、离线不解除） | 云端 `seat_claims` |
+| **绑定（binding）** | `agent bot ↔ 本地工具`（Codex/DSH/OpenCode/…）映射，由员工配置 | 本地 |
+| **ConnectorClient** | 员工工作台 = **Rock**，承载认领的 agent bot | 个人电脑 |
+| **ConnectorGateway** | 云端网关：接收上报 + 反向推送 + 下发认领 | 云端 Agents 服务 |
+| **LLM Proxy** | 云端 OpenAI-compatible 转发端点，8 步流水线（鉴权→渠道→额度→记忆→路由→转发→usage） | 云端 Agents 服务 |
+| **执行器 / agent 工具** | 真实执行引擎（Codex / DSH / OpenCode / …） | 本地 |
 
-- `legacy`（`app/backend/src`）
-  - 承载尚未拆分的历史业务模块（auth / hr / employees / meetings / message-center / projects / scheduler / api-keys / invitations / operation-logs 等）。
-  - 端口默认 `3001`，全局前缀 `/api`。
-- `gateway`（`app/backend/apps/gateway`）
-  - 统一入口、鉴权、请求签名、路由分发、操作日志落库。
-  - 端口默认 `3100`。
-- `agents`（`app/backend/apps/agents`）
-  - 承载 Agent/Tools/Models/Providers/Skills/Memos/Runtime/Prompt-Registry/Inner-Message 等核心执行能力。
-  - 端口默认 `3002`，全局前缀 `/api`。
-- `ws`（`app/backend/apps/ws`）
-  - WebSocket 网关，订阅 Redis channel 并转发给前端。
-  - 端口默认 `3003`，WS 路径 `/ws`（HTTP 服务器上）。
-- `channel`（`app/backend/apps/channel`）
-  - 消息通道服务，聚合多平台消息（飞书等）并转发至消息中心。
-  - 端口默认 `3006`，全局前缀 `/api`。
+> 认领的等价关系：**分配给 agent bot C 的任务 ⟺ 分配给认领 C 的员工 A**。详见 `docs/product/CONNECTOR_CLIENT_AND_GATEWAY.md`。
 
-> 注：`life-script`（八字分析预测孵化项目）为独立外部服务，不在本 monorepo 内，由 Gateway 以 `LIFE_SCRIPT_BASE_URL`（默认 `http://localhost:3101`）转发。
+## 4. Seagull 云端（控制平面）
 
-## Gateway 分流策略
+### 4.1 前后端 + 微服务拓扑
 
-实现位置：`app/backend/apps/gateway/src/gateway-proxy.service.ts`
+Seagull 是前后端分离 + 后端 Nest Monorepo 多应用架构（应用定义见 `app/backend/nest-cli.json`）。
 
-- `/api/agents/**` -> `AGENTS_SERVICE_URL`（默认 `http://localhost:3002`）
-- `/api/tools/**` -> `AGENTS_SERVICE_URL`
-- `/api/skills/**` -> `AGENTS_SERVICE_URL`
-- `/api/memos/**` -> `AGENTS_SERVICE_URL`
-- `/api/models/**` -> `AGENTS_SERVICE_URL`
-- `/api/model-management/**` -> `AGENTS_SERVICE_URL`
-- `/api/providers/**` -> `AGENTS_SERVICE_URL`
-- `/api/usage/**` -> `AGENTS_SERVICE_URL`
-- `/api/prompt-registry/**` -> `AGENTS_SERVICE_URL`
-- `/api/agent-action-logs/**` -> `AGENTS_SERVICE_URL`
-- `/api/inner-messages/**` -> `AGENTS_SERVICE_URL`
-- `/api/inner-message-subscriptions/**` -> `AGENTS_SERVICE_URL`
-- `/api/message-center/inner-messages/**` -> `AGENTS_SERVICE_URL`
-- `/api/life-script/**` -> `LIFE_SCRIPT_BASE_URL`（默认 `http://localhost:3101`）
-- 其余 `/api/**` -> `LEGACY_SERVICE_URL`（默认 `http://localhost:3001`）
+| 服务 | 端口 | 全局前缀 | 职责 |
+|---|---|---|---|
+| `frontend` | 3000 | — | React 18 + Vite + Tailwind；页面见 `app/frontend/src/pages/*`（Agents / Meetings / Memos / RockManagement / Usage / …） |
+| `gateway` | 3100 | `/api` | 统一入口、鉴权、请求签名、路由分发、操作日志 |
+| `agents` | 3002 | `/api` | **核心执行能力**：Agent/Tools/Models/Providers/Skills/Memos/Runtime/Prompt-Registry/Inner-Message + **connectors**（LLM Proxy / ConnectorGateway / seat-claim / connector-client）+ proxy（上游适配器）+ memory |
+| `ws` | 3003 | `/ws` | WebSocket 网关，订阅 Redis channel 转发前端 |
+| `legacy` | 3001 | `/api` | 未拆分模块（auth/hr/employees/meetings/message-center/projects/scheduler/api-keys/…） |
+| `channel` | 3006 | `/api` | 消息通道聚合（飞书等） |
 
-## 服务间安全模型
+- 前端 HTTP 统一走 Gateway `http://localhost:3100/api`；WS 连接 `ws://localhost:3003/ws`。
+- Gateway 用 `x-user-context` + `x-user-signature`（HMAC）向下游服务签名透传身份。
+- 路由分流与迁移细节见 `docs/architecture/MICROSERVICES_MIGRATION.md`。
 
-Gateway 为下游服务附加内部签名上下文：
+### 4.2 LLM Proxy（云端 LLM 转发端点）
 
-- `x-user-context`: base64url 编码后的用户上下文
-- `x-user-signature`: 基于 `INTERNAL_CONTEXT_SECRET` 的 HMAC 签名
+实现于 `apps/agents/src/modules/connectors/llm-proxy/`，是云端唯一的 LLM 转发入口：外部 agent 把 `base_url` 指向 Seagull、`api_key` 填对应 key 即可零改造接入。支持 **3 种 wire 协议**（SSE 流式 / 非流式均透传）：
 
-Agents 等下游服务只信任 Gateway 签名上下文，不直接信任前端自带身份头。
+| 协议 | 直连端点（agent key） | Rock 中转端点（connector key） |
+|---|---|---|
+| OpenAI Chat Completions | `POST /v1/chat/completions` | `POST /v1/bots/:agentBotId/chat/completions` |
+| OpenAI Responses | `POST /v1/responses` | `POST /v1/bots/:agentBotId/responses` |
+| Anthropic Messages | — | `POST /v1/bots/:agentBotId/messages` |
 
-## 运行端口与启动方式
+处理流水线（8 步，`llm-proxy.service.ts` 已实现，额度/记忆/路由均已接线）：
 
-默认端口：
-
-- Frontend: `3000`
-- Gateway: `3100`
-- Agents: `3002`
-- WS: `3003`
-- Legacy: `3001`
-- Channel: `3006`
-- LifeScript（外部）: `3101`
-
-常用命令（根目录）：
-
-```bash
-npm run dev                          # 前端 + 后端主流程
+```
+鉴权(key→agentId) → 会话归属 → 渠道解析(解密 Provider apiKey) →
+额度校验(checkQuota) → 记忆注入(memoryRouter 拼 system 前缀) →
+模型路由(routeModel: tier+scenario→档位) → 转发上游(ProxyService 适配器) → usage 回收
 ```
 
-后端单服务命令（`app/backend/package.json`）：
+> 中转路径的详细设计（两条出站路径 / 溯源 header / 鉴权分层）见 §7；额度策略 / 档位表 / 记忆注入格式的细化规则见 `docs/technical/LLM_PROXY_ROUTING_AND_QUOTA.MD`。
 
-```bash
-npm run start:gateway -- --watch
-npm run start:agents -- --watch
-npm run start:ws -- --watch
-npm run start:legacy -- --watch # legacy
-npm run start:channel -- --watch
+## 5. Rock 本地端（执行工作台，DSH fork）
 
-# 说明：开发态修改代码后通常会自动生效，不用重启服务；仅在服务报错后再重启对应服务。
+### 5.1 定位
+
+`workspace/rock/` 是 **DeepSeek Harness（DSH）的 fork**（独立 git 仓库，`clone deepseek-ai/deepseek-harness`，分支 `master`），在 DSH 本体之上新增两类包，构成「本地执行工作台」：
+
+- `packages/rock/*`：Rock 专属插件（出站 LLM 路由、loopback 中继、bot 管理、身份认领、观测、任务）。
+- `packages/subagent/subagent-*`：外部执行器委托器。
+
+### 5.2 关键扩展包
+
+| 包 | 职责 |
+|---|---|
+| `rock/seagull-identity` | 合并「云端认领 SeatClaim ∪ 本地自定义 BotDefinition」→ 渲染 agent-loop 多条目 + 绑定工具 |
+| `rock/cloud-llm-adapter` | 出站 LLM 路由：实现 `LlmAdapter`，按 bot 的 provider 直连云端 Proxy 或官方 API |
+| `rock/rock-llm-relay` | loopback 中继（`127.0.0.1:4090`）：外部执行器的 `base_url` 指向它，注入溯源后转发云端 |
+| `rock/gateway-reporter` | 订阅 session 事件 → 出站批量上报云端 ConnectorGateway（离线 SQLite/JSONL 缓冲补传） |
+| `rock/rock-bot-manager` | bot 注册/绑定/部署/调试控制器（`BotDefinition` 持久化 + 热生效） |
+| `rock/rock-observability` | 本地可观测面板（哪个 bot / 哪个 session / 多少轮/步/token） |
+| `rock/rock-tasks` · `rock/rock-project-manager` · `rock/rock-tool-inventory` · `rock/rock-heartbeat` · `rock/rock-log-store` · `rock/rock-console` · `rock/rock-onboarding` · `rock/rock-skill-get` · `rock/rock-preset` · `rock/rock-workspace` | 任务面板 / 项目同步 / 工具探测 / 心跳 / 日志 / 控制台 / 入职引导 / skill 拉取 / preset / 工作区 |
+| `subagent/subagent-codex` | Codex 委托：`stdio`（spawn）或 `socket`（daemon control socket，`ws+unix://`） |
+| `subagent/subagent-dsh-sdk` | DSH 委托（stdio 子进程，`dsh --profile sdk` JSON-RPC） |
+| `subagent/subagent-dsh-remote` | DSH 委托（非子进程：连常驻 `dsh web` Host，Typert HTTP/WS Remote API） |
+| `subagent/subagent-opencode` | OpenCode 委托（REST + Basic 鉴权，读 `service.json` 发现） |
+| `subagent/subagent-claude-code` · `subagent/subagent-acp` | Claude Code / ACP 委托 |
+
+### 5.3 委派器化（thin relay）
+
+每个 agent bot 映射为 `agent-loop` 的一个 agent 条目，**唯一工具 = `tool-subagent`**（provider 指向绑定执行器），persona 声明「只委派、不思考」；parent 的最小调度 call 也走云端（provider `seagull-cloud`、model `seagull-relay`）。per-tool preset：`rock-codex` / `rock-dsh-remote` / `rock-opencode`，未知绑定回退 `codex`。
+
+> 扩展点与契约冻结明细见 `docs/technical/ROCK_CONNECTOR_CLIENT_DSH_EXTENSION.MD`；代码逻辑与排查路径见 `docs/guide/ROCK_BOT_FEATURE_MAP.MD` / `ROCK_BOT_FIXED_FACTS.MD`。
+
+### 5.4 配置与数据目录（查会话 / 读配置的入口）
+
+Rock 有**三处相互独立的目录**，排查时别混淆：
+
+**① `~/.rock/`（`$DSH_HOME`，DSH fork 本地数据目录）—— 会话内容在这里：**
+
+| 子目录 | 内容 |
+|---|---|
+| `sessions/<cwd>/` | **会话数据**。按工作目录分目录，目录名 = cwd 路径把 `/` 替换为 `-`、两端加 `--`（如 `--Users-van-Workspace-seagull-workspace-projects-news--`） |
+| `storages/` | SQLite / JSON 存储（`workspace.json`、`session_projcache/`） |
+| `profiles/` | DSH profiles（`headless/`、`rock/`） |
+| `logs/` | 启动日志（`startup-*.log`） |
+| `.credentials.yaml` · `.anonymous-user-id` | 凭据 / 匿名身份 |
+
+**② Rock 运行时状态目录（rock 仓库 `../.rock/`，即 `workspace/.rock/`）—— 配置 / 密钥 / 日志：**
+
+| 文件 | 内容 |
+|---|---|
+| `workspace.json` / `projects.json` / `project-dirs.json` | 工作区根路径 / 项目镜像 / 每项目目录 override |
+| `bots.json` / `bindings.json` / `deployments.json` / `claims.json` | 本地 bot / bot↔工具绑定 / 部署状态 / 认领降级 |
+| `connector-key.json` / `relay-key.json` | connector key / loopback 中继 key |
+| `llm-adapter-logs.jsonl` / `llm-relay-logs.jsonl` / `events.jsonl` | 委托器出站 LLM 日志 / 中继转发日志 / 事件缓冲 |
+| `tool-connections.json` / `tool-inventory.json` / `archive-index.json` | 工具连接 / 工具探测 / 任务归档索引 |
+
+> 插件默认路径以 `../.rock/` 为基准（如 `rock-bot-manager` 的 `storePath: ../.rock/bots.json`、`rock-onboarding` 的 `keyPath: ../.rock/connector-key.json`），即相对 rock 启动目录。
+
+**③ 工作区根（任务归档树，默认 `~/Documents/SeagullWorkspace`，由 `workspace.json.rootPath` 决定）：**
+
+```text
+<root>/
+├── .tasks/<taskId>.jsonl              # 全局任务归档（无项目）
+└── projects/<slug|id>/
+    └── .tasks/<taskId>.jsonl          # 项目任务归档
 ```
 
-## 前端架构入口
+- 每个归档是 append-only JSONL：`task` 头 → `task.definition` → `run.start` → 会话事件（`tool.call`/`tool.result`/`step.start`/`step.end`/`turn.start`/`turn.end`/`assistant.message`）→ `run.end` → `task.receipt`。
+- 项目目录名取项目 slug，否则用 projectId；`project-dirs.json` 可把某项目 `.tasks` 重定向到别处。
+- 任务历史扁平索引 = `archive-index.json`（含 status / receipt 缩略图）。
 
-前端仍为单应用（`app/frontend/`），通过路由承载各业务能力，未拆分独立前端工程。
+## 6. Runtime：多端执行
 
-主要目录：
+「runtime」在系统中分**两端**，共同构成「agent 任务的实际执行面」：
 
-- `frontend/src/pages`：页面路由（Dashboard/Agents/AgentDetail/Meetings/Projects/Scheduler/PromptRegistry/Skills/Memos/MessageCenter/Usage 等）
-- `frontend/src/services`：API 服务封装
-- `frontend/src/components`：通用 UI 组件
-- `frontend/src/stores`：Zustand 状态管理
+### 6.1 云端内建 Runtime（Seagull 自己的执行）
 
-## 数据与事件通道
+`apps/agents/src/modules/runtime/`：run 生命周期编排（`start` / `tool-event` / `complete` / `fail`，契约见 `runtime-run.contract.ts`）、持久化、行为评价（`agent-run-score`）、工具调用轨迹（`runtime-action-log`）、lifecycle hooks（`hook-pipeline`/`hook-registry`）、memo 快照队列。它在 Connector SPI 里以 `internal` connector（`in-process`）形态接入，与外部执行器走同一套 `AgentConnector` 接口。
 
-- 业务数据主存储：MongoDB（各服务通过 Mongoose 访问）
-- 实时事件总线：Redis Pub/Sub
-  - Agents/Legacy 发布事件（如会议、流式输出、消息中心通知）
-  - WS 服务订阅后推送到前端 channel
+### 6.2 本地外部执行器（经 Rock 委派）
 
-## 模块状态说明
+真实执行发生在员工本地，由 Rock 的 `subagent-*` 委派器驱动：
 
-- `organization` 与 `governance` 功能模块已在当前版本下线，文档中仅保留历史/迁移语义，不作为当前可用主流程能力。
-- 研发智能（EI）、计划编排（orchestration）、讨论空间（discussion）、技能市场（skill-market）、UI 管理（ui-management）模块已于 2026-10-28 删除，相关文档归档至各 `docs/*/archived/` 目录。
+| 执行器 | 传输 | 会话可见性 |
+|---|---|---|
+| Codex | daemon socket（`ws+unix://`，常驻） / stdio | 落共享 daemon 存储，TUI/Desktop 可见可续 |
+| DSH | stdio SDK（子进程） / web Remote API（Typert，常驻 Host） | SDK=独立 runtime 不可见；Remote=落共享 Host，Web GUI 可见 |
+| OpenCode | REST + Basic（常驻 server） | 落 server 存储，UI 可见可续 |
+| Claude Code / ACP | 子进程 / ACP | — |
 
-## 相关文档
+> 各执行器接入契约：`docs/technical/ROCK_CODEX_DAEMON_ACCESS.MD` / `ROCK_DSH_ACCESS.MD` / `ROCK_DSH_WEB_REMOTE_API.MD` / `ROCK_OPENCODE_ACCESS.MD`。
 
+## 7. 核心设计：Rock + Seagull LLM 转发
+
+这是整套架构的「命脉」。Seagull 的额度、记忆注入、模型路由全部发生在云端 Proxy，因此**任何 LLM 请求都必须回流云端**——包括外部执行器自己发起的模型调用。设计上拆成**两条出站路径**：
+
+```text
+① 委托器主请求（Rock 内部）
+   delegator agent ──► cloud-llm-adapter ──► 云端 Proxy(:3100)
+                     /v1/bots/{agentId}{pathSuffix}  （直连，需 agentId）
+
+② 外部执行器请求（Codex/DSH/OpenCode 自身发起的模型调用）
+   执行器 ──► rock-llm-relay(:4090) ──► 云端 Proxy(:3100)
+             /v1/bots/{agentBotId}{pathSuffix}  （loopback 中继）
+```
+
+### 7.1 路径 ① 委托器主请求
+
+- `cloud-llm-adapter` 实现 DSH 的 `LlmAdapter`，把 DSH `GenerateOptions` 翻译成 OpenAI-compatible `/v1/chat/completions`（或 Responses / Anthropic Messages）请求。
+- **relay 路由强制要求 `GenerateOptions.agentId`**（Rock 特有 = Seagull agent-bot id），缺失即报 `relay route requires an agent-bot id`（标题生成等辅助请求不含 agentId，会被拒，属已知噪声）。
+- relay URL：`{baseUrl}/v1/bots/{agentId}{pathSuffix}`；协议优先级 `anthropic-messages > openai-responses > chat-completions`。
+
+### 7.2 路径 ② 外部执行器 loopback 中继
+
+- 外部执行器（Codex / DSH / OpenCode）的 provider `base_url` 被**部署技能**（`rock-config-codex/dsh/opencode`）写成 `http://127.0.0.1:4090/v1/bots/{agentBotId}`。
+- `rock-llm-relay`（监听 4090）解析 `/v1/bots/{agentBotId}{pathSuffix}` → 查 `seagull-identity` 认领关系 → 注入 connector key + 溯源 header → 转发 `${cloudBaseUrl}/v1/bots/{agentBotId}{pathSuffix}` → SSE 透传回执行器。
+- 入站鉴权用 relay key（`sk-rock-...`，落 `relay-key.json`）；401 直接返回不写日志。
+
+### 7.3 统一 relay 路径约定 + 溯源 header
+
+路径约定（两条路径共用）：
+
+```
+/v1/bots/{agentBotId}{pathSuffix}   pathSuffix ∈ {/messages, /responses, /chat/completions}
+```
+
+溯源 header（`X-Seagull-*`，云端 `extractProvenance` 解析；经 Rock 转发时 `X-Seagull-Relayed: true`）：
+
+| Header | 含义 |
+|---|---|
+| `X-Seagull-Agent-Bot-Id` | agent bot（从 base_url 路径解析） |
+| `X-Seagull-Employee-Id` | 认领员工（查 seagull-identity） |
+| `X-Seagull-Connector-Client-Id` | Rock 实例 |
+| `X-Seagull-Relayed: true` | 经 Rock 转发 |
+| `X-Rock-Session-Id` | Rock 会话 id |
+| `X-Session-Id` / `X-Conversation-Id` | 外部执行器会话 id |
+
+### 7.4 鉴权分层（三层 key）
+
+| Key | 前缀 | 层级 | 用途 |
+|---|---|---|---|
+| connector key | `sk-connector-` | 员工级 | Rock 客户端身份（`resolveClientByKey` → `{clientId, employeeId}`） |
+| agent key | `sk-agent-` | agent 级 | LLM Proxy 直连（`resolveAgentByKey` → `agentId`） |
+| relay key | `sk-rock-` | 本地 loopback | `rock-llm-relay` 入站鉴权 |
+| （project key） | `sk-proj-` | 项目级 | 项目级网关认证 |
+
+### 7.5 云端流水线（转发后）
+
+云端 `llm-proxy.service.ts` 对 `bot` 路径请求执行：connector key 已在 controller 解析出 `employeeId` → **ownership 校验**（员工是否认领该 bot，否则 403 `does not own bot`）→ 定位 agent → 走 8 步流水线（额度 `checkQuota` → 记忆 `memoryRouter` → 模型 `routeModel` → 上游 `ProxyService` → usage 回收），并把 `llm.routed` 等事件落 llm_log。
+
+### 7.6 一次 bot 执行的完整时序
+
+```text
+云端 Seagull 分配任务给 agent bot C
+  → ConnectorGateway 查认领：bot C 由员工 A 认领
+  → 反向推送任务到员工 A 的 Rock
+  → Rock 查绑定：bot C 绑定 Codex
+  → agent-loop 以 thin-relay 条目启动（provider=seagull-cloud, agentId=bot C）
+      ① 主请求：cloud-llm-adapter → 云端 Proxy（额度/记忆/路由）
+      ② 委派：tool-subagent → subagent-codex（socket 连 Codex daemon）
+         Codex 自身模型调用 → rock-llm-relay(4090) → 云端 Proxy
+  → 执行过程事件 → gateway-reporter 批量上报云端 ConnectorGateway
+  → 云端落 action-logs / usage → 记忆整理 + 行为评价
+```
+
+## 8. 事件回流与闭环
+
+- Rock 侧 `gateway-reporter` 订阅 `dsh-session` 事件流，把四类事件（`session.*` / `llm.*` / `tool.*` / `step.*`）映射为 `RockReportEvent`（复用 `AGENT_CONNECTOR_PROTOCOL.MD` §6.2 schema + 溯源字段 `employeeId`/`connectorClientId`/`relayed`）。
+- 出站 `POST /v1/connectors/report`（批量 + `eventId` 幂等），断网时本地 SQLite/JSONL 缓冲、恢复后按序补传。
+- 云端 ConnectorGateway 做认领校验后路由：`llm.usage` → usage 聚合；`tool.call/result` → action-logs；`step/run.complete` → 记忆抽取 + 行为评价（`agent_run_scores`）。
+
+## 9. 项目结构
+
+项目结构已独立成文档（每个会话开发前先读）：[`docs/architecture/PROJECT_STRUCTURE.md`](PROJECT_STRUCTURE.md)。
+
+一屏速览：
+
+```text
+seagull/                          # 根仓库（云端）
+├── app/                          # 前端 + 后端 Nest Monorepo（gateway/agents/ws/legacy/channel）+ seed
+├── docs/                         # 文档体系
+├── deploy/ · docker-compose.yml · data/
+└── workspace/
+    ├── rock/                     # Rock（DSH fork，独立 git 仓库）
+    │   ├── packages/rock/        # Rock 专属插件（cloud-llm-adapter / rock-llm-relay / …）
+    │   └── packages/subagent/    # 外部执行器委托器（codex / dsh / opencode / …）
+    ├── .rock/                    # Rock 运行时数据（日志/状态/密钥）
+    ├── .rock-bat/                # 另一个 Rock 实例的运行时数据
+    └── projects/                 # 项目工作区（news / onboarding / seagull）——执行目录
+```
+
+## 10. 关联文档
+
+- 产品定位 / 认领模型：`docs/product/POSITIONING.md`、`docs/product/CONNECTOR_CLIENT_AND_GATEWAY.md`、`docs/product/DECISIONS.md`
 - 微服务迁移细节：`docs/architecture/MICROSERVICES_MIGRATION.md`
-- 自我进化专题（已归档）：`docs/architecture/archived/self-evolution/README.md`
-
----
-
-**架构版本**: v4（5 服务）
-**最后更新**: 2026-11-13
+- Rock DSH 扩展：`docs/technical/ROCK_CONNECTOR_CLIENT_DSH_EXTENSION.MD`
+- 执行器接入契约：`docs/technical/ROCK_CODEX_DAEMON_ACCESS.MD` / `ROCK_DSH_ACCESS.MD` / `ROCK_DSH_WEB_REMOTE_API.MD` / `ROCK_OPENCODE_ACCESS.MD`
+- LLM Proxy / 接入协议：`docs/technical/LLM_PROXY_ROUTING_AND_QUOTA.MD` / `docs/technical/AGENT_CONNECTOR_PROTOCOL.MD`
+- Rock 代码逻辑与固定事实：`docs/guide/ROCK_BOT_FEATURE_MAP.MD` / `docs/guide/ROCK_BOT_FIXED_FACTS.MD`

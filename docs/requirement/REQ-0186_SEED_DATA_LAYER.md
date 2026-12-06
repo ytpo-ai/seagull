@@ -7,7 +7,7 @@
 | 需求编号 | REQ-0186 |
 | 所属 Feature | [system/bootstrap](../feature/BOOTSTRAP.md) |
 | 所属 Plan | [SYSTEM_BOOTSTRAP_SEED_PLAN](../plan/SYSTEM_BOOTSTRAP_SEED_PLAN.md) |
-| 需求管理 ID | — |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-77959d4e-5c3e-48e2-b6c8-237ca62b5f50 |
 | 状态 | done |

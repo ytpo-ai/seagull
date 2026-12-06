@@ -48,7 +48,7 @@
 - 后端：Agent schema、AgentService、ToolService、AgentController。
 - API：MCP profile 管理接口参数与返回结构。
 - 可见性：`list-agents(includeHidden=false)` 的显示结果。
-- 文档：`docs/feature/AGENT_MCP.md`、`docs/api/agents-api.md`。
+- 文档：`docs/feature/AGENT_MCP.md`、`docs/api/AGENTS_API.md`。
 
 ## 5. 风险与应对
 

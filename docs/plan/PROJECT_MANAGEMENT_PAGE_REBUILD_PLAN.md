@@ -35,7 +35,7 @@
 - 前端页面：`frontend/src/pages/ProjectManagement.tsx`（新建）与路由切换。
 - 前端导航：`frontend/src/components/Layout.tsx` 菜单文案更新。
 - 前端服务：复用 `rdManagementService` 的 local/opencode/github 绑定接口。
-- 文档：`docs/api/legacy-api.md`、`docs/dailylog/day/2026-03-13.md`。
+- 文档：`docs/api/LEGACY_API.md`、`docs/dailylog/day/2026-03-13.md`。
 
 ## 4. 风险与依赖
 

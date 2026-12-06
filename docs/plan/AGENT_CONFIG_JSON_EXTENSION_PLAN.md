@@ -83,7 +83,7 @@
 4. 兼容策略
    - 历史 Agent `config` 缺失时按默认策略运行。
 5. 文档更新
-   - 更新 Agent 功能文档与 agents-api。
+   - 更新 Agent 功能文档与 `AGENTS_API`。
    - 在 OpenCode 主计划中引用本计划。
 
 ## 关键影响点

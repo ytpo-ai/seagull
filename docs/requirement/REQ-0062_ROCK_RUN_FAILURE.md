@@ -7,6 +7,9 @@
 | 需求编号 | REQ-0062 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（Rock 任务执行） |
 | 所属 Plan | [TASK_MANAGEMENT_P0_PLAN](../plan/TASK_MANAGEMENT_P0_PLAN.md) |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
 | 状态 | done |
 | 创建日期 | 2026-11-16 |
 

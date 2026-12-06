@@ -4,7 +4,7 @@
 
 - 计划主文档：`docs/plan/MCP_PROFILE_GOVERNANCE_MASTER_PLAN.md`
 - 技术实现细节：`docs/technical/MCP_PROFILE_GOVERNANCE_TECHNICAL.md`（中文）
-- 相关 API 文档：`docs/api/agents-api.md`
+- 相关 API 文档：`docs/api/AGENTS_API.md`
 
 ## 范围
 
@@ -28,7 +28,7 @@
 - `frontend/src/pages/Agents.tsx`
 - `frontend/src/services/agentService.ts`
 - `app/backend/apps/agents/src/modules/agents/agent.service.ts`
-- `docs/api/agents-api.md`
+- `docs/api/AGENTS_API.md`
 
 ## 实现细节迁移说明
 

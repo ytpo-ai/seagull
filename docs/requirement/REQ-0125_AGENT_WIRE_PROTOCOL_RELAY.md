@@ -7,11 +7,12 @@
 | 需求编号 | REQ-0125 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [LLM_WIRE_PROTOCOL_AGENT_LEVEL_PLAN](../plan/LLM_WIRE_PROTOCOL_AGENT_LEVEL_PLAN.md) |
-| 需求管理 ID | — |
-| OpenCode Session | — |
-| 状态 | draft |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
+| 状态 | done |
 | 创建日期 | 2026-11-23 |
-| 最后更新 | 2026-11-23 |
+| 最后更新 | 2026-12-02 |
 
 ## 2. 需求描述
 
@@ -50,7 +51,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0125_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0145_DEVELOPMENT.md) | 已完成（relay pathSuffix 透传 + 协议选择实现在 REQ-0145 批次） |
 
 ### 4.2 Fix 记录
 
@@ -62,3 +63,4 @@
 
 - relay 不翻译，协议透传由 Proxy 端处理。
 - 协议识别以 pathSuffix 为准，`x-seagull-wire-protocol` header 仅冗余/校验。
+- **已落地（2026-12-02 核对）**：relay 按 pathSuffix 透传已实现（`rock-llm-relay/src/relay.ts`，`/messages`→anthropic-messages、`/responses`→openai-responses、`/chat/completions`→chat-completions，仅盖溯源 header + 转发、零翻译）；协议**选择**落地在 REQ-0145（`cloud-llm-adapter` `preferredWireProtocol()` 运行时按渠道 `supportedProtocols` 选协议，**替代**了本需求原「bot 显式 `wireProtocol` 字段」设计）；协议**显示**见 REQ-0143。开发记录待补。

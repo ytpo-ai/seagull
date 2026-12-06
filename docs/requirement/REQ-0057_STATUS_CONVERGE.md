@@ -7,6 +7,9 @@
 | 需求编号 | REQ-0057 |
 | 所属 Feature | [WORK_QUEUE](../feature/WORK_QUEUE.md)（任务队列） |
 | 所属 Plan | [TASK_QUEUE_INTERACTION_EVENT_PLAN](../plan/TASK_QUEUE_INTERACTION_EVENT_PLAN.md) |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 | 状态 | in-progress |
 | 创建日期 | 2026-11-16 |
 

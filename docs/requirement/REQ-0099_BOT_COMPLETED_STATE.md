@@ -4,6 +4,14 @@
 > 状态：in-progress
 > 所属 Plan：[TASK_MANAGEMENT_BOT_COMPLETED_STATE_PLAN](../plan/TASK_MANAGEMENT_BOT_COMPLETED_STATE_PLAN.md)
 > 所属 Feature：[WORK_QUEUE](../feature/WORK_QUEUE.md)（工作队列 / 状态机）
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 需求编号 | REQ-0099 |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 
 ## 1. 需求背景
 

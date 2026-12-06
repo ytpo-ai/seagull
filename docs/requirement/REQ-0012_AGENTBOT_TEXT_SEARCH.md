@@ -7,8 +7,9 @@
 | 需求编号 | REQ-008 |
 | 所属 Feature | [AGENT_BOT](../feature/AGENT_BOT.md) |
 | 所属 Plan | [EXCLUSIVE_ASSISTANT_BOT_MANAGEMENT_PLAN](../plan/EXCLUSIVE_ASSISTANT_BOT_MANAGEMENT_PLAN.md) |
-| 需求管理 ID | — |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 状态 | draft |
 | 创建日期 | 2026-11-15 |
 | 最后更新 | 2026-11-15 |

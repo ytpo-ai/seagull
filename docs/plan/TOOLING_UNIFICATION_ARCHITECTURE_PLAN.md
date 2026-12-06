@@ -208,4 +208,4 @@
 - 技术设计：`docs/technical/TOOLING_UNIFICATION_ARCHITECTURE_DESIGN.md`
 - 迁移清单：`docs/plan/archived/TOOLING_UNIFICATION_TOOL_MIGRATION_CHECKLIST.md`
 - 功能文档：`docs/feature/AGENT_TOOL.md`
-- API 文档：`docs/api/agents-api.md`
+- API 文档：`docs/api/AGENTS_API.md`

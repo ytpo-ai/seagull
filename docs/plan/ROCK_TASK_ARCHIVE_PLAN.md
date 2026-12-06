@@ -6,8 +6,7 @@
 |------|-----|
 | 内部编号 | PLAN-0224 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) / [ROCK_ONBOARDING](../feature/ROCK_ONBOARDING.md) |
-| 需求管理 ID | — |
-| 所属项目 | — |
+| 所属项目 | rock |
 | Agent Name | dsh |
 | Agent Session | — |
 | 状态 | — |

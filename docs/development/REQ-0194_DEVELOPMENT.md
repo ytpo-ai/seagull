@@ -8,6 +8,7 @@
 | 关联 Requirement | [REQ-0194](../requirement/REQ-0194_PROJECT_SEED_DATA.md) |
 | 所属 Feature | [system/bootstrap](../feature/BOOTSTRAP.md) |
 | 所属 Plan | [SYSTEM_BOOTSTRAP_SEED_PLAN](../plan/SYSTEM_BOOTSTRAP_SEED_PLAN.md) |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-e5defa54-ea46-465f-9ec9-be4d325c1b22 |
 | 开发日期 | 2026-11-30 |

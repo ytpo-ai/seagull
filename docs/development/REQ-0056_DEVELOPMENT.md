@@ -9,6 +9,9 @@
 | 关联 Requirement | [REQ-0056](../requirement/REQ-0056.md) |
 | 所属 Feature | [WORK_QUEUE](../feature/WORK_QUEUE.md)（工作队列） |
 | 所属 Plan | [TASK_MANAGEMENT_OPTIMIZE](../plan/TASK_MANAGEMENT_OPTIMIZE.md) |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 | 开发日期 | 2026-11-15 |
 | 状态 | 已完成 |
 

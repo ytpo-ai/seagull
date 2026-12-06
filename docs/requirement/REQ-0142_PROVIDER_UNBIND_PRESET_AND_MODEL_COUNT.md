@@ -7,7 +7,8 @@
 | 需求编号 | REQ-0142 |
 | 所属 Feature | [Model Channel（模型接入渠道与模型库）](../feature/AGENT_MODEL_CHANNEL.md) |
 | 所属 Plan | [MODEL_CHANNEL_UI_OPTIMIZATION_PLAN](../plan/MODEL_CHANNEL_UI_OPTIMIZATION_PLAN.md) |
-| 需求管理 ID | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
 | Agent Session | session-bdffe2ab-5d8a-40c4-9677-5cb1571018d1 |
 | 状态 | draft |
 | 创建日期 | 2026-11-25 |

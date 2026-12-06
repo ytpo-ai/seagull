@@ -8,6 +8,7 @@
 | 关联 Requirement | [REQ-0175_ROCK_DEPLOY_MCP_CONFIG](../requirement/REQ-0175_ROCK_DEPLOY_MCP_CONFIG.md) |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [SEAGULL_MCP_SERVER_PLAN](../plan/SEAGULL_MCP_SERVER_PLAN.md) |
+| 所属项目 | rock |
 | Agent Name | dsh |
 | Agent Session | session-46ff1bda-03f9-4bcc-b209-eee470402b77 |
 | 开发日期 | 2026-11-29 |

@@ -136,7 +136,7 @@
 - 后端（engineering-intelligence）：复用或扩展 docs 读取能力作为数据来源。
 - API：新增或扩展工具调用能力的返回结构。
 - 测试：新增工具行为与问答链路相关测试。
-- 文档：README、`docs/feature/FUNCTIONS.md`、`docs/api/API.md` 需要同步。
+- 文档：README、`docs/feature/FUNCTIONS.md`、`docs/api/_INDEX.md` 需要同步。
 
 ## 风险与依赖
 

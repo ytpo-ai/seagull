@@ -4,10 +4,11 @@
 
 | 字段 | 值 |
 |------|-----|
+| 内部编号 | PLAN-0256 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
-| 需求管理 ID | — |
-| 所属项目 | — |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | session-e5ecafe7-4710-4286-bba7-28002a75735b |
 | 状态 | approved |
 | 优先级 | high |
 | 创建日期 | 2026-11-23 |
@@ -42,12 +43,12 @@ chat completions 在「会话归属 + 单步骤用量收集」上缺原生能力
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0124 | Wire 协议枚举 + Provider 多协议 endpoints（数据层 + 渠道 UI） | [REQ-0124_LLM_PROTOCOL_ENDPOINTS](../requirement/REQ-0124_LLM_PROTOCOL_ENDPOINTS.md) | draft |
-| REQ-0125 | agent bot wireProtocol + rock-llm-relay 协议透传 + 协议显示（Rock 侧） | [REQ-0125_AGENT_WIRE_PROTOCOL_RELAY](../requirement/REQ-0125_AGENT_WIRE_PROTOCOL_RELAY.md) | draft |
-| REQ-0126 | LLM Proxy 多协议入站（anthropic-messages/responses/chat 兜底 + 记忆注入适配） | [REQ-0126_LLM_PROXY_MULTI_PROTOCOL_INBOUND](../requirement/REQ-0126_LLM_PROXY_MULTI_PROTOCOL_INBOUND.md) | draft |
-| REQ-0127 | LLM Proxy 出站透传优先 + 翻译矩阵（anthropic ↔ responses） | [REQ-0127_LLM_PROXY_PROTOCOL_PASSTHROUGH](../requirement/REQ-0127_LLM_PROXY_PROTOCOL_PASSTHROUGH.md) | draft |
-| REQ-0128 | 会话/单步骤 usage 统一（按协议适配 usage 收集） | [REQ-0128_PROTOCOL_USAGE_SESSION](../requirement/REQ-0128_PROTOCOL_USAGE_SESSION.md) | draft |
-| REQ-0129 | 协议下放前端展示/选择 + 部署 skill 协议落地 | [REQ-0129_PROTOCOL_UI_DEPLOY](../requirement/REQ-0129_PROTOCOL_UI_DEPLOY.md) | draft |
+| REQ-0124 | Wire 协议枚举 + Provider 多协议 endpoints（数据层 + 渠道 UI） | [REQ-0124_LLM_PROTOCOL_ENDPOINTS](../requirement/REQ-0124_LLM_PROTOCOL_ENDPOINTS.md) | done |
+| REQ-0125 | agent bot wireProtocol + rock-llm-relay 协议透传 + 协议显示（Rock 侧） | [REQ-0125_AGENT_WIRE_PROTOCOL_RELAY](../requirement/REQ-0125_AGENT_WIRE_PROTOCOL_RELAY.md) | done |
+| REQ-0126 | LLM Proxy 多协议入站（anthropic-messages/responses/chat 兜底 + 记忆注入适配） | [REQ-0126_LLM_PROXY_MULTI_PROTOCOL_INBOUND](../requirement/REQ-0126_LLM_PROXY_MULTI_PROTOCOL_INBOUND.md) | done |
+| REQ-0127 | LLM Proxy 出站透传优先 + 翻译矩阵（anthropic ↔ responses） | [REQ-0127_LLM_PROXY_PROTOCOL_PASSTHROUGH](../requirement/REQ-0127_LLM_PROXY_PROTOCOL_PASSTHROUGH.md) | done |
+| REQ-0128 | 会话/单步骤 usage 统一（按协议适配 usage 收集） | [REQ-0128_PROTOCOL_USAGE_SESSION](../requirement/REQ-0128_PROTOCOL_USAGE_SESSION.md) | done |
+| REQ-0129 | 协议下放前端展示/选择 + 部署 skill 协议落地 | [REQ-0129_PROTOCOL_UI_DEPLOY](../requirement/REQ-0129_PROTOCOL_UI_DEPLOY.md) | done |
 
 ## 6. 关键影响点
 

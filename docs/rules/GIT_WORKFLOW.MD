@@ -14,7 +14,14 @@ Commit Message 格式和提交前检查清单见 `AGENTS.md` 的 Git Commit 协�
 - **禁止在 main 上直接开发**，除非用户明确要求
 - 所有功能开发、修复均在 feature branch 上进行
 
-### 1.2 Feature Branch 命名规范
+### 1.2 Plan 分支
+
+- `plan` 是**共享的 plan/requirement 文档分支**：plan / requirement 阶段的所有文档变更都在此分支提交，不在 main 上直接提交。
+- plan / requirement 阶段：切到 `plan` 分支工作，输出 plan + requirement 文档，完成后 commit 到 `plan` 分支。
+- development / fix 阶段：从 `plan` 分支（或 `main`）切出 feature/fix 分支。
+- 收尾：`plan` 分支的文档随 feature 分支一起 merge 回 `main`（或单独 merge），并更新 feature 追溯表。
+
+### 1.3 Feature Branch 命名规范
 
 ```
 <type>/<module>-<brief-description>
@@ -35,7 +42,7 @@ refactor/meeting-context-split
 docs/requirement-template-update
 ```
 
-### 1.3 分支与 Requirement 的对应
+### 1.4 分支与 Requirement 的对应
 
 - 1 个 requirement = 1 个 feature branch = 1 次 develop + review 周期
 - 分支名中的 `<module>-<brief>` 应与 requirement 文件名的 `<MODULE>_REQ-<NNN>_<BRIEF>` 保持语义对齐
@@ -49,8 +56,8 @@ docs/requirement-template-update
 
 在 AI 辅助开发中，plan session 和 develop session 使用不同模型，需要物理隔离：
 
-- **Plan Session**（主工作目录）：讨论设计、输出 plan/requirement、执行 code review
-- **Develop Session**（worktree）：在隔离目录中执行开发，不干扰主工作目录的状态
+- **Plan Session**（主工作目录，`plan` 分支）：讨论设计、输出 plan/requirement，commit 到 `plan` 分支；执行 code review
+- **Develop Session**（worktree，feature 分支）：在隔离目录中执行开发，不干扰主工作目录的状态
 
 ### 2.2 Worktree 目录约定
 
@@ -194,17 +201,17 @@ git branch -D feat/agent-skill-batch-import
 ### 5.1 完整周期
 
 ```
-Plan Session (主工作目录)
-  │  讨论 feature/plan，输出 plan + requirement
-  │  创建 feature branch + worktree
+Plan Session (主工作目录, plan 分支)
+  │  切到 plan 分支，讨论 feature/plan，输出 plan + requirement
+  │  commit plan + requirement 文档到 plan 分支
   ▼
-Develop Session (worktree 中)
-  │  按 requirement 执行开发
-  │  commit 到 feature branch
+Develop Session (worktree 中, feature 分支)
+  │  从 plan 分支切出 feature branch + worktree
+  │  按 requirement 执行开发，commit 到 feature branch
   ▼
-Review Session (主工作目录)
+Review Session (主工作目录, main 分支)
   │  review worktree 中的代码（git diff / git log）
-  │  通过 → 分支收尾（merge / PR）+ 清理 worktree
+  │  通过 → 分支收尾（plan 分支文档 + feature 分支 merge 到 main / PR）+ 清理 worktree
   │  不通过 → 回到 develop session 修复
   ▼
 收尾

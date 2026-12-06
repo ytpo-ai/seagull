@@ -1,6 +1,14 @@
 # Development: REQ-0019_CONNECTOR_HARNESS_DAEMON（harness 契约 + 常驻 daemon）
 
 > 关联 Plan：`docs/plan/SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN.md` · Requirement：`docs/requirement/REQ-0019_CONNECTOR_HARNESS_DAEMON.md`
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0019_DEVELOPMENT |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 
 ## 1. 结论
 

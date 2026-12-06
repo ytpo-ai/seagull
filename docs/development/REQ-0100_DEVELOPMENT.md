@@ -7,6 +7,9 @@
 | 关联 Requirement | [REQ-0100 执行器「调试」按钮 + 专属助理单工具 LLM 调试循环](../requirement/REQ-0100_ROCK_RUNNER_DEBUG.md) |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [ROCK_RUNNER_DEBUG_PLAN](../plan/ROCK_RUNNER_DEBUG_PLAN.md) |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
 | 开发日期 | 2026-11-20 |
 | 状态 | 已完成（待宿主机手动 boot 验证专属助理 LLM 链路） |
 
@@ -38,7 +41,7 @@
 |------|----------|
 | `docs/plan/ROCK_RUNNER_DEBUG_PLAN.md` | 新增：执行器「调试」按钮计划 |
 | `docs/requirement/REQ-0100_ROCK_RUNNER_DEBUG.md` | 新增：需求拆解 + 验收条件 |
-| `docs/requirement/INDEX.md` | 登记 REQ-0100 + 更新合计/下一个编号 |
+| `docs/requirement/_INDEX.md` | 登记 REQ-0100 + 更新合计/下一个编号 |
 | `docs/feature/CONNECTOR.md` | 追溯表新增 REQ-0100 行 |
 | `docs/dailylog/day/2026-11-20.md` | 追加当日工作记录 |
 

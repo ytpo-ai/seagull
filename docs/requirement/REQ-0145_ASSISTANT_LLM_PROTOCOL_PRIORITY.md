@@ -7,12 +7,12 @@
 | 需求编号 | REQ-0145 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [ASSISTANT_LLM_PROTOCOL_PRIORITY_PLAN](../plan/ASSISTANT_LLM_PROTOCOL_PRIORITY_PLAN.md) |
-| 需求管理 ID | — |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-aad9c832-d00e-41bd-a94b-8df6a91ef747 |
-| 状态 | in-review |
+| 状态 | done |
 | 创建日期 | 2026-11-26 |
-| 最后更新 | 2026-11-26 |
+| 最后更新 | 2026-12-02 |
 
 ## 2. 需求描述
 

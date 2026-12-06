@@ -6,6 +6,7 @@
 |------|-----|
 | 内部编号 | PLAN-0273 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
+| 所属项目 | rock |
 | Agent Name | dsh |
 | Agent Session | session-b52e7e16-41ab-47c6-8699-55458888d747 |
 | 状态 | done |

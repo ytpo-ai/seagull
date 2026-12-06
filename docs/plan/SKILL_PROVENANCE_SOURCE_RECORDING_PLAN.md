@@ -5,9 +5,9 @@
 | 字段 | 值 |
 |------|-----|
 | 所属 Feature | [AGENT_SKILL](../feature/AGENT_SKILL.md)（技能管理与绑定） |
-| 需求管理 ID | — |
-| 所属项目 | — |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 状态 | done |
 | 优先级 | medium |
 | 创建日期 | 2026-11-21 |

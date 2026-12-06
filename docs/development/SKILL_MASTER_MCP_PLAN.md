@@ -41,7 +41,7 @@
 - `docs/feature/AGENT_TOOL.md`
   - 增补 `skill-master` 工具能力说明。
 
-- `docs/api/agents-api.md`
+- `docs/api/AGENTS_API.md`
   - 增补 skill-master 两个 MCP 工具端点与参数约定。
 
 ## 4. 验证

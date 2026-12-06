@@ -38,7 +38,7 @@
 ## Impacts
 - Backend: `app/backend/apps/agents/src/modules/tools/`, `app/backend/apps/agents/src/modules/agents/`
 - Data model: 复用 `api_keys` 默认 key 选择规则
-- Docs: `docs/feature/AGENT_TOOL.md`, `docs/api/agents-api.md`
+- Docs: `docs/feature/AGENT_TOOL.md`, `docs/api/AGENTS_API.md`
 
 ## Risks/Dependencies
 - 历史 Agent/Profile 可能仍引用 `agent-admin` 旧 id，需要保留执行兼容，避免运行时失效。

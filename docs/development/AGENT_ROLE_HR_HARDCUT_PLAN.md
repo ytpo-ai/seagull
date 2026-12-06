@@ -37,7 +37,7 @@
 
 5. 文档更新。
    - 计划文档：`docs/plan/AGENT_ROLE_HR_HARDCUT_PLAN.md`。
-   - API 文档：`docs/api/agents-api.md`。
+   - API 文档：`docs/api/AGENTS_API.md`。
    - 类型规范：`docs/agent_type.md`。
 
 ## 验证

@@ -1,5 +1,14 @@
 # 开发记录：REQ-0087_BOT_LIST_SEARCH_FILTER
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0087_DEVELOPMENT |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
+
 ## 1. 摘要
 
 bot 列表增加关键词搜索（按 name）+ 来源筛选（all/claimed/local/assistant）。

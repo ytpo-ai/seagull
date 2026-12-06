@@ -7,8 +7,9 @@
 | 需求编号 | REQ-0080 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [ROCK_PROJECT_WORKSPACE_PLAN](../plan/ROCK_PROJECT_WORKSPACE_PLAN.md) |
-| 需求管理 ID | |
-| OpenCode Session | |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
 | 状态 | in-review |
 | 创建日期 | 2026-11-18 |
 | 最后更新 | 2026-11-18 |

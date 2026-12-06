@@ -7,7 +7,7 @@
 | 需求编号 | REQ-0202 |
 | 所属 Feature | [AGENT_BOT](../feature/AGENT_BOT.md) |
 | 所属 Plan | [AGENT_BOT_MGMT_OPTIMIZATION_PLAN](../plan/AGENT_BOT_MGMT_OPTIMIZATION_PLAN.md) |
-| 需求管理 ID | — |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-449806c2-3f34-4964-b688-1b4db3ff8cac |
 | 状态 | in-progress |

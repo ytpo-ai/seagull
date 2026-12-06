@@ -1,6 +1,14 @@
 # Development: REQ-0008_HR_AUTO_EVALUATION（HR 自动考核）
 
 > 关联 Plan：`docs/plan/SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN.md` · Requirement：`docs/requirement/REQ-0008_HR_AUTO_EVALUATION.md`
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0008_DEVELOPMENT |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 
 ## 1. 结论
 

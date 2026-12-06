@@ -7,7 +7,9 @@
 | 关联 Requirement | [REQ-0138](../requirement/REQ-0138_PROVIDER_CREATE_WIZARD_PROTOCOL.md) |
 | 所属 Feature | [Model Channel（模型接入渠道与模型库）](../feature/AGENT_MODEL_CHANNEL.md) |
 | 所属 Plan | [MODEL_CHANNEL_UI_OPTIMIZATION_PLAN](../plan/MODEL_CHANNEL_UI_OPTIMIZATION_PLAN.md) |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 开发日期 | 2026-11-25 |
 | 状态 | 已完成 |
 

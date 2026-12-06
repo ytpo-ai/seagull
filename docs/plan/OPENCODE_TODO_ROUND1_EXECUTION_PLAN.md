@@ -30,7 +30,7 @@
 1. 重排 `docs/issue/TODO.md`：新增文档设计前置项（TODO 0），并将文档收口拆为前置设计与后置回填。
 2. 更新 `docs/feature/AGENT_BOT.md`：补充 Agent `config` 的 JSON 编辑入口与数据约束。
 3. 更新 `docs/feature/AGENT_RUNTIME.md`：补充 OpenCode 执行前门禁、`agent_runs` 扩展字段与同步状态口径。
-4. 更新 `docs/feature/INDEX.md`：修复工程智能功能文档索引缺失。
+4. 更新 `docs/feature/_INDEX.md`：修复工程智能功能文档索引缺失。
 5. 完成以上文档后进入研发执行：从 TODO 1 开始严格串行，单项完成后汇报并等待确认。
 
 ## 4. 关键影响点

@@ -1,5 +1,14 @@
 # 开发记录：REQ-0032_BOT_MGMT_UNIFIED
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0032_DEVELOPMENT |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
+
 ## 1. 摘要
 
 将 Rock「Agent Bot 管理」面板从「仅本地 bot」升级为「三来源统一清单 + 权限矩阵 + 锁定 + 工具联动」（D-036），并按 `workspace/rock/docs/rules/UI.md` 用 `ui-primitives` 重构面板 UI。

@@ -26,7 +26,7 @@
 ### 2.3 验收条件
 
 - [ ] 已新增 `docs/skill/project-feature-grounding.md`，包含有效 frontmatter（`name`、`description`、`metadata`）
-- [ ] Skill 明确规定“功能文档优先”读取顺序：`docs/feature/INDEX.md` -> 对应二级功能文档 -> `docs/feature/RULES.md`
+- [ ] Skill 明确规定“功能文档优先”读取顺序：`docs/feature/_INDEX.md` -> 对应二级功能文档 -> `docs/feature/RULES.md`
 - [ ] Skill 明确规定“按需扩展”路径：文档不足时再读取 `docs/guide/` 与 `docs/technical/`
 - [ ] Skill 提供统一输出契约（功能边界、核心链路、相关文档追溯、风险与缺口）
 - [ ] `docs/feature/AGENT_SKILL.md` 已补充本 plan / requirement 的需求追溯记录

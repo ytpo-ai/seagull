@@ -1,5 +1,14 @@
 # 开发记录：REQ-0065（领取→指派 + roleTier + 权限 gate）
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0065_DEVELOPMENT |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
+
 ## 1. 摘要
 
 修复任务分发「领取」链路的功能性 Bug：管理台「领取」按钮调 `claim(id, me)` 不传 `roleTier` 且把人类 id 当执行者，导致必然 403 与执行者语义错位。改为「指派执行 Bot」（复用 `listEmployeeBots` 下拉 → `assign`），`claim` 仅留给 agent 侧主动拉取；动作按钮按当前用户权限 gate（仅 assignee 见「验收通过/驳回/继续」，仅 executor 见「提交验收」）。

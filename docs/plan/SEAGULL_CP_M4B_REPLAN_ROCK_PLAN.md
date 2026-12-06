@@ -8,6 +8,9 @@
 | 字段 | 值 |
 |------|-----|
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（Rock / ConnectorGateway / 认领模型） |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 | Rock 仓库 | `/Users/van/Workspace/seagull/workspace/rock`（clone 自 `deepseek-ai/deepseek-harness`） |
 | 上游 roadmap | [SEAGULL_CONTROL_PLANE_PLAN](./SEAGULL_CONTROL_PLANE_PLAN.md) §4 M4（B 轨） |
 | 上游产品文档 | [CONNECTOR_CLIENT_AND_GATEWAY](../product/CONNECTOR_CLIENT_AND_GATEWAY.md) · [DECISIONS](../product/DECISIONS.md) D-033 |

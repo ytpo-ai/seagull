@@ -45,7 +45,7 @@
 - `docs/plan/AGENT_MASTER_CREATE_AGENT_MCP_PLAN.md`
 - `docs/feature/AGENT_MCP.md`
 - `docs/feature/AGENT_TOOL.md`
-- `docs/api/agents-api.md`
+- `docs/api/AGENTS_API.md`
 - `docs/technical/TOOL_ID_NAMESPACE_FORMAT_OPTIMIZATION_DESIGN.md`
 
 ## 4. 验证

@@ -49,7 +49,7 @@ plan 拆分决策树：
 ## 全局编号规则
 
 - 所有 requirement 使用**全局唯一编号** `REQ-<NNNN>`（四位、全局单调递增），**不再**按模块或 plan 内部自增。
-- 新建 requirement 前，必须先从 `docs/requirement/INDEX.md` 读取**当前最大全局编号**，取下一个可用编号（如 `REQ-0072`）并在该文件中登记。
+- 新建 requirement 前，必须先从 `docs/requirement/_INDEX.md` 读取**当前最大全局编号**，取下一个可用编号（如 `REQ-0072`）并在该文件中登记。
 - 文件命名：requirement 为 `REQ-<NNNN>_<BRIEF>.md`，development 为 `REQ-<NNNN>_DEVELOPMENT.md`。
 - 严禁复用已占用编号或产生重复编号；编号一经分配即视为全局占用。
 
@@ -59,7 +59,7 @@ plan 拆分决策树：
 REQ-<NNNN>_<BRIEF>.md
 ```
 
-- `<NNNN>`：**全局唯一**的四位编号，从 `docs/requirement/INDEX.md` 读取下一个可用编号（全局单调递增），严禁按模块/plan 内部自增
+- `<NNNN>`：**全局唯一**的四位编号，从 `docs/requirement/_INDEX.md` 读取下一个可用编号（全局单调递增），严禁按模块/plan 内部自增
 - `<BRIEF>`：需求简述，大写 + 下划线，3-5 个词
 - development 文档命名：`REQ-<NNNN>_DEVELOPMENT.md`
 

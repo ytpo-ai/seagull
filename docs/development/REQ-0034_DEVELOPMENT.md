@@ -1,5 +1,14 @@
 # 开发记录：REQ-0034_ASSISTANT_PRESET_SKILL
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0034_DEVELOPMENT |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
+
 ## 1. 摘要
 
 收尾 D-035 专属助理入职引导链路（REQ-011）：入职 skill 落 Seagull 并绑定助理、LLM Proxy 按「connector key + URL agent id」注入 skill、`rock-tool-inventory` 提供安装动作、加 key 后及已有 key（onboarding 未完成）自动打开专属助理会话、assistant preset 补齐 shell/ask-user 工具。

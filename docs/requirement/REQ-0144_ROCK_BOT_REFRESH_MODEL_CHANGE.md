@@ -7,7 +7,8 @@
 | 需求编号 | REQ-0144 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [ROCK_BOT_REFRESH_AND_MODEL_CHANGE_PLAN](../plan/ROCK_BOT_REFRESH_AND_MODEL_CHANGE_PLAN.md) |
-| 需求管理 ID | — |
+| 所属项目 | rock |
+| Agent Name | dsh |
 | Agent Session | session-c5d1174a-9432-4067-9802-53bda399196b |
 | 状态 | done |
 | 创建日期 | 2026-11-26 |

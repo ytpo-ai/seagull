@@ -8,6 +8,7 @@
 | 关联 Requirement | [REQ-0185](../requirement/REQ-0185_INTERNAL_TOOL_DRAWER_DEBUG.md) |
 | 所属 Feature | [AGENT_TOOL](../feature/AGENT_TOOL.md) |
 | 所属 Plan | [内部工具编辑抽屉收敛与工具调试](../plan/TOOL_INTERNAL_EDIT_DRAWER_DEBUG_PLAN.md) |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-eb788b0c-b797-43f5-8ca2-e4e97c4d5dac |
 | 开发日期 | 2026-11-29 |

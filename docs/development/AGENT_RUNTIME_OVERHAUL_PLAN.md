@@ -175,7 +175,7 @@
 ## 8. 文档更新清单
 
 - 计划文档：`docs/plan/AGENT_RUNTIME_OVERHAUL_PLAN.md`
-- API 文档：`docs/api/agents-api.md`
+- API 文档：`docs/api/AGENTS_API.md`
 - 架构指南：`docs/architecture/AGENT_RUNTIME_HOOKS_GUIDE.md`
 - 开发沉淀：`docs/development/AGENT_RUNTIME_OVERHAUL_PLAN.md`（本文）
 

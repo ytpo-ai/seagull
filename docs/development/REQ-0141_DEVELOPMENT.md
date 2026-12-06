@@ -38,7 +38,7 @@ REQ-0140 让 Rock 能周期探测外部工具服务在线状态，但状态只�
 |------|----------|
 | `docs/plan/ROCK_TOOL_SERVICE_STATUS_PLAN.md` | 新增：周期探测 + 上报计划 |
 | `docs/requirement/REQ-0140_ROCK_TOOL_SERVICE_PROBE.md` / `REQ-0141_TOOL_SERVICE_STATUS_REPORT.md` | 新增：需求拆解 + 验收条件 |
-| `docs/requirement/INDEX.md` | 登记 REQ-0140/REQ-0141 + 更新合计/下一个编号（141 / REQ-0142） |
+| `docs/requirement/_INDEX.md` | 登记 REQ-0140/REQ-0141 + 更新合计/下一个编号（141 / REQ-0142） |
 | `docs/feature/CONNECTOR.md` | 追溯表新增 REQ-0140/REQ-0141 行 |
 
 ## 4. 验证结果

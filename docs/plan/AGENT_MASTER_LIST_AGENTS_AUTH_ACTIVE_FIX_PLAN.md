@@ -33,7 +33,7 @@
 - 后端：`tools` 模块执行入口、`agent-master` 工具处理器、Agent 查询服务。
 - 鉴权：Bearer token claims、tool scopes、whitelist、active 状态校验。
 - 测试：工具执行与鉴权边界回归测试。
-- 文档：必要时更新 `docs/api/agents-api.md` 与相关 feature/technical 文档。
+- 文档：必要时更新 `docs/api/AGENTS_API.md` 与相关 feature/technical 文档。
 
 ## 风险与依赖
 

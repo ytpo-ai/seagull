@@ -6,8 +6,7 @@
 |------|-----|
 | 内部编号 | PLAN-0284 |
 | 所属 Feature | [AGENT_BOT](../feature/AGENT_BOT.md) / [FOUNDATION_EMPLOYEE](../feature/FOUNDATION_EMPLOYEE.md) |
-| 需求管理 ID | — |
-| 所属项目 | — |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-e38d18f9-c6b0-4ef4-9a7e-7d8be995a3f4 |
 | 状态 | done |

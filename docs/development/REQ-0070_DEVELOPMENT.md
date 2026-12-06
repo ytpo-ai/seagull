@@ -1,5 +1,14 @@
 # 开发记录：REQ-0070（字段 + 需求拆解 + 子任务进度 + 消息联动）
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0070_DEVELOPMENT |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
+
 ## 1. 摘要
 
 补齐任务数据面与协作闭环：任务增 priority/dueAt/tags 字段（创建/编辑/列表）；需求支持「拆解」为子任务（parentId 透传）并在详情展示子任务进度；消息联动按复审定稿落地——`assignee`（人）初步分配不发消息，仅指定 `executorId`（agent Bot）后向该 agent 发 inner-message。

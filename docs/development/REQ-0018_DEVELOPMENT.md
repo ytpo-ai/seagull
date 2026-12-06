@@ -1,6 +1,14 @@
 # Development: REQ-0018_TASK_CLAIM_ENDPOINT（领取端点 + claim 租约）
 
 > 关联 Plan：`docs/plan/SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN.md` · Requirement：`docs/requirement/REQ-0018_TASK_CLAIM_ENDPOINT.md`
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0018_DEVELOPMENT |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 
 ## 1. 结论
 

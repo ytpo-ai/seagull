@@ -1,6 +1,14 @@
 # Development: REQ-0016_SDK_EVENT_INGESTION（SDK 事件上报 + 薄 SDK）
 
 > 关联 Plan：`docs/plan/SEAGULL_CP_M3_EVENT_INGESTION_PLAN.md` · Requirement：`docs/requirement/REQ-0016_SDK_EVENT_INGESTION.md`
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0016_DEVELOPMENT |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 
 ## 1. 结论
 

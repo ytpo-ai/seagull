@@ -8,6 +8,8 @@
 | 关联 Requirement | [REQ-0143_BOT_CHANNEL_PROTOCOL_DISPLAY](../requirement/REQ-0143_BOT_CHANNEL_PROTOCOL_DISPLAY.md) |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [BOT_CHANNEL_PROTOCOL_DISPLAY_PLAN](../plan/BOT_CHANNEL_PROTOCOL_DISPLAY_PLAN.md) |
+| 所属项目 | seagull |
+| Agent Name | dsh |
 | Agent Session | session-fedd2126-2e24-427d-82ff-109c1cc6a6fe |
 | 开发日期 | 2026-11-26 |
 | 状态 | 已完成 |

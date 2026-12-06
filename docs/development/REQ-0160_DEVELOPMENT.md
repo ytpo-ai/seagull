@@ -8,6 +8,7 @@
 | 关联 Requirement | [REQ-0160 抑制 deepseek 模型 listing 与添加模型提示](../requirement/REQ-0160_ROCK_DEEPSEEK_LISTING_SUPPRESS.md) |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [ROCK_CLIENT_OPTIMIZATION_PLAN](../plan/ROCK_CLIENT_OPTIMIZATION_PLAN.md) |
+| 所属项目 | rock |
 | Agent Name | dsh |
 | Agent Session | session-b52e7e16-41ab-47c6-8699-55458888d747 |
 | 开发日期 | 2026-11-28 |

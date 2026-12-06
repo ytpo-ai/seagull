@@ -1,5 +1,14 @@
 # 开发记录：REQ-0036_ROCK_ONBOARDING_KEY
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0036_DEVELOPMENT |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
+
 ## 1. 摘要
 
 补上 D-035「装 Rock → 先要求添加 connector key」的 Rock 首次启动入口：Seagull 新增 key 解析端点，Rock 新增 `@rock/rock-onboarding` 插件（本地 key 持久化 + 加 key 面板 + 首次落地）。

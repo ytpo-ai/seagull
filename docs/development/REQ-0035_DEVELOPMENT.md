@@ -1,5 +1,14 @@
 # 开发记录：REQ-0035_SEAGULL_AUTO_ASSIGN
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0035_DEVELOPMENT |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
+
 ## 1. 摘要
 
 落地 D-035 的 Seagull 根后端侧：新增员工自动分配专属助理 + `onboardingStatus` 状态机（新 `employee_onboarding` 集合）。跨 app 的「connector key → in-progress」触发留待下一步。

@@ -7,7 +7,9 @@
 | 关联 Requirement | [REQ-0134](../requirement/REQ-0134_MODEL_TAXONOMY_BACKEND.md) |
 | 所属 Feature | [Agent BOT Management](../feature/AGENT_BOT.md) |
 | 所属 Plan | [MODEL_CHANNEL_MODEL_TAXONOMY_PLAN](../plan/MODEL_CHANNEL_MODEL_TAXONOMY_PLAN.md) |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 开发日期 | 2026-11-25 |
 | 状态 | 已完成 |
 

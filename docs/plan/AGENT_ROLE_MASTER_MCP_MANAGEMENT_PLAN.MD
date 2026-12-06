@@ -35,7 +35,7 @@
 - 权限：`requiredPermissions` 与现有 JWT/scope/tool-permission 校验链路。
 - Agent 可用性：需通过 MCP Profile 白名单 + Agent 实例授权双重配置后才可使用。
 - 测试：`tool.service` 相关单测。
-- 文档：`docs/feature/AGENT_MCP.md`、`docs/feature/AGENT_TOOL.md`、必要时 `docs/api/agents-api.md`。
+- 文档：`docs/feature/AGENT_MCP.md`、`docs/feature/AGENT_TOOL.md`、必要时 `docs/api/AGENTS_API.md`。
 
 ## 4. 风险与依赖
 

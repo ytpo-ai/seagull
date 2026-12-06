@@ -3,6 +3,14 @@
 > 日期：2026-11-27
 > Requirement：[REQ-0150](../requirement/REQ-0150_LLM_LOGS_PAGE_UI_COMPLIANCE.md)
 > Plan：[LLM_LOGS_PAGE_UI_COMPLIANCE_PLAN](../plan/LLM_LOGS_PAGE_UI_COMPLIANCE_PLAN.md)
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0150_DEVELOPMENT |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 
 ## 1. 实现摘要
 

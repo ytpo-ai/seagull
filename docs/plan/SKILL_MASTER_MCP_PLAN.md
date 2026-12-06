@@ -37,7 +37,7 @@
 ## Impacts
 - Backend: `modules/tools`, `modules/skills`
 - API/MCP: tools registry 与工具执行入口
-- Docs: `docs/feature/AGENT_TOOL.md`、`docs/api/agents-api.md`
+- Docs: `docs/feature/AGENT_TOOL.md`、`docs/api/AGENTS_API.md`
 
 ## Risks/Dependencies
 - `title` 为调用侧术语，Skill 实体为 `name` 字段，需做明确映射避免语义歧义。

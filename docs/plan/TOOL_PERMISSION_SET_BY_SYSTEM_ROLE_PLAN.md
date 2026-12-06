@@ -32,7 +32,7 @@
 
 - Backend（agents）：`agent.controller.ts`、`agent.service.ts`
 - Frontend（agents）：`Agents.tsx`、`agentService.ts`
-- Docs：`docs/api/agents-api.md`、`docs/development/AGENT_ROLE_HR_HARDCUT_PLAN.md`
+- Docs：`docs/api/AGENTS_API.md`、`docs/development/AGENT_ROLE_HR_HARDCUT_PLAN.md`
 
 ## 风险
 

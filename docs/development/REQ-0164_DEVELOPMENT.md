@@ -8,6 +8,7 @@
 | 关联 Requirement | [REQ-0164_CTO_AUTOMATION_REMOVAL](../requirement/REQ-0164_CTO_AUTOMATION_REMOVAL.md) |
 | 所属 Feature | [INNER_MESSAGE](../feature/INNER_MESSAGE.md) |
 | 所属 Plan | [AGENT_DESCRIPTION_REMOVAL_PLAN](../plan/AGENT_DESCRIPTION_REMOVAL_PLAN.md) |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-a0af4da9-c17a-4630-8870-999f559f37a8 |
 | 开发日期 | 2026-11-28 |

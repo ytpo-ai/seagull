@@ -6,8 +6,8 @@
 |------|-----|
 | 内部编号 | PLAN-0264 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（Rock / Bot 管理） |
-| 需求管理 ID | REQ-0144 |
-| 所属项目 | Rock（`workspace/rock`，`@rock/rock-bot-manager`） |
+| 所属项目 | rock |
+| Agent Name | dsh |
 | Agent Session | session-c5d1174a-9432-4067-9802-53bda399196b |
 | 状态 | done |
 | 优先级 | high |
@@ -34,7 +34,7 @@ Rock 端 bot 管理页不会自动刷新：Seagull 上修改 bot（尤其是模�
 2. [x] **判定层（Rock client）**：`bot-card-state.ts` 加 `currentModelId()`/`modelChanged()` 纯函数；`cardCtas()` 在「已部署且模型已变」时返回 `['deploy']`（重新部署）。
 3. [x] **刷新按钮**：`RockBotManagerSection.tsx` 工具栏加「刷新」按钮，调 `refresh()` + `refreshDeployments()`。
 4. [x] **卡片提示 + 重新部署入口**：卡片 chips 区加「模型已改变」warning 提示；已部署且模型已变时显示「重新部署」按钮；`BotDetailDrawer.tsx` 部署状态区补「已部署模型」字段与变化提示；`locales.ts`（en/zh）与 `rock-bot-manager.module.css` 补文案/样式。
-5. [x] **验证与文档**：Rock `rock-bot-manager` 测试 + typecheck + lint + typert 产物重建；更新 `docs/feature/CONNECTOR.md` 追溯、`docs/requirement/INDEX.md`。
+5. [x] **验证与文档**：Rock `rock-bot-manager` 测试 + typecheck + lint + typert 产物重建；更新 `docs/feature/CONNECTOR.md` 追溯、`docs/requirement/_INDEX.md`。
 
 ## 5. Requirement 拆解
 

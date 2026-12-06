@@ -5,9 +5,9 @@
 | 字段 | 值 |
 |------|-----|
 | 所属 Feature | 智能体管理（Skill 管理） |
-| 需求管理 ID | REQ-0093 ~ REQ-0097 |
-| 所属项目 | Seagull |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 状态 | draft |
 | 优先级 | critical |
 | 创建日期 | 2026-11-19 |
@@ -94,7 +94,7 @@
 
 ## 5. Requirement 拆解
 
-> 已登记 5 条 requirement（REQ-0093 ~ REQ-0097），见 `docs/requirement/INDEX.md`。
+> 已登记 5 条 requirement（REQ-0093 ~ REQ-0097），见 `docs/requirement/_INDEX.md`。
 
 | 编号 | 优先级 | 需求简述 | 文档 | 状态 |
 |------|--------|----------|------|------|

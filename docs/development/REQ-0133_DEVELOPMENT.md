@@ -8,6 +8,7 @@
 | 关联 Requirement | [REQ-0133](../requirement/REQ-0133_EXTERNAL_CHANNEL_FILTER_UI.md) |
 | 所属 Feature | [AGENT_MODEL_CHANNEL](../feature/AGENT_MODEL_CHANNEL.md) |
 | 所属 Plan | [MODEL_CHANNEL_EXTERNAL_CHANNEL_FILTER_PLAN](../plan/MODEL_CHANNEL_EXTERNAL_CHANNEL_FILTER_PLAN.md) |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-9cf7fb13-b4a0-4cb0-a71d-bad8b4cca4bb |
 | 开发日期 | 2026-11-25 |

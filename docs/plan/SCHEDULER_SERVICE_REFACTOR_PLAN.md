@@ -103,9 +103,9 @@
 | `docs/feature/MEETING_CHAT.md` | 更新会议监控触发方式 |
 | `docs/feature/AGENT_TOOL.md` | 更新 MCP schedule 工具描述 |
 | `docs/feature/AGENT_MEMO.md` | 更新 memo 聚合触发链路 |
-| `docs/feature/INDEX.md` | 更新 scheduler 条目名称和路径 |
-| `docs/api/agents-api.md` | 更新 Scheduler REST API 路由和 MCP 参数契约 |
-| `docs/api/legacy-api.md` | 更新/废弃 by-plan 查询端点 |
+| `docs/feature/_INDEX.md` | 更新 scheduler 条目名称和路径 |
+| `docs/api/AGENTS_API.md` | 更新 Scheduler REST API 路由和 MCP 参数契约 |
+| `docs/api/LEGACY_API.md` | 更新/废弃 by-plan 查询端点 |
 | `docs/guide/ORCHESTRATION_SERVICE_SPLIT_RUNTIME.MD` | 移除 SchedulerService 作为 OrchestrationService 调用者的描述 |
 | `docs/guide/ORCHESTRATION_PLAN.MD` | 移除 scheduler 相关文件列表 |
 | `docs/guide/SCRIPTS_TOOLING_SEED_MAINTENANCE.MD` | 更新 seed 数据结构说明 |

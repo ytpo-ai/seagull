@@ -7,8 +7,9 @@
 | 需求编号 | REQ-0007 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（Connector / LLM Proxy 鉴权） |
 | 所属 Plan | [SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN](../plan/SEAGULL_CP_M2_CONNECTOR_PROXY_PLAN.md) |
-| 需求管理 ID | — |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 状态 | done |
 | 创建日期 | 2026-11-14 |
 | 最后更新 | 2026-11-14 |

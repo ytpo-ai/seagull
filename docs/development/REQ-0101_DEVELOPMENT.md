@@ -1,5 +1,14 @@
 # 开发记录：REQ-0101（blocked 状态 → isBlocked 标志位）
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0101_DEVELOPMENT |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
+
 ## 1. 摘要
 
 将工作队列的 `blocked` 从 `status` 枚举移出，改为 `isBlocked` 布尔标志 + `blockReason`（方案 A），使「阻塞」成为叠加在进度状态之上的标志：卡片原地标红、`status` 保留进度（阻塞/解阻不再丢失进度）。同步为 `list` 新增 `unassigned` 筛选（任务池查询），并让 connector gateway DTO 透传 `isBlocked`/`blockReason` 供 Rock 展示。

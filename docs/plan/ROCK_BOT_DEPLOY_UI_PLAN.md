@@ -5,9 +5,9 @@
 | 字段 | 值 |
 |------|-----|
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（Rock / bot 部署） |
-| 需求管理 ID | REQ-0113 / REQ-0114 |
-| 所属项目 | Rock（`workspace/rock`）+ Seagull（skill 同步） |
-| OpenCode Session | — |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session | — |
 | 状态 | approved |
 | 优先级 | high |
 | 创建日期 | 2026-11-22 |

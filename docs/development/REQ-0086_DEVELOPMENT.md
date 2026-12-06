@@ -1,5 +1,14 @@
 # 开发记录：REQ-0086_LOCAL_BOT_EDIT
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0086_DEVELOPMENT |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
+
 ## 1. 摘要
 
 本地自定义 bot 增加「编辑」入口（复用 `updateBot`），云端只读不显示编辑；apiKey 留空即保留。

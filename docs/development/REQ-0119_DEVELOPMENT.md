@@ -7,6 +7,9 @@
 | 需求编号 | REQ-0119 |
 | 所属 Feature | [Agent BOT Management（Agent BOT 管理）](../feature/AGENT_BOT.md) |
 | 所属 Plan | [AGENT_MG_UI_COMPLIANCE_PLAN](../plan/AGENT_MG_UI_COMPLIANCE_PLAN.md) |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 | 状态 | in-review |
 | 完成日期 | 2026-11-23 |
 | 关联提交 | `feat(frontend): Bot 详情页新增基础信息 Tab 与编辑/删除/交接入口` |
@@ -31,7 +34,7 @@ Bot 详情页（`/agents/:id`）从「只有运营数据」补齐为「Bot 单�
 | `app/frontend/src/components/agent-detail/index.ts` | 导出 `BasicInfoTab` |
 | `docs/plan/AGENT_MG_UI_COMPLIANCE_PLAN.md` | §3 新增「用户第三轮诉求」（UI-36/37/38）、§4 新增 B6 批次、§5 拆解行、§7 风险、§8 备注 |
 | `docs/requirement/REQ-0119_AGENT_DETAIL_BASIC_INFO_TAB.md` | 新建需求文件（全局编号 REQ-0119） |
-| `docs/requirement/INDEX.md` | 登记 REQ-0119，更新合计与下一个可用编号（REQ-0120） |
+| `docs/requirement/_INDEX.md` | 登记 REQ-0119，更新合计与下一个可用编号（REQ-0120） |
 | `docs/feature/AGENT_BOT.md` | §1.2 核心交互补第 9 条详情页说明；需求追溯表新增 REQ-0119 |
 
 ## 4. 关键实现细节

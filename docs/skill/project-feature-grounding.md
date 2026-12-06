@@ -39,7 +39,7 @@ metadata:
 
 收到研发类任务时，必须按以下顺序执行：
 
-1. 读取 `docs/feature/INDEX.md`，定位一级模块与对应二级功能文档。
+1. 读取 `docs/feature/_INDEX.md`，定位一级模块与对应二级功能文档。
 2. 读取目标二级功能文档（如 `docs/feature/AGENT_SKILL.md`）。
 3. 读取 `docs/feature/RULES.md`，确认文档层级、追溯关系和维护约束。
 
@@ -88,7 +88,7 @@ metadata:
 
 ## 5. 约束
 
-- 禁止跳过 `docs/feature/INDEX.md` 直接扫代码。
+- 禁止跳过 `docs/feature/_INDEX.md` 直接扫代码。
 - 禁止把 `docs/dailylog/` 作为功能事实来源。
 - 功能边界不明确时，先标记假设与风险，再进入实现。
 - 如果发现 feature 文档过时，应在任务结束时补充更新建议。

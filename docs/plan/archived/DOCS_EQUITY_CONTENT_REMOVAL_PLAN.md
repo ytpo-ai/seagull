@@ -59,20 +59,20 @@
 
 ### 目标
 
-- 将 `docs/api/API.md` 从单文件整理为按微服务拆分的多文档结构。
+- 将 `docs/api/_INDEX.md` 从单文件整理为按微服务拆分的多文档结构。
 - README 中移除详细 API 接口清单，仅保留 API 文档链接。
 
 ### 执行步骤
 
-1. 梳理现有 `docs/api/API.md` 接口并按微服务归属分组（gateway/agents/legacy/ws/engineering-intelligence）。
-2. 在 `docs/api/` 下新增分服务文档，并保留 `API.md` 作为统一索引页。
+1. 梳理现有 `docs/api/_INDEX.md` 接口并按微服务归属分组（gateway/agents/legacy/ws/engineering-intelligence）。
+2. 在 `docs/api/` 下新增分服务文档，并保留 `_INDEX.md` 作为统一索引页。
 3. 更新索引页，给出每份文档职责与入口地址。
 4. 删除 README 中冗长 API 细节段，仅保留 API 文档链接列表。
 5. 复核链接可达性与术语一致性，确保与当前微服务路由策略一致。
 
 ### 关键影响点
 
-- `docs/api/API.md`（由明细改为导航索引）
+- `docs/api/_INDEX.md`（由明细改为导航索引）
 - `docs/api/*.md`（新增分服务 API 文档）
 - `README.md`（API 章节精简）
 

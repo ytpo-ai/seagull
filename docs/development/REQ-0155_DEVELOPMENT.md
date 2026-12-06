@@ -8,6 +8,7 @@
 | 关联 Requirement | [REQ-0155](../requirement/REQ-0155_SEAGULL_DASHBOARD_OVERVIEW.md) |
 | 所属 Feature | [USAGE_BILLING](../feature/USAGE_BILLING.md)（token）· [WORK_QUEUE](../feature/WORK_QUEUE.md) / [CONNECTOR](../feature/CONNECTOR.md)（执行任务） |
 | 所属 Plan | [SEAGULL_DASHBOARD_OVERVIEW_PLAN](../plan/SEAGULL_DASHBOARD_OVERVIEW_PLAN.md) |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-7f5dbfef-d9ab-4656-94a6-9e5a6486b792 |
 | 开发日期 | 2026-11-27 |

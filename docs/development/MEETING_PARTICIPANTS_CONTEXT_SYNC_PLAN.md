@@ -35,7 +35,7 @@
 
 ## 文档更新
 
-- 更新 `docs/api/API.md`：补充会议参会人上下文同步规则、触发时机、以及 `teamContext.participantProfiles` 说明。
+- 更新 `docs/api/_INDEX.md`：补充会议参会人上下文同步规则、触发时机、以及 `teamContext.participantProfiles` 说明。
 
 ## 验证结果
 

@@ -71,7 +71,7 @@
 ## 文档更新
 
 - 更新 `README.md`（新增 skills 管理能力说明）
-- 更新 `docs/api/API.md`（新增 skills API 文档）
+- 更新 `docs/api/_INDEX.md`（新增 skills API 文档）
 
 ## 测试与验证结果
 
@@ -239,7 +239,7 @@
 5. 测试与验证
    - 覆盖 skill 入库、建议生成、双轨同步一致性关键路径。
 6. 文档更新
-   - 更新 `README.md`、`docs/api/API.md` 及新增 skills 管理文档。
+   - 更新 `README.md`、`docs/api/_INDEX.md` 及新增 skills 管理文档。
 
 ## 关键影响点
 

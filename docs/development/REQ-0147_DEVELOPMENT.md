@@ -8,6 +8,7 @@
 | 关联 Requirement | [REQ-0147](../requirement/REQ-0147_LLM_SESSION_ID_PASSTHROUGH.md) |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [ROCK_LLM_SESSION_ID_PASSTHROUGH_PLAN](../plan/ROCK_LLM_SESSION_ID_PASSTHROUGH_PLAN.md) |
+| 所属项目 | rock |
 | Agent Name | dsh |
 | Agent Session | session-c8399b9a-30e2-4786-b71a-27d8cc58b469 |
 | 开发日期 | 2026-11-26 |

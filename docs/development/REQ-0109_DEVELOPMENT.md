@@ -1,7 +1,12 @@
 # Development: REQ-0109_DEVELOPMENT
 
+## 基本信息
+
 | 字段 | 值 |
 |------|-----|
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 | 关联 Requirement | [REQ-0109 skill 动态检索工具与端点](../requirement/REQ-0109_SKILL_RETRIEVAL_TOOL.md) |
 | 关联 Plan | [ASSISTANT_SKILL_LAYERED_ACTIVATION_PLAN](../plan/ASSISTANT_SKILL_LAYERED_ACTIVATION_PLAN.md) |
 | 状态 | 已完成（Rock 宿主机手动 boot 验证待执行） |

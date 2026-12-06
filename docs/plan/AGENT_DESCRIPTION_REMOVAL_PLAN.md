@@ -6,8 +6,7 @@
 |------|-----|
 | 内部编号 | PLAN-0275 |
 | 所属 Feature | [AGENT_BOT](../feature/AGENT_BOT.md) |
-| 需求管理 ID |  |
-| 所属项目 |  |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-a0af4da9-c17a-4630-8870-999f559f37a8 |
 | 状态 | done |

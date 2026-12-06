@@ -74,7 +74,7 @@ data/template/
 │   ├── tailwind.config.js, postcss.config.js
 │   └── src/main.tsx, App.tsx, index.css, services/api.ts
 └── docs/
-    ├── feature/RULES.md, INDEX.md
+    ├── feature/RULES.md, _INDEX.md
     ├── dailylog/RULES.md, day/, week/
     ├── guide/TEST_GUIDELINE.MD, ANALYSIS_GUIDELINE.MD
     ├── technical/, plan/, fix/, api/, development/

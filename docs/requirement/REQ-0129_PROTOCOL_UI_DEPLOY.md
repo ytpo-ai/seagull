@@ -7,11 +7,12 @@
 | 需求编号 | REQ-0129 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [LLM_WIRE_PROTOCOL_AGENT_LEVEL_PLAN](../plan/LLM_WIRE_PROTOCOL_AGENT_LEVEL_PLAN.md) |
-| 需求管理 ID | — |
-| OpenCode Session | — |
-| 状态 | in-review |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
+| 状态 | done |
 | 创建日期 | 2026-11-24 |
-| 最后更新 | 2026-11-24 |
+| 最后更新 | 2026-12-02 |
 
 ## 2. 需求描述
 

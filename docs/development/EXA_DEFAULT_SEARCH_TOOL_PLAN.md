@@ -38,7 +38,7 @@
 - `docs/feature/AGENT_TOOL.md`
   - 更新 provider 接入描述：Exa 默认 + Composio 回退
 
-- `docs/api/agents-api.md`
+- `docs/api/AGENTS_API.md`
   - 补充默认搜索后端说明与 `data.provider` 说明
 
 ## 4. 验证

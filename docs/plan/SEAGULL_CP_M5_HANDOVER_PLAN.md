@@ -13,9 +13,9 @@
 |------|-----|
 | 所属 Feature | 跨模块：[AGENT_BOT](../feature/AGENT_BOT.md)（岗位交接 + 归档态）· [AGENT_MEMO](../feature/AGENT_MEMO.md)（记忆随行打包）· [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md)（召回继承合并） |
 | 上游 roadmap | [SEAGULL_CONTROL_PLANE_PLAN](./SEAGULL_CONTROL_PLANE_PLAN.md) §4 M5 |
-| 需求管理 ID | — |
-| 所属项目 | — |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 状态 | approved |
 | 优先级 | high |
 | 创建日期 | 2026-11-14 |

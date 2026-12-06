@@ -6,8 +6,7 @@
 |------|-----|
 | 内部编号 | PLAN-0278 |
 | 所属 Feature | [AGENT_TOOL](../feature/AGENT_TOOL.md) |
-| 需求管理 ID | — |
-| 所属项目 | — |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-00000c9c-9beb-4ff0-9e9a-106db61fad2e |
 | 状态 | approved |
@@ -39,7 +38,7 @@
 5. [ ] 删除 `tool.schema.ts` / `toolkit.schema.ts` / `tool-execution.schema.ts` 的 `executionChannel` 字段。
 6. [ ] 同步 [builtin-tool-seed.ts](../../app/backend/scripts/seed/builtin-tool-seed.ts) 的四段解析与字段。
 7. [ ] 编写「清空重建」迁移脚本：删旧工具/工具集数据 → seed 重新导入。
-8. [ ] 更新相关 spec 与 `docs/api/agents-api.md`、`docs/guide/TOOL_MANAGEMENT_COMPARISON.MD`。
+8. [ ] 更新相关 spec 与 `docs/api/AGENTS_API.md`、`docs/guide/TOOL_MANAGEMENT_COMPARISON.MD`。
 
 ## 5. Requirement 拆解
 
@@ -56,7 +55,7 @@
 - **前端**：已排查无 `executionChannel` 引用，预计仅需确认 `toolkitId` 展示不受影响。
 - **数据库**：`agent_tools`、`agent_toolkits` 清空重建；`agents.tools[]` 绑定人工编辑；`agent_tool_executions` 历史记录保留。
 - **API**：`GET /tools/registry` 删除 `executionChannel` 查询参数与响应字段（破坏性变更）。
-- **文档**：`docs/api/agents-api.md`、`docs/guide/TOOL_MANAGEMENT_COMPARISON.MD`、feature 追溯表。
+- **文档**：`docs/api/AGENTS_API.md`、`docs/guide/TOOL_MANAGEMENT_COMPARISON.MD`、feature 追溯表。
 
 ## 7. 风险与依赖
 

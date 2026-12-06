@@ -8,6 +8,7 @@
 | 关联 Requirement | [REQ-0171_ROCK_DEPLOY_MCP_DIALOG](../requirement/REQ-0171_ROCK_DEPLOY_MCP_DIALOG.md) |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [TOOL_AUTH_UNIFY_BOT_PROJECT_KEY_PLAN](../plan/TOOL_AUTH_UNIFY_BOT_PROJECT_KEY_PLAN.md) |
+| 所属项目 | rock |
 | Agent Name | dsh |
 | Agent Session | session-2008314b-53d9-42fc-ab61-d6ebb0bf4554 |
 | 开发日期 | 2026-11-28 |

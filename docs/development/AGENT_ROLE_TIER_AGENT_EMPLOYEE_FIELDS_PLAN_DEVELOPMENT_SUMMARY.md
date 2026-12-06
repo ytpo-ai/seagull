@@ -56,8 +56,8 @@
   - `frontend/src/services/hrService.ts`
   - `frontend/src/types/index.ts`
 - 文档
-  - `docs/api/agents-api.md`
-  - `docs/api/legacy-api.md`
+  - `docs/api/AGENTS_API.md`
+  - `docs/api/LEGACY_API.md`
 
 ## 验证结果
 

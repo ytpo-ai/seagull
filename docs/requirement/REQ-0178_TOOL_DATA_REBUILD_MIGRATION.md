@@ -7,7 +7,7 @@
 | 需求编号 | REQ-0178 |
 | 所属 Feature | [AGENT_TOOL](../feature/AGENT_TOOL.md) |
 | 所属 Plan | [TOOL_NAMING_FOUR_SEGMENT_REFACTOR_PLAN](../plan/TOOL_NAMING_FOUR_SEGMENT_REFACTOR_PLAN.md) |
-| 需求管理 ID | — |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-00000c9c-9beb-4ff0-9e9a-106db61fad2e |
 | 状态 | done |

@@ -11,9 +11,9 @@
 |------|-----|
 | 所属 Feature | 跨模块：[CONNECTOR](../feature/CONNECTOR.md)（API Key）· [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md)（Connector/Proxy）· [USAGE_BILLING](../feature/USAGE_BILLING.md)（额度）· [AGENT_MEMO](../feature/AGENT_MEMO.md)（记忆注入） |
 | 上游 roadmap | [SEAGULL_CONTROL_PLANE_PLAN](./SEAGULL_CONTROL_PLANE_PLAN.md) §4 M2 |
-| 需求管理 ID | — |
-| 所属项目 | — |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 状态 | approved |
 | 优先级 | high |
 | 创建日期 | 2026-11-14 |

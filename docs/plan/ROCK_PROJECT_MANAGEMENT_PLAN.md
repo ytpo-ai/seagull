@@ -6,8 +6,7 @@
 |------|-----|
 | 内部编号 | PLAN-0270 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（Rock / 项目管理） |
-| 需求管理 ID | — |
-| 所属项目 | Rock（`workspace/rock`，`@rock/rock-project-manager` + `@rock/rock-workspace`） |
+| 所属项目 | rock |
 | Agent Name | dsh |
 | Agent Session | session-d233fd23-14b0-45f9-ae17-f754c9b02e03 |
 | 状态 | done |

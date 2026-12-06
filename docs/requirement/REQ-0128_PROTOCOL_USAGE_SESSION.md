@@ -7,11 +7,12 @@
 | 需求编号 | REQ-0128 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [LLM_WIRE_PROTOCOL_AGENT_LEVEL_PLAN](../plan/LLM_WIRE_PROTOCOL_AGENT_LEVEL_PLAN.md) |
-| 需求管理 ID | — |
-| OpenCode Session | — |
-| 状态 | draft |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
+| 状态 | done |
 | 创建日期 | 2026-11-23 |
-| 最后更新 | 2026-11-23 |
+| 最后更新 | 2026-12-02 |
 
 ## 2. 需求描述
 
@@ -60,3 +61,5 @@
 
 - 关联 REQ-0111（LLM Proxy 会话持久化到 agent_sessions），会话归属依赖其落地。
 - Anthropic 无服务端会话，会话归属靠 Proxy 侧 session 标识。
+- **已落地（2026-12-02，随 REQ-0127 全协议直通）**：直通路径从原始响应按协议回收 usage（chat `usage`、responses `usage`、anthropic `cache_*`），并恢复 session 确保 + user/assistant 消息落库 + cost + llm_log（`beginPassthroughTurn` / `recordPassthroughResult` / `usageFromRawText` / `assistantTextFromRaw` / `passthroughUserContent`）。流式通过缓冲原始 SSE 文本后解析 usage。
+- **暂缓项**：responses 的 `response_id`/`previous_response_id` 关联未落库（本需求「含 response_id 关联」验收项），后续补 `agent_messages.metadata.responseId`。

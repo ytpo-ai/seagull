@@ -470,4 +470,4 @@ Auth API -> Caller: access_token + expires_in
 ## 18. 关联文档
 
 1. 功能文档：`docs/feature/AGENT_TOOL.md`
-2. API 文档：`docs/api/agents-api.md`（需补充 token exchange 与错误码）
+2. API 文档：`docs/api/AGENTS_API.md`（需补充 token exchange 与错误码）

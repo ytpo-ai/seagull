@@ -7,8 +7,9 @@
 | 需求编号 | REQ-0109 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（Rock / ConnectorClient） |
 | 所属 Plan | [ASSISTANT_SKILL_LAYERED_ACTIVATION_PLAN](../plan/ASSISTANT_SKILL_LAYERED_ACTIVATION_PLAN.md) |
-| 需求管理 ID | — |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 状态 | in-review |
 | 创建日期 | 2026-11-21 |
 | 最后更新 | 2026-11-21 |

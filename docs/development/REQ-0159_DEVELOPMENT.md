@@ -8,6 +8,7 @@
 | 关联 Requirement | [REQ-0159 connector key 设置页可修改](../requirement/REQ-0159_ROCK_CONNECTOR_KEY_SETTINGS_EDIT.md) |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [ROCK_CLIENT_OPTIMIZATION_PLAN](../plan/ROCK_CLIENT_OPTIMIZATION_PLAN.md) |
+| 所属项目 | rock |
 | Agent Name | dsh |
 | Agent Session | session-b52e7e16-41ab-47c6-8699-55458888d747 |
 | 开发日期 | 2026-11-28 |

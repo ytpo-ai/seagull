@@ -7,8 +7,9 @@
 | 需求编号 | REQ-0015 |
 | 所属 Feature | [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md)（运行时）· [AGENT_MEMO](../feature/AGENT_MEMO.md)（记忆召回） |
 | 所属 Plan | [SEAGULL_CP_M3_EVENT_INGESTION_PLAN](../plan/SEAGULL_CP_M3_EVENT_INGESTION_PLAN.md) |
-| 需求管理 ID | — |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 状态 | done |
 | 创建日期 | 2026-11-14 |
 | 最后更新 | 2026-11-14 |

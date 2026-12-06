@@ -8,6 +8,7 @@
 | 关联 Requirement | [REQ-0176](../requirement/REQ-0176_TOOL_ID_FOUR_SEGMENT_NAMING.md) |
 | 所属 Feature | [AGENT_TOOL](../feature/AGENT_TOOL.md) |
 | 所属 Plan | [TOOL_NAMING_FOUR_SEGMENT_REFACTOR_PLAN](../plan/TOOL_NAMING_FOUR_SEGMENT_REFACTOR_PLAN.md) |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-00000c9c-9beb-4ff0-9e9a-106db61fad2e |
 | 开发日期 | 2026-11-29 |

@@ -16,7 +16,7 @@
 
 - 规划文档：`docs/plan/USAGE_BILLING_SYSTEM_PLAN.md`
 - 技术文档：`docs/technical/USAGE_BILLING_ARCHITECTURE.MD`
-- API 文档：`docs/api/agents-api.md`（Usage 模块章节）
+- API 文档：`docs/api/AGENTS_API.md`（Usage 模块章节）
 
 ## 3. 需求追溯
 

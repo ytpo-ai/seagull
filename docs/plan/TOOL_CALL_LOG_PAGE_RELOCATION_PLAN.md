@@ -4,10 +4,9 @@
 
 | 字段 | 值 |
 |------|-----|
-| 内部编号 | PLAN-0280（全局唯一编号，登记于 `docs/plan/INDEX.md`） |
+| 内部编号 | PLAN-0280（全局唯一编号，登记于 `docs/plan/_INDEX.md`） |
 | 所属 Feature | [AGENT_TOOL](../feature/AGENT_TOOL.md) |
-| 需求管理 ID | —（拆分为 REQ-0183） |
-| 所属项目 | — |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-ed30a430-fe19-467e-a89a-95c3ddce88de |
 | 状态 | approved |

@@ -7,7 +7,7 @@
 | 需求编号 | REQ-0150 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（Seagull / LLM Proxy / 可观测） |
 | 所属 Plan | [LLM_LOGS_PAGE_UI_COMPLIANCE_PLAN](../plan/LLM_LOGS_PAGE_UI_COMPLIANCE_PLAN.md) |
-| 需求管理 ID | — |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-9573a4cd-f105-45bb-aa7f-eb804625e654 |
 | 状态 | done |

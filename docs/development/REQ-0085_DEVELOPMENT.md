@@ -1,5 +1,14 @@
 # 开发记录：REQ-0085_BOT_ACTION_FAILURE_FEEDBACK
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0085_DEVELOPMENT |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
+
 ## 1. 摘要
 
 创建/删除/重绑失败不再静默：创建/编辑失败弹窗内 in-place 错误，删除/重绑失败 Toast 反馈（失败保留原数据）。

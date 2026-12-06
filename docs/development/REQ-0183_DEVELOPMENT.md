@@ -3,6 +3,14 @@
 > 日期：2026-11-29
 > Requirement：[REQ-0183](../requirement/REQ-0183_TOOL_CALL_LOG_PAGE_RELOCATION.md)
 > Plan：[TOOL_CALL_LOG_PAGE_RELOCATION_PLAN](../plan/TOOL_CALL_LOG_PAGE_RELOCATION_PLAN.md)
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0183_DEVELOPMENT |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 
 ## 1. 实现摘要
 

@@ -7,8 +7,9 @@
 | 需求编号 | REQ-0030 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（Rock / ConnectorClient） |
 | 所属 Plan | [ROCK_CONSOLE_UI_REFACTOR_PLAN](../plan/ROCK_CONSOLE_UI_REFACTOR_PLAN.md) |
-| 需求管理 ID | — |
-| OpenCode Session | — |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session | — |
 | 状态 | done |
 | 创建日期 | 2026-11-15 |
 | 最后更新 | 2026-11-15 |

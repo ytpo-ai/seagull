@@ -7,7 +7,7 @@
 | 需求编号 | REQ-0183 |
 | 所属 Feature | [AGENT_TOOL](../feature/AGENT_TOOL.md) |
 | 所属 Plan | [TOOL_CALL_LOG_PAGE_RELOCATION_PLAN](../plan/TOOL_CALL_LOG_PAGE_RELOCATION_PLAN.md) |
-| 需求管理 ID | — |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-ed30a430-fe19-467e-a89a-95c3ddce88de |
 | 状态 | in-progress |

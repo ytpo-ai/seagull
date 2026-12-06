@@ -7,7 +7,7 @@
 | 需求编号 | REQ-0157 |
 | 所属 Feature | [Model Channel（模型接入渠道与模型库）](../feature/AGENT_MODEL_CHANNEL.md) |
 | 所属 Plan | [渠道编辑「支持模型」Tab 展示与搜索优化](../plan/MODEL_CHANNEL_PROVIDER_SUPPORT_MODELS_UI_PLAN.md) |
-| 需求管理 ID | — |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-9bf0c8ef-f3e6-4754-b068-9852937b2d9f |
 | 状态 | done |

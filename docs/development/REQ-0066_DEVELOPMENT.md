@@ -1,5 +1,14 @@
 # 开发记录：REQ-0066（状态机收敛 + 创建预分配 pending）
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0066_DEVELOPMENT |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
+
 ## 1. 摘要
 
 按复审决策 D1/D2 落地：`create()` 指定执行者时由「直接 in-progress」改为「预分配 → pending」（D2，移除「创建即执行」假象）；状态机以「需求 `pending→planning→planned→done`、任务 `pending→in-progress→awaiting-review→done`、blocked 旁路、continue 为动作」为准，并回填真相源 ENUMS §12 消除漂移（D1，保留 planning/planned/blocked）。

@@ -7,6 +7,9 @@
 | 需求编号 | REQ-0076 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（Rock / ConnectorClient） |
 | 所属 Plan | [ROCK_TASK_RECEIPT_SKILL_PLAN](../plan/ROCK_TASK_RECEIPT_SKILL_PLAN.md) |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
 | 状态 | in-progress |
 | 创建日期 | 2026-11-17 |
 | 分支 | feat/rock-task-receipt-skill（Seagull）+ rock/connector-client（Rock） |

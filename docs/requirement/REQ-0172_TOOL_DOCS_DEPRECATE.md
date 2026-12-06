@@ -7,7 +7,7 @@
 | 需求编号 | REQ-0172 |
 | 所属 Feature | [AGENT_TOOL](../feature/AGENT_TOOL.md)（跨 CONNECTOR） |
 | 所属 Plan | [TOOL_AUTH_UNIFY_BOT_PROJECT_KEY_PLAN](../plan/TOOL_AUTH_UNIFY_BOT_PROJECT_KEY_PLAN.md) |
-| 需求管理 ID |  |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-8a4fe426-e714-4bac-84de-665be0fe14f7 |
 | 状态 | done |

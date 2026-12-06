@@ -8,6 +8,7 @@
 | 关联 Requirement | [REQ-0174_SEAGULL_MCP_SERVER](../requirement/REQ-0174_SEAGULL_MCP_SERVER.md) |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [SEAGULL_MCP_SERVER_PLAN](../plan/SEAGULL_MCP_SERVER_PLAN.md) |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-46ff1bda-03f9-4bcc-b209-eee470402b77 |
 | 开发日期 | 2026-11-29 |

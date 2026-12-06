@@ -7,7 +7,7 @@
 | 需求编号 | REQ-0162 |
 | 所属 Feature | [FOUNDATION_EMPLOYEE](../feature/FOUNDATION_EMPLOYEE.md) |
 | 所属 Plan | [TEAM_MANAGEMENT_PAGE_OPTIMIZATION_PLAN](../plan/TEAM_MANAGEMENT_PAGE_OPTIMIZATION_PLAN.md) |
-| 需求管理 ID | — |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-71b07511-aa3b-44be-bc76-de53a48f1f31 |
 | 状态 | in-review |

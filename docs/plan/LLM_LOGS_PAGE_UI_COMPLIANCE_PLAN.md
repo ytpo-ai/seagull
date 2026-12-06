@@ -4,10 +4,9 @@
 
 | 字段 | 值 |
 |------|-----|
-| 内部编号 | PLAN-0268（全局唯一编号，从 `docs/plan/INDEX.md` 读取下一个） |
+| 内部编号 | PLAN-0268（全局唯一编号，从 `docs/plan/_INDEX.md` 读取下一个） |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（Seagull / LLM Proxy / 可观测） |
-| 需求管理 ID | — |
-| 所属项目 | — |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-9573a4cd-f105-45bb-aa7f-eb804625e654 |
 | 状态 | done |

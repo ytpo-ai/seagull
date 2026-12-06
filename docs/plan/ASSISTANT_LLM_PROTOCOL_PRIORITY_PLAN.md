@@ -6,10 +6,9 @@
 |------|-----|
 | 内部编号 | PLAN-0265 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
-| 需求管理 ID | — |
-| 所属项目 | — |
+| 所属项目 | seagull |
 | Agent Name | dsh |
-| Agent Session | session-aad9c832-d00e-41bd-a94b-8df6a91ef747 |
+| Agent Session | session-e5ecafe7-4710-4286-bba7-28002a75735b |
 | 状态 | approved |
 | 优先级 | high |
 | 创建日期 | 2026-11-26 |
@@ -30,20 +29,20 @@
 
 ## 4. 执行步骤
 
-1. [ ] **Seagull · 补齐 REQ-0126 翻译层**：`llm-proxy.service.ts` 实现 `anthropicToChatRequest()` / `chatResultToAnthropic()`，让已存在的 `llm-proxy-anthropic.spec.ts` 跑通。
-2. [ ] **Seagull · anthropic 入站 service + 路由**：新增 `completeForBotAnthropic()` / `streamForBotAnthropic()`（复用 `resolvePipelineByBotId` + `injectContext` + `proxyService.chat/streamChat`）；controller 新增 `bots/:agentBotId/messages` + `messages`；`LlmLogFailureMeta.wireProtocol` 纳入 `anthropic-messages`。
-3. [ ] **Rock · 协议选择 + supportedProtocols 解析**：`seagull-identity` 暴露按 `agentBotId` 解析 `supportedProtocols`；`cloud-llm-adapter` 新增 `preferredWireProtocol()`（anthropic-messages > openai-responses > chat-completions，未知/空兜底 chat-completions）。
-4. [ ] **Rock · cloud-llm-adapter 按协议出站**：`adapter.ts` 新增 harness→anthropic-messages / harness→openai-responses 请求翻译 + 对应 SSE 流式解析回 harness `StreamChunk`；按选中协议拼 `/messages` `/responses` `/chat/completions` 路径后缀。
-5. [ ] **测试与回归**：Seagull anthropic 翻译/入站单测 + 回归 `/chat/completions`、`/responses`；Rock 协议选择 + 三协议请求/流式翻译单测 + 回归现有 relay。
-6. [ ] **文档与追溯**：更新 `LLM_WIRE_PROTOCOL_AGENT_LEVEL.MD`、CONNECTOR feature 追溯表；REQ-0126 推进 + 新增 REQ-0145 登记 INDEX。
-7. [ ] **提交**：Seagull 与 Rock 分仓分别精确提交（`git add` 本次相关文件）。
+1. [x] **Seagull · 补齐 REQ-0126 翻译层**：`llm-proxy.service.ts` 实现 `anthropicToChatRequest()` / `chatResultToAnthropic()`，让已存在的 `llm-proxy-anthropic.spec.ts` 跑通。
+2. [x] **Seagull · anthropic 入站 service + 路由**：新增 `completeForBotAnthropic()` / `streamForBotAnthropic()`（复用 `resolvePipelineByBotId` + `injectContext` + `proxyService.chat/streamChat`）；controller 新增 `bots/:agentBotId/messages` + `messages`；`LlmLogFailureMeta.wireProtocol` 纳入 `anthropic-messages`。
+3. [x] **Rock · 协议选择 + supportedProtocols 解析**：`seagull-identity` 暴露按 `agentBotId` 解析 `supportedProtocols`；`cloud-llm-adapter` 新增 `preferredWireProtocol()`（anthropic-messages > openai-responses > chat-completions，未知/空兜底 chat-completions）。
+4. [x] **Rock · cloud-llm-adapter 按协议出站**：`adapter.ts` 新增 harness→anthropic-messages / harness→openai-responses 请求翻译 + 对应 SSE 流式解析回 harness `StreamChunk`；按选中协议拼 `/messages` `/responses` `/chat/completions` 路径后缀。
+5. [x] **测试与回归**：Seagull anthropic 翻译/入站单测 + 回归 `/chat/completions`、`/responses`；Rock 协议选择 + 三协议请求/流式翻译单测 + 回归现有 relay。（单测已过；Rock 端 e2e 冒烟未做，对应 REQ-0145 in-review）
+6. [x] **文档与追溯**：更新 `LLM_WIRE_PROTOCOL_AGENT_LEVEL.MD`、CONNECTOR feature 追溯表；REQ-0126 推进 + 新增 REQ-0145 登记 INDEX。
+7. [x] **提交**：Seagull 与 Rock 分仓分别精确提交（`git add` 本次相关文件）。
 
 ## 5. Requirement 拆解
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0126 | Proxy 多协议入站（本轮补完 anthropic `/messages`） | [链接](../requirement/REQ-0126_LLM_PROXY_MULTI_PROTOCOL_INBOUND.md) | in-progress |
-| REQ-0145 | Rock cloud-llm-adapter 协议感知路由（检测 + 优先级 + 三协议翻译） | [链接](../requirement/REQ-0145_ASSISTANT_LLM_PROTOCOL_PRIORITY.md) | draft |
+| REQ-0126 | Proxy 多协议入站（本轮补完 anthropic `/messages`） | [链接](../requirement/REQ-0126_LLM_PROXY_MULTI_PROTOCOL_INBOUND.md) | done |
+| REQ-0145 | Rock cloud-llm-adapter 协议感知路由（检测 + 优先级 + 三协议翻译） | [链接](../requirement/REQ-0145_ASSISTANT_LLM_PROTOCOL_PRIORITY.md) | done |
 
 ## 6. 关键影响点
 

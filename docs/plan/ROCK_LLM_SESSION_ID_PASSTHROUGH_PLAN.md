@@ -6,8 +6,7 @@
 |------|-----|
 | 内部编号 | PLAN-0267 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
-| 需求管理 ID | — |
-| 所属项目 | — |
+| 所属项目 | rock |
 | Agent Name | dsh |
 | Agent Session | session-c8399b9a-30e2-4786-b71a-27d8cc58b469 |
 | 状态 | done |

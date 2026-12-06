@@ -5,6 +5,9 @@
 | 字段 | 值 |
 |------|-----|
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（Rock / ConnectorClient） |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
 | 关联 Feature 定义 | [ROCK_ONBOARDING](../feature/ROCK_ONBOARDING.md) |
 | 状态 | approved |
 | 优先级 | high |

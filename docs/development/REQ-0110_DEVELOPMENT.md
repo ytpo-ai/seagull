@@ -1,7 +1,12 @@
 # Development: REQ-0110_DEVELOPMENT
 
+## 基本信息
+
 | 字段 | 值 |
 |------|-----|
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
 | 关联 Requirement | [REQ-0110 Rock 入口自然语言化 + onboarding todo UI](../requirement/REQ-0110_ROCK_NATURAL_ENTRY_TODO.md) |
 | 关联 Plan | [ASSISTANT_SKILL_LAYERED_ACTIVATION_PLAN](../plan/ASSISTANT_SKILL_LAYERED_ACTIVATION_PLAN.md) |
 | 状态 | 已完成（Rock 宿主机手动 boot 验证待执行） |

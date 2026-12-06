@@ -6,8 +6,7 @@
 |------|-----|
 | 内部编号 | PLAN-0276 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（跨 [AGENT_TOOL](../feature/AGENT_TOOL.md) / 项目管理） |
-| 需求管理 ID |  |
-| 所属项目 |  |
+| 所属项目 | seagull |
 | Agent Name | dsh |
 | Agent Session | session-8a4fe426-e714-4bac-84de-665be0fe14f7 |
 | 状态 | approved |

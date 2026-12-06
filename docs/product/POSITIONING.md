@@ -50,7 +50,15 @@
 - **产品形态**：自托管（开源，沿用现状）。
 - **远期愿景**：Agent 人才市场（类似 Grok bot market / GPT Store）——让 agent 可打包、可分享、可交易。当前阶段不作为主线范围，但架构上需预留「agent 可打包/可分发」的余地。
 
-## 5. 议题状态
+## 5. 产品组成（项目结构）
 
-- ✅ 团队设计 → `TEAM_AND_ROLE.md`（隐式团队 + 4 级职级 + 岗位交接 + 两个特别角色 + 人-agent 关系）。
-- ✅ 角色体系细节与外部 agent 边界 → `P-003`（已解决：roleCode→4 级映射 D-007、实习生 D-008、外部 agent 以角色执行 D-009）。
+Seagull 由「**云端控制平面 + 本地 ConnectorClient**」两部分组成（详见 `CONNECTOR_CLIENT_AND_GATEWAY.md`）：
+
+| 组成 | 代码位置 | 职责 |
+|---|---|---|
+| **Seagull 云端控制平面** | 根仓库（`app/backend` Nest monorepo + `app/frontend`） | agent/bot 注册、认领、记忆、LLM 代理、评价闭环 |
+| **ConnectorClient（Rock，员工工作台）** | `workspace/rock/`（独立 git 仓库） | 本地承载认领的 agent bot、调度外部 agent 工具、事件回流云端、LLM 中转 |
+
+**Rock 基于 DeepSeek Harness 二次开发**：`workspace/rock` 是 **DeepSeek Harness（DSH）的 fork**，在 DSH 本体之上新增两类包——
+- `packages/rock/*`：`cloud-llm-adapter`、`rock-llm-relay`、`rock-bot-manager`、`seagull-identity`、`rock-onboarding`、`rock-observability` 等 Rock 专属插件；
+- `packages/subagent/subagent-{codex,opencode,dsh-remote,dsh-sdk}`：外部执行器委托器。

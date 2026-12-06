@@ -7,8 +7,9 @@
 | 需求编号 | REQ-0111 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（LLM Proxy / Rock 中继） |
 | 所属 Plan | [LLM_PROXY_SESSION_PERSISTENCE_PLAN](../plan/LLM_PROXY_SESSION_PERSISTENCE_PLAN.md) |
-| 需求管理 ID | — |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 状态 | draft |
 | 创建日期 | 2026-11-21 |
 | 最后更新 | 2026-11-21 |

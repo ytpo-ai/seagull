@@ -29,7 +29,7 @@
 1. [x] 在 `docs/plan/` 新建本计划文档，并完成 requirement 拆解。
 2. [x] 在 `docs/requirement/` 新建对应 requirement，明确验收条件和影响范围。
 3. [x] 在 `docs/skill/` 新增 `project-feature-grounding.md`，定义 frontmatter、适用场景、读取顺序、输出契约。
-4. [x] 在 Skill 中固化“最小读取集 + 按需扩展”规则：优先 `docs/feature/INDEX.md`、目标功能文档、`docs/feature/RULES.md`，不足再扩展到 `docs/guide/`、`docs/technical/`。
+4. [x] 在 Skill 中固化“最小读取集 + 按需扩展”规则：优先 `docs/feature/_INDEX.md`、目标功能文档、`docs/feature/RULES.md`，不足再扩展到 `docs/guide/`、`docs/technical/`。
 5. [x] 更新 `docs/feature/AGENT_SKILL.md` 的需求追溯，登记本次 plan 与 requirement。
 6. [ ] 校验文档链接与命名规范，确保可通过 `skills/docs/sync` 同步。
 

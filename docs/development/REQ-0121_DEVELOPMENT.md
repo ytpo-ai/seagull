@@ -6,6 +6,9 @@
 |------|-----|
 | 需求编号 | REQ-0121（合并记录 REQ-0120 / REQ-0122） |
 | 所属 Plan | [ROCK_BOT_MANAGER_UI_ALIGN_PLAN](../plan/ROCK_BOT_MANAGER_UI_ALIGN_PLAN.md) |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 仓库 | `workspace/rock`（`@rock/rock-bot-manager`、`@rock/seagull-identity`、`@rock/rock-tasks`） |
 | 开发日期 | 2026-11-23 |

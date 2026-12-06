@@ -8,6 +8,7 @@
 | 关联 Requirement | [REQ-0154 Rock 项目管理页 + 项目本地目录自定义](../requirement/REQ-0154_ROCK_PROJECT_MANAGEMENT.md) |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [ROCK_PROJECT_MANAGEMENT_PLAN](../plan/ROCK_PROJECT_MANAGEMENT_PLAN.md) |
+| 所属项目 | rock |
 | Agent Name | dsh |
 | Agent Session | session-d233fd23-14b0-45f9-ae17-f754c9b02e03 |
 | 开发日期 | 2026-11-27 |

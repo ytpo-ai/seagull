@@ -70,7 +70,7 @@
 - 产品文档：`docs/product/MODEL_CHANNEL.md`
 - 技术文档：`docs/technical/MODEL_DATA_SYNC_AND_FILTERING.MD`
 - 确定性事实：`docs/product/ENUMS_AND_STATES.md` §13
-- API 文档：`docs/api/agents-api.md`（模型/渠道相关接口）
+- API 文档：`docs/api/AGENTS_API.md`（模型/渠道相关接口）
 
 ## 4. 相关代码文件
 

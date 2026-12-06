@@ -1,6 +1,14 @@
 # Development: REQ-0020_CLI_LAUNCH_LIFECYCLE（cli-headless spawn + 进程生命周期）
 
 > 关联 Plan：`docs/plan/SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN.md` · Requirement：`docs/requirement/REQ-0020_CLI_LAUNCH_LIFECYCLE.md`
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0020_DEVELOPMENT |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 
 ## 1. 结论
 

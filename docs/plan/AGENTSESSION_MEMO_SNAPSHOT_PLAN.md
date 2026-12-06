@@ -45,7 +45,7 @@
   - `frontend/src/services/orchestrationService.ts` - AgentSession 类型已包含 memoSnapshot
 
 - **文档**：
-  - `docs/api/legacy-api.md` - 补充 memoSnapshot 字段说明
+  - `docs/api/LEGACY_API.md` - 补充 memoSnapshot 字段说明
 
 ## 效果
 

@@ -7,7 +7,9 @@
 | 需求编号 | REQ-0074 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [ROCK_TASK_ARCHIVE_PLAN](../plan/ROCK_TASK_ARCHIVE_PLAN.md) |
-| 需求管理 ID | |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
 | 状态 | in-review |
 | 创建日期 | 2026-11-17 |
 | 最后更新 | 2026-11-17 |

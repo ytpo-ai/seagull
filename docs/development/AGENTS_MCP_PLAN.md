@@ -54,7 +54,7 @@
 
 ### 5) 文档更新
 
-- 已更新 API 文档：`docs/api/API.md`
+- 已更新 API 文档：`docs/api/_INDEX.md`
 - 已更新 README 的 Agent API 列表：`README.md`
 
 ## 测试与验证
@@ -275,7 +275,7 @@
 - 配置与映射：`agents map` 增加/规范 MCP 元信息字段。
 - API：新增或扩展 mcp 查询接口（列表、详情）。
 - 测试：新增服务与控制器测试，重点验证暴露过滤与字段完整性。
-- 文档：更新 `docs/api/API.md`、必要的使用文档与说明。
+- 文档：更新 `docs/api/_INDEX.md`、必要的使用文档与说明。
 
 ## 风险与依赖
 

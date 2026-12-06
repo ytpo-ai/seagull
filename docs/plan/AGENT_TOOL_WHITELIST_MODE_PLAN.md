@@ -38,7 +38,7 @@
 
 - 后端：`app/backend/apps/agents/src/modules/agents/agent.service.ts`
 - 前端：`frontend/src/pages/Agents.tsx`
-- 文档：`docs/api/agents-api.md`
+- 文档：`docs/api/AGENTS_API.md`
 
 ## 风险与依赖
 

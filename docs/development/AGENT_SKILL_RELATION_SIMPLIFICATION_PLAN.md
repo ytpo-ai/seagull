@@ -100,7 +100,7 @@
 
 - 计划文档：`docs/plan/AGENT_SKILL_RELATION_SIMPLIFICATION_PLAN.md`
 - 功能文档：`docs/feature/AGENT_SKILL.md`
-- API 文档：`docs/api/agents-api.md`
+- API 文档：`docs/api/AGENTS_API.md`
 - 日志文档：`docs/dailylog/day/2026-03-15.md`
 
 ## 风险与结论

@@ -140,7 +140,7 @@
 - 文档
   - `docs/feature/MESSAGE_CENTER.md`
   - 会议相关功能文档（若存在）
-  - `docs/api/legacy-api.md`
+  - `docs/api/LEGACY_API.md`
 
 ## 8. 风险与对策
 

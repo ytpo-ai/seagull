@@ -7,6 +7,9 @@
 | 关联 Requirement | [REQ-0089 Rock 接入 opencode v2 作为 agent 工具](../requirement/REQ-0089_ROCK_OPENCODE_WORKER.md) |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [ROCK_OPENCODE_WORKER_PLAN](../plan/ROCK_OPENCODE_WORKER_PLAN.md) |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
 | 开发日期 | 2026-11-19 |
 | 状态 | 已完成 |
 

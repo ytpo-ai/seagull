@@ -5,9 +5,9 @@
 | 字段 | 值 |
 |------|-----|
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（LLM Proxy / Rock 中继） |
-| 需求管理 ID | REQ-0111 |
-| 所属项目 | Seagull（apps/agents + frontend）；Rock（cloud-llm-adapter） |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 状态 | draft（开发待用户确认） |
 | 优先级 | high |
 | 创建日期 | 2026-11-21 |

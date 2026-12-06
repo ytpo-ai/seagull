@@ -1,6 +1,14 @@
 # Development: REQ-0022_SKILL_LIFECYCLE（Skill 生命周期重建）
 
 > 关联 Plan：`docs/plan/SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN.md` · Requirement：`docs/requirement/REQ-0022_SKILL_LIFECYCLE.md`
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0022_DEVELOPMENT |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session |  |
 
 ## 1. 结论
 

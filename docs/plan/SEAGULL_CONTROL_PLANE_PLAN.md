@@ -9,9 +9,9 @@
 |------|-----|
 | 所属 Feature | 跨模块：`AGENT_MEMO` / `AGENT_BOT` / `AGENT_RUNTIME` / `USAGE_BILLING` / `AGENT_SKILL` / `CHANNEL`（详见 §5 拆分） |
 | 上游产品文档 | [POSITIONING](../product/POSITIONING.md) · [DECISIONS](../product/DECISIONS.md) · [CEO_REVIEW](../product/CEO_REVIEW.md) |
-| 需求管理 ID | — |
-| 所属项目 | — |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 状态 | approved |
 | 优先级 | high |
 | 创建日期 | 2026-11-14 |

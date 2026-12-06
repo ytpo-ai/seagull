@@ -7,7 +7,7 @@
 | 需求编号 | REQ-0154 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [ROCK_PROJECT_MANAGEMENT_PLAN](../plan/ROCK_PROJECT_MANAGEMENT_PLAN.md) |
-| 需求管理 ID | — |
+| 所属项目 | rock |
 | Agent Name | dsh |
 | Agent Session | session-d233fd23-14b0-45f9-ae17-f754c9b02e03 |
 | 状态 | in-review |

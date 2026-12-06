@@ -82,7 +82,7 @@
 ## 文档更新
 
 - `README.md`
-- `docs/api/API.md`
+- `docs/api/_INDEX.md`
 - `docs/plan/archived/HUMAN_EXCLUSIVE_ASSISTANT_MEETING_PLAN.md`
 
 ## 验证结果

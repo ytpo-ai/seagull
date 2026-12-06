@@ -5,9 +5,9 @@
 | 字段 | 值 |
 |------|-----|
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md)（Rock / 外部 agent 工具服务） |
-| 需求管理 ID | —（本 plan 拆 2 个 requirement，见 §5） |
-| 所属项目 | — |
-| OpenCode Session | — |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session | — |
 | 状态 | draft |
 | 优先级 | high |
 | 创建日期 | 2026-11-25 |

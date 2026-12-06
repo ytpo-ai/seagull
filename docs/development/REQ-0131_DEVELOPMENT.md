@@ -7,7 +7,9 @@
 | 关联 Requirement | [REQ-0131](../requirement/REQ-0131_PROVIDER_LIST_PAGING.md) |
 | 所属 Feature | [Agent BOT Management](../feature/AGENT_BOT.md) |
 | 所属 Plan | [MODEL_CHANNEL_PROVIDER_UI_COMPLIANCE_PLAN](../plan/MODEL_CHANNEL_PROVIDER_UI_COMPLIANCE_PLAN.md) |
-| OpenCode Session | — |
+| 所属项目 | seagull |
+| Agent Name | dsh |
+| Agent Session | — |
 | 开发日期 | 2026-11-24 |
 | 状态 | 已完成 |
 

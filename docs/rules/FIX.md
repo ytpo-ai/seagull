@@ -10,12 +10,13 @@
 3. 先询问用户是否需要落盘 fix 文档到 `docs/fix/`
 
 **执行中**：
-4. 执行修复开发与验证
+4. 触发标准 Git workflow：创建 feature branch + worktree 隔离开发，执行修复开发与验证（见 `GIT_WORKFLOW.MD`）
 
 **结束后**：
-5. 修复完成后，按照 Git Commit 协议 提交代码（默认执行，无需询问）
+5. 修复完成后 commit + 分支收尾（见 `GIT_WORKFLOW.MD`，默认执行，无需询问）
 6. 提交后，将修复结果同步写入 fix 文档（若用户同意落盘）
 7. 如果 fix 关联某个 requirement，更新 requirement 文档的 fix 列表和 feature 追溯表
+8. 维护 dailylog（fix 环节执行后）
 
 ## 2. Fix 记录要求
 

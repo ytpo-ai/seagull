@@ -1,5 +1,14 @@
 # 开发记录：REQ-0084_CLOUD_BOT_REBIND_RULE
 
+## 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0084_DEVELOPMENT |
+| 所属项目 | rock |
+| Agent Name | dsh |
+| Agent Session |  |
+
 ## 1. 摘要
 
 云端 bot 重绑执行器规则：claimed 可重绑（`canRebind=true`）、assistant 不可重绑（`canRebind=false`）。

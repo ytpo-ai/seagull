@@ -8,6 +8,7 @@
 | 关联 Requirement | [REQ-0158 任务归档目录 tasks → .tasks + 启动迁移](../requirement/REQ-0158_ROCK_TASK_ARCHIVE_DOT_TASKS.md) |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
 | 所属 Plan | [ROCK_CLIENT_OPTIMIZATION_PLAN](../plan/ROCK_CLIENT_OPTIMIZATION_PLAN.md) |
+| 所属项目 | rock |
 | Agent Name | dsh |
 | Agent Session | session-b52e7e16-41ab-47c6-8699-55458888d747 |
 | 开发日期 | 2026-11-28 |
