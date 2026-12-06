@@ -18,6 +18,7 @@ import {
   AssistantTemplateModal,
   CreateAgentModal,
   EditAgentModal,
+  ExportAgentModal,
   getRoleDisplayName,
   getTierLabel,
   normalizeTier,
@@ -167,6 +168,7 @@ const Agents: React.FC = () => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingAgent, setEditingAgent] = useState<Agent | null>(null);
   const [templateAgent, setTemplateAgent] = useState<Agent | null>(null);
+  const [exportAgent, setExportAgent] = useState<Agent | null>(null);
   const [startingChatAgentId, setStartingChatAgentId] = useState('');
   const [avatarLoadErrors, setAvatarLoadErrors] = useState<Record<string, boolean>>({});
   const [claimAssignAgent, setClaimAssignAgent] = useState<Agent | null>(null);
@@ -283,6 +285,35 @@ const Agents: React.FC = () => {
 
   const handleDelete = (agent: Agent) => {
     setConfirmAction({ kind: 'delete', agent });
+  };
+
+  // 克隆：用该 bot 的配置创建新 bot（名称加「副本」后缀，丢弃身份/运行时字段）。
+  const handleClone = (agent: Agent) => {
+    const cloneName = `${agent.name} 副本`;
+    const payload = {
+      name: cloneName,
+      roleId: agent.roleId,
+      tier: agent.tier,
+      model: agent.model ? { ...agent.model } : undefined,
+      capabilities: [...(agent.capabilities || [])],
+      systemPrompt: agent.systemPrompt,
+      promptTemplateRef: agent.promptTemplateRef,
+      config: agent.config,
+      tools: [...(agent.tools || [])],
+      skills: [...(agent.skills || [])],
+      defaultActiveSkillIds: [...(agent.defaultActiveSkillIds || [])],
+      permissions: [...(agent.permissions || [])],
+      personality: agent.personality ? { ...agent.personality } : undefined,
+      learningAbility: agent.learningAbility,
+      apiKeyId: agent.apiKeyId,
+      projectId: agent.projectId,
+      isActive: true,
+    };
+
+    createAgentMutation.mutate(payload as any, {
+      onSuccess: () => showToast('success', `已克隆「${agent.name}」为「${cloneName}」`),
+      onError: (error) => showToast('error', getErrorMessage(error, '克隆失败，请稍后重试')),
+    });
   };
 
   const handleToggleActive = (agent: Agent) => {
@@ -452,6 +483,8 @@ const Agents: React.FC = () => {
                 setIsEditModalOpen(true);
               }}
               onDelete={() => handleDelete(agent)}
+              onClone={() => handleClone(agent)}
+              onExport={() => setExportAgent(agent)}
               isExclusiveAssistant={role?.code === 'human-exclusive-assistant'}
               onSetTemplate={() => setTemplateAgent(agent)}
               isClaimable={isClaimable}
@@ -582,6 +615,10 @@ const Agents: React.FC = () => {
           onClose={() => setTemplateAgent(null)}
           onChanged={() => refetchAgents()}
         />
+      )}
+
+      {exportAgent && (
+        <ExportAgentModal agent={exportAgent} onClose={() => setExportAgent(null)} />
       )}
 
       {claimAssignAgent && (

@@ -87,6 +87,10 @@ export interface AgentCardProps {
   onToggleActive: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  /** 克隆：用该 bot 的配置创建新 bot（REQ-0203） */
+  onClone: () => void;
+  /** 复制/导出 Bot JSON 配置（REQ-0204） */
+  onExport: () => void;
   /** 专属助理角色（human-exclusive-assistant）才展示「模版」入口 */
   isExclusiveAssistant: boolean;
   onSetTemplate: () => void;

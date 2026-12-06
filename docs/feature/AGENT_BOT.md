@@ -13,7 +13,7 @@
 1. 列表展示：Agent 以人物卡片形式展示，包含头像、名称、角色、状态、模型与工具数量。
 2. 头像兜底：当 Agent 未配置头像或头像加载失败时，展示默认头像。
 3. 创建 Agent：在创建弹窗中先完成基础信息，再进行模型设置与工具设置；模型设置位于工具设置上方。
-4. 快捷操作：每张卡片支持开始聊天、查看详情、启停、编辑、删除。
+4. 快捷操作：每张卡片支持开始聊天、查看详情、启停、编辑、删除；「⋯」更多操作菜单支持克隆（用当前 Bot 配置创建新 Bot）。
 5. Config 编辑：创建/编辑弹窗已隐藏 `config` JSON 输入区与「每日 Cost 额度」输入框（`budget`/`llm` 结构化交互 UI 待后续，`execution` opencode router 后续随 opencode 下线移除，见 `docs/TODO.md` TODO-007~009）。
 6. 工具权限可视化：创建/编辑 Agent 时，工具项显示 `requiredPermissions`，并提供“自动赋权”开关（默认开启），可在勾选工具时自动补齐 `agent.permissions`。
 7. 菜单归属：前端导航将“Role”入口挂载到“智能体管理”分组下，统一 Agent 与角色配置入口。
@@ -65,6 +65,8 @@
 | | [REQ-0200_BOT_LIST_CARD_REFACTOR](../requirement/REQ-0200_BOT_LIST_CARD_REFACTOR.md) | [开发记录](../development/REQ-0200_DEVELOPMENT.md) | — |
 | | [REQ-0201_BOT_CREATE_WIZARD_DETAIL](../requirement/REQ-0201_BOT_CREATE_WIZARD_DETAIL.md) | [开发记录](../development/REQ-0201_DEVELOPMENT.md) | — |
 | | [REQ-0202_BOT_CREATE_EDIT_MODAL_OPT](../requirement/REQ-0202_BOT_CREATE_EDIT_MODAL_OPT.md) | [开发记录](../development/REQ-0202_DEVELOPMENT.md) | — |
+| | [REQ-0203_BOT_CARD_CLONE](../requirement/REQ-0203_BOT_CARD_CLONE.md) | [开发记录](../development/REQ-0203_DEVELOPMENT.md) | — |
+| | [REQ-0204_BOT_JSON_IMPORT_EXPORT](../requirement/REQ-0204_BOT_JSON_IMPORT_EXPORT.md) | [开发记录](../development/REQ-0204_DEVELOPMENT.md) | — |
 
 ---
 
@@ -97,7 +99,7 @@
 
 | 文件 | 说明 |
 |------|------|
-| `api/agents-api.md` | Agent 创建/更新/查询接口口径 |
+| `api/AGENTS_API.md` | Agent 创建/更新/查询接口口径 |
 
 ---
 

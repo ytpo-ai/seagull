@@ -12,6 +12,7 @@ import projectService from '../../services/projectService';
 import type { AgentTier } from '../../services/agentService';
 import { useAgentFormSync } from './hooks/useAgentFormSync';
 import { useAgentToolFilter } from './hooks/useAgentToolFilter';
+import { ImportAgentPanel } from './ImportAgentPanel';
 import type { CreateAgentModalProps } from './types';
 import type { AIModel, Project } from '../../types';
 import {
@@ -47,6 +48,7 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
   onCreate,
 }) => {
   const { toast, showToast, clearToast } = useToast();
+  const [mode, setMode] = useState<'manual' | 'import'>('manual');
   const [step, setStep] = useState<CreateStep>('basic');
   const [autoGrantPermissions, setAutoGrantPermissions] = useState(true);
   const [importFromTemplate, setImportFromTemplate] = useState(false);
@@ -253,8 +255,38 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
       <div className="relative top-10 mx-auto p-6 border w-[600px] shadow-lg rounded-lg bg-card max-h-[90vh] overflow-y-auto">
         <h3 className="text-xl font-semibold text-foreground mb-6">创建新Agent</h3>
 
-        {/* 三步步骤指示 */}
-        <div className="mb-6 flex items-center gap-2">
+        {/* 创建模式切换：手动编辑（默认）/ 导入 JSON */}
+        <div className="mb-5 border-b border-border">
+          <nav className="-mb-px flex space-x-6">
+            <button
+              type="button"
+              onClick={() => setMode('manual')}
+              className={`py-2 text-sm font-medium border-b-2 ${
+                mode === 'manual'
+                  ? 'border-primary-600 text-primary-600'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              手动编辑
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('import')}
+              className={`py-2 text-sm font-medium border-b-2 ${
+                mode === 'import'
+                  ? 'border-primary-600 text-primary-600'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              导入
+            </button>
+          </nav>
+        </div>
+
+        {mode === 'manual' && (
+          <>
+            {/* 三步步骤指示 */}
+            <div className="mb-6 flex items-center gap-2">
           {STEP_ORDER.map((stepKey, index) => {
             const active = step === stepKey;
             const done = STEP_ORDER.indexOf(step) > index;
@@ -634,6 +666,17 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
             </div>
           </div>
         </form>
+          </>
+        )}
+
+        {mode === 'import' && (
+          <ImportAgentPanel
+            businessRoles={businessRoles}
+            isLoading={isLoading}
+            onCreate={onCreate}
+            onCancel={onClose}
+          />
+        )}
       </div>
 
       {toast && <Toast toast={toast} onClose={clearToast} />}

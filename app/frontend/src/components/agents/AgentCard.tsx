@@ -2,7 +2,9 @@ import React, { Fragment } from 'react';
 import { Menu, Transition } from '@headlessui/react';
 import {
   ChatBubbleLeftRightIcon,
+  ClipboardDocumentIcon,
   CpuChipIcon,
+  DocumentDuplicateIcon,
   EllipsisHorizontalIcon,
   FolderIcon,
   PencilIcon,
@@ -34,6 +36,8 @@ export const AgentCard: React.FC<AgentCardProps> = ({
   onToggleActive,
   onEdit,
   onDelete,
+  onClone,
+  onExport,
   isExclusiveAssistant,
   onSetTemplate,
   isClaimable,
@@ -228,6 +232,32 @@ export const AgentCard: React.FC<AgentCardProps> = ({
                     >
                       <PowerIcon className="h-4 w-4" />
                       {agent.isActive ? '停用' : '启用'}
+                    </button>
+                  )}
+                </Menu.Item>
+                <Menu.Item>
+                  {({ active }) => (
+                    <button
+                      onClick={onClone}
+                      className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground ${
+                        active ? 'bg-muted' : ''
+                      }`}
+                    >
+                      <DocumentDuplicateIcon className="h-4 w-4" />
+                      克隆
+                    </button>
+                  )}
+                </Menu.Item>
+                <Menu.Item>
+                  {({ active }) => (
+                    <button
+                      onClick={onExport}
+                      className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground ${
+                        active ? 'bg-muted' : ''
+                      }`}
+                    >
+                      <ClipboardDocumentIcon className="h-4 w-4" />
+                      复制
                     </button>
                   )}
                 </Menu.Item>
