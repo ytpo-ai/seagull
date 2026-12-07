@@ -9,6 +9,30 @@ export interface SkillPagedResponse {
   totalPages: number;
 }
 
+export interface SkillDocChange {
+  slug: string;
+  name: string;
+  fileName: string;
+  filePath: string;
+  changeType: 'new' | 'updated';
+  changedFields: string[];
+}
+
+export interface SkillDocChangeSet {
+  scanned: number;
+  unchanged: number;
+  changes: SkillDocChange[];
+}
+
+export interface SkillDocSyncResult {
+  scanned: number;
+  inserted: number;
+  updated: number;
+  skipped: number;
+  failed: number;
+  synced: string[];
+}
+
 export const skillService = {
   async getSkills(filters?: { status?: string; category?: string; search?: string }): Promise<Skill[]> {
     const response = await api.get('/skills', { params: filters });
@@ -49,6 +73,8 @@ export const skillService = {
     metadata?: Record<string, any>;
     content?: string;
     contentType?: string;
+    builtinForAllBots?: boolean;
+    deployToExecutor?: boolean;
     sourceHash: string;
     raw?: string;
   }> {
@@ -104,8 +130,13 @@ export const skillService = {
     return response.data;
   },
 
-  async syncDocs(): Promise<{ scanned: number; inserted: number; updated: number; skipped: number; failed: number }> {
-    const response = await api.post('/skills/docs/sync');
+  async detectDocChanges(): Promise<SkillDocChangeSet> {
+    const response = await api.get('/skills/docs/changes');
+    return response.data;
+  },
+
+  async syncDocs(slugs?: string[]): Promise<SkillDocSyncResult> {
+    const response = await api.post('/skills/docs/sync', { slugs });
     return response.data;
   },
 

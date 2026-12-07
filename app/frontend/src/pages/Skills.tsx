@@ -12,7 +12,7 @@ import {
   WrenchScrewdriverIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
-import { skillService, SkillPagedResponse } from '../services/skillService';
+import { skillService, SkillDocChange, SkillPagedResponse } from '../services/skillService';
 import { agentService } from '../services/agentService';
 import { promptRegistryService } from '../services/promptRegistryService';
 import projectService from '../services/projectService';
@@ -24,7 +24,6 @@ import Toast from '../components/Toast';
 import { useToast } from '../hooks/useToast';
 
 const statusOptions: Array<Skill['status']> = ['active', 'experimental', 'deprecated', 'disabled', 'candidate'];
-const skillCategoryOptions = ['meeting', 'plan', 'discussion', 'general'] as const;
 
 const statusLabelMap: Record<Skill['status'], string> = {
   active: '启用',
@@ -42,50 +41,83 @@ const statusBadgeVariant: Record<Skill['status'], BadgeVariant> = {
   candidate: 'info',
 };
 
-const categoryLabelMap: Record<string, string> = {
-  meeting: '会议',
-  plan: '计划',
-  discussion: '讨论',
-  general: '通用',
-};
-
 const ACTIVATION_RULES = ['must', 'no', 'enable'] as const;
 
 const activationTagTip =
   '激活标签格式「level:label:rule」：level 为匹配层级（1/2/3…，从小到大逐层求值），label 为匹配关键词，rule 为匹配规则。\n' +
   '· no：命中即禁用（不注入）。\n· must：必须命中才启用，未命中即禁用。\n· enable：命中作为启用提示（不阻断）。';
 
-const normalizeCategory = (category: string | undefined | null): string => {
-  const normalized = String(category || '').trim();
-  if (!normalized) return 'general';
-  return categoryLabelMap[normalized] ? normalized : 'general';
-};
-
-const formatCategory = (category: string): string => {
-  return categoryLabelMap[category] || category || '未分类';
-};
-
 const sortOptions = [
   { value: 'updatedAt:desc', label: '更新时间（新→旧）' },
   { value: 'updatedAt:asc', label: '更新时间（旧→新）' },
   { value: 'name:asc', label: '名称 A→Z' },
   { value: 'name:desc', label: '名称 Z→A' },
-  { value: 'category:asc', label: '分类 A→Z' },
 ] as const;
 
-type SortField = 'updatedAt' | 'name' | 'category';
+type SortField = 'updatedAt' | 'name';
 type SortOrder = 'asc' | 'desc';
 
 interface SkillFormPayload {
   name: string;
   description: string;
-  category: string;
   tags: string[];
   projectId?: string;
   status: Skill['status'];
   content: string;
   metadata?: Record<string, any>;
+  builtinForAllBots: boolean;
+  deployToExecutor: boolean;
 }
+
+const CHANGED_FIELD_LABELS: Record<string, string> = {
+  content: '正文',
+  description: '描述',
+  name: '名称',
+  tags: '标签',
+  status: '状态',
+  projectId: '项目',
+  metadata: '元数据',
+  builtinForAllBots: '全员内置',
+  deployToExecutor: '部署执行器',
+  category: '类别',
+  contentType: '内容类型',
+  contentHash: '内容哈希',
+  contentSize: '内容大小',
+};
+
+const DEVELOPER_FLAG_COPY = {
+  builtinForAllBots: {
+    label: '全员 bot 默认内置',
+    tip: '勾选后，所有 bot（含专属助理）在创建与 seed 导入时自动绑定并默认激活该 skill；勾选当刻会回填给现存 bot。取消勾选不会自动解绑已绑定的 bot，需要时请到「Agent 绑定」Tab 手动解绑。',
+  },
+  deployToExecutor: {
+    label: '部署到执行 Agent',
+    tip: '勾选后，当 Rock 部署绑定了该 skill 的 bot 时，会把该 skill 安装到执行器的 skill 目录（dsh ~/.dsh/skills、codex ~/.codex/skills、opencode ~/.config/opencode/skill），供执行 agent 使用。适合工作指导类 skill（如 seagull-bot-rd-worker）。',
+  },
+} as const;
+
+const DeveloperFlagsEditor: React.FC<{
+  values: { builtinForAllBots: boolean; deployToExecutor: boolean };
+  onChange: (patch: Partial<Pick<SkillFormPayload, 'builtinForAllBots' | 'deployToExecutor'>>) => void;
+}> = ({ values, onChange }) => (
+  <div className="space-y-3 rounded-md border border-border bg-muted/40 p-3">
+    <p className="text-xs font-medium text-muted-foreground">开发者属性</p>
+    {(['builtinForAllBots', 'deployToExecutor'] as const).map((key) => (
+      <label key={key} className="block">
+        <span className="inline-flex items-center text-sm text-foreground">
+          <input
+            type="checkbox"
+            checked={values[key]}
+            onChange={(e) => onChange({ [key]: e.target.checked })}
+            className="h-4 w-4 rounded border-input text-primary-600 focus:ring-primary-500"
+          />
+          <span className="ml-2">{DEVELOPER_FLAG_COPY[key].label}</span>
+        </span>
+        <span className="mt-1 block pl-6 text-xs text-muted-foreground">{DEVELOPER_FLAG_COPY[key].tip}</span>
+      </label>
+    ))}
+  </div>
+);
 
 interface ActivationTagDraft {
   level: string;
@@ -211,6 +243,100 @@ const TagsEditor: React.FC<{ value: string[]; onChange: (tags: string[]) => void
   );
 };
 
+const SkillSeedChangesDialog: React.FC<{
+  open: boolean;
+  changes: SkillDocChange[];
+  scanned: number;
+  unchanged: number;
+  selectedSlugs: string[];
+  loading: boolean;
+  onChangeSelected: (slugs: string[]) => void;
+  onClose: () => void;
+  onConfirm: () => void;
+}> = ({ open, changes, scanned, unchanged, selectedSlugs, loading, onChangeSelected, onClose, onConfirm }) => {
+  if (!open) return null;
+  const selected = new Set(selectedSlugs);
+  const allSelected = changes.length > 0 && selectedSlugs.length === changes.length;
+
+  const toggle = (slug: string, checked: boolean) => {
+    const next = new Set(selected);
+    if (checked) next.add(slug);
+    else next.delete(slug);
+    onChangeSelected(changes.map((item) => item.slug).filter((item) => next.has(item)));
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label="检测 Skills 变更">
+      <div className="flex max-h-[85%] w-full max-w-3xl flex-col rounded-lg bg-card shadow-xl">
+        <div className="flex items-center justify-between border-b border-border px-6 py-4">
+          <div>
+            <h3 className="text-lg font-semibold text-foreground">检测 Skills</h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              扫描 {scanned} 个 seed skill，{unchanged} 个已是最新，{changes.length} 个待同步
+            </p>
+          </div>
+          <button onClick={onClose} className="rounded p-1 text-muted-foreground hover:bg-muted" aria-label="关闭">
+            <XMarkIcon className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between border-b border-border px-6 py-3">
+          <label className="inline-flex items-center text-sm text-foreground">
+            <input
+              type="checkbox"
+              checked={allSelected}
+              onChange={(e) => onChangeSelected(e.target.checked ? changes.map((item) => item.slug) : [])}
+              className="h-4 w-4 rounded border-input text-primary-600 focus:ring-primary-500"
+            />
+            <span className="ml-2">全选</span>
+          </label>
+          <p className="text-xs text-muted-foreground">同步会覆盖系统中同名 skill 的正文与元数据</p>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-6 py-3">
+          <div className="space-y-2">
+            {changes.map((item) => (
+              <label key={item.slug} className="flex items-start gap-3 rounded-md border border-border px-3 py-2 hover:bg-muted">
+                <input
+                  type="checkbox"
+                  checked={selected.has(item.slug)}
+                  onChange={(e) => toggle(item.slug, e.target.checked)}
+                  className="mt-1 h-4 w-4 rounded border-input text-primary-600 focus:ring-primary-500"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium text-foreground">{item.name}</span>
+                    <Badge variant={item.changeType === 'new' ? 'info' : 'warning'}>
+                      {item.changeType === 'new' ? '新增' : '更新'}
+                    </Badge>
+                  </span>
+                  <span className="mt-0.5 block truncate text-xs text-muted-foreground">{item.fileName}</span>
+                  {item.changedFields.length > 0 && (
+                    <span className="mt-1 flex flex-wrap gap-1">
+                      {item.changedFields.map((field) => (
+                        <span key={field} className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+                          {CHANGED_FIELD_LABELS[field] || field}
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-2 border-t border-border px-6 py-3">
+          <Button variant="secondary" onClick={onClose}>取消</Button>
+          <Button variant="primary" loading={loading} disabled={selectedSlugs.length === 0} onClick={onConfirm}>
+            同步 {selectedSlugs.length} 项
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const patchSkillInCache = (cached: SkillPagedResponse | Skill[] | undefined, skillId: string, updates: Partial<Skill>): any => {
   if (!cached) return cached;
   if (Array.isArray(cached)) {
@@ -229,7 +355,6 @@ const Skills: React.FC = () => {
   const { toast, showToast, clearToast } = useToast();
 
   const [statusFilter, setStatusFilter] = useState<string>(searchParams.get('status') || '');
-  const [categoryFilter, setCategoryFilter] = useState<string>(searchParams.get('category') || '');
   const [projectFilter, setProjectFilter] = useState<string>(searchParams.get('projectId') || '');
   const [searchKeyword, setSearchKeyword] = useState(searchParams.get('search') || '');
   const [debouncedSearchKeyword, setDebouncedSearchKeyword] = useState('');
@@ -245,6 +370,9 @@ const Skills: React.FC = () => {
   const [activeSkillId, setActiveSkillId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'detail' | 'binding'>('detail');
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+
+  const [pendingChanges, setPendingChanges] = useState<{ changes: SkillDocChange[]; scanned: number; unchanged: number } | null>(null);
+  const [selectedChangeSlugs, setSelectedChangeSlugs] = useState<string[]>([]);
 
   const [deleteTarget, setDeleteTarget] = useState<Skill | null>(null);
   const [lifecycleAction, setLifecycleAction] = useState<{ skill: Skill; action: 'promote' | 'reject' | 'deprecate' } | null>(null);
@@ -269,10 +397,9 @@ const Skills: React.FC = () => {
   }, [roles]);
 
   const { data: skillsPagedRaw, isLoading: skillsLoading, isError: skillsError, error: skillsErrorDetail, refetch: refetchSkills } = useQuery(
-    ['skills-paged', statusFilter, categoryFilter, projectFilter, debouncedSearchKeyword, currentPage, pageSize, sort.field, sort.order],
+    ['skills-paged', statusFilter, projectFilter, debouncedSearchKeyword, currentPage, pageSize, sort.field, sort.order],
     () => skillService.getSkillsPaged({
       status: statusFilter || undefined,
-      category: categoryFilter || undefined,
       projectId: projectFilter || undefined,
       search: debouncedSearchKeyword || undefined,
       sort: sort.field,
@@ -293,7 +420,7 @@ const Skills: React.FC = () => {
   const skills: Skill[] = (normalizedSkillsPaged?.items || []) as Skill[];
   const total = normalizedSkillsPaged?.total || 0;
   const totalPages = normalizedSkillsPaged?.totalPages || 1;
-  const hasActiveSkillFilters = Boolean(statusFilter || categoryFilter || projectFilter || searchKeyword.trim());
+  const hasActiveSkillFilters = Boolean(statusFilter || projectFilter || searchKeyword.trim());
 
   const { data: activeSkillDetail, isFetching: activeSkillLoading } = useQuery(
     ['skill-detail', activeSkillId],
@@ -308,7 +435,7 @@ const Skills: React.FC = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [statusFilter, categoryFilter, projectFilter, debouncedSearchKeyword, pageSize]);
+  }, [statusFilter, projectFilter, debouncedSearchKeyword, pageSize]);
 
   useEffect(() => {
     if (currentPage > totalPages) setCurrentPage(totalPages);
@@ -317,14 +444,13 @@ const Skills: React.FC = () => {
   useEffect(() => {
     const params = new URLSearchParams();
     if (statusFilter) params.set('status', statusFilter);
-    if (categoryFilter) params.set('category', categoryFilter);
     if (projectFilter) params.set('projectId', projectFilter);
     if (searchKeyword.trim()) params.set('search', searchKeyword.trim());
     if (currentPage > 1) params.set('page', String(currentPage));
     if (pageSize !== 10) params.set('pageSize', String(pageSize));
     const next = params.toString();
     if (next !== searchParams.toString()) setSearchParams(params, { replace: true });
-  }, [statusFilter, categoryFilter, projectFilter, searchKeyword, currentPage, pageSize, searchParams, setSearchParams]);
+  }, [statusFilter, projectFilter, searchKeyword, currentPage, pageSize, searchParams, setSearchParams]);
 
   const createSkillMutation = useMutation(skillService.createSkill, {
     onSuccess: () => {
@@ -393,11 +519,29 @@ const Skills: React.FC = () => {
     },
   );
 
-  const syncDocsMutation = useMutation(skillService.syncDocs, {
+  const detectChangesMutation = useMutation(skillService.detectDocChanges, {
     onSuccess: (result) => {
-      showToast('success', `同步完成：扫描 ${result.scanned}，新增 ${result.inserted}，更新 ${result.updated}，跳过 ${result.skipped}，失败 ${result.failed}`);
+      if (!result.changes.length) {
+        showToast('success', 'seed skills 已是最新');
+        return;
+      }
+      setPendingChanges({ changes: result.changes, scanned: result.scanned, unchanged: result.unchanged });
+      setSelectedChangeSlugs(result.changes.map((item) => item.slug));
+    },
+    onError: (error) => {
+      const message = (error as any)?.response?.data?.message || (error as Error).message || '检测失败，请稍后重试';
+      showToast('error', message);
+    },
+  });
+
+  const syncDocsMutation = useMutation((slugs: string[]) => skillService.syncDocs(slugs), {
+    onSuccess: (result) => {
+      showToast('success', `同步完成：新增 ${result.inserted}，更新 ${result.updated}，跳过 ${result.skipped}，失败 ${result.failed}`);
       queryClient.invalidateQueries('skills-paged');
       queryClient.invalidateQueries('skills-all');
+      queryClient.invalidateQueries('all-skill-agents');
+      setPendingChanges(null);
+      setSelectedChangeSlugs([]);
     },
     onError: (error) => {
       const message = (error as any)?.response?.data?.message || (error as Error).message || '同步失败，请稍后重试';
@@ -441,7 +585,6 @@ const Skills: React.FC = () => {
 
   const resetSkillFilters = () => {
     setStatusFilter('');
-    setCategoryFilter('');
     setProjectFilter('');
     setSearchKeyword('');
     setCurrentPage(1);
@@ -479,9 +622,9 @@ const Skills: React.FC = () => {
           <p className="mt-1 text-sm text-muted-foreground">管理技能库、Agent 绑定与文档同步</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="secondary" onClick={() => syncDocsMutation.mutate()} loading={syncDocsMutation.isLoading}>
+          <Button variant="secondary" onClick={() => detectChangesMutation.mutate()} loading={detectChangesMutation.isLoading}>
             <ArrowPathIcon className="h-4 w-4" />
-            同步文档
+            检测 Skills
           </Button>
           <Button variant="primary" onClick={() => setIsCreateOpen(true)}>
             <PlusIcon className="h-4 w-4" />
@@ -516,16 +659,6 @@ const Skills: React.FC = () => {
               <option value="">全部状态</option>
               {statusOptions.map((status) => (
                 <option key={status} value={status}>{statusLabelMap[status]}</option>
-              ))}
-            </select>
-            <select
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              className="rounded-md border border-border bg-card px-3 py-1.5 text-sm text-foreground"
-            >
-              <option value="">全部分类</option>
-              {skillCategoryOptions.map((category) => (
-                <option key={category} value={category}>{formatCategory(category)}</option>
               ))}
             </select>
             <input
@@ -578,7 +711,6 @@ const Skills: React.FC = () => {
             <thead>
               <tr className="border-b text-left text-muted-foreground">
                 <th className="py-2 pr-3 font-medium">名称</th>
-                <th className="py-2 pr-3 font-medium">分类</th>
                 <th className="py-2 pr-3 font-medium">项目</th>
                 <th className="py-2 pr-3 font-medium">状态</th>
                 <th className="py-2 pr-3 font-medium">归属 Agent</th>
@@ -590,15 +722,24 @@ const Skills: React.FC = () => {
               {skills.map((skill) => (
                 <tr key={skill.id} className="border-b last:border-0">
                   <td className="py-2.5 pr-3">
-                    <button
-                      onClick={() => { setActiveSkillId(skill.id); setActiveTab('detail'); }}
-                      className="font-medium text-foreground hover:text-primary"
-                    >
-                      {skill.name}
-                    </button>
-                  </td>
-                  <td className="py-2.5 pr-3">
-                    <Badge variant="neutral">{formatCategory(skill.category)}</Badge>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        onClick={() => { setActiveSkillId(skill.id); setActiveTab('detail'); }}
+                        className="font-medium text-foreground hover:text-primary"
+                      >
+                        {skill.name}
+                      </button>
+                      {skill.builtinForAllBots && (
+                        <span title="全员 bot 默认内置：所有 bot（含专属助理）创建/seed 导入时自动绑定并默认激活">
+                          <Badge variant="info">全员内置</Badge>
+                        </span>
+                      )}
+                      {skill.deployToExecutor && (
+                        <span title="部署执行器：Rock 部署绑定了该 skill 的 bot 时，安装到执行器 skill 目录">
+                          <Badge variant="warning">部署执行器</Badge>
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="py-2.5 pr-3 text-muted-foreground">
                     {skill.projectId ? (projects.find((p) => p.id === skill.projectId)?.name || skill.projectId) : '全局'}
@@ -720,6 +861,18 @@ const Skills: React.FC = () => {
         variant={lifecycleAction?.action === 'promote' ? 'default' : 'danger'}
         loading={reviewSkillMutation.isLoading || deprecateSkillMutation.isLoading}
       />
+
+      <SkillSeedChangesDialog
+        open={!!pendingChanges}
+        changes={pendingChanges?.changes || []}
+        scanned={pendingChanges?.scanned || 0}
+        unchanged={pendingChanges?.unchanged || 0}
+        selectedSlugs={selectedChangeSlugs}
+        loading={syncDocsMutation.isLoading}
+        onChangeSelected={setSelectedChangeSlugs}
+        onClose={() => { setPendingChanges(null); setSelectedChangeSlugs([]); }}
+        onConfirm={() => syncDocsMutation.mutate(selectedChangeSlugs)}
+      />
     </div>
   );
 };
@@ -752,7 +905,8 @@ const SkillDetailDrawer: React.FC<{
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const [saveError, setSaveError] = useState('');
   const [form, setForm] = useState<SkillFormPayload>({
-    name: '', description: '', category: 'general', tags: [], status: 'active', content: '', metadata: {},
+    name: '', description: '', tags: [], status: 'active', content: '', metadata: {},
+    builtinForAllBots: false, deployToExecutor: false,
   });
   const [fullMd, setFullMd] = useState('');
 
@@ -777,12 +931,13 @@ const SkillDetailDrawer: React.FC<{
     setForm({
       name: skill.name,
       description: skill.description,
-      category: normalizeCategory(skill.category),
       tags: skill.tags || [],
       projectId: skill.projectId || '',
       status: skill.status,
       content: skill.content || '',
       metadata: skill.metadata || {},
+      builtinForAllBots: skill.builtinForAllBots === true,
+      deployToExecutor: skill.deployToExecutor === true,
     });
     setFullMd(String((skill.metadata as any)?.rawMd || skill.content || ''));
     setSaveError('');
@@ -877,12 +1032,6 @@ const SkillDetailDrawer: React.FC<{
                   <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground" rows={3} placeholder="描述" />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-muted-foreground">分类</label>
-                  <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground">
-                    {skillCategoryOptions.map((category) => <option key={category} value={category}>{formatCategory(category)}</option>)}
-                  </select>
-                </div>
-                <div>
                   <label className="mb-1 block text-xs font-medium text-muted-foreground">标签</label>
                   <TagsEditor value={form.tags} onChange={(tags) => setForm({ ...form, tags })} />
                 </div>
@@ -894,6 +1043,11 @@ const SkillDetailDrawer: React.FC<{
                 </div>
               </div>
             </div>
+
+            <DeveloperFlagsEditor
+              values={{ builtinForAllBots: form.builtinForAllBots, deployToExecutor: form.deployToExecutor }}
+              onChange={(patch) => setForm({ ...form, ...patch })}
+            />
 
             <div className="flex justify-end">
               <Button
@@ -908,12 +1062,13 @@ const SkillDetailDrawer: React.FC<{
                     await onSave({
                       name: form.name.trim(),
                       description: form.description.trim(),
-                      category: normalizeCategory(form.category),
                       projectId: form.projectId || undefined,
                       status: form.status,
                       tags: form.tags,
                       content: parsed.content || '',
                       metadata: { ...(parsed.metadata || {}), rawMd: fullMd },
+                      builtinForAllBots: form.builtinForAllBots,
+                      deployToExecutor: form.deployToExecutor,
                     });
                   } catch (error) {
                     const message = (error as any)?.response?.data?.message || (error as Error).message || '保存失败，请稍后重试';
@@ -1005,7 +1160,8 @@ const SkillCreateWizard: React.FC<{
   const [url, setUrl] = useState('');
 
   const [form, setForm] = useState<SkillFormPayload>({
-    name: '', description: '', category: 'general', tags: [], status: 'active', content: '', metadata: {},
+    name: '', description: '', tags: [], status: 'active', content: '', metadata: {},
+    builtinForAllBots: false, deployToExecutor: false,
   });
   const [rawMd, setRawMd] = useState('');
 
@@ -1030,7 +1186,7 @@ const SkillCreateWizard: React.FC<{
     setFileContent('');
     setUrl('');
     setRawMd('');
-    setForm({ name: '', description: '', category: 'general', tags: [], status: 'active', content: '', metadata: {} });
+    setForm({ name: '', description: '', tags: [], status: 'active', content: '', metadata: {}, builtinForAllBots: false, deployToExecutor: false });
     setSelectedScene('');
     setSelectedRole('');
   }, [open]);
@@ -1043,12 +1199,13 @@ const SkillCreateWizard: React.FC<{
 
   if (!open) return null;
 
-  const applyParsed = (parsed: { name?: string; description?: string; category?: string; tags?: string[]; projectId?: string; status?: Skill['status']; metadata?: Record<string, any>; content?: string; sourceHash: string; raw?: string }, sourceMeta: Record<string, any>) => {
+  const applyParsed = (parsed: { name?: string; description?: string; tags?: string[]; projectId?: string; status?: Skill['status']; metadata?: Record<string, any>; content?: string; sourceHash: string; raw?: string; builtinForAllBots?: boolean; deployToExecutor?: boolean }, sourceMeta: Record<string, any>) => {
     setForm((prev) => ({
       ...prev,
       name: parsed.name || prev.name,
       description: parsed.description || prev.description,
-      category: parsed.category ? normalizeCategory(parsed.category) : prev.category,
+      ...(parsed.builtinForAllBots === true ? { builtinForAllBots: true } : {}),
+      ...(parsed.deployToExecutor === true ? { deployToExecutor: true } : {}),
       tags: parsed.tags || prev.tags,
       projectId: parsed.projectId || prev.projectId || '',
       status: parsed.status || 'active',
@@ -1133,7 +1290,6 @@ const SkillCreateWizard: React.FC<{
       ...form,
       name: form.name.trim(),
       description: form.description.trim(),
-      category: normalizeCategory(form.category),
       projectId: form.projectId || undefined,
       tags: form.tags,
       metadata,
@@ -1232,12 +1388,6 @@ const SkillCreateWizard: React.FC<{
                   <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground" rows={3} placeholder="描述" />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-muted-foreground">分类</label>
-                  <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground">
-                    {skillCategoryOptions.map((category) => <option key={category} value={category}>{formatCategory(category)}</option>)}
-                  </select>
-                </div>
-                <div>
                   <label className="mb-1 block text-xs font-medium text-muted-foreground">标签</label>
                   <TagsEditor value={form.tags} onChange={(tags) => setForm({ ...form, tags })} />
                 </div>
@@ -1247,6 +1397,10 @@ const SkillCreateWizard: React.FC<{
                     {statusOptions.map((status) => <option key={status} value={status}>{statusLabelMap[status]}</option>)}
                   </select>
                 </div>
+                <DeveloperFlagsEditor
+                  values={{ builtinForAllBots: form.builtinForAllBots, deployToExecutor: form.deployToExecutor }}
+                  onChange={(patch) => setForm({ ...form, ...patch })}
+                />
                 {importedFrom && (
                   <p className="rounded-md border border-border bg-muted px-3 py-2 text-xs text-muted-foreground">
                     来源：{importedFrom.source === 'file' ? `本地文件 ${importedFrom.path}` : importedFrom.source === 'url' ? importedFrom.url : `prompt 库 ${importedFrom.scene}/${importedFrom.role}`}

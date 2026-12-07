@@ -241,6 +241,10 @@ export interface Skill {
   contentSize?: number;
   contentUpdatedAt?: string;
   metadataUpdatedAt?: string;
+  /** 全员 bot 默认内置（创建 bot / seed 导入自动绑定并默认激活）。 */
+  builtinForAllBots?: boolean;
+  /** 部署到执行 Agent（Rock 部署时安装到执行器 skill 目录）。 */
+  deployToExecutor?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }
