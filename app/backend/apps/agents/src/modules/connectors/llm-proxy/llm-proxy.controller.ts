@@ -169,6 +169,27 @@ export class LlmProxyController {
     }
   }
 
+  /** Rock 部署清单：该 bot 绑定的「部署到执行 Agent」skill（含完整 markdown，REQ-0207/REQ-0208）。 */
+  @Get('bots/:agentBotId/deploy-skills')
+  async deploySkillsForBot(
+    @Req() req: Request,
+    @Res() res: Response,
+    @Param('agentBotId') agentBotId: string,
+  ): Promise<void> {
+    const identity = await this.resolveConnectorIdentity(req);
+    if (!identity) {
+      return this.writeError(res, 401, 'Invalid Connector Key');
+    }
+
+    try {
+      const skills = await this.llmProxyService.listDeploySkillsForBot(identity.employeeId, agentBotId);
+      res.status(200).json({ skills });
+    } catch (error) {
+      const status = this.resolveErrorStatus(error);
+      this.writeError(res, status, this.errMsg(error));
+    }
+  }
+
   /** 非流式直通：上游原始响应体原样转发（成功）或原样错误转发（失败）。 */
   private async handlePassthroughComplete(
     res: Response,
