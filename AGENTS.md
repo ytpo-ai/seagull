@@ -36,7 +36,7 @@ Agent 承担 5 项核心职责，其中 1~3 为**通用职责**（跨项目一�
 
 - `plan`：创建新需求、构建新功能 → 按计划流程执行
 - `fix`：修复已有问题（报错、回归、异常行为）→ 按修复流程执行
-- `enhance`：补充已有 plan 中的不足 → **不新建 plan**，而是在已有 plan 中增加内容
+- `enhance`：补充已有 plan 中的不足 → **不新建 plan**（在已有 plan 中增加内容），但仍新增 requirement 以分配开发任务（1 requirement = 1 开发任务）
 - 同时包含多类诉求 → 以当前主诉求优先；必要时拆多阶段（如先 fix 后 plan，或先 plan 后 fix）
 
 ### 1.2 Plan 的执行模式（分段为标准）
@@ -57,6 +57,7 @@ Agent 承担 5 项核心职责，其中 1~3 为**通用职责**（跨项目一�
 每种场景都有标准流程：**开始前**做好上下文准备，**结束后**做好收尾与追溯。详细步骤：
 
 - Plan 流程（分段为标准）→ `docs/rules/PLAN.md`
+- Enhance 流程 → 复用 `docs/rules/PLAN.md`（不新建 plan，在已有 plan 中增补 + 新增 requirement）
 - Fix 流程 → `docs/rules/FIX.md`
 
 共性要求：
