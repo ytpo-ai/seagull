@@ -32,7 +32,8 @@ export interface ResponsesFunctionCall {
 export interface ResponsesFunctionCallOutput {
   type: 'function_call_output';
   call_id: string;
-  output: string;
+  /** 工具结果：纯字符串或 content parts（如 `[{ type: 'input_text', text }]`）。 */
+  output: string | Array<{ type: string; [key: string]: unknown }>;
 }
 
 export type ResponsesInputItem =

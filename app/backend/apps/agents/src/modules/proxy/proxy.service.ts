@@ -1,6 +1,7 @@
 import { Injectable, Logger, HttpException, HttpStatus } from '@nestjs/common';
 import { fetch as undiciFetch } from 'undici';
 import { getProxyDispatcher } from '@libs/infra';
+import { WireProtocol, resolveProviderEndpoints } from '@libs/contracts';
 import { EncryptionUtil } from '../../../../../src/shared/utils/encryption.util';
 import { Provider, ProviderDocument } from '../../schemas/provider.schema';
 import { ModelRegistry } from '../../schemas/model-registry.schema';
@@ -64,6 +65,15 @@ export interface StreamOptions {
   onToken: (token: string) => void;
   onToolCall?: (delta: StreamToolCallDelta) => void;
   signal?: AbortSignal;
+}
+
+/** 上游原始透传响应（全协议直通，不做 chat 归一化/解析）。 */
+export interface ProxyPassthroughResult {
+  ok: boolean;
+  status: number;
+  headers: Record<string, string>;
+  body: AsyncIterable<Uint8Array> | null;
+  text: () => Promise<string>;
 }
 
 @Injectable()
@@ -395,6 +405,87 @@ export class ProxyService {
       finishReason: finishReason || 'stop',
       model: model.model,
     };
+  }
+
+  /**
+   * 全协议直通：按 wire 协议把原始请求体转发到上游对应端点，不做 chat 归一化、不解析响应。
+   *
+   * 调用方负责：鉴权/额度/路由已完成，`body.model` 已替换为上游模型名。
+   * 与 `chat`/`streamChat` 的区别：不经过 `responsesToChatRequest`/`anthropicToChatRequest` 翻译，
+   * 也不经过 adapter 的 chat↔native 二次转换；响应原样返回（流式透传 body 流，非流式透传 text）。
+   */
+  async passthrough(
+    provider: ProviderDocument,
+    protocol: WireProtocol,
+    body: Record<string, unknown>,
+    signal?: AbortSignal,
+  ): Promise<ProxyPassthroughResult> {
+    const apiKey = EncryptionUtil.decrypt(provider.apiKeyCiphertext);
+    const { url, headers } = this.buildPassthroughRequest(provider, protocol, apiKey);
+
+    const dispatcher = getProxyDispatcher();
+    const response = await undiciFetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+      signal,
+      ...(dispatcher ? { dispatcher } : {}),
+    } as any);
+
+    return {
+      ok: response.status >= 200 && response.status < 300,
+      status: response.status,
+      headers: this.collectHeaders(response.headers),
+      body: response.body as any,
+      text: () => response.text(),
+    };
+  }
+
+  /** 按 wire 协议解析上游端点 URL 与鉴权头（复用渠道多协议 endpoints）。 */
+  private buildPassthroughRequest(
+    provider: ProviderDocument,
+    protocol: WireProtocol,
+    apiKey: string,
+  ): { url: string; headers: Record<string, string> } {
+    const endpoint = resolveProviderEndpoints(provider)[protocol];
+    if (!endpoint) {
+      throw new HttpException(`渠道不支持协议 ${protocol}`, HttpStatus.BAD_REQUEST);
+    }
+    const baseUrl = endpoint.baseUrl.replace(/\/+$/, '');
+
+    switch (protocol) {
+      case 'chat-completions':
+        return {
+          url: `${baseUrl}/chat/completions`,
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+        };
+      case 'openai-responses':
+        return {
+          url: `${baseUrl}/responses`,
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+        };
+      case 'anthropic-messages':
+        return {
+          url: `${baseUrl}/v1/messages`,
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': apiKey,
+            'anthropic-version': '2023-06-01',
+          },
+        };
+      default:
+        throw new HttpException(`不支持的 wire 协议: ${protocol}`, HttpStatus.BAD_REQUEST);
+    }
+  }
+
+  private collectHeaders(headers: unknown): Record<string, string> {
+    const out: Record<string, string> = {};
+    if (headers && typeof (headers as { forEach?: unknown }).forEach === 'function') {
+      (headers as { forEach: (cb: (value: string, key: string) => void) => void }).forEach((value, key) => {
+        out[key] = value;
+      });
+    }
+    return out;
   }
 
   /**

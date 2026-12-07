@@ -1,20 +1,24 @@
 import { Body, Controller, Get, Param, Post, Req, Res } from '@nestjs/common';
 import { Request, Response } from 'express';
-import { LlmProxyService } from './llm-proxy.service';
+import { LlmProxyService, type PassthroughCompleteResult, type PassthroughStreamResult } from './llm-proxy.service';
 import { ConnectorClientService } from '../connector-client/connector-client.service';
 import { LlmLogService } from '../../llm-logs/llm-log.service';
+import { WireProtocol } from '@libs/contracts';
 import type { ChatCompletionRequest, ConnectorProvenance } from './llm-proxy.types';
-import type { ResponsesRequest, ResponsesStreamEvent } from './llm-proxy-responses.types';
-import type { AnthropicRequest, AnthropicStreamEvent } from './llm-proxy-anthropic.types';
+import type { ResponsesRequest } from './llm-proxy-responses.types';
+import type { AnthropicRequest } from './llm-proxy-anthropic.types';
 
-/** 失败路径 llm_log 埋点所需的端点级上下文。 */
-interface LlmLogFailureMeta {
+/** 失败路径 llm_log 埋点所需的端点级上下文（不含最终 status/error，由 handler 补全）。 */
+interface LlmLogFailureCtx {
   startedAt: string;
   body?: { model?: string; sessionId?: string } | null;
   provenance?: ConnectorProvenance;
   agentBotId?: string;
   pathSuffix: string;
-  wireProtocol: 'chat-completions' | 'openai-responses' | 'anthropic-messages';
+  wireProtocol: WireProtocol;
+}
+
+interface LlmLogFailureMeta extends LlmLogFailureCtx {
   status: number;
   error: string;
 }
@@ -41,19 +45,13 @@ export class LlmProxyController {
       return this.writeError(res, 401, 'Missing Agent API Key');
     }
     const provenance = this.extractProvenance(req);
+    const logCtx: LlmLogFailureCtx = { startedAt, body, provenance, pathSuffix: '/chat/completions', wireProtocol: 'chat-completions' };
 
-    try {
-      if (body?.stream) {
-        await this.handleStream(res, agentApiKey, body, provenance, startedAt);
-        return;
-      }
-      const response = await this.llmProxyService.complete(agentApiKey, body, provenance);
-      res.status(200).json(response);
-    } catch (error) {
-      const status = this.resolveErrorStatus(error);
-      this.recordFailure({ startedAt, body, provenance, pathSuffix: '/chat/completions', wireProtocol: 'chat-completions', status, error: this.errMsg(error) });
-      this.writeError(res, status, this.errMsg(error));
+    if (body?.stream) {
+      await this.handlePassthroughStream(res, 'chat-completions', (onChunk) => this.llmProxyService.stream(agentApiKey, body, provenance, onChunk), logCtx);
+      return;
     }
+    await this.handlePassthroughComplete(res, () => this.llmProxyService.complete(agentApiKey, body, provenance), logCtx);
   }
 
   /** Responses API（agent key 直连）。 */
@@ -65,19 +63,13 @@ export class LlmProxyController {
       return this.writeError(res, 401, 'Missing Agent API Key');
     }
     const provenance = this.extractProvenance(req);
+    const logCtx: LlmLogFailureCtx = { startedAt, body, provenance, pathSuffix: '/responses', wireProtocol: 'openai-responses' };
 
-    try {
-      if (body?.stream) {
-        await this.handleResponsesStream(res, (onChunk) => this.llmProxyService.streamResponses(agentApiKey, body, onChunk, provenance), { startedAt, body, provenance });
-        return;
-      }
-      const response = await this.llmProxyService.completeResponses(agentApiKey, body, provenance);
-      res.status(200).json(response);
-    } catch (error) {
-      const status = this.resolveErrorStatus(error);
-      this.recordFailure({ startedAt, body, provenance, pathSuffix: '/responses', wireProtocol: 'openai-responses', status, error: this.errMsg(error) });
-      this.writeError(res, status, this.errMsg(error));
+    if (body?.stream) {
+      await this.handlePassthroughStream(res, 'openai-responses', (onChunk) => this.llmProxyService.streamResponses(agentApiKey, body, provenance, onChunk), logCtx);
+      return;
     }
+    await this.handlePassthroughComplete(res, () => this.llmProxyService.completeResponses(agentApiKey, body, provenance), logCtx);
   }
 
   /** Rock 中转（D-034）：connector key 鉴权 → employeeId，URL `agentBotId` 定位 agent，ownership 校验在 service。 */
@@ -96,19 +88,13 @@ export class LlmProxyController {
     const provenance = this.extractProvenance(req);
     provenance.employeeId = identity.employeeId;
     provenance.connectorClientId = identity.clientId;
+    const logCtx: LlmLogFailureCtx = { startedAt, body, provenance, agentBotId, pathSuffix: '/chat/completions', wireProtocol: 'chat-completions' };
 
-    try {
-      if (body?.stream) {
-        await this.handleStreamForBot(res, identity.employeeId, agentBotId, body, provenance, startedAt);
-        return;
-      }
-      const response = await this.llmProxyService.completeForBot(identity.employeeId, agentBotId, body, provenance);
-      res.status(200).json(response);
-    } catch (error) {
-      const status = this.resolveErrorStatus(error);
-      this.recordFailure({ startedAt, body, provenance, agentBotId, pathSuffix: '/chat/completions', wireProtocol: 'chat-completions', status, error: this.errMsg(error) });
-      this.writeError(res, status, this.errMsg(error));
+    if (body?.stream) {
+      await this.handlePassthroughStream(res, 'chat-completions', (onChunk) => this.llmProxyService.streamForBot(identity.employeeId, agentBotId, body, provenance, onChunk), logCtx);
+      return;
     }
+    await this.handlePassthroughComplete(res, () => this.llmProxyService.completeForBot(identity.employeeId, agentBotId, body, provenance), logCtx);
   }
 
   /** Responses API（Rock 中转：connector key 鉴权 + URL agent id，ownership 校验在 service）。 */
@@ -127,19 +113,13 @@ export class LlmProxyController {
     const provenance = this.extractProvenance(req);
     provenance.employeeId = identity.employeeId;
     provenance.connectorClientId = identity.clientId;
+    const logCtx: LlmLogFailureCtx = { startedAt, body, provenance, agentBotId, pathSuffix: '/responses', wireProtocol: 'openai-responses' };
 
-    try {
-      if (body?.stream) {
-        await this.handleResponsesStream(res, (onChunk) => this.llmProxyService.streamForBotResponses(identity.employeeId, agentBotId, body, onChunk, provenance), { startedAt, body, provenance, agentBotId });
-        return;
-      }
-      const response = await this.llmProxyService.completeForBotResponses(identity.employeeId, agentBotId, body, provenance);
-      res.status(200).json(response);
-    } catch (error) {
-      const status = this.resolveErrorStatus(error);
-      this.recordFailure({ startedAt, body, provenance, agentBotId, pathSuffix: '/responses', wireProtocol: 'openai-responses', status, error: this.errMsg(error) });
-      this.writeError(res, status, this.errMsg(error));
+    if (body?.stream) {
+      await this.handlePassthroughStream(res, 'openai-responses', (onChunk) => this.llmProxyService.streamForBotResponses(identity.employeeId, agentBotId, body, provenance, onChunk), logCtx);
+      return;
     }
+    await this.handlePassthroughComplete(res, () => this.llmProxyService.completeForBotResponses(identity.employeeId, agentBotId, body, provenance), logCtx);
   }
 
   /** Anthropic Messages API（Rock 中转：connector key 鉴权 + URL agent id，ownership 校验在 service）。 */
@@ -158,19 +138,13 @@ export class LlmProxyController {
     const provenance = this.extractProvenance(req);
     provenance.employeeId = identity.employeeId;
     provenance.connectorClientId = identity.clientId;
+    const logCtx: LlmLogFailureCtx = { startedAt, body, provenance, agentBotId, pathSuffix: '/messages', wireProtocol: 'anthropic-messages' };
 
-    try {
-      if (body?.stream) {
-        await this.handleAnthropicStream(res, (onChunk) => this.llmProxyService.streamForBotAnthropic(identity.employeeId, agentBotId, body, onChunk, provenance), { startedAt, body, provenance, agentBotId });
-        return;
-      }
-      const response = await this.llmProxyService.completeForBotAnthropic(identity.employeeId, agentBotId, body, provenance);
-      res.status(200).json(response);
-    } catch (error) {
-      const status = this.resolveErrorStatus(error);
-      this.recordFailure({ startedAt, body, provenance, agentBotId, pathSuffix: '/messages', wireProtocol: 'anthropic-messages', status, error: this.errMsg(error) });
-      this.writeError(res, status, this.errMsg(error));
+    if (body?.stream) {
+      await this.handlePassthroughStream(res, 'anthropic-messages', (onChunk) => this.llmProxyService.streamForBotAnthropic(identity.employeeId, agentBotId, body, provenance, onChunk), logCtx);
+      return;
     }
+    await this.handlePassthroughComplete(res, () => this.llmProxyService.completeForBotAnthropic(identity.employeeId, agentBotId, body, provenance), logCtx);
   }
 
   /** Rock 专属助理按 slug 取 skill 全文（REQ-0109）：connector key 鉴权 + URL agent id，绑定池校验在 service。 */
@@ -195,37 +169,35 @@ export class LlmProxyController {
     }
   }
 
-  private async handleStream(res: Response, agentApiKey: string, body: ChatCompletionRequest, provenance: ConnectorProvenance, startedAt: string): Promise<void> {
-    res.status(200);
-    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-cache, no-transform');
-    res.setHeader('Connection', 'keep-alive');
-    res.setHeader('X-Accel-Buffering', 'no');
-    res.flushHeaders?.();
-
+  /** 非流式直通：上游原始响应体原样转发（成功）或原样错误转发（失败）。 */
+  private async handlePassthroughComplete(
+    res: Response,
+    run: () => Promise<PassthroughCompleteResult>,
+    logCtx: LlmLogFailureCtx,
+  ): Promise<void> {
     try {
-      await this.llmProxyService.stream(agentApiKey, body, (chunk) => {
-        res.write(`data: ${JSON.stringify(chunk)}\n\n`);
-      }, provenance);
-      res.write('data: [DONE]\n\n');
-      res.end();
+      const result = await run();
+      if (!result.ok) {
+        this.recordFailure({ ...logCtx, status: result.status, error: result.rawBody.substring(0, 500) });
+        this.writeUpstreamError(res, result.status, result.rawBody);
+        return;
+      }
+      res.status(result.status);
+      res.setHeader('Content-Type', 'application/json');
+      res.send(result.rawBody);
     } catch (error) {
-      this.recordFailure({ startedAt, body, provenance, pathSuffix: '/chat/completions', wireProtocol: 'chat-completions', status: this.resolveErrorStatus(error), error: this.errMsg(error) });
-      // 流已开始的错误：写入一个 error 事件后结束
-      res.write(
-        `data: ${JSON.stringify({ error: { message: this.errMsg(error), type: 'proxy_error' } })}\n\n`,
-      );
-      res.end();
+      const status = this.resolveErrorStatus(error);
+      this.recordFailure({ ...logCtx, status, error: this.errMsg(error) });
+      this.writeError(res, status, this.errMsg(error));
     }
   }
 
-  private async handleStreamForBot(
+  /** 流式直通：上游 SSE 按原协议逐行透传，不做 chat 转换。 */
+  private async handlePassthroughStream(
     res: Response,
-    employeeId: string,
-    agentBotId: string,
-    body: ChatCompletionRequest,
-    provenance: ConnectorProvenance,
-    startedAt: string,
+    protocol: WireProtocol,
+    run: (onChunk: (chunk: Uint8Array) => void) => Promise<PassthroughStreamResult>,
+    logCtx: LlmLogFailureCtx,
   ): Promise<void> {
     res.status(200);
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
@@ -235,76 +207,52 @@ export class LlmProxyController {
     res.flushHeaders?.();
 
     try {
-      await this.llmProxyService.streamForBot(employeeId, agentBotId, body, (chunk) => {
-        res.write(`data: ${JSON.stringify(chunk)}\n\n`);
-      }, provenance);
-      res.write('data: [DONE]\n\n');
+      const result = await run((chunk) => res.write(chunk));
+      if (!result.ok) {
+        this.recordFailure({ ...logCtx, status: result.status, error: result.rawErrorText.substring(0, 500) });
+        this.writeStreamError(res, protocol, this.parseUpstreamError(result.rawErrorText));
+      }
       res.end();
     } catch (error) {
-      this.recordFailure({ startedAt, body, provenance, agentBotId, pathSuffix: '/chat/completions', wireProtocol: 'chat-completions', status: this.resolveErrorStatus(error), error: this.errMsg(error) });
-      res.write(
-        `data: ${JSON.stringify({ error: { message: this.errMsg(error), type: 'proxy_error' } })}\n\n`,
-      );
+      this.recordFailure({ ...logCtx, status: this.resolveErrorStatus(error), error: this.errMsg(error) });
+      this.writeStreamError(res, protocol, this.errMsg(error));
       res.end();
     }
   }
 
-  private async handleResponsesStream(
-    res: Response,
-    run: (onChunk: (chunk: ResponsesStreamEvent) => void) => Promise<void>,
-    logCtx: { startedAt: string; body?: { model?: string; sessionId?: string } | null; provenance?: ConnectorProvenance; agentBotId?: string },
-  ): Promise<void> {
-    res.status(200);
-    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-cache, no-transform');
-    res.setHeader('Connection', 'keep-alive');
-    res.setHeader('X-Accel-Buffering', 'no');
-    res.flushHeaders?.();
-
+  private writeUpstreamError(res: Response, status: number, rawBody: string): void {
+    if (res.headersSent) {
+      res.end();
+      return;
+    }
+    res.status(status);
+    res.setHeader('Content-Type', 'application/json');
     try {
-      await run((chunk) => {
-        res.write(`event: ${chunk.type}\n`);
-        res.write(`data: ${JSON.stringify(chunk)}\n\n`);
-      });
-      res.write('data: [DONE]\n\n');
-      res.end();
-    } catch (error) {
-      this.recordFailure({ startedAt: logCtx.startedAt, body: logCtx.body, provenance: logCtx.provenance, agentBotId: logCtx.agentBotId, pathSuffix: '/responses', wireProtocol: 'openai-responses', status: this.resolveErrorStatus(error), error: this.errMsg(error) });
-      res.write('event: error\n');
-      res.write(
-        `data: ${JSON.stringify({ type: 'error', error: { message: this.errMsg(error), type: 'proxy_error' } })}\n\n`,
-      );
-      res.end();
+      res.json(JSON.parse(rawBody));
+    } catch {
+      res.json({ error: { message: rawBody.substring(0, 500), type: 'proxy_error', code: status } });
     }
   }
 
-  private async handleAnthropicStream(
-    res: Response,
-    run: (onChunk: (chunk: AnthropicStreamEvent) => void) => Promise<void>,
-    logCtx: { startedAt: string; body?: { model?: string; sessionId?: string } | null; provenance?: ConnectorProvenance; agentBotId?: string },
-  ): Promise<void> {
-    res.status(200);
-    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-cache, no-transform');
-    res.setHeader('Connection', 'keep-alive');
-    res.setHeader('X-Accel-Buffering', 'no');
-    res.flushHeaders?.();
-
+  private parseUpstreamError(raw: string): string {
     try {
-      await run((chunk) => {
-        res.write(`event: ${chunk.type}\n`);
-        res.write(`data: ${JSON.stringify(chunk)}\n\n`);
-      });
-      res.write('data: [DONE]\n\n');
-      res.end();
-    } catch (error) {
-      this.recordFailure({ startedAt: logCtx.startedAt, body: logCtx.body, provenance: logCtx.provenance, agentBotId: logCtx.agentBotId, pathSuffix: '/messages', wireProtocol: 'anthropic-messages', status: this.resolveErrorStatus(error), error: this.errMsg(error) });
-      res.write('event: error\n');
-      res.write(
-        `data: ${JSON.stringify({ type: 'error', error: { message: this.errMsg(error), type: 'proxy_error' } })}\n\n`,
-      );
-      res.end();
+      const parsed = JSON.parse(raw);
+      const message = (parsed as { error?: { message?: unknown }; message?: unknown }).error?.message
+        ?? (parsed as { message?: unknown }).message
+        ?? raw;
+      return String(message || raw).substring(0, 500);
+    } catch {
+      return raw.substring(0, 500);
     }
+  }
+
+  private writeStreamError(res: Response, protocol: WireProtocol, message: string): void {
+    if (protocol === 'chat-completions') {
+      res.write(`data: ${JSON.stringify({ error: { message, type: 'proxy_error' } })}\n\n`);
+      return;
+    }
+    res.write('event: error\n');
+    res.write(`data: ${JSON.stringify({ type: 'error', error: { message, type: 'proxy_error' } })}\n\n`);
   }
 
   /** connector key → { employeeId, clientId }（与 agent key 分层）。 */

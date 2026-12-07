@@ -12,7 +12,7 @@ import { Skill, SkillDocument } from '../../../schemas/agent-skill.schema';
 import { AgentApiKeyService } from '../../agent-api-keys/agent-api-key.service';
 import { MemoryRouterService } from '../../memory/memory-router.service';
 import { MemoryScope, MemoryTier } from '../../memory/contracts/memory-provider.interface';
-import { ProxyService, type ProxyChatResult, type ProxyChatUsage } from '../../proxy';
+import { ProxyService, type ProxyChatResult, type ProxyChatUsage, type ProxyPassthroughResult } from '../../proxy';
 import { ModelPricingService } from '../../models/model-pricing.service';
 import { SeatClaimService } from '../seat-claim/seat-claim.service';
 import { LlmLogService } from '../../llm-logs/llm-log.service';
@@ -23,6 +23,7 @@ import {
   MESSAGE_CENTER_EVENT_SOURCE_AGENTS,
   type MessageBus,
 } from '@libs/infra';
+import { WireProtocol } from '@libs/contracts';
 import { resolveRoleTier } from '../contracts/role-tier.resolver';
 import type { RoleTier } from '../../memory/memory-guardrail.service';
 import type { ChatCompletionMessage, ChatCompletionRequest, ChatCompletionResponse, ChatCompletionChunk, ChatCompletionTool, ChatCompletionToolCall, ChatCompletionUsage, ConnectorProvenance } from './llm-proxy.types';
@@ -77,6 +78,33 @@ interface ResolvedPipeline {
   provenance?: ConnectorProvenance;
 }
 
+/** 全协议直通流水线：鉴权/额度/路由保留，跳过 chat 格式的记忆注入与翻译。 */
+interface PassthroughPipeline {
+  agent: AgentDocument;
+  agentId: string;
+  provider: ProviderDocument;
+  model: ModelRegistryDocument;
+  modelKey: string;
+  routingReason: string;
+  quotaExceeded: boolean;
+  protocol: WireProtocol;
+  provenance?: ConnectorProvenance;
+}
+
+/** 非流式直通结果：控制器据此转发原始 body 或上游错误。 */
+export interface PassthroughCompleteResult {
+  ok: boolean;
+  status: number;
+  rawBody: string;
+}
+
+/** 流式直通结果：原始 SSE 已通过 onChunk 透传，这里只带上游错误信息。 */
+export interface PassthroughStreamResult {
+  ok: boolean;
+  status: number;
+  rawErrorText: string;
+}
+
 /** 成功路径 llm_log 埋点所需的端点级元数据。 */
 interface LlmLogMeta {
   startedAt: string;
@@ -111,176 +139,301 @@ export class LlmProxyService {
     private readonly llmLogService: LlmLogService,
   ) {}
 
-  /** 非流式完成（内部完成 usage 回收，返回 OpenAI-compatible 响应） */
-  async complete(agentApiKey: string, body: ChatCompletionRequest, provenance?: ConnectorProvenance): Promise<ChatCompletionResponse> {
-    const ctx = await this.resolvePipeline(agentApiKey, body, provenance);
-    return this.completeWith(ctx, body);
+  // ===== 全协议直通（passthrough）=====
+  // 入站协议与上游协议一致时零翻译透传，不再经过 responsesToChatRequest / anthropicToChatRequest。
+  // 鉴权/额度/模型路由保留；usage/session 落库按协议从原始响应回收（REQ-0128）。
+
+  /** 非流式直通（chat-completions，agent key 直连）。 */
+  async complete(agentApiKey: string, body: ChatCompletionRequest, provenance?: ConnectorProvenance): Promise<PassthroughCompleteResult> {
+    const ctx = await this.resolvePassthroughPipeline(agentApiKey, 'chat-completions', body, provenance);
+    return this.passthroughComplete(ctx, body as unknown as Record<string, unknown>, '/chat/completions', body.model);
   }
 
-  /** Rock 中转非流式完成：connector key 鉴权 + URL agent id，走同一流水线。 */
-  async completeForBot(employeeId: string, agentBotId: string, body: ChatCompletionRequest, provenance?: ConnectorProvenance): Promise<ChatCompletionResponse> {
-    const ctx = await this.resolvePipelineByBotId(employeeId, agentBotId, body, provenance);
-    return this.completeWith(ctx, body);
+  /** 非流式直通（chat-completions，Rock 中转）。 */
+  async completeForBot(employeeId: string, agentBotId: string, body: ChatCompletionRequest, provenance?: ConnectorProvenance): Promise<PassthroughCompleteResult> {
+    const ctx = await this.resolvePassthroughPipelineByBotId(employeeId, agentBotId, 'chat-completions', body, provenance);
+    return this.passthroughComplete(ctx, body as unknown as Record<string, unknown>, '/chat/completions', body.model);
   }
 
-  /** Responses 非流式完成（agent key 直连）。 */
-  async completeResponses(agentApiKey: string, body: ResponsesRequest, provenance?: ConnectorProvenance): Promise<ResponsesResponse> {
-    const chatRequest = responsesToChatRequest(body);
-    const ctx = await this.resolvePipeline(agentApiKey, chatRequest, provenance);
-    return this.completeResponsesWith(ctx, chatRequest);
+  /** 非流式直通（openai-responses，agent key 直连）。 */
+  async completeResponses(agentApiKey: string, body: ResponsesRequest, provenance?: ConnectorProvenance): Promise<PassthroughCompleteResult> {
+    const ctx = await this.resolvePassthroughPipeline(agentApiKey, 'openai-responses', body, provenance);
+    return this.passthroughComplete(ctx, body as unknown as Record<string, unknown>, '/responses', body.model);
   }
 
-  /** Responses 非流式完成（Rock 中转：connector key 已解析出 employeeId）。 */
-  async completeForBotResponses(employeeId: string, agentBotId: string, body: ResponsesRequest, provenance?: ConnectorProvenance): Promise<ResponsesResponse> {
-    const chatRequest = responsesToChatRequest(body);
-    const ctx = await this.resolvePipelineByBotId(employeeId, agentBotId, chatRequest, provenance);
-    return this.completeResponsesWith(ctx, chatRequest);
+  /** 非流式直通（openai-responses，Rock 中转）。 */
+  async completeForBotResponses(employeeId: string, agentBotId: string, body: ResponsesRequest, provenance?: ConnectorProvenance): Promise<PassthroughCompleteResult> {
+    const ctx = await this.resolvePassthroughPipelineByBotId(employeeId, agentBotId, 'openai-responses', body, provenance);
+    return this.passthroughComplete(ctx, body as unknown as Record<string, unknown>, '/responses', body.model);
   }
 
-  /** Responses 非流式完成尾段：复用 ProxyService + usage 回收，输出 Responses 格式。 */
-  private async completeResponsesWith(ctx: ResolvedPipeline, chatRequest: ChatCompletionRequest): Promise<ResponsesResponse> {
-    const start = Date.now();
-    const sessionId = await this.beginProxyTurn(ctx, chatRequest);
-    const result = await this.proxyService.chat(ctx.model, ctx.provider, ctx.messages, {
-      maxTokens: chatRequest.max_tokens,
-      temperature: chatRequest.temperature,
-      topP: chatRequest.top_p,
-      stop: chatRequest.stop,
-      tools: chatRequest.tools,
-      toolChoice: chatRequest.tool_choice,
-    });
-
-    this.emitRoutedMetric(ctx, result.model || ctx.modelKey);
-    this.logInjectLatency(start);
-
-    await this.recordUsage(ctx, result.content, result.usage, sessionId, {
-      startedAt: new Date(start).toISOString(),
-      durationMs: Date.now() - start,
-      pathSuffix: '/responses',
-      wireProtocol: 'openai-responses',
-      requestModel: chatRequest.model,
-    });
-    return chatResultToResponses(result, ctx.modelKey, responsesUsageOf(result.usage));
+  /** 非流式直通（anthropic-messages，Rock 中转）。 */
+  async completeForBotAnthropic(employeeId: string, agentBotId: string, body: AnthropicRequest, provenance?: ConnectorProvenance): Promise<PassthroughCompleteResult> {
+    const ctx = await this.resolvePassthroughPipelineByBotId(employeeId, agentBotId, 'anthropic-messages', body, provenance);
+    return this.passthroughComplete(ctx, body as unknown as Record<string, unknown>, '/messages', body.model);
   }
 
-  /** Anthropic 非流式完成尾段：复用 ProxyService + usage 回收，输出 Anthropic 格式。 */
-  private async completeAnthropicWith(ctx: ResolvedPipeline, chatRequest: ChatCompletionRequest): Promise<AnthropicResponse> {
-    const start = Date.now();
-    const sessionId = await this.beginProxyTurn(ctx, chatRequest);
-    const result = await this.proxyService.chat(ctx.model, ctx.provider, ctx.messages, {
-      maxTokens: chatRequest.max_tokens,
-      temperature: chatRequest.temperature,
-      topP: chatRequest.top_p,
-      stop: chatRequest.stop,
-      tools: chatRequest.tools,
-      toolChoice: chatRequest.tool_choice,
-    });
-
-    this.emitRoutedMetric(ctx, result.model || ctx.modelKey);
-    this.logInjectLatency(start);
-
-    await this.recordUsage(ctx, result.content, result.usage, sessionId, {
-      startedAt: new Date(start).toISOString(),
-      durationMs: Date.now() - start,
-      pathSuffix: '/messages',
-      wireProtocol: 'anthropic-messages',
-      requestModel: chatRequest.model,
-    });
-    return chatResultToAnthropic(result, ctx.modelKey, anthropicUsageOf(result.usage));
+  /** 流式直通（chat-completions，agent key 直连）。 */
+  async stream(agentApiKey: string, body: ChatCompletionRequest, provenance: ConnectorProvenance | undefined, onChunk: (chunk: Uint8Array) => void, signal?: AbortSignal): Promise<PassthroughStreamResult> {
+    const ctx = await this.resolvePassthroughPipeline(agentApiKey, 'chat-completions', body, provenance);
+    return this.passthroughStream(ctx, body as unknown as Record<string, unknown>, '/chat/completions', body.model, signal, onChunk);
   }
 
-  /** 非流式完成尾段：模型转发 + 路由度量 + usage 回收。 */
-  private async completeWith(ctx: ResolvedPipeline, body: ChatCompletionRequest): Promise<ChatCompletionResponse> {
-    const start = Date.now();
-    const sessionId = await this.beginProxyTurn(ctx, body);
+  /** 流式直通（chat-completions，Rock 中转）。 */
+  async streamForBot(employeeId: string, agentBotId: string, body: ChatCompletionRequest, provenance: ConnectorProvenance | undefined, onChunk: (chunk: Uint8Array) => void, signal?: AbortSignal): Promise<PassthroughStreamResult> {
+    const ctx = await this.resolvePassthroughPipelineByBotId(employeeId, agentBotId, 'chat-completions', body, provenance);
+    return this.passthroughStream(ctx, body as unknown as Record<string, unknown>, '/chat/completions', body.model, signal, onChunk);
+  }
 
-    const result = await this.proxyService.chat(ctx.model, ctx.provider, ctx.messages, {
-      maxTokens: body.max_tokens,
-      temperature: body.temperature,
-      topP: body.top_p,
-      stop: body.stop,
-    });
+  /** 流式直通（openai-responses，agent key 直连）。 */
+  async streamResponses(agentApiKey: string, body: ResponsesRequest, provenance: ConnectorProvenance | undefined, onChunk: (chunk: Uint8Array) => void, signal?: AbortSignal): Promise<PassthroughStreamResult> {
+    const ctx = await this.resolvePassthroughPipeline(agentApiKey, 'openai-responses', body, provenance);
+    return this.passthroughStream(ctx, body as unknown as Record<string, unknown>, '/responses', body.model, signal, onChunk);
+  }
 
-    this.emitRoutedMetric(ctx, result.model || ctx.modelKey);
-    this.logInjectLatency(start);
+  /** 流式直通（openai-responses，Rock 中转）。 */
+  async streamForBotResponses(employeeId: string, agentBotId: string, body: ResponsesRequest, provenance: ConnectorProvenance | undefined, onChunk: (chunk: Uint8Array) => void, signal?: AbortSignal): Promise<PassthroughStreamResult> {
+    const ctx = await this.resolvePassthroughPipelineByBotId(employeeId, agentBotId, 'openai-responses', body, provenance);
+    return this.passthroughStream(ctx, body as unknown as Record<string, unknown>, '/responses', body.model, signal, onChunk);
+  }
 
-    const usage = result.usage === undefined ? undefined : chatCompletionsUsageOf(result.usage);
+  /** 流式直通（anthropic-messages，Rock 中转）。 */
+  async streamForBotAnthropic(employeeId: string, agentBotId: string, body: AnthropicRequest, provenance: ConnectorProvenance | undefined, onChunk: (chunk: Uint8Array) => void, signal?: AbortSignal): Promise<PassthroughStreamResult> {
+    const ctx = await this.resolvePassthroughPipelineByBotId(employeeId, agentBotId, 'anthropic-messages', body, provenance);
+    return this.passthroughStream(ctx, body as unknown as Record<string, unknown>, '/messages', body.model, signal, onChunk);
+  }
 
-    await this.recordUsage(ctx, result.content, result.usage, sessionId, {
-      startedAt: new Date(start).toISOString(),
-      durationMs: Date.now() - start,
-      pathSuffix: '/chat/completions',
-      wireProtocol: 'chat-completions',
-      requestModel: body.model,
-    });
+  // ---- 直通转发 + usage/session 落库（REQ-0128）----
+
+  private async passthroughComplete(
+    ctx: PassthroughPipeline,
+    body: Record<string, unknown>,
+    pathSuffix: string,
+    requestModel?: string,
+  ): Promise<PassthroughCompleteResult> {
+    const startedAt = Date.now();
+    const sessionId = await this.beginPassthroughTurn(ctx, ctx.protocol, body);
+    const result = await this.proxyService.passthrough(ctx.provider, ctx.protocol, body);
+    if (!result.ok) {
+      return { ok: false, status: result.status, rawBody: await result.text().catch(() => '') };
+    }
+    const rawBody = await result.text();
+    await this.recordPassthroughResult(ctx, ctx.protocol, sessionId, startedAt, rawBody, pathSuffix, requestModel);
+    return { ok: true, status: result.status, rawBody };
+  }
+
+  private async passthroughStream(
+    ctx: PassthroughPipeline,
+    body: Record<string, unknown>,
+    pathSuffix: string,
+    requestModel: string | undefined,
+    signal: AbortSignal | undefined,
+    onChunk: ((chunk: Uint8Array) => void) | undefined,
+  ): Promise<PassthroughStreamResult> {
+    const startedAt = Date.now();
+    const sessionId = await this.beginPassthroughTurn(ctx, ctx.protocol, body);
+    const result = await this.proxyService.passthrough(ctx.provider, ctx.protocol, body, signal);
+    if (!result.ok) {
+      return { ok: false, status: result.status, rawErrorText: await result.text().catch(() => '') };
+    }
+    let buffered = '';
+    if (result.body) {
+      for await (const chunk of result.body) {
+        const text = typeof chunk === 'string' ? chunk : Buffer.from(chunk as Uint8Array).toString('utf8');
+        buffered += text;
+        onChunk?.(chunk as Uint8Array);
+      }
+    }
+    await this.recordPassthroughResult(ctx, ctx.protocol, sessionId, startedAt, buffered, pathSuffix, requestModel);
+    return { ok: true, status: result.status, rawErrorText: '' };
+  }
+
+  // ---- 直通流水线：鉴权 → 额度 → 路由（跳过 chat 格式的记忆注入/翻译）----
+
+  private async resolvePassthroughPipeline(
+    agentApiKey: string,
+    protocol: WireProtocol,
+    body: { model?: string; [key: string]: unknown },
+    provenance?: ConnectorProvenance,
+  ): Promise<PassthroughPipeline> {
+    const auth = await this.agentApiKeyService.resolveAgentByKey(agentApiKey);
+    if (!auth) {
+      throw new UnauthorizedException('Invalid Agent API Key');
+    }
+    const agent = await this.findAgent(auth.agentId);
+    if (!agent || agent.isActive === false) {
+      throw new UnauthorizedException('Agent not found or inactive');
+    }
+    return this.buildPassthroughPipeline(agent, auth.agentId, protocol, body, provenance);
+  }
+
+  private async resolvePassthroughPipelineByBotId(
+    employeeId: string,
+    agentBotId: string,
+    protocol: WireProtocol,
+    body: { model?: string; [key: string]: unknown },
+    provenance?: ConnectorProvenance,
+  ): Promise<PassthroughPipeline> {
+    const ownedBotIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
+    if (!ownedBotIds.includes(agentBotId)) {
+      throw new ForbiddenException(`Employee '${employeeId}' does not own bot '${agentBotId}'`);
+    }
+    const agent = await this.findAgent(agentBotId);
+    if (!agent || agent.isActive === false) {
+      throw new UnauthorizedException('Agent not found or inactive');
+    }
+    return this.buildPassthroughPipeline(agent, agentBotId, protocol, body, provenance);
+  }
+
+  private async buildPassthroughPipeline(
+    agent: AgentDocument,
+    agentId: string,
+    protocol: WireProtocol,
+    body: { model?: string; [key: string]: unknown },
+    provenance?: ConnectorProvenance,
+  ): Promise<PassthroughPipeline> {
+    const role = await this.agentRoleModel.findOne({ id: agent.roleId }).lean().exec();
+    const roleCode = String(role?.code || '').trim();
+    const tier = resolveRoleTier(roleCode);
+
+    const provider = await this.resolveProvider(agent);
+    const quotaExceeded = await this.checkQuota(agentId, agent);
+    const { model, modelKey, routingReason } = await this.routeModel(agent, tier, body.model);
+
+    // 三种 wire 协议都是顶层 model 字段：把路由后的上游模型名写回原始请求体。
+    body.model = model.model;
 
     return {
-      id: `chatcmpl-${randomUUID()}`,
-      object: 'chat.completion',
-      created: Math.floor(Date.now() / 1000),
-      model: result.model || ctx.modelKey,
-      choices: [
-        {
-          index: 0,
-          message: { role: 'assistant', content: result.content },
-          finish_reason: result.finishReason || 'stop',
-        },
-      ],
-      usage,
+      agent,
+      agentId,
+      provider,
+      model,
+      modelKey,
+      routingReason,
+      quotaExceeded,
+      protocol,
+      ...provenance === undefined ? {} : { provenance },
     };
   }
 
-  /** 流式完成（SSE chunk 经 onChunk 回传，结束时 usage 回收） */
-  async stream(
-    agentApiKey: string,
-    body: ChatCompletionRequest,
-    onChunk: (chunk: ChatCompletionChunk) => void,
-    provenance?: ConnectorProvenance,
+  /** 直通路径的会话确保 + user 消息落库（REQ-0111/0128）。 */
+  private async beginPassthroughTurn(
+    ctx: PassthroughPipeline,
+    protocol: WireProtocol,
+    body: Record<string, unknown>,
+  ): Promise<string> {
+    const sessionId = this.resolvePassthroughSessionId(body, ctx.provenance);
+    const userContent = passthroughUserContent(protocol, body);
+    await this.ensureProxySession(sessionId, ctx.agentId, this.deriveSessionTitle(userContent));
+    if (userContent) {
+      const messageId = randomUUID();
+      await this.agentMessageModel.create({
+        id: messageId,
+        runId: `proxy-${randomUUID()}`,
+        agentId: ctx.agentId,
+        sessionId,
+        role: 'user',
+        sequence: 0,
+        content: userContent,
+        status: 'completed',
+        metadata: { source: 'llm-proxy' },
+        timestamp: new Date(),
+      } as unknown as AgentMessage);
+      await this.appendMessageId(sessionId, messageId);
+    }
+    return sessionId;
+  }
+
+  private resolvePassthroughSessionId(body: Record<string, unknown>, provenance?: ConnectorProvenance): string {
+    const rockSessionId = String(provenance?.rockSessionId ?? '').trim();
+    if (rockSessionId) return rockSessionId;
+    const requested = String(body.sessionId ?? '').trim();
+    return requested || `bot-${randomUUID()}`;
+  }
+
+  /** 直通路径的 assistant 消息 + usage + cost + llm_log 落库（REQ-0128）。 */
+  private async recordPassthroughResult(
+    ctx: PassthroughPipeline,
+    protocol: WireProtocol,
+    sessionId: string,
+    startedAt: number,
+    rawText: string,
+    pathSuffix: string,
+    requestModel?: string,
   ): Promise<void> {
-    const ctx = await this.resolvePipeline(agentApiKey, body, provenance);
-    await this.streamWith(ctx, body, onChunk);
+    const usage = usageFromRawText(protocol, rawText);
+    const content = assistantTextFromRaw(protocol, rawText);
+    const cost = await this.computePassthroughCost(ctx.model, usage);
+
+    const messageId = randomUUID();
+    await this.agentMessageModel.create({
+      id: messageId,
+      runId: `proxy-${randomUUID()}`,
+      agentId: ctx.agentId,
+      sessionId,
+      role: 'assistant',
+      sequence: 0,
+      content,
+      status: 'completed',
+      modelID: ctx.model.id,
+      providerID: String(ctx.provider._id),
+      tokens: usage ? recordedTokensOf(usage) : undefined,
+      cost,
+      metadata: {
+        source: 'llm-proxy',
+        routingReason: ctx.routingReason,
+        ...ctx.provenance?.relayed ? { provenance: ctx.provenance } : {},
+      },
+      timestamp: new Date(),
+    } as unknown as AgentMessage);
+    await this.appendMessageId(sessionId, messageId);
+
+    this.logger.log(
+      `[llm.routed] agent=${ctx.agentId} requested=${ctx.modelKey} routed=${ctx.model.model} reason=${ctx.routingReason}`,
+    );
+
+    await this.llmLogService.record({
+      startedAt: new Date(startedAt).toISOString(),
+      durationMs: Date.now() - startedAt,
+      agentId: ctx.agentId,
+      agentBotId: ctx.provenance?.agentBotId ?? ctx.agentId,
+      botName: ctx.agent.name,
+      employeeId: ctx.provenance?.employeeId,
+      connectorClientId: ctx.provenance?.connectorClientId,
+      relayed: ctx.provenance?.relayed ?? false,
+      wireProtocol: protocol,
+      pathSuffix,
+      rockSessionId: ctx.provenance?.rockSessionId ?? sessionId,
+      toolSessionId: ctx.provenance?.toolSessionId,
+      requestModel,
+      mappedModel: ctx.provenance?.relayed ? RELAY_PLACEHOLDER_MODEL : ctx.modelKey,
+      boundModel: ctx.modelKey,
+      status: 200,
+      success: true,
+      tokens: usage ? recordedTokensOf(usage) : undefined,
+      cost,
+      routingReason: ctx.routingReason,
+      memoryDegraded: false,
+    });
   }
 
-  /** Rock 中转流式完成：connector key 鉴权 + URL agent id，走同一流水线。 */
-  async streamForBot(
-    employeeId: string,
-    agentBotId: string,
-    body: ChatCompletionRequest,
-    onChunk: (chunk: ChatCompletionChunk) => void,
-    provenance?: ConnectorProvenance,
-  ): Promise<void> {
-    const ctx = await this.resolvePipelineByBotId(employeeId, agentBotId, body, provenance);
-    await this.streamWith(ctx, body, onChunk);
+  private async computePassthroughCost(model: ModelRegistryDocument, usage?: ProxyChatUsage): Promise<number | undefined> {
+    if (!usage) return undefined;
+    const providerName = model.provider || model.category || '';
+    const pricing = await this.modelPricingService.getPricing(providerName, model.model);
+    if (!pricing) return undefined;
+    return this.modelPricingService.calculateCost(pricing, {
+      input: usage.promptTokens,
+      output: usage.completionTokens,
+    });
   }
 
-  /** Responses 流式完成（agent key 直连）。 */
-  async streamResponses(agentApiKey: string, body: ResponsesRequest, onChunk: (chunk: ResponsesStreamEvent) => void, provenance?: ConnectorProvenance): Promise<void> {
-    const chatRequest = responsesToChatRequest(body);
-    const ctx = await this.resolvePipeline(agentApiKey, chatRequest, provenance);
-    await this.streamResponsesWith(ctx, chatRequest, onChunk);
-  }
-
-  /** Responses 流式完成（Rock 中转：connector key 已解析出 employeeId）。 */
-  async streamForBotResponses(employeeId: string, agentBotId: string, body: ResponsesRequest, onChunk: (chunk: ResponsesStreamEvent) => void, provenance?: ConnectorProvenance): Promise<void> {
-    const chatRequest = responsesToChatRequest(body);
-    const ctx = await this.resolvePipelineByBotId(employeeId, agentBotId, chatRequest, provenance);
-    await this.streamResponsesWith(ctx, chatRequest, onChunk);
-  }
-
-  /** Anthropic Messages 非流式完成（Rock 中转：connector key 已解析出 employeeId）。 */
-  async completeForBotAnthropic(employeeId: string, agentBotId: string, body: AnthropicRequest, provenance?: ConnectorProvenance): Promise<AnthropicResponse> {
-    const chatRequest = anthropicToChatRequest(body);
-    const ctx = await this.resolvePipelineByBotId(employeeId, agentBotId, chatRequest, provenance);
-    return this.completeAnthropicWith(ctx, chatRequest);
-  }
-
-  /** Anthropic Messages 流式完成（Rock 中转：connector key 已解析出 employeeId）。 */
-  async streamForBotAnthropic(employeeId: string, agentBotId: string, body: AnthropicRequest, onChunk: (chunk: AnthropicStreamEvent) => void, provenance?: ConnectorProvenance): Promise<void> {
-    const chatRequest = anthropicToChatRequest(body);
-    const ctx = await this.resolvePipelineByBotId(employeeId, agentBotId, chatRequest, provenance);
-    await this.streamAnthropicWith(ctx, chatRequest, onChunk);
-  }
-
+  // ════════════════════════════════════════════════════════════════════
+  // [停用·翻译入口逻辑] 以下 streamResponsesWith / streamAnthropicWith / streamWith
+  // 及 resolvePipeline / resolvePipelineByBotId 是旧「Responses/Anthropic ↔ 内部 chat」
+  // 翻译链路的入口，已由全协议直通（passthrough）替代，当前不可达，保留待恢复。
+  // 恢复方式见 docs/requirement/REQ-0127_LLM_PROXY_PROTOCOL_PASSTHROUGH.md §5 备注。
+  // ════════════════════════════════════════════════════════════════════
   /** Responses 流式完成尾段：文本按 token 流式，工具调用原子输出，usage 回收。 */
   private async streamResponsesWith(ctx: ResolvedPipeline, chatRequest: ChatCompletionRequest, onChunk: (chunk: ResponsesStreamEvent) => void): Promise<void> {
     const start = Date.now();
@@ -553,6 +706,8 @@ export class LlmProxyService {
     };
   }
 
+  // [停用·翻译入口逻辑] buildPipeline（旧 8 步流水线，含 chat 格式记忆注入）已由
+  // buildPassthroughPipeline 替代，当前不可达，保留待恢复（见 REQ-0127 备注）。
   /** 渠道解析 → 额度校验 → 记忆+skill 注入 → 模型路由（鉴权与 agent 定位已由调用方完成）。 */
   private async buildPipeline(agent: AgentDocument, agentId: string, body: ChatCompletionRequest, provenance?: ConnectorProvenance): Promise<ResolvedPipeline> {
     const role = await this.agentRoleModel.findOne({ id: agent.roleId }).lean().exec();
@@ -703,6 +858,11 @@ export class LlmProxyService {
     return Number(row?.total || 0);
   }
 
+  // [停用·翻译入口逻辑] 以下 injectContext / renderSkillBlock / renderIdentityBlock /
+  // renderMemoryBlock / recordUsage / beginProxyTurn / resolveSessionId /
+  // extractLastUserContent / computeCost / emitRoutedMetric / logInjectLatency /
+  // extractText / splitKeywords 是旧 chat 格式的记忆注入与 usage/session 落库，
+  // 已由 beginPassthroughTurn / recordPassthroughResult 替代，当前不可达，保留待恢复。
   private async injectContext(
     agent: AgentDocument,
     roleCode: string,
@@ -1166,7 +1326,9 @@ function responsesToChatRequest(body: ResponsesRequest): ChatCompletionRequest {
       }
       case 'function_call_output': {
         const output = inputItem as ResponsesFunctionCallOutput;
-        messages.push({ role: 'tool', tool_call_id: output.call_id, content: output.output });
+        // `output` 可能是 content parts（`[{ type: 'input_text', ... }]`），必须与 message 一样拍平，
+        // 否则 `input_text` 会原样漏进上游 Chat Completions 请求，被 DeepSeek 以 422 拒绝。
+        messages.push({ role: 'tool', tool_call_id: output.call_id, content: flattenResponsesContent(output.output) });
         break;
       }
       default:
@@ -1385,4 +1547,147 @@ export function chatResultToAnthropic(result: ProxyChatResult, modelKey: string,
     stop_reason: anthropicStopReason(result.finishReason),
     ...(usage === undefined ? {} : { usage }),
   };
+}
+
+// ===== 直通 usage 回收（REQ-0128）：从原始响应文本提取归一化 usage 与助手文本 =====
+
+function toNum(value: unknown): number {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+/** 扫描原始响应文本：非流式整体 JSON，或流式逐 `data:` 行的 JSON 对象。 */
+function scanJsonObjects(raw: string): Array<Record<string, unknown>> {
+  const out: Array<Record<string, unknown>> = [];
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('{')) {
+    try { out.push(JSON.parse(trimmed) as Record<string, unknown>); } catch { /* ignore */ }
+    return out;
+  }
+  for (const line of raw.split(/\r?\n/)) {
+    const t = line.trim();
+    if (!t.startsWith('data:')) continue;
+    const data = t.slice(5).trim();
+    if (!data || data === '[DONE]') continue;
+    try { out.push(JSON.parse(data) as Record<string, unknown>); } catch { /* ignore */ }
+  }
+  return out;
+}
+
+/** 按协议从原始响应文本提取归一化 usage（REQ-0128）。 */
+function usageFromRawText(protocol: WireProtocol, raw: string): ProxyChatUsage | undefined {
+  const objs = scanJsonObjects(raw);
+  const usage = objs
+    .map((o) => (o.usage as Record<string, unknown> | undefined)
+      ?? ((o.response as Record<string, unknown> | undefined)?.usage as Record<string, unknown> | undefined)
+      ?? ((o.message as Record<string, unknown> | undefined)?.usage as Record<string, unknown> | undefined))
+    .find((u): u is Record<string, unknown> => Boolean(u));
+  if (!usage) return undefined;
+
+  if (protocol === 'openai-responses') {
+    const prompt = toNum(usage.input_tokens);
+    const completion = toNum(usage.output_tokens);
+    const cached = usage.input_tokens_details
+      ? toNum((usage.input_tokens_details as Record<string, unknown>).cached_tokens)
+      : undefined;
+    return {
+      promptTokens: prompt,
+      completionTokens: completion,
+      totalTokens: toNum(usage.total_tokens) || prompt + completion,
+      ...(cached === undefined ? {} : { cachedTokens: cached }),
+    };
+  }
+
+  if (protocol === 'anthropic-messages') {
+    const completion = toNum(usage.output_tokens);
+    const cacheRead = toNum(usage.cache_read_input_tokens);
+    const cacheWrite = toNum(usage.cache_creation_input_tokens);
+    const prompt = toNum(usage.input_tokens) + cacheRead + cacheWrite;
+    return {
+      promptTokens: prompt,
+      completionTokens: completion,
+      totalTokens: prompt + completion,
+      ...(cacheRead > 0 ? { cachedTokens: cacheRead } : {}),
+      ...(cacheWrite > 0 ? { cacheWriteTokens: cacheWrite } : {}),
+    };
+  }
+
+  // chat-completions
+  const prompt = toNum(usage.prompt_tokens);
+  const completion = toNum(usage.completion_tokens);
+  const cached = usage.prompt_tokens_details
+    ? toNum((usage.prompt_tokens_details as Record<string, unknown>).cached_tokens)
+    : undefined;
+  return {
+    promptTokens: prompt,
+    completionTokens: completion,
+    totalTokens: toNum(usage.total_tokens) || prompt + completion,
+    ...(cached === undefined ? {} : { cachedTokens: cached }),
+  };
+}
+
+/** 按协议从原始响应文本提取助手文本（用于落库 content）。 */
+function assistantTextFromRaw(protocol: WireProtocol, raw: string): string {
+  const objs = scanJsonObjects(raw);
+  let text = '';
+  for (const o of objs) {
+    if (protocol === 'chat-completions') {
+      const choice = (o.choices as unknown[] | undefined)?.[0] as Record<string, unknown> | undefined;
+      const delta = (choice?.delta as Record<string, unknown> | undefined)?.content
+        ?? (choice?.message as Record<string, unknown> | undefined)?.content;
+      if (typeof delta === 'string') text += delta;
+    } else if (protocol === 'openai-responses') {
+      if (typeof o.delta === 'string') text += o.delta;
+      for (const item of (o.output as unknown[] | undefined) ?? []) {
+        const it = item as Record<string, unknown>;
+        if (it.type !== 'message') continue;
+        for (const part of (it.content as unknown[] | undefined) ?? []) {
+          const p = part as Record<string, unknown>;
+          if ((p.type === 'output_text' || p.type === 'text') && typeof p.text === 'string') text += p.text;
+        }
+      }
+    } else {
+      const delta = (o.delta as Record<string, unknown> | undefined);
+      if (delta?.type === 'text_delta' && typeof delta.text === 'string') text += delta.text;
+      for (const block of (o.content as unknown[] | undefined) ?? []) {
+        const b = block as Record<string, unknown>;
+        if (b.type === 'text' && typeof b.text === 'string') text += b.text;
+      }
+    }
+  }
+  return text;
+}
+
+/** 按协议从原始请求体提取最后一条 user 文本（用于 session title / user 消息落库）。 */
+function passthroughUserContent(protocol: WireProtocol, body: Record<string, unknown>): string {
+  const contentOf = (c: unknown): string => {
+    if (typeof c === 'string') return c;
+    if (Array.isArray(c)) {
+      return c
+        .map((part) => (part && typeof part === 'object' && 'text' in part ? String((part as { text?: unknown }).text ?? '') : ''))
+        .filter(Boolean)
+        .join('\n');
+    }
+    return '';
+  };
+
+  if (protocol === 'openai-responses') {
+    const input = (body.input as unknown[] | undefined) ?? [];
+    for (let i = input.length - 1; i >= 0; i -= 1) {
+      const item = input[i] as Record<string, unknown>;
+      if (item?.type === 'message' && item.role === 'user') {
+        return contentOf(item.content);
+      }
+    }
+    return '';
+  }
+
+  const messages = (body.messages as unknown[] | undefined) ?? [];
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const m = messages[i] as Record<string, unknown>;
+    if (m?.role === 'user') {
+      return contentOf(m.content);
+    }
+  }
+  return '';
 }
