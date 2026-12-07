@@ -99,6 +99,7 @@
 | | [REQ-0171 Rock 部署弹窗（不主动部署 MCP）](../requirement/REQ-0171_ROCK_DEPLOY_MCP_DIALOG.md)（done） | [开发记录](../development/REQ-0171_DEVELOPMENT.md) | — |
 | [SEAGULL_MCP_SERVER_PLAN](../plan/SEAGULL_MCP_SERVER_PLAN.md) | [REQ-0174 Seagull MCP Server（`/api/v1/mcp` 端点 + tools/list + tools/call）](../requirement/REQ-0174_SEAGULL_MCP_SERVER.md)（done） | [开发记录](../development/REQ-0174_DEVELOPMENT.md) | — |
 | | [REQ-0175 Rock 部署写 MCP 配置（bot key 供应 + 拉取注入 + skill 更新）](../requirement/REQ-0175_ROCK_DEPLOY_MCP_CONFIG.md)（done） | [开发记录](../development/REQ-0175_DEVELOPMENT.md) | — |
+| [SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN](../plan/SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN.md) | [REQ-0208 Rock 部署 bot 时安装「部署到执行Agent」skill（拉取 bot 部署清单 + 注入部署任务）](../requirement/REQ-0208_ROCK_DEPLOY_EXECUTOR_SKILLS.md)（draft） | [待创建](../development/REQ-0208_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

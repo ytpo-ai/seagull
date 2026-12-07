@@ -283,5 +283,6 @@
 | PLAN-0284 | [EXCLUSIVE_ASSISTANT_LIFECYCLE_TEMPLATE_PLAN.md](./EXCLUSIVE_ASSISTANT_LIFECYCLE_TEMPLATE_PLAN.md) | 专属助理创建时机与全局/岗位模版优化 | done |
 | PLAN-0285 | [AGENT_BOT_MGMT_OPTIMIZATION_PLAN.md](./AGENT_BOT_MGMT_OPTIMIZATION_PLAN.md) | Seagull Bot 管理优化（不可删除 + 列表卡片 + 创建向导 + 详情页） | approved |
 | PLAN-0286 | [AUTH_TWO_FACTOR_PLAN.md](./AUTH_TWO_FACTOR_PLAN.md) | Google Authenticator 二次验证（2FA）计划 | approved |
+| PLAN-0287 | [SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN.md](./SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN.md) | Skill 管理优化（seed 检测同步 + 隐藏类别 + 全员内置/部署执行器属性） | approved |
 
-**合计**： 263 个计划文档。
+**合计**： 264 个计划文档。
