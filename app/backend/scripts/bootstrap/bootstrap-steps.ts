@@ -437,8 +437,13 @@ export async function stepRolesToolsBotsInit(payload?: Record<string, unknown>):
     // 2.2 团队角色
     const roles = await seedTeamRoles(db, team);
 
-    // 2.3 半成品 bot（按 role.skills 解析 slug→id）
-    const bots = await seedTeamBots(db, team, { defaultModel, defaultProviderId, skillIdBySlug });
+    // 2.3 半成品 bot（按 role.skills 解析 slug→id，并合并 frontmatter 声明的全员内置 skill）
+    const bots = await seedTeamBots(db, team, {
+      defaultModel,
+      defaultProviderId,
+      skillIdBySlug,
+      builtinSkillIds: skillResult.builtinSkillIds,
+    });
 
     // 2.4 专属助理绑定 Admin + 全局模版
     const assistant = await bindExclusiveAssistantToAdmin(db);
@@ -474,13 +479,29 @@ export async function stepOnboardingDataInit(): Promise<Record<string, unknown>>
     // 迁移兜底：重跑 skill 文档 seed + 按 roles.json 刷 bot 技能；首次安装时 roles-tools-bots 已处理，跳过。
     const skillResult = isMigration ? await seedSkillDocs(db) : { skipped: true };
     let skillApply: { skipped?: boolean; updated?: number } = { skipped: true };
+    let builtinSkillsBound = 0;
     if (isMigration) {
       const record = await getBootstrapRecord(db);
       const installedTeam = String(record?.installedTeamTemplate || '').trim();
       if (installedTeam) {
         const skillList = 'skills' in skillResult ? skillResult.skills : [];
         const skillIdBySlug = new Map(skillList.map((s) => [s.slug, s.id] as const));
-        skillApply = await applyRoleSkillsToBots(db, installedTeam, skillIdBySlug);
+        const builtinSkillIds = 'builtinSkillIds' in skillResult ? skillResult.builtinSkillIds : [];
+        skillApply = await applyRoleSkillsToBots(db, installedTeam, skillIdBySlug, builtinSkillIds);
+      }
+      // 全员内置回填：所有存量 bot 补上 builtinForAllBots=true 的 skill（与下方内置工具绑定同位置，幂等）。
+      const builtinSkillIds = 'builtinSkillIds' in skillResult ? skillResult.builtinSkillIds : [];
+      if (builtinSkillIds.length) {
+        const builtinBinding = await db.collection('agent_bots').updateMany(
+          {},
+          {
+            $addToSet: {
+              skills: { $each: builtinSkillIds },
+              defaultActiveSkillIds: { $each: builtinSkillIds },
+            },
+          },
+        );
+        builtinSkillsBound = builtinBinding.modifiedCount || 0;
       }
     }
     // 内置默认工具（打卡 + 内部消息）绑定给所有 bot（幂等，始终执行）。
@@ -502,6 +523,7 @@ export async function stepOnboardingDataInit(): Promise<Record<string, unknown>>
       tasks: taskResult,
       skills: skillResult,
       skillApply,
+      builtinSkillsBound,
       checkinBound: checkinBinding.modifiedCount,
     };
   });

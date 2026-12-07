@@ -173,6 +173,7 @@ export async function seedTeamBots(
     defaultModel?: DefaultModelSeed;
     defaultProviderId?: string;
     skillIdBySlug?: Map<string, string>;
+    builtinSkillIds?: string[];
   },
 ): Promise<{
   team: string;
@@ -184,6 +185,7 @@ export async function seedTeamBots(
   const dryRun = options?.dryRun === true;
   const agentsFile = loadTeamBots(team);
   const roles = loadTeamRoles(team);
+  const builtinSkillIds = normalizeStrings(options?.builtinSkillIds);
   const roleByCode = new Map(roles.map((r) => [String(r.code || '').trim(), r]));
   const defaults = agentsFile.defaults || {};
   const defaultModel = options?.defaultModel;
@@ -215,7 +217,9 @@ export async function seedTeamBots(
     const roleId = role.id || `role-${role.code}`;
     const name = String(bot.name || role.name || role.code).trim();
     const isActive = bot.isActive !== undefined ? bot.isActive === true : defaults.isActive === true;
-    const { skills, defaultActiveSkillIds } = resolveRoleSkillIds(role, skillIdBySlug);
+    const resolvedSkills = resolveRoleSkillIds(role, skillIdBySlug);
+    const skills = normalizeStrings([...resolvedSkills.skills, ...builtinSkillIds]);
+    const defaultActiveSkillIds = normalizeStrings([...resolvedSkills.defaultActiveSkillIds, ...builtinSkillIds]);
 
     const doc = {
       name,
@@ -255,15 +259,18 @@ export async function seedTeamBots(
   return { team, botCount: (agentsFile.bots || []).length, created, updated, dryRun };
 }
 
-/** 迁移兜底：按 roles.json 的 skills/defaultActiveSkillIds 只刷 bot 的技能字段（幂等，仅对有 skill 的角色）。 */
+/** 迁移兜底：按 roles.json 的 skills/defaultActiveSkillIds 只刷 bot 的技能字段（幂等）；
+ * 同时把 builtinSkillIds（全员内置 skill）合并进每个 bot 的绑定池与默认激活池（去重）。 */
 export async function applyRoleSkillsToBots(
   db: mongoose.mongo.Db,
   team: string,
   skillIdBySlug?: Map<string, string>,
+  builtinSkillIds?: string[],
 ): Promise<{ team: string; botCount: number; updated: number }> {
   const agentsFile = loadTeamBots(team);
   const roles = loadTeamRoles(team);
   const roleByCode = new Map(roles.map((r) => [String(r.code || '').trim(), r]));
+  const builtinIds = normalizeStrings(builtinSkillIds);
 
   let botCount = 0;
   let updated = 0;
@@ -271,15 +278,35 @@ export async function applyRoleSkillsToBots(
     const role = roleByCode.get(String(bot.roleCode || '').trim());
     if (!role) continue;
     const { skills, defaultActiveSkillIds } = resolveRoleSkillIds(role, skillIdBySlug);
-    if (!skills.length && !defaultActiveSkillIds.length) continue;
+    const mergedSkills = normalizeStrings([...skills, ...builtinIds]);
+    const mergedDefaultActiveSkillIds = normalizeStrings([...defaultActiveSkillIds, ...builtinIds]);
+    if (!mergedSkills.length && !mergedDefaultActiveSkillIds.length) continue;
 
     botCount++;
     const roleId = role.id || `role-${role.code}`;
     const name = String(bot.name || role.name || role.code).trim();
-    const res = await db.collection('agent_bots').updateOne(
-      { roleId, name },
-      { $set: { skills, defaultActiveSkillIds, updatedAt: new Date() } },
-    );
+    const filter = { roleId, name };
+
+    // 角色未声明 skill 的 bot：只补内置 skill，避免 $set 清掉人工绑定。
+    if (!skills.length && !defaultActiveSkillIds.length) {
+      const res = await db.collection('agent_bots').updateOne(filter, {
+        $addToSet: {
+          skills: { $each: mergedSkills },
+          defaultActiveSkillIds: { $each: mergedDefaultActiveSkillIds },
+        },
+        $set: { updatedAt: new Date() },
+      });
+      updated += res.modifiedCount || 0;
+      continue;
+    }
+
+    const res = await db.collection('agent_bots').updateOne(filter, {
+      $set: {
+        skills: mergedSkills,
+        defaultActiveSkillIds: mergedDefaultActiveSkillIds,
+        updatedAt: new Date(),
+      },
+    });
     updated += res.modifiedCount || 0;
   }
 
