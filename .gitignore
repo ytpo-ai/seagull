@@ -29,6 +29,7 @@ workspace/*
 
 # 任务执行运行日志（DSH/OpenCode 运行时产物，不入库）
 tasks/
+.tasks/
 
 # pnpm 本地 store（Rock 仓库 install 产物，不入库）
 .pnpm-store/
