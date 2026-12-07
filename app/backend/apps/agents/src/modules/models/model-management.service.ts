@@ -97,6 +97,14 @@ export class ModelManagementService implements OnModuleInit {
       return { synced: 0, deprecated: 0 };
     }
 
+    // id 字段有唯一索引；buildModelId 会把 provider/model 中的 `/`、`.` 等字符归一化成 `-`，
+    // 可能让两个不同模型得到相同 id（如 aimlapi 下 google/gemini-3.8-flash 与 google-gemini-3.8-flash
+    // 都映射为 aimlapi/google-gemini-3-8-flash）。冲突会触发 E11000 并中断整次同步，因此先读取已
+    // 占用的 id，为冲突项追加确定性后缀，保证 id 全局唯一。
+    const occupied = new Set(
+      (await this.modelRegistryModel.distinct('id').exec()).map((id) => String(id)).filter(Boolean),
+    );
+
     const ops: any[] = [];
     let deprecatedCount = 0;
     for (const entry of entries) {
@@ -122,12 +130,14 @@ export class ModelManagementService implements OnModuleInit {
       if (entry.maxOutputLength !== undefined) setFields.maxOutputLength = entry.maxOutputLength;
       if (entry.releaseDate) setFields.releaseDate = entry.releaseDate;
 
+      const id = this.uniqueModelId(provider, model, occupied);
+
       ops.push({
         updateOne: {
           filter: { provider, model },
           update: {
-            $set: { ...setFields, id: buildModelId(provider, model) },
-            $setOnInsert: { provider, model },
+            $set: setFields,
+            $setOnInsert: { id, provider, model },
           },
           upsert: true,
         },
@@ -135,12 +145,58 @@ export class ModelManagementService implements OnModuleInit {
     }
 
     const BATCH_SIZE = 500;
+    let writeErrorCount = 0;
     for (let i = 0; i < ops.length; i += BATCH_SIZE) {
-      await this.modelRegistryModel.bulkWrite(ops.slice(i, i + BATCH_SIZE), { ordered: false });
+      try {
+        await this.modelRegistryModel.bulkWrite(ops.slice(i, i + BATCH_SIZE), { ordered: false });
+      } catch (error) {
+        // ordered:false 下 driver 仍会在存在写错误时抛出 MongoBulkWriteError，但该批内其余
+        // op 已尽力执行；记录失败数并继续，避免单个冲突中止全量同步。
+        const writeErrors = (error as { result?: { writeErrors?: unknown[] } }).result?.writeErrors;
+        const failed = writeErrors?.length ?? 0;
+        writeErrorCount += failed;
+        this.logger.warn(
+          `Catalog sync batch #${Math.floor(i / BATCH_SIZE)} had ${failed} write errors: ${
+            error instanceof Error ? error.message : 'unknown'
+          }`,
+        );
+      }
     }
 
-    this.logger.log(`Synced model catalog to registry records=${entries.length} deprecated=${deprecatedCount}`);
+    this.logger.log(
+      `Synced model catalog to registry records=${entries.length} deprecated=${deprecatedCount} writeErrors=${writeErrorCount}`,
+    );
     return { synced: entries.length, deprecated: deprecatedCount };
+  }
+
+  /**
+   * 为目录同步生成全局唯一 id：以 buildModelId 为基础，若已被占用则追加基于 provider:model
+   * 的确定性短哈希，保证重复同步得到稳定且不冲突的 id。
+   */
+  private uniqueModelId(provider: string, model: string, occupied: Set<string>): string {
+    const base = buildModelId(provider, model);
+    if (!occupied.has(base)) {
+      occupied.add(base);
+      return base;
+    }
+
+    const raw = `${provider}:${model}`;
+    let candidate = `${base}-${this.shortHash(raw)}`;
+    while (occupied.has(candidate)) {
+      candidate = `${base}-${this.shortHash(raw + candidate)}`;
+    }
+    occupied.add(candidate);
+    return candidate;
+  }
+
+  /** FNV-1a 32-bit 哈希，仅用于为冲突 id 生成稳定、确定性的后缀。 */
+  private shortHash(input: string): string {
+    let hash = 0x811c9dc5;
+    for (let i = 0; i < input.length; i += 1) {
+      hash ^= input.charCodeAt(i);
+      hash = Math.imul(hash, 0x01000193);
+    }
+    return (hash >>> 0).toString(36);
   }
 
   private deriveCapabilities(entry: ModelCatalogEntry): ModelCapability[] {
