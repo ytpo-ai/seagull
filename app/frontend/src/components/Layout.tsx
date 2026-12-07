@@ -29,8 +29,11 @@ import {
   EnvelopeOpenIcon,
   GlobeAltIcon,
   ComputerDesktopIcon,
+  Cog6ToothIcon,
 } from '@heroicons/react/24/outline';
 import { authService } from '../services/authService';
+import { systemSettingService } from '../services/systemSettingService';
+import { QRCodeSVG } from 'qrcode.react';
 import { employeeService, EmployeeType } from '../services/employeeService';
 import {
   messageCenterService,
@@ -96,6 +99,7 @@ const groupedNavigation: NavigationGroup[] = [
       { name: 'API密钥', href: '/api-keys', icon: KeyIcon },
       { name: '团队管理', href: '/hr', icon: UserGroupIcon },
       { name: '绩效统计', href: '/hr-evaluations', icon: ChartBarIcon },
+      { name: '系统设置', href: '/system-settings', icon: Cog6ToothIcon },
     ],
   },
   {
@@ -112,6 +116,12 @@ const groupedNavigation: NavigationGroup[] = [
 ];
 
 const ASSISTANT_BINDING_SKIP_KEY = 'assistant_binding_skip_user_id';
+
+const isAdminUser = (user: any): boolean => {
+  if (!user) return false;
+  if (user.tier === 'admin') return true;
+  return ['founder', 'co_founder', 'ceo', 'cto'].includes(String(user.role || ''));
+};
 
 const GeneratePasswordButton: React.FC<{ onGenerate: (password: string) => void }> = ({ onGenerate }) => {
   const [copied, setCopied] = useState(false);
@@ -163,6 +173,11 @@ const Layout: React.FC = () => {
   const [initialPasswordForm, setInitialPasswordForm] = useState({ password: '', confirmPassword: '' });
   const [initialPasswordLoading, setInitialPasswordLoading] = useState(false);
   const [initialPasswordError, setInitialPasswordError] = useState('');
+  const [requireMfa, setRequireMfa] = useState(false);
+  const [mfaSetup, setMfaSetup] = useState<{ secret: string; otpauthUrl: string } | null>(null);
+  const [mfaConfirmCode, setMfaConfirmCode] = useState('');
+  const [mfaBindingLoading, setMfaBindingLoading] = useState(false);
+  const [mfaBindingError, setMfaBindingError] = useState('');
 
   const handleInitialPasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -196,6 +211,13 @@ const Layout: React.FC = () => {
     const loadCurrentUserAndEmployee = async () => {
       const user = await authService.getCurrentUser();
       setCurrentUser(user);
+
+      systemSettingService
+        .getSystemSettings()
+        .then((s) => setRequireMfa(!!s.requireMfa))
+        .catch(() => {
+          // ignore：系统设置不可用时不做强制绑定拦截
+        });
 
       if (user?.id) {
         setAssistantBindingSkipped(sessionStorage.getItem(ASSISTANT_BINDING_SKIP_KEY) === user.id);
@@ -377,6 +399,49 @@ const Layout: React.FC = () => {
     !currentEmployee?.exclusiveAssistantAgentId &&
     !currentEmployee?.aiProxyAgentId &&
     !assistantBindingSkipped;
+
+  // 强制绑定：requireMfa=true 且当前用户 mfaEnabled 非 true 时阻塞，绑定后才可进入系统。
+  const requiresMfaBinding = !!currentUser && requireMfa === true && currentUser.mfaEnabled !== true;
+
+  useEffect(() => {
+    if (!requiresMfaBinding || mfaSetup) {
+      return;
+    }
+    setMfaBindingLoading(true);
+    setMfaBindingError('');
+    authService
+      .generateMfa()
+      .then((result) => setMfaSetup(result))
+      .catch((error: any) => {
+        setMfaBindingError(error?.response?.data?.message || '生成二维码失败，请稍后重试');
+      })
+      .finally(() => setMfaBindingLoading(false));
+  }, [requiresMfaBinding, mfaSetup]);
+
+  const handleMfaBindingConfirm = async () => {
+    if (!/^\d{6}$/.test(mfaConfirmCode.trim())) {
+      setMfaBindingError('请输入 6 位验证码');
+      return;
+    }
+    setMfaBindingError('');
+    setMfaBindingLoading(true);
+    try {
+      await authService.confirmMfa(mfaConfirmCode.trim());
+      setCurrentUser((prev: any) => (prev ? { ...prev, mfaEnabled: true } : prev));
+      setMfaSetup(null);
+      setMfaConfirmCode('');
+    } catch (error: any) {
+      setMfaBindingError(error?.response?.data?.message || '绑定失败，请重试');
+    } finally {
+      setMfaBindingLoading(false);
+    }
+  };
+
+  const handleMfaBindingLogout = () => {
+    setMfaSetup(null);
+    setMfaConfirmCode('');
+    handleLogout();
+  };
 
   const handleCreateAssistant = async () => {
     if (!currentUser?.id || creatingAssistant) {
@@ -630,6 +695,77 @@ const Layout: React.FC = () => {
         </div>
       )}
 
+      {/* 强制绑定二次验证（阻塞式，不可跳过） */}
+      {requiresMfaBinding && (
+        <div className="fixed inset-0 z-[190] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white border border-gray-200 p-6 shadow-xl">
+            <h3 className="text-lg font-semibold text-gray-900">必须绑定二次验证</h3>
+            <p className="mt-1 text-sm text-gray-600">
+              管理员已开启「必须二次验证」。请使用 Google Authenticator 扫描二维码完成绑定后进入系统。
+            </p>
+
+            {mfaBindingError && (
+              <div className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                {mfaBindingError}
+              </div>
+            )}
+
+            <div className="mt-4 flex flex-col items-center gap-3">
+              {mfaBindingLoading && !mfaSetup ? (
+                <p className="text-sm text-gray-400">正在生成二维码...</p>
+              ) : mfaSetup?.otpauthUrl ? (
+                <div className="rounded-lg border border-gray-200 bg-white p-3">
+                  <QRCodeSVG value={mfaSetup.otpauthUrl} size={180} />
+                </div>
+              ) : (
+                <p className="text-sm text-gray-400">二维码生成失败，请刷新重试</p>
+              )}
+
+              {mfaSetup?.secret && (
+                <div className="w-full">
+                  <p className="text-xs text-gray-500 mb-1">手动输入密钥（可选）</p>
+                  <code className="block w-full truncate rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-900">
+                    {mfaSetup.secret}
+                  </code>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-4">
+              <label className="block text-sm font-medium text-gray-700 mb-1">6 位验证码</label>
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={mfaConfirmCode}
+                onChange={(e) => setMfaConfirmCode(e.target.value.replace(/\D/g, ''))}
+                className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-center text-lg tracking-[0.4em] font-mono text-gray-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
+                placeholder="••••••"
+              />
+            </div>
+
+            <div className="mt-5 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={handleMfaBindingLogout}
+                className="px-4 py-2 text-sm rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50"
+              >
+                退出登录
+              </button>
+              <button
+                type="button"
+                onClick={handleMfaBindingConfirm}
+                disabled={mfaBindingLoading}
+                className="px-4 py-2 text-sm rounded-md bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50"
+              >
+                {mfaBindingLoading ? '绑定中...' : '确认绑定'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 侧边栏 */}
       <div
         className={`fixed inset-y-0 left-0 z-50 bg-white shadow-lg transition-all duration-200 ${
@@ -717,7 +853,9 @@ const Layout: React.FC = () => {
                   )}
                   {(!isSidebarExpanded || isSectionExpanded) && (
                     <div className={`space-y-1 ${isSidebarExpanded ? 'pl-2' : ''}`}>
-                      {section.items.map((item) => {
+                      {section.items
+                        .filter((item) => item.href !== '/system-settings' || isAdminUser(currentUser))
+                        .map((item) => {
                         const isActive = isItemActive(item.href);
 
                         const className = `group flex items-center py-2 text-sm font-medium rounded-md transition-colors ${

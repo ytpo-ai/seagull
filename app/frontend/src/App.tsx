@@ -23,6 +23,7 @@ import ToolCallLogs from './pages/ToolCallLogs';
 import Memos from './pages/Memos';
 import MessageCenter from './pages/MessageCenter';
 import PersonalCenter from './pages/PersonalCenter';
+import SystemSettings from './pages/SystemSettings';
 import PromptRegistry from './pages/PromptRegistry';
 import PromptRegistryDetail from './pages/PromptRegistryDetail';
 import ProjectList from './pages/ProjectList';
@@ -134,6 +135,7 @@ function App() {
             <Route path="/projects/:id/edit" element={<ProtectedRoute><ProjectForm /></ProtectedRoute>} />
             <Route path="/message-center" element={<ProtectedRoute><MessageCenter /></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute><PersonalCenter /></ProtectedRoute>} />
+            <Route path="/system-settings" element={<ProtectedRoute><SystemSettings /></ProtectedRoute>} />
             <Route path="/engineering-intelligence" element={<Navigate to="/ei" replace />} />
             <Route path="/engineering-intelligence/*" element={<Navigate to="/ei" replace />} />
           </Route>
