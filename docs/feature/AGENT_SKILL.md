@@ -138,7 +138,7 @@
 
 | Plan | Requirement | Development | Fix |
 |------|------------|-------------|-----|
-| [SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN](../plan/SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN.md) | [REQ-0207 Skill 管理优化（seed 检测同步 + 隐藏类别 + 内置/部署属性）](../requirement/REQ-0207_SKILL_SEED_DETECT_AND_FLAGS.md) | [待创建](../development/REQ-0207_DEVELOPMENT.md) | — |
+| [SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN](../plan/SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN.md) | [REQ-0207 Skill 管理优化（seed 检测同步 + 隐藏类别 + 内置/部署属性）](../requirement/REQ-0207_SKILL_SEED_DETECT_AND_FLAGS.md) | [开发记录](../development/REQ-0207_DEVELOPMENT.md) | — |
 | [AGENT_SKILL_PROJECT_FEATURE_GROUNDING_PLAN](../plan/AGENT_SKILL_PROJECT_FEATURE_GROUNDING_PLAN.md) | [REQ-0021 项目功能认知 Skill](../requirement/REQ-0021_PROJECT_FEATURE_GROUNDING.md) | [待创建](../development/REQ-0021_DEVELOPMENT.md) | — |
 | [SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN](../plan/SEAGULL_CP_M4_QUEUE_EVALUATION_PLAN.md) | [REQ-0022 Skill 生命周期重建](../requirement/REQ-0022_SKILL_LIFECYCLE.md) | [开发记录](../development/REQ-0022_DEVELOPMENT.md) | — |
 | [SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN](../plan/SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN.md) | [REQ-0093 Skill 解析端点](../requirement/REQ-0093_SKILL_PARSE_ENDPOINT.md) | [待创建](../development/REQ-0093_DEVELOPMENT.md) | — |
