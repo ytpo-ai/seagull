@@ -226,6 +226,8 @@
 | REQ-0204 | AGENT_BOT | [Bot JSON 复制/导出 + 导入创建](./REQ-0204_BOT_JSON_IMPORT_EXPORT.md) | done | [REQ-0204_DEVELOPMENT](../development/REQ-0204_DEVELOPMENT.md) | [AGENT_BOT_MGMT_OPTIMIZATION_PLAN](../plan/AGENT_BOT_MGMT_OPTIMIZATION_PLAN.md) |
 | REQ-0205 | GATEWAY_AUTH | [后端 2FA 核心（TOTP 工具 + 员工字段 + 系统设置 + 登录两步 + 递增锁定 + 绑定 API）](./REQ-0205_AUTH_MFA_BACKEND.md) | draft | — | [AUTH_TWO_FACTOR_PLAN](../plan/AUTH_TWO_FACTOR_PLAN.md) |
 | REQ-0206 | GATEWAY_AUTH | [前端 2FA（登录两步 + 个人中心绑定 + 系统设置页 + 强制绑定弹窗）](./REQ-0206_AUTH_MFA_FRONTEND.md) | draft | — | [AUTH_TWO_FACTOR_PLAN](../plan/AUTH_TWO_FACTOR_PLAN.md) |
+| REQ-0207 | AGENT_SKILL | [Skill 管理优化（seed 检测同步 + 隐藏类别 + 全员内置/部署执行器属性 + bot 部署清单端点）](./REQ-0207_SKILL_SEED_DETECT_AND_FLAGS.md) | draft | — | [SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN](../plan/SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN.md) |
+| REQ-0208 | CONNECTOR | [Rock 部署 bot 时安装「部署到执行Agent」skill（拉取 bot 部署清单 + 注入部署任务）](./REQ-0208_ROCK_DEPLOY_EXECUTOR_SKILLS.md) | draft | — | [SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN](../plan/SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN.md) |
 
-**合计**：206 条 requirement（REQ-0001 ~ REQ-0206）。下一个可用编号：`REQ-0207`。
+**合计**：208 条 requirement（REQ-0001 ~ REQ-0208）。下一个可用编号：`REQ-0209`。
 

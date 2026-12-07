@@ -128,6 +128,8 @@ Rock 客户端**员工级**凭证，与项目级 `sk-proj-`、Agent 级 `sk-agen
   - `/v1/connectors/*`：Rock 上报（`report`）、心跳（`heartbeat`）、工具状态（`tool-status`）、会话注册（`gateway/sessions`）等
   - `/v1/bots/{agentBotId}/chat/completions|responses|messages`：Rock 中转 LLM（D-034）
   - `/v1/bots/{agentBotId}/mcp-key`：bot key 供应（REQ-0175）
+  - `/v1/bots/{agentBotId}/skills/{slug}`：按 slug 取 skill 全文（REQ-0109）
+  - `/v1/bots/{agentBotId}/deploy-skills`：该 bot 的「部署到执行 Agent」skill 清单（含完整 markdown，REQ-0207/REQ-0208）
 
 ### 3.6 员工 JWT 认证
 
