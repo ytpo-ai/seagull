@@ -48,6 +48,12 @@ export class Employee {
   
   @Prop()
   passwordHash?: string;     // 密码哈希
+
+  @Prop()
+  mfaSecret?: string;        // TOTP base32 密钥（仅绑定后写入）
+
+  @Prop({ default: false })
+  mfaEnabled?: boolean;      // 是否已启用二次验证
   
   @Prop()
   name?: string;             // 人类员工姓名

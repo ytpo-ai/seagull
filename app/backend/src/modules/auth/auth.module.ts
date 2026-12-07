@@ -6,6 +6,7 @@ import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { InvitationModule } from '../invitations/invitation.module';
 import { EmployeeModule } from '../employees/employee.module';
+import { SystemSettingModule } from '../system-settings/system-setting.module';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { EmployeeModule } from '../employees/employee.module';
     ]),
     InvitationModule,
     EmployeeModule,
+    SystemSettingModule,
   ],
   controllers: [AuthController],
   providers: [AuthService],

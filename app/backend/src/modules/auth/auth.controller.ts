@@ -2,7 +2,10 @@ import { Controller, Get, Post, Body, Headers, UnauthorizedException } from '@ne
 import {
   AuthService,
   LoginDto,
+  LoginResponse,
+  LoginMfaDto,
   AuthResponse,
+  MfaGenerateResponse,
   FeishuBindTokenResponse,
   RedirectTokenResponse,
 } from './auth.service';
@@ -12,11 +15,65 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   /**
-   * 员工登录
+   * 员工登录（两步协议第一步）
    */
   @Post('login')
-  async login(@Body() dto: LoginDto): Promise<AuthResponse> {
+  async login(@Body() dto: LoginDto): Promise<LoginResponse> {
     return this.authService.login(dto);
+  }
+
+  /**
+   * 员工登录（两步协议第二步）：校验 TOTP 码并签发最终 JWT（公开，网关白名单）。
+   */
+  @Post('login/mfa')
+  async loginMfa(@Body() dto: LoginMfaDto): Promise<AuthResponse> {
+    return this.authService.loginMfa(dto);
+  }
+
+  /**
+   * 生成二次验证绑定二维码（JWT 鉴权）。
+   */
+  @Post('mfa/generate')
+  async generateMfa(@Headers('authorization') authHeader: string): Promise<MfaGenerateResponse> {
+    const employee = await this.resolveEmployee(authHeader);
+    return this.authService.generateMfa(employee.id);
+  }
+
+  /**
+   * 确认二次验证绑定（JWT 鉴权）。
+   */
+  @Post('mfa/confirm')
+  async confirmMfa(
+    @Headers('authorization') authHeader: string,
+    @Body() body: { code: string },
+  ): Promise<{ mfaEnabled: boolean }> {
+    const employee = await this.resolveEmployee(authHeader);
+    return this.authService.confirmMfa(employee.id, body?.code || '');
+  }
+
+  /**
+   * 解绑二次验证（JWT 鉴权，需登录密码）。
+   */
+  @Post('mfa/disable')
+  async disableMfa(
+    @Headers('authorization') authHeader: string,
+    @Body() body: { password: string },
+  ): Promise<{ mfaEnabled: boolean }> {
+    const employee = await this.resolveEmployee(authHeader);
+    return this.authService.disableMfa(employee.id, body?.password || '');
+  }
+
+  /** 从 Authorization 头解析当前员工。 */
+  private async resolveEmployee(authHeader: string): Promise<{ id: string }> {
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      throw new UnauthorizedException('无效的Token');
+    }
+    const token = authHeader.replace('Bearer ', '');
+    const employee = await this.authService.getEmployeeFromToken(token);
+    if (!employee) {
+      throw new UnauthorizedException('Token已过期或无效');
+    }
+    return employee;
   }
 
   /**

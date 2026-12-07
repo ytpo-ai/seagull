@@ -10,6 +10,7 @@ import { InvitationModule } from './modules/invitations/invitation.module';
 import { DepartmentModule } from './modules/departments/department.module';
 import { PositionModule } from './modules/positions/position.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { SystemSettingModule } from './modules/system-settings/system-setting.module';
 // import { OrchestrationModule } from './modules/orchestration/orchestration.module';
 import { SchedulerModule } from './modules/scheduler/scheduler.module';
 import { AgentClientModule } from './modules/agents-client/agent-client.module';
@@ -62,6 +63,7 @@ import jwtConfig from './config/jwt.config';
     DepartmentModule,
     PositionModule,
     AuthModule,
+    SystemSettingModule,
     // OrchestrationModule,
     SchedulerModule,
     ProjectsModule,
