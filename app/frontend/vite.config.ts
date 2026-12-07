@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 3000,
-    allowedHosts: ['designbyme.cn', 'www.designbyme.cn'],
+    allowedHosts: ['designbyme.cn', 'www.designbyme.cn', 'seagull.designbyme.cn'],
     proxy: {
       '/api': {
         target: 'http://localhost:3100',

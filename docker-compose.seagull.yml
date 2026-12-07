@@ -1,0 +1,38 @@
+version: '3.8'
+
+# seagull (ytpo-ai) 独立基础设施
+# 与同机已运行的 team-llm-gateway 隔离：MongoDB 用 27017、Redis 用 6380（避免与 6379 冲突）
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: seagull-mongodb
+    restart: always
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: ${SEAGULL_MONGO_PASSWORD}
+    volumes:
+      - seagull_mongodb_data:/data/db
+    networks:
+      - seagull-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: seagull-redis
+    restart: always
+    ports:
+      - "6380:6379"
+    command: redis-server --requirepass ${SEAGULL_REDIS_PASSWORD}
+    volumes:
+      - seagull_redis_data:/data
+    networks:
+      - seagull-network
+
+volumes:
+  seagull_mongodb_data:
+  seagull_redis_data:
+
+networks:
+  seagull-network:
+    driver: bridge
