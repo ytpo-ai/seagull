@@ -3,13 +3,14 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
 import { createHash } from 'crypto';
+import * as path from 'path';
 import { Agent, AgentDocument } from '@agent/schemas/agent.schema';
 import {
   Skill,
   SkillDocument,
   SkillStatus,
 } from '../../schemas/agent-skill.schema';
-import { LoadedSkillDoc, SkillDocLoaderService } from './skill-doc-loader.service';
+import { LoadedSkillDoc, SkillDocLoaderService, buildSkillSeedDoc, normalizeSkillSeedSlug } from './skill-doc-loader.service';
 import { MemoEventBusService } from '../memos/memo-event-bus.service';
 import { RedisService } from '@libs/infra';
 
@@ -24,6 +25,8 @@ interface CreateSkillInput {
   metadata?: Record<string, any>;
   content?: string;
   contentType?: string;
+  builtinForAllBots?: boolean;
+  deployToExecutor?: boolean;
   promptTemplateRef?: {
     scene?: string;
     role?: string;
@@ -62,6 +65,23 @@ export interface SkillDocSyncResult {
   updated: number;
   skipped: number;
   failed: number;
+  /** 本次实际写入的 slug（inserted + updated）。 */
+  synced: string[];
+}
+
+export interface SkillDocChange {
+  slug: string;
+  name: string;
+  fileName: string;
+  filePath: string;
+  changeType: 'new' | 'updated';
+  changedFields: string[];
+}
+
+export interface SkillDocChangeSet {
+  scanned: number;
+  unchanged: number;
+  changes: SkillDocChange[];
 }
 
 @Injectable()
@@ -107,6 +127,8 @@ export class SkillService {
       contentHash,
       contentSize: normalizedContent ? Buffer.byteLength(normalizedContent, 'utf8') : 0,
       contentUpdatedAt: normalizedContent ? new Date() : undefined,
+      builtinForAllBots: this.normalizeBooleanFlag(payload.builtinForAllBots),
+      deployToExecutor: this.normalizeBooleanFlag(payload.deployToExecutor),
       promptTemplateRef: this.normalizePromptTemplateRef(payload.promptTemplateRef),
     });
 
@@ -120,6 +142,9 @@ export class SkillService {
         contentUpdatedAt: (skill as any).contentUpdatedAt,
         contentSize: (skill as any).contentSize || Buffer.byteLength(normalizedContent, 'utf8'),
       });
+    }
+    if (payload.builtinForAllBots === true) {
+      await this.applyBuiltinSkillToAllAgents(skill.id);
     }
 
     return skill;
@@ -260,6 +285,16 @@ export class SkillService {
       updatePayload.metadata = updates.metadata || {};
       updatePayload.metadataUpdatedAt = new Date();
     }
+    const existedBuiltinForAllBots = (existed as any).builtinForAllBots === true;
+    const nextBuiltinForAllBots = Object.prototype.hasOwnProperty.call(updates, 'builtinForAllBots')
+      ? this.normalizeBooleanFlag(updates.builtinForAllBots)
+      : undefined;
+    if (nextBuiltinForAllBots !== undefined) {
+      updatePayload.builtinForAllBots = nextBuiltinForAllBots;
+    }
+    if (Object.prototype.hasOwnProperty.call(updates, 'deployToExecutor')) {
+      updatePayload.deployToExecutor = this.normalizeBooleanFlag(updates.deployToExecutor);
+    }
     if (Object.prototype.hasOwnProperty.call(updates, 'content')) {
       const normalizedContent = this.normalizeOptionalContent(updates.content);
       updatePayload.content = normalizedContent;
@@ -302,6 +337,9 @@ export class SkillService {
       });
     }
     await this.invalidateEnabledSkillCacheBySkillIds([skillId]);
+    if (nextBuiltinForAllBots === true && !existedBuiltinForAllBots) {
+      await this.applyBuiltinSkillToAllAgents(skillId);
+    }
     return skill;
   }
 
@@ -400,25 +438,116 @@ export class SkillService {
     return result;
   }
 
-  async syncSkillDocsToDb(): Promise<SkillDocSyncResult> {
+  /**
+   * 检测 seed skill 变更（默认扫描 `app/data/seed/skills`）：只返回新增 / 变更的行，不做写库。
+   */
+  async detectSkillDocChanges(): Promise<SkillDocChangeSet> {
     const docs = await this.skillDocLoaderService.loadDocs();
+    const root = this.skillDocLoaderService.getWorkspaceRootPath();
+    const entries = docs
+      .map((doc) => {
+        const payload = buildSkillSeedDoc(doc);
+        return { doc, payload, slug: String(payload.slug || '') };
+      })
+      .filter((entry) => Boolean(entry.slug));
+
+    const slugs = this.uniqueStrings(entries.map((entry) => entry.slug));
+    const existedSkills = slugs.length
+      ? await this.skillModel
+          .find(
+            { slug: { $in: slugs } },
+            {
+              slug: 1,
+              name: 1,
+              description: 1,
+              category: 1,
+              tags: 1,
+              projectId: 1,
+              status: 1,
+              metadata: 1,
+              content: 1,
+              contentType: 1,
+              contentHash: 1,
+              contentSize: 1,
+              builtinForAllBots: 1,
+              deployToExecutor: 1,
+            },
+          )
+          .lean()
+          .exec()
+      : [];
+    const existedBySlug = new Map(
+      (existedSkills || []).map((item: any) => [String(item.slug || ''), item]),
+    );
+
+    const changes: SkillDocChange[] = [];
+    let unchanged = 0;
+    for (const entry of entries) {
+      const { doc, payload, slug } = entry;
+      const relativePath = path.relative(root, doc.filePath);
+      const filePath = relativePath && !relativePath.startsWith('..')
+        ? relativePath.split(path.sep).join('/')
+        : doc.filePath;
+      const name = String(payload.name || slug).trim() || slug;
+      const existed = existedBySlug.get(slug);
+      if (!existed) {
+        changes.push({ slug, name, fileName: path.basename(doc.filePath), filePath, changeType: 'new', changedFields: [] });
+        continue;
+      }
+      const changedFields = this.collectChangedFields(existed, payload);
+      if (changedFields.length) {
+        changes.push({ slug, name, fileName: path.basename(doc.filePath), filePath, changeType: 'updated', changedFields });
+      } else {
+        unchanged += 1;
+      }
+    }
+
+    return { scanned: docs.length, unchanged, changes };
+  }
+
+  /** seed skill 写库：传 slugs 时只同步选中项（不做删除同步）。 */
+  async syncSkillDocsToDb(options?: { slugs?: string[] }): Promise<SkillDocSyncResult> {
+    const docs = await this.skillDocLoaderService.loadDocs();
+    const requestedSlugs = options?.slugs?.length
+      ? new Set(this.uniqueStrings(options.slugs.map((slug) => normalizeSkillSeedSlug(slug))))
+      : null;
+    const targets = requestedSlugs
+      ? docs.filter((doc) => requestedSlugs.has(normalizeSkillSeedSlug(String(buildSkillSeedDoc(doc).slug || ''))))
+      : docs;
     const result: SkillDocSyncResult = {
       scanned: docs.length,
       inserted: 0,
       updated: 0,
       skipped: 0,
       failed: 0,
+      synced: [],
     };
 
-    for (const doc of docs) {
+    for (const doc of targets) {
       const synced = await this.syncSingleSkillDoc(doc);
       result.inserted += synced.inserted;
       result.updated += synced.updated;
       result.skipped += synced.skipped;
       result.failed += synced.failed;
+      if (synced.inserted || synced.updated) {
+        result.synced.push(synced.slug);
+      }
+      if ((synced.inserted || synced.updated) && synced.builtinForAllBots && synced.skillId) {
+        await this.applyBuiltinSkillToAllAgents(synced.skillId);
+      }
     }
 
     return result;
+  }
+
+  /** 全员内置回填：把 skill 加入全部 bot 的绑定池与默认激活池（幂等）。 */
+  async applyBuiltinSkillToAllAgents(skillId: string): Promise<number> {
+    const normalizedSkillId = String(skillId || '').trim();
+    if (!normalizedSkillId) return 0;
+    const result = await this.agentModel
+      .updateMany({}, { $addToSet: { skills: normalizedSkillId, defaultActiveSkillIds: normalizedSkillId } })
+      .exec();
+    return Number((result as any)?.modifiedCount || 0);
   }
 
   private normalizeSlug(value: string): string {
@@ -501,6 +630,8 @@ export class SkillService {
       category: skill.category,
       tags: skill.tags || [],
       metadata: skill.metadata || {},
+      builtinForAllBots: skill.builtinForAllBots === true,
+      deployToExecutor: skill.deployToExecutor === true,
       updatedAt: (skill as any).updatedAt,
     };
     await this.redisService.set(this.skillIndexCacheKey(skill.slug), JSON.stringify(payload), this.skillIndexCacheTtlSeconds);
@@ -633,22 +764,22 @@ export class SkillService {
     updated: number;
     skipped: number;
     failed: number;
+    slug: string;
+    skillId?: string;
+    builtinForAllBots: boolean;
   }> {
-    const slug = this.normalizeSkillDocSlug(doc);
-    const name = doc.name?.trim();
-    const description = doc.description?.trim();
+    const payload = buildSkillSeedDoc(doc) as Record<string, any>;
+    const slug = String(payload.slug || '');
+    const name = String(payload.name || '').trim();
+    const description = String(payload.description || '').trim();
+    const builtinForAllBots = payload.builtinForAllBots === true;
     if (!slug || !name || !description) {
       this.logger.warn(`Skip invalid skill doc: ${doc.filePath}`);
-      return { inserted: 0, updated: 0, skipped: 1, failed: 0 };
+      return { inserted: 0, updated: 0, skipped: 1, failed: 0, slug, builtinForAllBots };
     }
 
     try {
       const existed = await this.skillModel.findOne({ slug }).exec();
-      const payload = this.buildSkillDocUpdatePayload(doc, {
-        slug,
-        name,
-        description,
-      });
 
       if (!existed) {
         const created = await this.skillModel.create({
@@ -666,18 +797,17 @@ export class SkillService {
             contentUpdatedAt: payload.contentUpdatedAt,
           });
         }
-        return { inserted: 1, updated: 0, skipped: 0, failed: 0 };
+        return { inserted: 1, updated: 0, skipped: 0, failed: 0, slug, skillId: created.id, builtinForAllBots };
       }
 
-      const contentChanged = String((existed as any).contentHash || '') !== String(payload.contentHash || '');
-      const metadataChanged = this.hasMetadataChanged(existed, payload);
-      if (!contentChanged && !metadataChanged) {
-        return { inserted: 0, updated: 0, skipped: 1, failed: 0 };
+      const changedFields = this.collectChangedFields(existed, payload);
+      if (!changedFields.length) {
+        return { inserted: 0, updated: 0, skipped: 1, failed: 0, slug, skillId: existed.id, builtinForAllBots };
       }
 
       const updated = await this.skillModel.findOneAndUpdate({ id: existed.id }, payload, { new: true }).exec();
       if (!updated) {
-        return { inserted: 0, updated: 0, skipped: 0, failed: 1 };
+        return { inserted: 0, updated: 0, skipped: 0, failed: 1, slug, builtinForAllBots };
       }
       await this.invalidateSkillCaches(existed as unknown as Skill);
       await this.cacheSkillIndex(updated as unknown as Skill);
@@ -692,74 +822,39 @@ export class SkillService {
         });
       }
       await this.invalidateEnabledSkillCacheBySkillIds([updated.id]);
-      return { inserted: 0, updated: 1, skipped: 0, failed: 0 };
+      return { inserted: 0, updated: 1, skipped: 0, failed: 0, slug, skillId: updated.id, builtinForAllBots };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.logger.warn(`Failed syncing skill doc ${doc.filePath}: ${message}`);
-      return { inserted: 0, updated: 0, skipped: 0, failed: 1 };
+      return { inserted: 0, updated: 0, skipped: 0, failed: 1, slug, builtinForAllBots };
     }
   }
 
-  private normalizeSkillDocSlug(doc: LoadedSkillDoc): string | null {
-    const source = doc.slug?.trim() || doc.name?.trim();
-    if (!source) return null;
-    try {
-      return this.normalizeSlug(source);
-    } catch {
-      return null;
-    }
-  }
-
-  private buildSkillDocUpdatePayload(
-    doc: LoadedSkillDoc,
-    normalized: { slug: string; name: string; description: string },
-  ): Record<string, any> {
-    const now = new Date();
-    return {
-      slug: normalized.slug,
-      name: normalized.name,
-      description: normalized.description,
-      category: doc.category?.trim() || 'general',
-      tags: this.uniqueStrings(doc.tags || []),
-      projectId: doc.projectId?.trim() || undefined,
-      status: doc.status || 'active',
-      metadata: doc.metadata || {},
-      metadataUpdatedAt: now,
-      content: doc.content,
-      contentType: doc.contentType || 'text/markdown',
-      contentHash: doc.contentHash,
-      contentSize: doc.contentSize || 0,
-      contentUpdatedAt: doc.content ? now : undefined,
-      updatedAt: now,
+  /** 比对 seed 文档与库内记录，返回发生变化的字段（内容 / 元数据 / 两个开发者属性）。 */
+  private collectChangedFields(existed: SkillDocument | Record<string, any>, next: Record<string, any>): string[] {
+    const changed: string[] = [];
+    const pushIf = (field: string, isChanged: boolean) => {
+      if (isChanged) changed.push(field);
     };
+
+    for (const field of ['content', 'description', 'name', 'category', 'contentType', 'contentHash']) {
+      pushIf(field, String((existed as any)[field] ?? '') !== String(next[field] ?? ''));
+    }
+    pushIf('tags', JSON.stringify(this.uniqueStrings(((existed as any).tags || []).map((tag: any) => String(tag || ''))))
+      !== JSON.stringify(this.uniqueStrings((next.tags || []).map((tag: any) => String(tag || '')))));
+    pushIf('projectId', String((existed as any).projectId ?? '') !== String(next.projectId ?? ''));
+    pushIf('status', String((existed as any).status ?? '') !== String(next.status ?? ''));
+    pushIf('contentSize', Number((existed as any).contentSize ?? 0) !== Number(next.contentSize ?? 0));
+    pushIf('metadata', JSON.stringify((existed as any).metadata || {}) !== JSON.stringify(next.metadata || {}));
+    pushIf('builtinForAllBots', ((existed as any).builtinForAllBots === true) !== (next.builtinForAllBots === true));
+    pushIf('deployToExecutor', ((existed as any).deployToExecutor === true) !== (next.deployToExecutor === true));
+
+    return changed;
   }
 
-  private hasMetadataChanged(existed: SkillDocument, next: Record<string, any>): boolean {
-    const keys: Array<keyof SkillDocument | string> = [
-      'name',
-      'slug',
-      'description',
-      'category',
-      'projectId',
-      'status',
-      'contentType',
-      'contentSize',
-      'contentHash',
-    ];
-    for (const key of keys) {
-      if (String((existed as any)[key] || '') !== String(next[key] || '')) {
-        return true;
-      }
-    }
-
-    const existedTags = this.uniqueStrings(((existed as any).tags || []).map((tag: any) => String(tag || '')));
-    const nextTags = this.uniqueStrings((next.tags || []).map((tag: any) => String(tag || '')));
-    if (JSON.stringify(existedTags) !== JSON.stringify(nextTags)) {
-      return true;
-    }
-
-    const existedMetadata = (existed as any).metadata || {};
-    const nextMetadata = next.metadata || {};
-    return JSON.stringify(existedMetadata) !== JSON.stringify(nextMetadata);
+  private normalizeBooleanFlag(value: unknown): boolean {
+    if (value === true) return true;
+    if (typeof value === 'string' && value.trim().toLowerCase() === 'true') return true;
+    return false;
   }
 }

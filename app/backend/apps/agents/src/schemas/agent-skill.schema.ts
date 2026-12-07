@@ -74,6 +74,14 @@ export class Skill {
     role: string;
   };
 
+  /** 全员 bot 默认内置：创建 bot / seed 导入时自动绑定并默认激活（勾选当刻回填存量 bot）。 */
+  @Prop({ default: false })
+  builtinForAllBots?: boolean;
+
+  /** 部署到执行 Agent：Rock 部署绑定了该 skill 的 bot 时安装到执行器 skill 目录。 */
+  @Prop({ default: false })
+  deployToExecutor?: boolean;
+
   /** 溯源（D-025）：HR 提炼来源 + 提炼来源 run，可打包/可分发 */
   @Prop({
     type: {
@@ -92,3 +100,4 @@ export const SkillSchema = SchemaFactory.createForClass(Skill);
 
 SkillSchema.index({ slug: 1 }, { unique: true });
 SkillSchema.index({ status: 1, category: 1 });
+SkillSchema.index({ builtinForAllBots: 1 });

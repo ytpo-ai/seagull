@@ -79,6 +79,8 @@ export class SkillController {
       metadata?: Record<string, any>;
       content?: string;
       contentType?: string;
+      builtinForAllBots?: boolean;
+      deployToExecutor?: boolean;
       promptTemplateRef?: {
         scene?: string;
         role?: string;
@@ -86,6 +88,12 @@ export class SkillController {
     },
   ) {
     return this.skillService.createSkill(body);
+  }
+
+  /** 检测 seed skill（app/data/seed/skills）新增 / 变更；必须声明在 @Get(':id') 之前，避免被动态路由截获。 */
+  @Get('docs/changes')
+  async detectDocChanges() {
+    return this.skillService.detectSkillDocChanges();
   }
 
   @Get(':id/content')
@@ -123,8 +131,8 @@ export class SkillController {
   }
 
   @Post('docs/sync')
-  async syncDocs() {
-    return this.skillService.syncSkillDocsToDb();
+  async syncDocs(@Body() body: { slugs?: string[] }) {
+    return this.skillService.syncSkillDocsToDb({ slugs: Array.isArray(body?.slugs) ? body.slugs : undefined });
   }
 
   @Get(':id')
