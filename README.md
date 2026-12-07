@@ -125,7 +125,7 @@ pnpm dev  # frontend (3000)
 
 ## 🎯 功能模块
 
-系统功能模块详见 `docs/feature/INDEX.md`，主要包括：
+系统功能模块详见 `docs/feature/_INDEX.md`，主要包括：
 - Agent 管理（含 Memo / Skill / Runtime / 内部消息 / Prompt Registry）
 - 会议协作
 - HR 管理
@@ -139,10 +139,10 @@ pnpm dev  # frontend (3000)
 
 API 已按微服务拆分，详细接口请查看：
 
-- `docs/api/API.md`（API 总览索引）
+- `docs/api/_INDEX.md`（API 总览索引）
 - `docs/api/GATEWAY_API.md`
-- `docs/api/agents-api.md`
-- `docs/api/legacy-api.md`
+- `docs/api/AGENTS_API.md`
+- `docs/api/LEGACY_API.md`
 - `docs/api/WebSocket_API.md`
 
 ## 🛠️ 开发指南
