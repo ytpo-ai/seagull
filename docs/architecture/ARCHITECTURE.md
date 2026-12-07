@@ -156,7 +156,7 @@ Seagull 是前后端分离 + 后端 Nest Monorepo 多应用架构（应用定义
 
 每个 agent bot 映射为 `agent-loop` 的一个 agent 条目，**唯一工具 = `tool-subagent`**（provider 指向绑定执行器），persona 声明「只委派、不思考」；parent 的最小调度 call 也走云端（provider `seagull-cloud`、model `seagull-relay`）。per-tool preset：`rock-codex` / `rock-dsh-remote` / `rock-opencode`，未知绑定回退 `codex`。
 
-> 扩展点与契约冻结明细见 `docs/technical/ROCK_CONNECTOR_CLIENT_DSH_EXTENSION.MD`；代码逻辑与排查路径见 `docs/guide/ROCK_BOT_FEATURE_MAP.MD` / `ROCK_BOT_FIXED_FACTS.MD`。
+> 扩展点与契约冻结明细见 `docs/technical/ROCK_CONNECTOR_CLIENT_DSH_EXTENSION.MD`；代码逻辑与排查路径见 `docs/guide/ROCK_BOT_FEATURE_MAP.MD`。
 
 ### 5.4 配置与数据目录（查会话 / 读配置的入口）
 
@@ -324,4 +324,4 @@ seagull/                          # 根仓库（云端）
 - Rock DSH 扩展：`docs/technical/ROCK_CONNECTOR_CLIENT_DSH_EXTENSION.MD`
 - 执行器接入契约：`docs/technical/ROCK_CODEX_DAEMON_ACCESS.MD` / `ROCK_DSH_ACCESS.MD` / `ROCK_DSH_WEB_REMOTE_API.MD` / `ROCK_OPENCODE_ACCESS.MD`
 - LLM Proxy / 接入协议：`docs/technical/LLM_PROXY_ROUTING_AND_QUOTA.MD` / `docs/technical/AGENT_CONNECTOR_PROTOCOL.MD`
-- Rock 代码逻辑与固定事实：`docs/guide/ROCK_BOT_FEATURE_MAP.MD` / `docs/guide/ROCK_BOT_FIXED_FACTS.MD`
+- Rock 代码逻辑：`docs/guide/ROCK_BOT_FEATURE_MAP.MD`

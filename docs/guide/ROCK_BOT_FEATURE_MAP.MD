@@ -279,5 +279,4 @@ base bundle 注册 session-title-first-prompt-llm（automatic: first-prompt，�
 | `ROCK_LLM_RELAY_FORWARD_LOG_PLAN.md` | relay 转发日志 |
 | `ROCK_CONNECTION_CONFIG_PLAN.md` | 连接配置 |
 
-> 免检索入口：先读 `ROCK_BOT_FIXED_FACTS.MD`（固定事实速查，读一次就够）；
 > 本文档（详细代码逻辑 / 分析路径）与 `ROCK_BOT_DEBUG_DIAGNOSIS.MD`（排查方法论）按需配合使用。

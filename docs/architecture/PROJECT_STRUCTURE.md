@@ -167,4 +167,3 @@ workspace/
 - 总架构与「云 + 端」关系：`ARCHITECTURE.md`
 - 微服务迁移与路由分流：`MICROSERVICES_MIGRATION.md`
 - Rock 代码逻辑与排查路径：`docs/guide/ROCK_BOT_FEATURE_MAP.MD`
-- Rock 固定事实速查：`docs/guide/ROCK_BOT_FIXED_FACTS.MD`
