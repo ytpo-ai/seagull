@@ -34,7 +34,7 @@ status: active
 | `botName` | bot 显示名 | provider `name` |
 | `providerId` | `rock-{agentBotId}` | `model_provider` |
 | `baseUrl` | `http://127.0.0.1:4090/v1/bots/{agentBotId}` | `base_url` |
-| `apiKey` | checklist.apiKey（relay key） | 写进环境变量 |
+| `apiKey` | checklist.apiKey（relay key） | 直写 `experimental_bearer_token` |
 | `wireProtocol` | checklist.wireProtocol | `wire_api` 取值（见下） |
 | `modelId` | checklist.modelId | 全局 `model` |
 | `modelName` | `{modelId}/{botName}` | 展示名 |
@@ -53,11 +53,11 @@ model_provider = "{providerId}"
 [model_providers.{providerId}]
 name = "Rock/{botName}"
 base_url = "{baseUrl}"
-env_key = "{API_KEY_ENV}"
+experimental_bearer_token = "{apiKey}"
 wire_api = "{wireApi}"
 ```
 
-- `API_KEY_ENV` = `ROCK_` + 大写 `agentBotId` + `_API_KEY`；relay key 写进同名环境变量。
+- `apiKey` = checklist.apiKey（relay key），**直写 `experimental_bearer_token`**，不依赖环境变量。
 - **`wire_api` 由 `checklist.wireProtocol` 映射**：`openai-responses` → `responses`；`chat-completions` → `chat`；`anthropic-messages` → codex 不支持，停下报错并提示用户改选 `responses`。
 - 统一命名：provider `name` = `Rock/{botName}`。
 
@@ -79,11 +79,10 @@ http_headers = { Authorization = "Bearer {mcpApiKey}" }
 ## 3. 重启 codex daemon
 
 ```sh
-# 确保 relay key 在当前 shell（daemon 会继承该环境）
-export {API_KEY_ENV}="{apiKey}"
 codex app-server daemon restart
 ```
 
+- key 已直写进 config.toml 的 `experimental_bearer_token`，无需再 export 环境变量。
 - 检查 daemon 起来：`ls -l ~/.codex/app-server-control/app-server-control.sock`；`codex app-server daemon version`。
 - **注意**：codex 的 `model`/`model_provider` 是全局的，一个 `CODEX_HOME` 只能指向一个 bot；多 bot 需 per-bot `CODEX_HOME`（后续）。
 
@@ -92,6 +91,7 @@ codex app-server daemon restart
 1. relay 在听：`lsof -nP -iTCP:4090 -sTCP:LISTEN`。
 2. relay 冒烟：`curl` 打 `http://127.0.0.1:4090/v1/bots/{agentBotId}{pathSuffix}`（`Authorization: Bearer {apiKey}`），非 401/404 即通；`pathSuffix` = `responses` 时 `/responses`、`chat` 时 `/chat/completions`。
 3. socket 存在 + daemon 版本可查。
+4. **真实 codex 调用冒烟**：`codex exec "回复 ok"`（在同工作目录），确认 codex 能通过 relay 完成一次真实 LLM 调用；这一步能暴露「daemon 读不到 key」之类的问题，失败就回报失败。
 
 ## 5. 回报格式
 
