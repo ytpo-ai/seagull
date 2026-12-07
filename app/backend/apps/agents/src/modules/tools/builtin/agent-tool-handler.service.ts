@@ -337,6 +337,7 @@ export class AgentMasterToolHandler {
         _skillIds: Array.from(new Set((plain.skills || []).map((item: any) => String(item || '').trim()).filter(Boolean))),
         exposed: profile.exposed === true,
         isActive: plain.isActive === true,
+        ...(agentProjectId ? { projectId: agentProjectId } : {}),
         ...(contextProjectId ? { scope: agentProjectId === contextProjectId ? 'project' : 'global' } : {}),
       };
     });
@@ -388,6 +389,7 @@ export class AgentMasterToolHandler {
         skills: skillsWithMetadata,
         exposed: item.exposed,
         isActive: item.isActive,
+        ...((item as any).projectId ? { projectId: (item as any).projectId } : {}),
         ...((item as any).scope ? { scope: (item as any).scope } : {}),
         identify: identifyMap.get(String(item.id || '').trim()) || '',
         runtimeStatus: runtimeStatusMap.get(String(item.id || '').trim()) || buildIdleAgentRuntimeStatus(String(item.id || '').trim()),

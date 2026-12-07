@@ -30,7 +30,7 @@
 - `app/data/seed/models/provider-whitelist.json`：模型外部渠道白名单（21 渠道），`stepModelsInit` 只导入白名单内渠道的模型。
 - `app/data/seed/projects.json`：项目种子数据（name/slug/description + 管理员标记 `adminRole`/`adminIds`），由 `onboarding-data` 步骤 seed 到 `projects` 集合（`project-seed-loader.ts`）。
 - `app/data/seed/tasks.json`：任务种子数据（title/description/type/projectSlug），由 `onboarding-data` 步骤 seed 到 `work_items`（`task-seed-loader.ts`，executorId 空 = 任务池）。
-- `app/data/seed/skills/`：rock skill 文档（13 个 `rock-*.md`），由 `roles-tools-bots` 步骤复用 `SkillDocLoaderService.parseContent` 解析 → 按 slug 幂等写 `agent_skills`；bot 按 `roles.json` 的 `skills`/`defaultActiveSkillIds`（slug）解析成 id 绑定（专属助理角色预置全部 rock skill，`rock-assistant-work-guidance` 入 `defaultActiveSkillIds`）。
+- `app/data/seed/skills/`：内置 seed skill 文档（13 个 `rock-*.md` + `seagull-bot-rd-worker.md`），由 `roles-tools-bots` 步骤复用 `SkillDocLoaderService.parseContent` 解析 → 按 slug 幂等写 `agent_skills`；bot 按 `roles.json` 的 `skills`/`defaultActiveSkillIds`（slug）解析成 id 绑定（专属助理角色预置全部 rock skill，`rock-assistant-work-guidance` 入 `defaultActiveSkillIds`；专属助理另绑 `seagull-bot-rd-worker` 以便部署时用 `skill_get` 取正文，软件团队的 `technical-architect`/`product-manager` 角色绑定该 skill 并列入 `defaultActiveSkillIds`）。
 - DB 集合 `system_bootstrap`：`status` / `seedManifestVersion` / `installedTeamTemplate` / `defaultModelId` / `defaultProviderId` / `steps`（分步进度，含 `imported/total`）/ 时间戳。
 - 模型 ID 格式统一为 `{渠道}/{模型}`（如 `deepseek/deepseek-flash`）；渠道集合为 `agent_providers`。
 

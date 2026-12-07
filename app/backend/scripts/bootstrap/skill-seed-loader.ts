@@ -1,6 +1,6 @@
 /**
  * Rock skill 种子加载器（seed 引导数据 → 写库）。
- * 从 app/data/seed/skills/*.md 读取 13 个 rock skill，复用 SkillDocLoaderService.parseContent
+ * 从 app/data/seed/skills/*.md 读取内置 seed skill（rock 部署/调试 + seagull rd-worker 等），复用 SkillDocLoaderService.parseContent
  * 解析 frontmatter + 正文，按 slug 幂等写入 agent_skills，返回 slug→id 映射供团队 bot 绑定。
  *
  * 注：skill 与 bot 的绑定不再在此硬编码，改由 roles.json 的 skills / defaultActiveSkillIds 字段驱动
