@@ -12,6 +12,7 @@ const ROLE_CODE_TIER_MAP: Record<string, RoleTier> = {
   'human-resources-manager': 'core_kernel',
   'product-manager': 'manager',
   'technical-architect': 'manager',
+  'software-architect': 'manager',
 };
 
 /**

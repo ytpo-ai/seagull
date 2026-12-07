@@ -2,7 +2,7 @@
  * Agent 能力职级（4 级）—— 产品唯一真相（D-005 / D-007 / D-032）。
  *
  * - `core_kernel` 高管（决策/审批）：executive-lead、human-resources-manager
- * - `manager`     经理层（规划/监督）：product-manager、technical-architect
+ * - `manager`     经理层（规划/监督）：product-manager、technical-architect、software-architect
  * - `executor`    执行层（有长期记忆、无规划）：其余 roleCode（含 human-exclusive-assistant）
  * - `intern`      实习生（一次性、无长期记忆）：临时拉起的外部 agent 工具
  *
@@ -18,6 +18,7 @@ const AGENT_ROLE_CODE_TIER_MAP: Record<string, AgentTier> = {
   'human-resources-manager': 'core_kernel',
   'product-manager': 'manager',
   'technical-architect': 'manager',
+  'software-architect': 'manager',
 };
 
 /** D-032 委托方向：向下逐级、可越级；同级不互派。 */

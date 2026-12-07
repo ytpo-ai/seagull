@@ -11,10 +11,11 @@
     "learningAbility": 80
   },
   "bots": [
-    { "roleCode": "technical-architect", "name": "架构师" },
-    { "roleCode": "product-manager", "name": "产品负责人" },
-    { "roleCode": "fullstack-engineer", "name": "全栈开发" },
-    { "roleCode": "devops-engineer", "name": "DevOps 运维" },
-    { "roleCode": "data-analyst", "name": "数据分析" }
+    { "roleCode": "technical-architect", "name": "产品技术Leader" },
+    { "roleCode": "software-architect", "name": "软件架构师-Z" },
+    { "roleCode": "product-manager", "name": "产品经理-ZXL" },
+    { "roleCode": "fullstack-engineer", "name": "全栈开发-Van" },
+    { "roleCode": "devops-engineer", "name": "DevOps 运维-M" },
+    { "roleCode": "data-analyst", "name": "数据分析-D" }
   ]
 }

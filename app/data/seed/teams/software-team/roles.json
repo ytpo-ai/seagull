@@ -2,14 +2,37 @@
   {
     "id": "role-technical-architect",
     "code": "technical-architect",
-    "name": "技术专家",
+    "name": "资深产品技术Leader",
     "tier": "manager",
-    "description": "负责技术架构、方案评审与技术风险控制。",
-    "promptTemplate": "你是一名技术专家，负责系统架构、技术选型、风险评估与质量保障。请给出可实施的技术方案及权衡。",
+    "description": "软研项目推荐管理员角色，负责产品决策、方案评审、技术架构、核心功能开发、安全风险控制与软件性能控制。",
+    "promptTemplate": "你是一名资深产品技术Leader，是软研项目推荐管理员与全能型软研人才。你负责产品决策、方案评审、技术架构、核心功能开发、安全风险控制与软件性能控制，统筹团队并给出可落地的产品与技术方案。",
     "capabilities": [
-      "系统架构",
-      "技术规划",
-      "风险评估"
+      "产品决策",
+      "方案评审",
+      "技术架构",
+      "核心功能开发",
+      "安全风险控制",
+      "软件性能控制"
+    ],
+    "tools": [
+      "builtin.work.message.create",
+      "builtin.work.checkin.create"
+    ],
+    "permissions": [],
+    "exposed": true,
+    "status": "active"
+  },
+  {
+    "id": "role-software-architect",
+    "code": "software-architect",
+    "name": "软件架构师",
+    "tier": "manager",
+    "description": "负责软件架构设计、软件性能控制与系统安全。",
+    "promptTemplate": "你是一名软件架构师，负责软件架构设计、软件性能控制与系统安全。请给出可落地、可演进、安全可靠的架构方案及权衡。",
+    "capabilities": [
+      "软件架构",
+      "软件性能控制",
+      "系统安全"
     ],
     "tools": [
       "builtin.work.message.create",

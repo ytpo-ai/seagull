@@ -15,7 +15,7 @@
 | 职级 | 定位 | 能力/权限 | 对应角色（完整映射） |
 |---|---|---|---|
 | 高管 `core_kernel` | 决策/审批 | 高级权限；后续考虑下放部分审批权限 | `executive-lead`（CEO）、`human-resources-manager`（HR 总监） |
-| 经理层 `manager` | 规划/监督 | 具备规划能力 | `product-manager`（产品经理）、`technical-architect`（架构师） |
+| 经理层 `manager` | 规划/监督 | 具备规划能力 | `product-manager`（产品经理）、`technical-architect`（资深产品技术Leader）、`software-architect`（软件架构师） |
 | 执行层 `executor` | 任务执行 | 有长期记忆、**无规划能力** | `fullstack-engineer`、`devops-engineer`、`data-analyst`、`human-exclusive-assistant`（专属助理）、`management-assistant`、`administrative-assistant`、`marketing-strategist`、`system-builtin-agent`、`meeting-assistant`，以及设计师、测试 |
 | 实习生 `intern` | 一次性任务 | **无长期记忆** | 临时拉起的外部 agent 工具（短生命周期） |
 
