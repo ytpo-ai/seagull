@@ -30,13 +30,13 @@
 
 ## 4. 执行步骤
 
-1. [ ] 后端基础设施：新增 TOTP 工具 `totp.util.ts`（RFC 6238/4226 + base32）+ 单测；新增 `system-setting.schema.ts`（键值集合）+ `system-settings` 模块（GET/PUT，admin 门禁）。
-2. [ ] 后端认证改造：`employee.schema.ts` 增加 `mfaSecret`/`mfaEnabled`；`auth.service.ts` 改造 `login()` 为两步 + `loginMfa()`（含递增锁定）+ 绑定/解绑；`auth.controller.ts` 新增端点；`auth.module.ts`/`app.module.ts` 注册。
-3. [ ] 网关：`gateway-auth.guard.ts` 白名单 `/api/auth/login/mfa`；`isAdminMutation` 增加 `/api/system-settings` 写拦截。
-4. [ ] 后端测试：`auth.service.spec.ts` 补 TOTP 校验/锁定/绑定用例；`totp.util.spec.ts` 用 RFC 测试向量。
-5. [ ] 前端认证：`authService.ts` 两步登录 + MFA 方法；`Login.tsx` 两步流程（密码 → OTP / 强制绑定）。
-6. [ ] 前端页面：`PersonalCenter.tsx` 绑定区（QR + 密钥 + 确认 + 解绑）；新增 `SystemSettings.tsx` + 路由 + 菜单；`Layout.tsx` 强制绑定阻塞弹窗；引入 `qrcode.react`。
-7. [ ] 文档与验收：更新 feature/plan/requirement/technical 文档与 API 文档；前端 lint/build、后端 lint/typecheck/test 通过。
+1. [x] 后端基础设施：新增 TOTP 工具 `totp.util.ts`（RFC 6238/4226 + base32）+ 单测；新增 `system-setting.schema.ts`（键值集合）+ `system-settings` 模块（GET/PUT，admin 门禁）。
+2. [x] 后端认证改造：`employee.schema.ts` 增加 `mfaSecret`/`mfaEnabled`；`auth.service.ts` 改造 `login()` 为两步 + `loginMfa()`（含递增锁定）+ 绑定/解绑；`auth.controller.ts` 新增端点；`auth.module.ts`/`app.module.ts` 注册。
+3. [x] 网关：`gateway-auth.guard.ts` 白名单 `/api/auth/login/mfa`；`isAdminMutation` 增加 `/api/system-settings` 写拦截。
+4. [x] 后端测试：`auth.service.spec.ts` 补 TOTP 校验/锁定/绑定用例；`totp.util.spec.ts` 用 RFC 测试向量。
+5. [x] 前端认证：`authService.ts` 两步登录 + MFA 方法；`Login.tsx` 两步流程（密码 → OTP / 强制绑定）。
+6. [x] 前端页面：`PersonalCenter.tsx` 绑定区（QR + 密钥 + 确认 + 解绑）；新增 `SystemSettings.tsx` + 路由 + 菜单；`Layout.tsx` 强制绑定阻塞弹窗；引入 `qrcode.react`。
+7. [x] 文档与验收：更新 feature/plan/requirement/technical 文档与 API 文档；前端 lint/build、后端 lint/typecheck/test 通过。
 
 ## 5. 文件级实施指导
 
@@ -86,8 +86,8 @@
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0205 | 后端 2FA 核心（TOTP 工具 + 员工字段 + 系统设置 + 登录两步 + 递增锁定 + 绑定 API） | [REQ-0205_AUTH_MFA_BACKEND](../requirement/REQ-0205_AUTH_MFA_BACKEND.md) | draft |
-| REQ-0206 | 前端 2FA（登录两步 + 个人中心绑定 + 系统设置页 + 强制绑定弹窗） | [REQ-0206_AUTH_MFA_FRONTEND](../requirement/REQ-0206_AUTH_MFA_FRONTEND.md) | draft |
+| REQ-0205 | 后端 2FA 核心（TOTP 工具 + 员工字段 + 系统设置 + 登录两步 + 递增锁定 + 绑定 API） | [REQ-0205_AUTH_MFA_BACKEND](../requirement/REQ-0205_AUTH_MFA_BACKEND.md) | done |
+| REQ-0206 | 前端 2FA（登录两步 + 个人中心绑定 + 系统设置页 + 强制绑定弹窗） | [REQ-0206_AUTH_MFA_FRONTEND](../requirement/REQ-0206_AUTH_MFA_FRONTEND.md) | done |
 
 ## 7. 关键影响点
 

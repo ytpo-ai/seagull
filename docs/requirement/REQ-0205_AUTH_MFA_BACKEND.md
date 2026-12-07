@@ -10,7 +10,7 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | session-a41ef27a-ac55-4453-9c01-df00db9bf52a |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-07 |
 | 最后更新 | 2026-12-07 |
 
@@ -28,13 +28,13 @@
 
 ### 2.3 验收条件
 
-- [ ] `totp.util.ts` 通过 RFC 4226/6238 测试向量；生成的密钥可被 Google Authenticator 扫码识别。
-- [ ] `employee.schema.ts` 新增 `mfaSecret`/`mfaEnabled` 并透出 `/auth/me`、`/auth/verify`。
-- [ ] 新增 `system_settings` 集合与 `system-settings` 模块；`GET/PUT /api/system-settings` 仅 admin 可写（网关 403）。
-- [ ] `login()` 两步化：未绑定且未强制时行为不变；已绑定/强制时返回 `requiresMfa` + `mfaToken`（不含最终 JWT）。
-- [ ] `POST /api/auth/login/mfa` 校验 OTP；前 3 次免费，第 4 次起锁定 `(次数-3)` 分钟，成功清零。
-- [ ] 绑定（generate/confirm）与解绑（disable，需密码）闭环可用；网关白名单新增 `/api/auth/login/mfa`。
-- [ ] `auth.service.spec.ts` 补 TOTP/锁定/绑定用例，后端 `lint`/`typecheck`/`test` 通过。
+- [x] `totp.util.ts` 通过 RFC 4226/6238 测试向量；生成的密钥可被 Google Authenticator 扫码识别。
+- [x] `employee.schema.ts` 新增 `mfaSecret`/`mfaEnabled` 并透出 `/auth/me`、`/auth/verify`。
+- [x] 新增 `system_settings` 集合与 `system-settings` 模块；`GET/PUT /api/system-settings` 仅 admin 可写（网关 403）。
+- [x] `login()` 两步化：未绑定且未强制时行为不变；已绑定/强制时返回 `requiresMfa` + `mfaToken`（不含最终 JWT）。
+- [x] `POST /api/auth/login/mfa` 校验 OTP；前 3 次免费，第 4 次起锁定 `(次数-3)` 分钟，成功清零。
+- [x] 绑定（generate/confirm）与解绑（disable，需密码）闭环可用；网关白名单新增 `/api/auth/login/mfa`。
+- [x] `auth.service.spec.ts` 补 TOTP/锁定/绑定用例，后端 `lint`/`typecheck`/`test` 通过。
 
 ## 3. 技术方案摘要
 
@@ -53,7 +53,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0205_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0205_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

@@ -10,7 +10,7 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | session-a41ef27a-ac55-4453-9c01-df00db9bf52a |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-07 |
 | 最后更新 | 2026-12-07 |
 
@@ -29,11 +29,11 @@
 
 ### 2.3 验收条件
 
-- [ ] `Login.tsx` 依据登录响应进入 OTP 码步骤或强制绑定步骤；错误提示（含锁定剩余时间）展示正确。
-- [ ] `PersonalCenter.tsx` 展示绑定区：未绑定时 QR + 密钥 + 确认码输入 + 确认；已绑定时状态 + 解绑（需密码）。
-- [ ] 新增 `SystemSettings.tsx` + `/system-settings` 路由 + 侧栏「系统管理」入口；仅 admin 可见可操作。
-- [ ] `Layout.tsx` 在 `requireMfa=true` 且当前用户 `mfaEnabled=false` 时弹出不可跳过的绑定弹窗，绑定成功后解除。
-- [ ] 前端 `lint`/`build` 通过；`qrcode.react` 依赖安装后二维码正常渲染。
+- [x] `Login.tsx` 依据登录响应进入 OTP 码步骤或强制绑定步骤；错误提示（含锁定剩余时间）展示正确。
+- [x] `PersonalCenter.tsx` 展示绑定区：未绑定时 QR + 密钥 + 确认码输入 + 确认；已绑定时状态 + 解绑（需密码）。
+- [x] 新增 `SystemSettings.tsx` + `/system-settings` 路由 + 侧栏「系统管理」入口；仅 admin 可见可操作。
+- [x] `Layout.tsx` 在 `requireMfa=true` 且当前用户 `mfaEnabled=false` 时弹出不可跳过的绑定弹窗，绑定成功后解除。
+- [x] 前端 `lint`/`build` 通过；`qrcode.react` 依赖安装后二维码正常渲染。
 
 ## 3. 技术方案摘要
 
@@ -52,7 +52,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0206_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0206_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
