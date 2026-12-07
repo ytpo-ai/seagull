@@ -132,16 +132,74 @@ done
 - **不要**用 `pkill` / `killall` / `sudo` / `launchctl` 硬杀或提权——沙箱下这些可能抛结构化错误，工具层会显示成 `Error: [object Object]`，且会掩盖真实失败原因。
 - 若应用没拉起 server，再 `open -a OpenCode` 等一轮；仍不行就报「opencode server 未启动」，让用户手动打开桌面应用。
 
-## 4. 健康检查
+## 4. 确保项目 skill 已安装且最新
+
+部署必须保证执行侧的 skill 就位，否则 bot 起来后缺能力。本工具的 skill 根目录：**`$HOME/.config/opencode/skill/`**（若该目录不存在但 `~/.config/opencode/skills/` 存在，以实际存在的那个为准）。
+
+需要保证的 slug：`seagull-bot-rd-worker`。
+
+### 4.1 取云端正文
+
+调 `skill_get(slug="seagull-bot-rd-worker")`，取返回的 `content`（正文，不含 frontmatter）。取不到（报错 / 403）→ 整次部署按失败回报，不要跳过。
+
+### 4.2 定位目标文件
+
+```sh
+SLUG=seagull-bot-rd-worker
+ROOT="$HOME/.config/opencode/skill"
+[ -d "$ROOT" ] || [ ! -d "$HOME/.config/opencode/skills" ] || ROOT="$HOME/.config/opencode/skills"
+TARGET="$ROOT/$SLUG/SKILL.md"
+if [ ! -f "$TARGET" ] && [ -f "$ROOT/$SLUG.md" ]; then TARGET="$ROOT/$SLUG.md"; fi
+```
+
+### 4.3 比对：不一致才写
+
+把 4.1 的正文**逐字**写成临时文件（用带引号的 heredoc，避免 `$`、反引号被 shell 展开）：
+
+```sh
+cat > /tmp/$SLUG-cloud.md <<'SKILL_EOF'
+<把 skill_get 返回的 content 原样粘贴到这里>
+SKILL_EOF
+```
+
+剥掉已装文件的 frontmatter 后比较：
+
+```sh
+node -e 'const fs=require("fs");const t=fs.readFileSync(process.argv[1],"utf8").replace(/\r\n/g,"\n");const i=t.startsWith("---\n")?t.indexOf("\n---",3):-1;process.stdout.write((i<0?t:t.slice(i+4)).trim()+"\n")' "$TARGET" > /tmp/$SLUG-installed.md 2>/dev/null
+diff -q /tmp/$SLUG-cloud.md /tmp/$SLUG-installed.md && echo SAME || echo DIFF
+```
+
+`TARGET` 不存在或输出 `DIFF` → 执行 4.4；输出 `SAME` → 跳过。
+
+### 4.4 写入
+
+```sh
+mkdir -p "$(dirname "$TARGET")"
+{ printf -- '---\nname: %s\ndescription: %s\n---\n\n' "$SLUG" "研发 Worker（资深产品技术Leader / 产品经理）工作指导"; cat /tmp/$SLUG-cloud.md; } > "$TARGET"
+```
+
+- 若 `TARGET` 命中已有的扁平 `$SLUG.md`，就地更新，**不要**再生成目录形态（否则同一 skill 出现两份）。
+- 正文完全来自云端，`description` 用上面的固定文案。
+
+### 4.5 校验
+
+```sh
+head -5 "$TARGET"
+tail -3 "$TARGET"
+```
+
+前 5 行应是 `---` / `name` / `description` / `---` / 空行；末 3 行应与 4.1 正文末尾一致。对不上说明正文被截断或改写，重做 4.3–4.4。
+
+## 5. 健康检查
 
 1. relay 在听：`lsof -nP -iTCP:4090 -sTCP:LISTEN`。
 2. 发现文件可读且 `url` 可达：`~/.local/state/opencode/service.json`（`subagent-opencode` 读的就是它；`~/.config/opencode/service.json` 是桌面应用的 remote 配置，不是发现文件）。
 3. relay 冒烟：`curl` 打 `http://127.0.0.1:4090/v1/bots/{agentBotId}/chat/completions`，带 `Authorization: Bearer {apiKey}`，非 401/404 即通。
 
-## 5. 回报格式
+## 6. 回报格式
 
 ```
 {"ok": true/false, "summary": "<一句话结论>", "diagnostic": "<失败原因或下一步，成功时省略>"}
 ```
 
-通过时说明「清单已取 + provider/agent 已写入 +（deployMcp=true 时）MCP server 已写入 + opencode 已重启」；失败时说明卡在取清单 / 写文件 / 重启哪一步、根因。
+通过时说明「清单已取 + provider/agent 已写入 +（deployMcp=true 时）MCP server 已写入 + opencode 已重启 + `seagull-bot-rd-worker` 已就位（新建 / 更新 / 已是最新）」；失败时说明卡在取清单 / 写文件 / 重启 / skill 安装 哪一步、根因。

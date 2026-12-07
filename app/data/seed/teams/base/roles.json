@@ -80,7 +80,8 @@
       "rock-runner-pi",
       "rock-runner-service-debug",
       "rock-task-receipt",
-      "rock-tool-detect"
+      "rock-tool-detect",
+      "seagull-bot-rd-worker"
     ],
     "defaultActiveSkillIds": [
       "rock-assistant-work-guidance"
