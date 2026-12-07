@@ -224,6 +224,8 @@
 | REQ-0202 | AGENT_BOT | [Bot 创建/编辑弹窗优化（项目选择 + Tab 顺序 + 技能设置重构）](./REQ-0202_BOT_CREATE_EDIT_MODAL_OPT.md) | in-progress | [REQ-0202_DEVELOPMENT](../development/REQ-0202_DEVELOPMENT.md) | [AGENT_BOT_MGMT_OPTIMIZATION_PLAN](../plan/AGENT_BOT_MGMT_OPTIMIZATION_PLAN.md) |
 | REQ-0203 | AGENT_BOT | [Bot 卡片「克隆」（用当前 Bot 配置创建新 Bot）](./REQ-0203_BOT_CARD_CLONE.md) | done | [REQ-0203_DEVELOPMENT](../development/REQ-0203_DEVELOPMENT.md) | [AGENT_BOT_MGMT_OPTIMIZATION_PLAN](../plan/AGENT_BOT_MGMT_OPTIMIZATION_PLAN.md) |
 | REQ-0204 | AGENT_BOT | [Bot JSON 复制/导出 + 导入创建](./REQ-0204_BOT_JSON_IMPORT_EXPORT.md) | done | [REQ-0204_DEVELOPMENT](../development/REQ-0204_DEVELOPMENT.md) | [AGENT_BOT_MGMT_OPTIMIZATION_PLAN](../plan/AGENT_BOT_MGMT_OPTIMIZATION_PLAN.md) |
+| REQ-0205 | GATEWAY_AUTH | [后端 2FA 核心（TOTP 工具 + 员工字段 + 系统设置 + 登录两步 + 递增锁定 + 绑定 API）](./REQ-0205_AUTH_MFA_BACKEND.md) | draft | — | [AUTH_TWO_FACTOR_PLAN](../plan/AUTH_TWO_FACTOR_PLAN.md) |
+| REQ-0206 | GATEWAY_AUTH | [前端 2FA（登录两步 + 个人中心绑定 + 系统设置页 + 强制绑定弹窗）](./REQ-0206_AUTH_MFA_FRONTEND.md) | draft | — | [AUTH_TWO_FACTOR_PLAN](../plan/AUTH_TWO_FACTOR_PLAN.md) |
 
-**合计**：204 条 requirement（REQ-0001 ~ REQ-0204）。下一个可用编号：`REQ-0205`。
+**合计**：206 条 requirement（REQ-0001 ~ REQ-0206）。下一个可用编号：`REQ-0207`。
 
