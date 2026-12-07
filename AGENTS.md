@@ -4,7 +4,7 @@
 
 Agent 承担 5 项核心职责，其中 1~3 为**通用职责**（跨项目一致），4、5 为**技术栈相关职责**（按项目独立定义）：
 
-1. **工作意图识别与标准流程**（通用）—— 识别 `plan` / `fix`，按标准流程执行（plan 分「全流程」「分段」两种模式）
+1. **工作意图识别与标准流程**（通用）—— 识别 `plan` / `fix` / `enhance`，按标准流程执行（plan 按「分段」模式：先 plan-requirement，development 单独 session）
 2. **文档系统维护**（通用）—— 维护从 idea 到落地、全程可追溯的文档链
 3. **Git 与 Git Worktree 标准**（通用）—— 标准化分支、worktree 隔离开发、提交与收尾
 4. **项目设计规则约束**（技术栈相关）—— 命名、数据定义、项目启动等
@@ -12,9 +12,17 @@ Agent 承担 5 项核心职责，其中 1~3 为**通用职责**（跨项目一�
 
 > 技术栈相关规则统一维护在 `docs/rules/TECH_STACK.md`，本文件仅引用；复用本文件时，替换 `TECH_STACK.md` 即可适配不同项目。
 
+## 开始工作前（强制）
+
+任何任务开始前，先阅读以下文档建立认知，**不要先用 `ls` / 扫代码猜测项目结构**：
+
+1. **强制**：开始工作前，先阅读 `docs/architecture/PROJECT_STRUCTURE.md`，建立项目结构认知，必要时再用`ls`。
+2. **强制**：开始工作前，先阅读 `docs/rules/INDEX.md`，按照规则约束工作。
+3. **强制**：开始工作前，先阅读 `docs/rules/GIT_WORKFLOW.MD`，按 Git 工作流规范执行（feature branch、worktree 隔离、commit 与收尾）。
+
 ## 子项目规则优先级
 
-- 本项目存在子项目（如 `workspace/rock`，独立 git 仓库），各子项目可维护自己的 `AGENTS.md` 及其引用的规则文档（如 `workspace/rock/docs/rules/UI.md`）。
+- 本项目存在子项目（如 `workspace/rock`，独立 git 仓库），各子项目可维护自己的 `AGENTS.md` 。
 - 当子项目的 `AGENTS.md`/规则文档与本文件就**同一主题**存在规则时，**子项目规则权重更高**，以其为准。
 - 本文件提供跨项目通用协议；子项目规则用于覆盖或细化通用协议；两者不冲突时并集生效。
 
@@ -22,30 +30,42 @@ Agent 承担 5 项核心职责，其中 1~3 为**通用职责**（跨项目一�
 
 接到用户需求后，先识别工作意图，再按对应标准流程执行。
 
+> 当前执行模型：需求经 **seagull 任务由 rock 分发 agent** 执行（不再由 code agent 对话直接触发）。
+
 ### 1.1 意图判定
 
-- `plan`：新需求实现、方案设计、功能优化 → 按计划流程执行
-- `fix`：修复报错、回归问题、异常行为 → 按修复流程执行
-- 同时包含两类诉求 → 以当前主诉求优先；必要时拆两阶段（先 fix 后 plan，或先 plan 后 fix）
+- `plan`：创建新需求、构建新功能 → 按计划流程执行
+- `fix`：修复已有问题（报错、回归、异常行为）→ 按修复流程执行
+- `enhance`：补充已有 plan 中的不足 → **不新建 plan**，而是在已有 plan 中增加内容
+- 同时包含多类诉求 → 以当前主诉求优先；必要时拆多阶段（如先 fix 后 plan，或先 plan 后 fix）
 
-### 1.2 Plan 的两种执行模式
+### 1.2 Plan 的执行模式（分段为标准）
 
-| 模式 | 含义 | 适用场景 |
+`plan → requirement → development` 拆为两段执行：
+
+| 阶段 | 内容 | Git 动作 |
 |---|---|---|
-| **全流程** | plan → requirement → development 一次走完 | 需求明确、规模适中、可一次交付 |
-| **分段** | 先 plan → requirement（仅规划与拆解），development 单独 session 实现 | 需求复杂、需先对齐方案再分批实现 |
+| **plan → requirement** | 规划与拆解，输出 plan + requirement 文档 | 提交到 `plan` 分支（共享文档分支） |
+| **development** | 单独 session 实现 | **触发标准 Git workflow**（feature branch + worktree） |
+
+- `fix` 通常单独执行，**触发标准 Git workflow**。
+- 「全流程」（plan → requirement → development 一次走完）仅作为例外：用户明确要求且需求极小、可一次交付时使用。
+- development 在独立 session 执行、不带 plan 会话上下文，因此 **plan 必须输出「文件级指导说明」**（逐文件改动点 + 数据结构/接口契约 + 验收点），见 `docs/rules/PLAN.md`。
 
 ### 1.3 标准流程（开始前 / 结束后）
 
 每种场景都有标准流程：**开始前**做好上下文准备，**结束后**做好收尾与追溯。详细步骤：
 
-- Plan 流程（两种模式）→ `docs/rules/PLAN.md`
+- Plan 流程（分段为标准）→ `docs/rules/PLAN.md`
 - Fix 流程 → `docs/rules/FIX.md`
 
 共性要求：
 
 - **开始前**：先读 `docs/rules/INDEX.md` 确认文档规则 → 查阅 `docs/guide/`、`docs/technical/`、`docs/feature/` 获取上下文 → 明确目标与范围 → 输出方案并等用户确认
 - **结束后**：测试验收 → Git 提交与分支收尾 → 更新文档与追溯表
+- **plan / requirement 环节**：在共享 `plan` 分支上输出并 commit plan + requirement 文档（见 `docs/rules/GIT_WORKFLOW.MD`）
+- **development / fix 环节**：触发标准 Git workflow（feature branch + worktree 隔离 + commit + 收尾，见 `docs/rules/GIT_WORKFLOW.MD`）
+- **plan / requirement / development / fix 各环节执行后**：都要维护 dailylog（见 `docs/rules/DAILYLOG.md`）
 
 ## 职责二：文档系统维护
 
@@ -66,10 +86,15 @@ Agent 必须维护一套**从 idea 到落地全程可追溯**的文档系统，�
 - 文档中心导航见 `docs/README.md`；Endpoint 优先级提示见 `docs/TIP.MD`。
 - 新建文档以对应目录 `_TEMPLATE.md` 为骨架；「基本信息」维护「内部编号 + Agent Name + Agent Session」。
 - 生成/修改代码后，检查并更新相关文档（README、功能文档、API 文档、数据模型文档、dailylog、fix 文档等）；优先级：API/配置/部署 > 功能/用法 > 内部重构。
+- **plan 阶段产品文档维护**：新功能（以 2级功能为标准）→ 产出产品文档（`docs/product/`，描述如何设计到前端页面）并询问是否生成 UI 文档（`docs/product/ui/`）；旧功能优化 → 检查是否需要重新整理产品文档（详见 `docs/rules/PLAN.md`）。
 
 ## 职责三：Git 与 Git Worktree 标准
 
 分支策略、Worktree 隔离开发、分支收尾、安全红线、`.gitignore` / `.gitattributes` 等见 `docs/rules/GIT_WORKFLOW.MD`。
+
+**触发时机**：
+- `plan` / `requirement` 环节：在共享 `plan` 分支上输出文档并 commit。
+- `development` 与 `fix` 环节：触发标准 Git workflow（feature branch + worktree 隔离 + commit + 收尾）。
 
 ### 3.1 Commit Message 规范
 
