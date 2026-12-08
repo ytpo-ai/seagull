@@ -1,5 +1,6 @@
 import {
   botIdentityContentHash,
+  botIdentityDisplayName,
   botIdentitySkillName,
   botIdentitySlug,
   buildBotIdentitySkillMarkdown,
@@ -37,7 +38,8 @@ describe('botIdentitySkillName', () => {
   it('derives the lowercase DSH skill name from the bot number', () => {
     expect(botIdentitySkillName('B0005')).toBe('bot-b0005');
     expect(botIdentitySkillName(' B0004 ')).toBe('bot-b0004');
-    expect(botIdentitySlug('B0005')).toBe('Bot-B0005');
+    expect(botIdentitySlug('B0005')).toBe('bot-b0005');
+    expect(botIdentityDisplayName('B0005')).toBe('Bot-B0005');
   });
 });
 

@@ -24,7 +24,7 @@
 
 1. bot 新增稳定工号 `no`（`^[A-Z]\d{4}$`，如 `B0004`），创建/seed 递增分配、唯一索引，与 `name` 解耦。
 2. 新增 `builtin.agent.bot.show` MCP 工具，无参返回自身身份。
-3. 新增每 bot 身份模板 `seagull-bot-identity`（`deployToExecutor` + `perBotIdentity`），云端部署时按 bot 数据渲染成 `Bot-{no}` skill（如 `Bot-B0004`），dsh 里 `/bot-b0004` 激活即用该 bot 身份（frontmatter name 小写；目录/slug 仍 `Bot-B0004`）（与 `seagull-bot-rd-worker` 并存）。
+3. 新增每 bot 身份模板 `seagull-bot-identity`（`deployToExecutor` + `perBotIdentity`），云端部署时按 bot 数据渲染成小写 `bot-{no}` skill（目录/slug 如 `bot-b0004`；标题/描述仍展示 `Bot-B0004`），dsh 里 `/bot-b0004` 激活即用该 bot 身份（与 `seagull-bot-rd-worker` 并存）。
 4. claims 认领信息透出 `no`。
 
 ### 2.3 验收条件
@@ -32,7 +32,7 @@
 - [ ] `agent_bots` 新增 `no` 唯一稀疏索引；新建 bot 自动分配 `B0004` 式工号，改名不改变工号
 - [ ] seed 团队 bot 落库带稳定工号，重跑 bootstrap 幂等
 - [ ] `builtin.agent.bot.show` 在 MCP `tools/list` 可见；`agent-api-key` 模式下无参调用返回自身身份（工号/name/roleCode/projectId/skills/tools）
-- [ ] `seagull-bot-identity` 模板 `perBotIdentity`/`deployToExecutor` 均为 true；`/v1/bots/:id/deploy-skills` 返回渲染后的 `Bot-{no}`（正文已填该 bot 的 no/name/role/tools/skills/projectId）；部署文件 frontmatter `name` 为小写 `bot-{no}`（dsh 命名规则），目录/slug 仍为 `Bot-{no}`
+- [ ] `seagull-bot-identity` 模板 `perBotIdentity`/`deployToExecutor` 均为 true；`/v1/bots/:id/deploy-skills` 返回渲染后的 `bot-{no}`（正文已填该 bot 的 no/name/role/tools/skills/projectId）；部署文件 frontmatter `name`、目录/slug 均为小写 `bot-{no}`（dsh/opencode 命名规则），标题/描述仍展示 `Bot-{no}`
 - [ ] claims 端点返回 `no`
 - [ ] `manifest.json` version = 9，migration 回填存量 bot 工号幂等
 

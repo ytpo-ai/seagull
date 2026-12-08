@@ -32,17 +32,22 @@ export interface BotIdentityTemplate {
   content?: string;
 }
 
-/** bot 身份 skill 的 slug：`Bot-{no}`（如 Bot-B0004），用于目录/展示。 */
-export function botIdentitySlug(no: string): string {
+/** bot 身份 skill 的展示名：`Bot-{no}`（如 Bot-B0004），用于标题/描述。 */
+export function botIdentityDisplayName(no: string): string {
   return `Bot-${String(no || '').trim()}`;
 }
 
 /**
- * bot 身份 skill 的 DSH/执行器 skill name：`bot-{no}`（如 bot-b0004）。
- * DSH 只接受小写 kebab-case，目录名仍可保留 `Bot-{no}`。
+ * bot 身份 skill 的 slug / 目录名 / 执行器 skill name：`bot-{no}`（如 bot-b0004）。
+ * DSH 只接受小写 kebab-case，opencode 的 skill ID 也由目录名决定。
  */
-export function botIdentitySkillName(no: string): string {
+export function botIdentitySlug(no: string): string {
   return `bot-${String(no || '').trim().toLowerCase()}`;
+}
+
+/** @deprecated 与 {@link botIdentitySlug} 相同；保留给 `bot.show` 的 `skillName` 字段。 */
+export function botIdentitySkillName(no: string): string {
+  return botIdentitySlug(no);
 }
 
 /** 把模板正文按 bot 数据渲染（替换占位符）。 */
@@ -63,13 +68,13 @@ export function buildBotIdentitySkillMarkdown(
 ): string {
   const no = String(data.no || '').trim();
   const skillName = botIdentitySkillName(no);
-  const slug = botIdentitySlug(no);
+  const displayName = botIdentityDisplayName(no);
   const renderData: BotIdentityData = { ...data, skillName };
   const body = renderPlaceholders(String(template.content || ''), renderData).trim();
   const description = renderPlaceholders(
     String(
       template.description
-        || `${slug}（${String(data.name || '').trim()}）身份与工作入口：我是谁、有哪些工具/技能、场景路由、如何自我更新。`,
+        || `${displayName}（${String(data.name || '').trim()}）身份与工作入口：我是谁、有哪些工具/技能、场景路由、如何自我更新。`,
     ),
     renderData,
   ).trim();

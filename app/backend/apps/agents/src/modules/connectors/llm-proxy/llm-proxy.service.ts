@@ -15,7 +15,7 @@ import { MemoryScope, MemoryTier } from '../../memory/contracts/memory-provider.
 import { ProxyService, type ProxyChatResult, type ProxyChatUsage, type ProxyPassthroughResult } from '../../proxy';
 import { ModelPricingService } from '../../models/model-pricing.service';
 import { SeatClaimService } from '../seat-claim/seat-claim.service';
-import { botIdentityContentHash, botIdentitySlug, buildBotIdentitySkillMarkdown } from '../../skills/bot-identity.util';
+import { botIdentityContentHash, botIdentityDisplayName, botIdentitySlug, buildBotIdentitySkillMarkdown } from '../../skills/bot-identity.util';
 import { LlmLogService } from '../../llm-logs/llm-log.service';
 import { SKILL_CONTENT_MAX_INJECT_LENGTH } from '../../agents/agent.constants';
 import {
@@ -782,7 +782,7 @@ export class LlmProxyService {
         deploySkills.push({
           slug,
           name: slug,
-          description: `${slug}（${agent.name}）身份与工作入口`,
+          description: `${botIdentityDisplayName(no)}（${agent.name}）身份与工作入口`,
           contentHash: botIdentityContentHash(markdown),
           markdown,
         });
