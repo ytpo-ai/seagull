@@ -85,7 +85,6 @@ export class AgentService {
       tools: agentData.tools || [],
       skills: normalizedSkills,
       defaultActiveSkillIds: normalizedDefaultActive,
-      permissions: agentData.permissions || [],
       personality: agentData.personality || {
         workEthic: 80,
         creativity: 75,
@@ -132,9 +131,6 @@ export class AgentService {
     if (!normalizedData.no?.trim()) {
       normalizedData.no = await this.allocateNo();
     }
-    // [禁用] 基于角色的权限继承：权限直接来自 bot 自身，不再继承角色权限。
-    // normalizedData.permissions = await this.agentRoleService.inheritRoleProfilePermissions(normalizedData.roleId, normalizedData.permissions || []);
-
     try {
       const modelConfig: AIModel = {
         id: normalizedData.model.id,
@@ -469,18 +465,6 @@ export class AgentService {
         throw new BadRequestException(`Invalid projectRole: ${role}`);
       }
     }
-
-    // [禁用] 基于角色的权限继承：权限直接来自 bot 自身，不再继承角色权限。
-    // if (hasRoleIdField || hasToolsField || Object.prototype.hasOwnProperty.call(updates, 'permissions')) {
-    //   const basePermissions = Object.prototype.hasOwnProperty.call(updates, 'permissions')
-    //     ? Array.isArray(updates.permissions)
-    //       ? updates.permissions
-    //       : []
-    //     : Array.isArray(existingAgent.permissions)
-    //       ? existingAgent.permissions
-    //       : [];
-    //   normalizedUpdates.permissions = await this.agentRoleService.inheritRoleProfilePermissions(targetRoleId, basePermissions);
-    // }
 
     const hasSkillsField = Object.prototype.hasOwnProperty.call(updates, 'skills');
     if (hasSkillsField) {

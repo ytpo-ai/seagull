@@ -44,6 +44,7 @@
     "migrate:agent-tier-4-level": "ts-node -r tsconfig-paths/register scripts/migrate/agent-tier-4-level.ts",
     "migrate:remove-agent-description": "ts-node -r tsconfig-paths/register scripts/migrate/remove-agent-description.ts",
     "migrate:remove-deleted-builtin-tools": "ts-node -r tsconfig-paths/register scripts/migrate/remove-deleted-builtin-tools.ts",
+    "migrate:remove-agent-permissions": "ts-node -r tsconfig-paths/register scripts/migrate/remove-agent-permissions.ts",
     "migrate:member-collections": "ts-node -r tsconfig-paths/register scripts/migrate/rename-member-collections.ts",
     "migrate:agent-api-key-aes-resign": "ts-node -r tsconfig-paths/register scripts/migrate/agent-api-key-aes-resign.ts",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",

@@ -87,12 +87,11 @@ describe('ToolExecutionService', () => {
     ).rejects.toThrow('Tool not assigned: builtin.meeting.meeting.show');
   });
 
-  it('已分配的工具即可执行：缺少 agent.permissions 不再拦截（REQ-0198）', async () => {
+  it('已分配的工具即可执行：不再有额外权限校验（REQ-0213 删除 agent.permissions）', async () => {
     const agentModel = createLeanModel({
       id: 'agent-1',
       tier: 'executor',
       tools: ['builtin.work.task.update'],
-      permissions: [],
       isActive: true,
     });
 

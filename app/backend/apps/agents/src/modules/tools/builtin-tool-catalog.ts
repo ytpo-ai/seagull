@@ -180,7 +180,6 @@ export const BUILTIN_TOOLS = [
             apiKeyId: 'string',
             capabilities: 'string[]',
             tools: 'string[]',
-            permissions: 'string[]',
             learningAbility: 'number',
             isActive: 'boolean',
           },

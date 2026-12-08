@@ -119,7 +119,6 @@ export class AgentMasterToolHandler {
     apiKeyId?: string;
     capabilities?: string[];
     tools?: string[];
-    permissions?: string[];
     learningAbility?: number;
     isActive?: boolean;
   }): Promise<any> {
@@ -177,7 +176,6 @@ export class AgentMasterToolHandler {
       },
       capabilities: normalizeStringArray(params?.capabilities),
       tools: normalizeStringArray(params?.tools),
-      permissions: normalizeStringArray(params?.permissions),
       ...(params?.learningAbility !== undefined ? { learningAbility: Number(params.learningAbility) } : {}),
       ...(params?.isActive !== undefined ? { isActive: Boolean(params.isActive) } : {}),
       ...(selectedApiKeyId || fallbackApiKeyId ? { apiKeyId: selectedApiKeyId || fallbackApiKeyId } : {}),
@@ -362,7 +360,6 @@ export class AgentMasterToolHandler {
       const profile = role?.code ? profileMap.get(role.code) || DEFAULT_PROFILE : DEFAULT_PROFILE;
       const grantedPermissions = new Set(
         [
-          ...(plain.permissions || []),
           ...(role?.permissions || []),
           ...((profile as any)?.permissions || []),
           ...((profile as any)?.permissionsManual || []),
