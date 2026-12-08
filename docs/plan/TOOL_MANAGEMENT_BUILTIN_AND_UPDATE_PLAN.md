@@ -64,6 +64,7 @@
 | Requirement | 内容 | 状态 |
 |---|---|---|
 | [REQ-0212](../requirement/REQ-0212_TOOL_BUILTIN_FOR_ALL_BOTS_AND_TASK_UPDATE.md) | 工具改名 + Update Task + builtinForAllBots + 分配即执行权限 | done |
+| [REQ-0213](../requirement/REQ-0213_REMOVE_AGENT_PERMISSIONS.md)（增补） | 删除 `Agent.permissions`（DB 字段 + 全部代码逻辑） | done |
 
 ## 7. 风险与决策
 
@@ -71,3 +72,21 @@
 - **默认工具不写入 `bot.tools`**：bot 详情页工具列表不显示默认工具，靠 Tools 页「全员内置」徽标区分；好处是取消勾选即时失效、不污染 bot 配置。
 - **执行器侧 skill 需重新同步**：`update-status` 下线后，已部署 bot 的 skill 文本需按新 seed 重新下发。
 - **状态机约束不变**：`submit` 仍严格要求 `bot-completed → awaiting-review`。
+
+## 8. 增补（REQ-0213）：删除 Agent.permissions
+
+REQ-0212 收敛鉴权后 `Agent.permissions` 已无逻辑用途，本次彻底移除，避免「还需要配权限」的误导。
+
+| 文件（修改/新增） | 改动要点 | 验收点 |
+|---|---|---|
+| `apps/agents/src/schemas/agent.schema.ts` | 删除 `permissions` @Prop | `agent_bots` 不再生成该字段 |
+| `src/shared/types.ts` | `Agent` 镜像接口删除 `permissions` | 后端类型对齐 |
+| `apps/agents/src/modules/agents/agent.service.ts` | 创建不再写 `permissions`；删除注释掉的角色权限继承块 | 新建 bot 无该字段 |
+| `apps/agents/src/modules/tools/builtin/agent-tool-handler.service.ts` | MCP 建 bot 参数/payload 去掉 `permissions`；列表不再合并 `plain.permissions` | MCP 建 bot 成功且无该字段 |
+| `apps/agents/src/modules/tools/builtin-tool-catalog.ts` | Create Bot 工具参数去掉 `permissions` | LLM 不会再传该参数 |
+| `scripts/bootstrap/team-seed-loader.ts` | bot 文档不再写 `permissions` | seed 后 bot 无该字段 |
+| `src/modules/employees/employee.service.ts` | 专属助理模版不再透传 `permissions` | 助理创建成功 |
+| `scripts/migrate/remove-agent-permissions.ts`（新增） | `--dry-run` + `$unset` 幂等迁移 | 存量数据字段被清除 |
+| `app/frontend/src/*` | 类型/payload/弹窗/克隆/JSON 导入导出/模版移除；删除 `buildAutoGrantedPermissions`、`getToolRequiredPermissionIds` 与工具权限徽标 | 前端 `tsc` 通过、无 `agent.permissions` 引用 |
+
+**保留**：`agent_roles.permissions*`、MCP Profile / ToolPermissionSet 的 `permissions`（角色派生展示）、`tool.requiredPermissions`（元数据）、API Key `auth.permissions`/`scopes`、`Employee.permissions`。
