@@ -204,6 +204,7 @@ const Tools: React.FC = () => {
     return (
       <div className="flex flex-wrap items-center gap-1.5">
         <Badge variant={tool.enabled ? 'success' : 'neutral'}>{tool.enabled ? '启用' : '禁用'}</Badge>
+        {tool.builtinForAllBots && <Badge variant="info">全员内置</Badge>}
         {tool.status && tool.status !== 'active' && (
           <Badge variant={tool.status === 'deprecated' ? 'error' : 'muted'}>{statusLabel?.label || tool.status}</Badge>
         )}
@@ -486,6 +487,7 @@ const ToolActionDrawer: React.FC<{
 
   // 设置态：开启/停止 + prompt
   const [enabled, setEnabled] = useState(effectiveTool.enabled !== false);
+  const [builtinForAllBots, setBuiltinForAllBots] = useState(effectiveTool.builtinForAllBots === true);
   const [prompt, setPrompt] = useState(resolveToolPrompt(effectiveTool));
   const [formError, setFormError] = useState('');
 
@@ -503,6 +505,7 @@ const ToolActionDrawer: React.FC<{
 
   useEffect(() => {
     setEnabled(effectiveTool.enabled !== false);
+    setBuiltinForAllBots(effectiveTool.builtinForAllBots === true);
     setPrompt(resolveToolPrompt(effectiveTool));
     setDebugInputText(stringifyJson(effectiveTool.debugInput));
     setFormError('');
@@ -510,7 +513,7 @@ const ToolActionDrawer: React.FC<{
 
   const handleSave = () => {
     setFormError('');
-    onSave({ enabled, prompt: prompt.trim() || undefined });
+    onSave({ enabled, builtinForAllBots, prompt: prompt.trim() || undefined });
   };
 
   const handleDebug = async () => {
@@ -739,6 +742,22 @@ const ToolActionDrawer: React.FC<{
                 type="checkbox"
                 checked={enabled}
                 onChange={(e) => setEnabled(e.target.checked)}
+                className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
+              />
+            </div>
+
+            <div className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-3">
+              <div>
+                <p className="text-sm font-medium text-foreground">全员 bot 默认内置</p>
+                <p className="text-xs text-muted-foreground">
+                  勾选后所有 bot（含专属助理）无需单独分配即可调用；运行时动态生效，取消勾选立即失效。不改写各 bot 自身的工具配置。
+                </p>
+              </div>
+              <input
+                id="edit-tool-builtin-for-all-bots"
+                type="checkbox"
+                checked={builtinForAllBots}
+                onChange={(e) => setBuiltinForAllBots(e.target.checked)}
                 className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
               />
             </div>

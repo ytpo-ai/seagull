@@ -208,6 +208,8 @@ export interface Tool {
   enabled: boolean;
   config?: any;
   debugInput?: any;
+  /** 全员 bot 默认内置：勾选后所有 bot 无需单独分配即可调用（运行时动态生效）。 */
+  builtinForAllBots?: boolean;
   requiredPermissions: Permission[];
   tokenCost?: number;
   executionTime?: number;

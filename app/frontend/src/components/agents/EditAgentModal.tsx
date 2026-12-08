@@ -58,7 +58,6 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   const initialAgentTier = normalizeTier(agent.tier || initialRoleTier);
 
   const [activeTab, setActiveTab] = useState<'basic' | 'model' | 'tools' | 'skills'>('basic');
-  const [autoGrantPermissions, setAutoGrantPermissions] = useState(true);
   const [selectedModelId, setSelectedModelId] = useState(agent.model?.id || '');
   const [modelSearchKeyword, setModelSearchKeyword] = useState('');
   const [selectedProviderId, setSelectedProviderId] = useState((agent.model as any)?.providerId || '');
@@ -278,9 +277,8 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
     }
     const selectedAllowedTools = selectedTools.filter((toolId) => allowedToolIds.has(toolId));
     const basePermissions = Array.isArray(agent.permissions) ? agent.permissions : [];
-    const nextPermissions = autoGrantPermissions
-      ? buildAutoGrantedPermissions(selectedAllowedTools, allowedTools, basePermissions)
-      : basePermissions;
+    // 注：工具执行鉴权已收敛为「分配即可用」，permissions 仅作为历史字段保留同步写入。
+    const nextPermissions = buildAutoGrantedPermissions(selectedAllowedTools, allowedTools, basePermissions);
 
     onSave({
       model: {
@@ -591,15 +589,9 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
               </div>
             )}
             */}
-            <label className="inline-flex items-center text-xs text-foreground">
-              <input
-                type="checkbox"
-                checked={autoGrantPermissions}
-                onChange={(e) => setAutoGrantPermissions(e.target.checked)}
-                className="h-4 w-4 rounded border-input text-primary-600 focus:ring-primary-500"
-              />
-              <span className="ml-2">自动赋权（默认开启）：勾选工具时自动补齐工具所需权限</span>
-            </label>
+            <p className="text-xs text-muted-foreground">
+              工具分配即授权：勾选工具后该 bot 即可调用，无需再单独配置工具执行权限。
+            </p>
             <div className="mb-2">
               <select
                 value={toolNamespaceFilter}

@@ -50,7 +50,6 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
   const { toast, showToast, clearToast } = useToast();
   const [mode, setMode] = useState<'manual' | 'import'>('manual');
   const [step, setStep] = useState<CreateStep>('basic');
-  const [autoGrantPermissions, setAutoGrantPermissions] = useState(true);
   const [importFromTemplate, setImportFromTemplate] = useState(false);
   const [modelSearchKeyword, setModelSearchKeyword] = useState('');
   const [formData, setFormData] = useState<{
@@ -221,9 +220,8 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
     }
 
     const basePermissions: string[] = [];
-    const nextPermissions = autoGrantPermissions
-      ? buildAutoGrantedPermissions(formData.selectedTools, allowedTools, basePermissions)
-      : basePermissions;
+    // 注：工具执行鉴权已收敛为「分配即可用」，permissions 仅作为历史字段保留同步写入。
+    const nextPermissions = buildAutoGrantedPermissions(formData.selectedTools, allowedTools, basePermissions);
 
     onCreate({
       name: formData.name,
@@ -548,15 +546,9 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
           {step === 'tools' && (
             <div>
               <label className="block text-sm font-medium text-foreground mb-2">工具设置</label>
-              <label className="mb-2 inline-flex items-center text-xs text-foreground">
-                <input
-                  type="checkbox"
-                  checked={autoGrantPermissions}
-                  onChange={(e) => setAutoGrantPermissions(e.target.checked)}
-                  className="h-4 w-4 rounded border-input text-primary-600 focus:ring-primary-500"
-                />
-                <span className="ml-2">自动赋权（默认开启）：勾选工具时自动补齐工具所需权限</span>
-              </label>
+              <p className="mb-2 text-xs text-muted-foreground">
+                工具分配即授权：勾选工具后该 bot 即可调用，无需再单独配置工具执行权限。
+              </p>
               <div className="mb-2">
                 <select
                   value={toolNamespaceFilter}
