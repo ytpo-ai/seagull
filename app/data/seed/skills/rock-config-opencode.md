@@ -134,10 +134,10 @@ done
 
 ## 4. 确保项目 skill 已安装且最新
 
-部署必须保证执行侧的 skill 就位，否则 bot 起来后缺能力。按 opencode 官方发现规则（<https://opencode.ai/zh/docs/skills/>），skill 根目录是：
+部署必须保证执行侧的 skill 就位，否则 bot 起来后缺能力。opencode 官方发现规则（<https://opencode.ai/zh/docs/skills/>）会扫描全局和项目级目录。Rock 默认统一写**全局根目录**：
 
-- **项目级（优先）**：`<项目目录>/.opencode/skills/`，opencode 会从会话工作目录逐级向上查找；
-- **全局（回退）**：`$HOME/.config/opencode/skills/`（兼容旧版 `$HOME/.config/opencode/skill/`）。
+- **全局（默认）**：`$HOME/.config/opencode/skills/`（兼容旧版 `$HOME/.config/opencode/skill/`）；
+- 项目级 `<项目目录>/.opencode/skills/` 也会被 opencode 发现，但部署会话与 bot 会话的 cwd 可能不同，Rock 不默认写项目级。
 
 Rock 的暂存形态会直接给出 `target` 绝对路径，**以 target 为准**；内联形态按 §4.2 的 `ROOT` 定位。
 
@@ -169,11 +169,10 @@ rm -f "$SOURCE"
 
 ### 4.2 内联形态（回退）：逐字写入
 
-仅当 `deploySkills` 项里带 `markdown` 时使用。先确定根目录（项目级优先，没有则回退全局）：
+仅当 `deploySkills` 项里带 `markdown` 时使用。先确定根目录（全局默认，兼容旧版单数目录）：
 
 ```sh
-ROOT="$PWD/.opencode/skills"
-if [ ! -d "$ROOT" ] && [ -d "$HOME/.config/opencode/skills" ]; then ROOT="$HOME/.config/opencode/skills"; fi
+ROOT="$HOME/.config/opencode/skills"
 if [ ! -d "$ROOT" ] && [ -d "$HOME/.config/opencode/skill" ]; then ROOT="$HOME/.config/opencode/skill"; fi
 mkdir -p "$ROOT"
 ```
