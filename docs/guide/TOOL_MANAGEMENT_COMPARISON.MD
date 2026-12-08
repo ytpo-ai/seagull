@@ -3,6 +3,8 @@
 > 分析日期: 2026-11-12
 > 覆盖代码库: seagull（当前项目）、deepseek-harness、pi
 >
+> ⚠️ **2026-12-09 补充（PLAN-0290 / REQ-0212）**：① 免授权机制已由硬编码 `authFree`/`AUTH_FREE_TOOL_IDS` 改为 DB 字段 `builtinForAllBots`（工具管理页可勾选、运行时动态合并，seed 不覆盖页面设置）；② 工具执行**不再校验 `requiredPermissions`**，鉴权收敛为「工具分配即可用」（`agent.tools ∪ builtinForAllBots`），`agent.permissions` 退化为历史字段；③ 任务工具合并为 `builtin.work.task.update`，`update-status` 已下线。
+>
 > ⚠️ **Seagull 工具现状快照已过时**（2026-11-28 更新，以 PLAN-0276 / REQ-0172 为准）：
 > 文中「26 个内置工具」「9 个 handler（含 AgentRoleToolHandler/MemoToolHandler）」「AUTH_FREE 4 个」为 2026-11-12 快照；当前为 **20 个内置工具、2 个免授权工具、7 个 handler**（`agent-role`/`memo`/`orchestration`/`requirement` handler 已下线）。工具鉴权也已由「JWT（`ak_live/as_live`）」统一为 bot key / project key 双凭证（REQ-0167/0168/0170）。本节仅作跨框架架构对比参考，**Seagull 侧现状以 `app/backend/apps/agents/src/modules/tools/builtin-tool-catalog.ts` 为准**。
 

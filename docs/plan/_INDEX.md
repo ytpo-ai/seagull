@@ -286,6 +286,6 @@
 | PLAN-0287 | [SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN.md](./SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN.md) | Skill 管理优化（seed 检测同步 + 隐藏类别 + 全员内置/部署执行器属性） | approved |
 | PLAN-0288 | [GIT_WORKFLOW_PER_PLAN_BRANCH_PLAN.md](./GIT_WORKFLOW_PER_PLAN_BRANCH_PLAN.md) | Git 工作流 per-plan 分支改造（编号 reservation + plan 分支承载文档与代码） | done |
 | PLAN-0289 | [AGENT_BOT_IDENTITY_STABILIZATION_PLAN.md](./AGENT_BOT_IDENTITY_STABILIZATION_PLAN.md) | Bot 身份稳定化（工号 + bot.show 工具 + 身份 skill + 模型名用工号） | done |
-| PLAN-0290 | [TOOL_MANAGEMENT_BUILTIN_AND_UPDATE_PLAN.md](./TOOL_MANAGEMENT_BUILTIN_AND_UPDATE_PLAN.md) | 工具管理优化（工具改名 + Update Task + builtinForAllBots + 分配即执行权限） | draft |
+| PLAN-0290 | [TOOL_MANAGEMENT_BUILTIN_AND_UPDATE_PLAN.md](./TOOL_MANAGEMENT_BUILTIN_AND_UPDATE_PLAN.md) | 工具管理优化（工具改名 + Update Task + builtinForAllBots + 分配即执行权限） | done |
 
 **合计**： 266 个计划文档。
