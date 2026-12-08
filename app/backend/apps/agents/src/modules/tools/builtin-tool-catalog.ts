@@ -1,6 +1,7 @@
 import {
   TOOL_ID__AGENT_CREATE,
   TOOL_ID__AGENT_LIST,
+  TOOL_ID__AGENT_SHOW,
   TOOL_ID__AGENT_ROLE_CREATE,
   TOOL_ID__AGENT_ROLE_DELETE,
   TOOL_ID__AGENT_ROLE_LIST,
@@ -139,6 +140,22 @@ export const BUILTIN_TOOLS = [
         implementation: {
           type: 'built_in' as const,
           parameters: { includeHidden: 'boolean', limit: 'number', agentId: 'string' },
+        },
+      },
+      {
+        id: TOOL_ID__AGENT_SHOW,
+        name: 'Show Bot',
+        debugInput: {},
+        description: '返回当前 bot 的身份（工号/名称/角色/项目/技能/工具）；withTemplate=true 时额外返回 Bot-{no} 身份 skill 的渲染后 markdown',
+        prompt: `当需要确认“我是谁 / 我的工号 / 我的项目 / 我的工具与技能”时，优先调用 ${TOOL_ID__AGENT_SHOW}（agent-api-key 模式下无需传参）获取自身身份，不要靠 list-agents 全量查找。`,
+        type: 'data_analysis' as const,
+        category: 'System Intelligence',
+        authFree: true,
+        requiredPermissions: [],
+        tokenCost: 2,
+        implementation: {
+          type: 'built_in' as const,
+          parameters: { agentId: 'string', withTemplate: 'boolean' },
         },
       },
       {

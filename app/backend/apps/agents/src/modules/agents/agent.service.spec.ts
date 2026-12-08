@@ -220,6 +220,7 @@ describe('AgentService builtin skill binding', () => {
         ...builtinSkillIds.map((id) => ({ id })),
       ]);
     });
+    AgentMock.findOne = jest.fn(() => queryResult(null));
 
     const skillModel = {
       find: jest.fn((query: any) => {

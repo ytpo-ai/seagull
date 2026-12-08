@@ -128,6 +128,10 @@ export class AgentService {
       );
     }
     await this.ensureSkillsExist(normalizedData.skills || []);
+    // bot 工号：稳定配置键，创建时按系统递增分配（与可变 name 解耦）。
+    if (!normalizedData.no?.trim()) {
+      normalizedData.no = await this.allocateNo();
+    }
     // [禁用] 基于角色的权限继承：权限直接来自 bot 自身，不再继承角色权限。
     // normalizedData.permissions = await this.agentRoleService.inheritRoleProfilePermissions(normalizedData.roleId, normalizedData.permissions || []);
 
@@ -811,8 +815,38 @@ export class AgentService {
     );
   }
 
+  /** 分配下一个 bot 工号：读当前最大 `no` 递增，`^[A-Z]\d{4}$`（B0001 起，超 B9999 进位下一字母）。 */
+  private async allocateNo(): Promise<string> {
+    const doc = await this.agentModel
+      .findOne({ no: { $exists: true, $nin: [null, ''] } })
+      .sort({ no: -1 })
+      .select({ no: 1 })
+      .lean()
+      .exec();
+    return nextBotNo((doc as { no?: string } | null)?.no);
+  }
+
   private buildDefaultIdentitySystemPrompt(role?: { promptTemplate?: string } | null): string {
     // 默认身份 systemPrompt 以角色 promptTemplate 为主（与 team-seed-loader 的 systemPrompt 来源一致）。
     return String(role?.promptTemplate || '').trim();
   }
+}
+
+/** bot 工号格式：1 个大写字母 + 4 位数字（如 B0004）。 */
+const BOT_NO_REGEX = /^[A-Z]\d{4}$/;
+
+/** 计算下一个 bot 工号：`B0001` 起递增，超 `B9999` 进位下一字母。 */
+export function nextBotNo(current: string | undefined | null): string {
+  const last = current ? String(current).trim() : '';
+  if (!BOT_NO_REGEX.test(last)) return 'B0001';
+  const letterCode = last.charCodeAt(0);
+  const digits = Number(last.slice(1));
+  if (digits < 9999) {
+    return `${String.fromCharCode(letterCode)}${String(digits + 1).padStart(4, '0')}`;
+  }
+  const nextLetter = String.fromCharCode(letterCode + 1);
+  if (nextLetter > 'Z') {
+    throw new Error('bot 工号已耗尽（超过 Z9999）');
+  }
+  return `${nextLetter}0001`;
 }

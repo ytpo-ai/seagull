@@ -108,6 +108,7 @@ describe('SeatClaimService', () => {
     const fixtures = buildModel();
     const internalApiClient: any = {
       getEmployeeOnboarding: async () => null,
+      listProjects: async () => [{ id: 'proj-a' }],
     };
     const service = new SeatClaimService(
       fixtures.model,
