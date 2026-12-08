@@ -15,9 +15,7 @@ import {
 import { AgentTier, getTierByAgentRoleCode, normalizeAgentTier } from '../../../../../src/shared/agent-tier';
 import { normalizePosition } from '../../../../../src/shared/position';
 
-/** 任务回执 skill 稳定 slug（`app/data/seed/skills/rock-task-receipt.md` 同步，REQ-0076）。 */
-const RECEIPT_SKILL_SLUG = 'rock-task-receipt';
-/** 专属助理角色 code（D-035），其不绑定任务回执 skill。 */
+/** 专属助理角色 code（D-035）：仅用于助理模版等专属助理校验，不再影响内置 skill 绑定。 */
 const ASSISTANT_ROLE_CODE = 'human-exclusive-assistant';
 
 const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -118,16 +116,16 @@ export class AgentService {
     //   normalizedData.tools || [],
     //   'create',
     // );
-    // 任务执行 bot（非专属助理）自动绑定任务回执 skill（REQ-0076）；skill 未同步时优雅跳过。
-    // 回执 skill 作为默认激活注入全文，保持既有「绑定即注入回执指引」的行为。
-    if (role?.code !== ASSISTANT_ROLE_CODE) {
-      const receiptSkillId = await this.findSkillIdBySlug(RECEIPT_SKILL_SLUG);
-      if (receiptSkillId && !normalizedData.skills.includes(receiptSkillId)) {
-        normalizedData.skills.push(receiptSkillId);
-        if (!normalizedData.defaultActiveSkillIds.includes(receiptSkillId)) {
-          normalizedData.defaultActiveSkillIds.push(receiptSkillId);
-        }
-      }
+    // 全员内置 skill（builtinForAllBots=true）：创建 bot 时自动绑定并默认激活，含专属助理。
+    // 该属性由 Skill 维护（界面勾选 / seed frontmatter），未同步任何内置 skill 时优雅跳过。
+    const builtinSkillIds = await this.findBuiltinSkillIds();
+    if (builtinSkillIds.length) {
+      const mergedSkills = this.normalizeSkillIds([...(normalizedData.skills || []), ...builtinSkillIds]);
+      normalizedData.skills = mergedSkills;
+      normalizedData.defaultActiveSkillIds = this.normalizeDefaultActiveSkillIds(
+        [...(normalizedData.defaultActiveSkillIds || []), ...builtinSkillIds],
+        mergedSkills,
+      );
     }
     await this.ensureSkillsExist(normalizedData.skills || []);
     // [禁用] 基于角色的权限继承：权限直接来自 bot 自身，不再继承角色权限。
@@ -239,7 +237,7 @@ export class AgentService {
     }
 
     const role = await this.agentRoleService.getRoleById(String(agent.roleId || '').trim());
-    if (role?.code !== 'human-exclusive-assistant') {
+    if (role?.code !== ASSISTANT_ROLE_CODE) {
       throw new BadRequestException('Only exclusive assistant agents can be set as assistant template');
     }
 
@@ -801,10 +799,16 @@ export class AgentService {
     }
   }
 
-  /** 按 slug 查 skill id，未同步返回 null（供自动绑定优雅降级）。 */
-  private async findSkillIdBySlug(slug: string): Promise<string | null> {
-    const skill = await this.skillModel.findOne({ slug }).select({ id: 1 }).lean().exec();
-    return skill ? String((skill as any).id || '').trim() || null : null;
+  /** 查全员内置 skill id（builtinForAllBots=true 且未 disabled），供创建 bot 时自动绑定。 */
+  private async findBuiltinSkillIds(): Promise<string[]> {
+    const skills = await this.skillModel
+      .find({ builtinForAllBots: true, status: { $ne: 'disabled' } })
+      .select({ id: 1 })
+      .lean()
+      .exec();
+    return this.normalizeSkillIds(
+      (skills || []).map((item: any) => String(item.id || '').trim()).filter(Boolean),
+    );
   }
 
   private buildDefaultIdentitySystemPrompt(role?: { promptTemplate?: string } | null): string {

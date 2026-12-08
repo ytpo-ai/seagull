@@ -10,7 +10,7 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | session-d86b0cd8-143b-428f-9aa3-67b925c29200 |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-08 |
 | 最后更新 | 2026-12-08 |
 
@@ -32,19 +32,19 @@
 
 ### 2.3 验收条件
 
-- [ ] `GET /api/skills/docs/changes` 返回 `{ scanned, unchanged, changes: [{ slug, name, fileName, filePath, changeType, changedFields }] }`；无改动时 `changes` 为空数组；新增文件为 `new`，正文/元数据/新属性变化为 `updated` 且 `changedFields` 含对应字段。
-- [ ] `POST /api/skills/docs/sync` 支持 `{ slugs?: string[] }`：传 slugs 时只同步这些 slug，不传时全量；返回 `{ scanned, inserted, updated, skipped, failed, synced }`。
-- [ ] 扫描目录默认是 `app/data/seed/skills`（`SKILL_DOCS_DIR` 仍可覆盖）；不再默认扫描 `docs/skill`。
-- [ ] Skills 页右上角按钮为「检测 Skills」：无变更提示「已是最新」；有变更弹窗列出文件（默认全选、显示新增/更新与变更字段），确认后 toast 计数并刷新列表。
-- [ ] Skills 页不再出现「分类」字样（表单、列表列、筛选、排序均无）；编辑并保存一个 `category=rock` 的 skill 后，DB 中 `category` 仍为 `rock`。
-- [ ] 创建/编辑表单出现「全员 bot 默认内置」「部署到执行 Agent」两个复选框，且各带解释文案（文案见 plan §5.1）。
-- [ ] 勾选「全员 bot 默认内置」并保存后：`agent_skills.builtinForAllBots = true`，且所有存量 `agent_bots` 的 `skills` / `defaultActiveSkillIds` 都含该 skill id。
-- [ ] `POST /agents` 创建 bot 时自动带上所有 `builtinForAllBots=true`（且 `status != disabled`）的 skill，含专属助理角色。
-- [ ] seed 导入的 bot（`seedTeamBots`）同样带上内置 skill；migration 回填后存量 bot 一致。
-- [ ] `app/data/seed/skills/rock-task-receipt.md` 带 `builtinForAllBots: true`，`seagull-bot-rd-worker.md` 带 `deployToExecutor: true`；manifest 版本为 8。
-- [ ] `GET /v1/bots/:agentBotId/deploy-skills`（connector key）返回该 bot 绑定且 `deployToExecutor=true` 的 skill 列表，每项含 `slug/name/description/markdown`，`markdown` 带 frontmatter；非属主 403，未声明属性的 skill 不返回。
-- [ ] 3 份 `rock-config-{dsh,codex,opencode}.md` 的 §4 不再写死 `seagull-bot-rd-worker`、不再调用 `skill_get`，改为遍历部署清单 `deploySkills` 安装。
-- [ ] 后端 `npm run test -- skill.service`、`agent.service` 通过；`npm run lint` / `npm run typecheck` 通过；前端 `npm run build` 通过。
+- [x] `GET /api/skills/docs/changes` 返回 `{ scanned, unchanged, changes: [{ slug, name, fileName, filePath, changeType, changedFields }] }`；无改动时 `changes` 为空数组；新增文件为 `new`，正文/元数据/新属性变化为 `updated` 且 `changedFields` 含对应字段。
+- [x] `POST /api/skills/docs/sync` 支持 `{ slugs?: string[] }`：传 slugs 时只同步这些 slug，不传时全量；返回 `{ scanned, inserted, updated, skipped, failed, synced }`。
+- [x] 扫描目录默认是 `app/data/seed/skills`（`SKILL_DOCS_DIR` 仍可覆盖）；不再默认扫描 `docs/skill`。
+- [x] Skills 页右上角按钮为「检测 Skills」：无变更提示「已是最新」；有变更弹窗列出文件（默认全选、显示新增/更新与变更字段），确认后 toast 计数并刷新列表。
+- [x] Skills 页不再出现「分类」字样（表单、列表列、筛选、排序均无）；编辑并保存一个 `category=rock` 的 skill 后，DB 中 `category` 仍为 `rock`。
+- [x] 创建/编辑表单出现「全员 bot 默认内置」「部署到执行 Agent」两个复选框，且各带解释文案（文案见 plan §5.1）。
+- [x] 勾选「全员 bot 默认内置」并保存后：`agent_skills.builtinForAllBots = true`，且所有存量 `agent_bots` 的 `skills` / `defaultActiveSkillIds` 都含该 skill id。
+- [x] `POST /agents` 创建 bot 时自动带上所有 `builtinForAllBots=true`（且 `status != disabled`）的 skill，含专属助理角色。
+- [x] seed 导入的 bot（`seedTeamBots`）同样带上内置 skill；migration 回填后存量 bot 一致。
+- [x] `app/data/seed/skills/rock-task-receipt.md` 带 `builtinForAllBots: true`，`seagull-bot-rd-worker.md` 带 `deployToExecutor: true`；manifest 版本为 8。
+- [x] `GET /v1/bots/:agentBotId/deploy-skills`（connector key）返回该 bot 绑定且 `deployToExecutor=true` 的 skill 列表，每项含 `slug/name/description/markdown`，`markdown` 带 frontmatter；非属主 403，未声明属性的 skill 不返回。
+- [x] 3 份 `rock-config-{dsh,codex,opencode}.md` 的 §4 不再写死 `seagull-bot-rd-worker`、不再调用 `skill_get`，改为遍历部署清单 `deploySkills` 安装。
+- [x] 后端 `npm run test -- skill.service`、`agent.service` 通过；`npm run lint` / `npm run typecheck` 通过；前端 `npm run build` 通过。
 
 ## 3. 技术方案摘要
 
@@ -68,7 +68,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0207_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0207_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
@@ -77,6 +77,8 @@
 | — | — | — |
 
 ## 5. 备注
+
+- 验证补充：本次改动相关 spec（skill.service / agent.service）与前端 build、`tsc --noEmit` 均通过；全量 `npm test` 与 `npm run lint` 命中 26 个历史失败套件 / 2 条历史 lint 报错，均在本次未改动文件（orchestration、gateway、channel、libs/infra、agent-api-key spec 等），详见开发记录 §4。
 
 - 不做「seed 文件删除 → 删库」同步。
 - 取消勾选「全员 bot 默认内置」不自动解绑（无法区分自动绑定与人工绑定），解释文案已写明。

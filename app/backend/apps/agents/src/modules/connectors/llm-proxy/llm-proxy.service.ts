@@ -63,6 +63,15 @@ const TIER_LEVEL: Record<RoleTier, 'high' | 'medium' | 'low'> = {
 /** Rock 中继请求的占位模型 id：表示「由 Seagull 按 bot 绑定模型路由」，不当作显式模型覆盖。 */
 const RELAY_PLACEHOLDER_MODEL = 'seagull-relay';
 
+/** bot 级「部署到执行 Agent」skill 清单项（GET /v1/bots/:agentBotId/deploy-skills）。 */
+export interface DeploySkillPayload {
+  slug: string;
+  name: string;
+  description: string;
+  contentHash?: string;
+  markdown: string;
+}
+
 interface ResolvedPipeline {
   agent: AgentDocument;
   agentId: string;
@@ -704,6 +713,60 @@ export class LlmProxyService {
       slug: String((skill as any).slug || ''),
       content: String((skill as any).content || '').trim(),
     };
+  }
+
+  /** Rock 部署清单（REQ-0207/REQ-0208）：该 bot 绑定且 deployToExecutor=true 的 skill，
+   *  返回可直接写入执行器 skill 目录的完整 markdown（含 frontmatter）。 */
+  async listDeploySkillsForBot(employeeId: string, agentBotId: string): Promise<DeploySkillPayload[]> {
+    const ownedBotIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
+    if (!ownedBotIds.includes(agentBotId)) {
+      throw new ForbiddenException(`Employee '${employeeId}' does not own bot '${agentBotId}'`);
+    }
+    const agent = await this.findAgent(agentBotId);
+    if (!agent || agent.isActive === false) {
+      throw new UnauthorizedException('Agent not found or inactive');
+    }
+    const boundSkillIds = Array.from(
+      new Set((agent.skills || []).map((id) => String(id || '').trim()).filter(Boolean)),
+    );
+    if (!boundSkillIds.length) return [];
+
+    const skills = await this.skillModel
+      .find({ id: { $in: boundSkillIds }, deployToExecutor: true, status: { $ne: 'disabled' } })
+      .lean()
+      .exec();
+    const skillById = new Map((skills || []).map((item: any) => [String(item.id || ''), item]));
+
+    return boundSkillIds
+      .map((skillId) => skillById.get(skillId))
+      .filter((skill): skill is Record<string, any> => Boolean(skill))
+      .map((skill) => ({
+        slug: String(skill.slug || ''),
+        name: String(skill.name || ''),
+        description: String(skill.description || ''),
+        ...(skill.contentHash ? { contentHash: String(skill.contentHash) } : {}),
+        markdown: this.buildDeploySkillMarkdown(skill),
+      }));
+  }
+
+  /** 部署用 markdown：优先 metadata.rawMd（完整原文），否则用 frontmatter + 正文拼装。 */
+  private buildDeploySkillMarkdown(skill: Record<string, any>): string {
+    const rawMd = typeof skill?.metadata?.rawMd === 'string' ? skill.metadata.rawMd.trim() : '';
+    if (rawMd) return rawMd.endsWith('\n') ? rawMd : `${rawMd}\n`;
+
+    const name = String(skill.name || skill.slug || '').trim();
+    const description = String(skill.description || '').trim();
+    const lines = ['---', `name: ${name}`, `description: ${description}`];
+    const category = String(skill.category || '').trim();
+    if (category) lines.push(`category: ${category}`);
+    const tags = Array.isArray(skill.tags)
+      ? Array.from(new Set(skill.tags.map((tag: any) => String(tag || '').trim()).filter(Boolean)))
+      : [];
+    if (tags.length) lines.push(`tags: ${tags.join(', ')}`);
+    lines.push('---', '');
+
+    const content = String(skill.content || '').trim();
+    return `${lines.join('\n')}\n${content ? `${content}\n` : ''}`;
   }
 
   // [停用·翻译入口逻辑] buildPipeline（旧 8 步流水线，含 chat 格式记忆注入）已由
