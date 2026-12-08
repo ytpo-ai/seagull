@@ -8,12 +8,12 @@ import {
 } from './bot-identity.util';
 
 const TEMPLATE = {
-  name: 'Bot-{no}',
-  description: 'Bot-{no}（{name}）身份与工作入口：我是谁、有哪些工具/技能、场景路由、如何自我更新。',
+  name: 'bot-{noLower}',
+  description: 'bot-{noLower}（{name}）身份与工作入口：我是谁、有哪些工具/技能、场景路由、如何自我更新。',
   category: 'rd-worker',
   tags: ['seagull', 'bot-identity', 'per-bot'],
   content: [
-    '# Bot-{no} 身份与工作入口',
+    '# bot-{noLower} 身份与工作入口',
     '',
     '- 工号：`{no}`',
     '- 名称：`{name}`',
@@ -39,7 +39,7 @@ describe('botIdentitySkillName', () => {
     expect(botIdentitySkillName('B0005')).toBe('bot-b0005');
     expect(botIdentitySkillName(' B0004 ')).toBe('bot-b0004');
     expect(botIdentitySlug('B0005')).toBe('bot-b0005');
-    expect(botIdentityDisplayName('B0005')).toBe('Bot-B0005');
+    expect(botIdentityDisplayName('B0005')).toBe('bot-b0005');
   });
 });
 
@@ -59,12 +59,13 @@ describe('buildBotIdentitySkillMarkdown', () => {
   it('renders placeholders in both frontmatter and body', () => {
     const markdown = buildBotIdentitySkillMarkdown(TEMPLATE, DATA);
 
-    expect(markdown).toContain('Bot-B0005（产品技术Leader）身份与工作入口');
+    expect(markdown).toContain('bot-b0005（产品技术Leader）身份与工作入口');
     expect(markdown).toContain('工号：`B0005`');
     expect(markdown).toContain('builtin.work.task.create, builtin.agent.bot.show');
     expect(markdown).toContain('seagull-bot-rd-worker, rock-task-receipt');
     expect(markdown).toContain('/bot-b0005 检查更新');
     expect(markdown).not.toContain('{no}');
+    expect(markdown).not.toContain('{noLower}');
     expect(markdown).not.toContain('{skillName}');
   });
 

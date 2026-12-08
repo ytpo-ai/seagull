@@ -1,6 +1,6 @@
 /**
  * 每 bot 身份 skill（`bot-{no}`，展示名 `Bot-{no}`）渲染工具：把带占位符的模板按 bot 数据实例化。
- * 占位符：`{no}` `{name}` `{roleCode}` `{projectId}` `{tools}` `{skills}` `{skillName}`。
+ * 占位符：`{no}` `{noLower}` `{name}` `{roleCode}` `{projectId}` `{tools}` `{skills}` `{skillName}`。
  */
 
 import { createHash } from 'node:crypto';
@@ -9,6 +9,8 @@ import { createHash } from 'node:crypto';
 export interface BotIdentityData {
   /** 工号，如 B0004。 */
   no: string;
+  /** 小写工号（如 b0004），用于 `bot-{noLower}` 形式的 skill 名。 */
+  noLower?: string;
   /** 显示名。 */
   name: string;
   /** 角色 code。 */
@@ -32,9 +34,9 @@ export interface BotIdentityTemplate {
   content?: string;
 }
 
-/** bot 身份 skill 的展示名：`Bot-{no}`（如 Bot-B0004），用于标题/描述。 */
+/** bot 身份 skill 的展示名：`bot-{no}`（如 bot-b0004），与 slug/目录一致。 */
 export function botIdentityDisplayName(no: string): string {
-  return `Bot-${String(no || '').trim()}`;
+  return botIdentitySlug(no);
 }
 
 /**
@@ -69,7 +71,7 @@ export function buildBotIdentitySkillMarkdown(
   const no = String(data.no || '').trim();
   const skillName = botIdentitySkillName(no);
   const displayName = botIdentityDisplayName(no);
-  const renderData: BotIdentityData = { ...data, skillName };
+  const renderData: BotIdentityData = { ...data, skillName, noLower: no.toLowerCase() };
   const body = renderPlaceholders(String(template.content || ''), renderData).trim();
   const description = renderPlaceholders(
     String(
@@ -108,7 +110,9 @@ function renderPlaceholders(template: string, data: BotIdentityData): string {
     (Array.isArray(items) ? items.map((item) => String(item || '').trim()).filter(Boolean) : []).join(', ');
   const no = String(data.no || '').trim();
   const skillName = String(data.skillName || '').trim() || botIdentitySkillName(no);
+  const noLower = String(data.noLower || '').trim() || no.toLowerCase();
   return String(template || '')
+    .replace(/\{noLower\}/g, noLower)
     .replace(/\{no\}/g, no)
     .replace(/\{name\}/g, String(data.name || '').trim())
     .replace(/\{roleCode\}/g, String(data.roleCode || '').trim() || '—')
