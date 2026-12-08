@@ -118,6 +118,8 @@ export interface PromptTemplateRef {
 export interface Agent {
   id: string;
   name: string;
+  /** bot 工号（如 B0004）：稳定身份键 */
+  no?: string;
   roleId: string;
   tier?: AgentTier;
   model: AIModel;

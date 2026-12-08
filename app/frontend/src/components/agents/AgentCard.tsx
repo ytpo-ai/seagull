@@ -134,7 +134,10 @@ export const AgentCard: React.FC<AgentCardProps> = ({
             >
               {agent.name}
             </button>
-            <p className="mt-0.5 truncate text-xs text-muted-foreground">{roleTierText}</p>
+            <p className="mt-0.5 truncate text-xs text-muted-foreground">
+              {roleTierText}
+              {agent.no ? ` · 工号 ${agent.no}` : ''}
+            </p>
           </div>
         </div>
         <span
