@@ -32,7 +32,7 @@
 - [ ] `agent_bots` 新增 `no` 唯一稀疏索引；新建 bot 自动分配 `B0004` 式工号，改名不改变工号
 - [ ] seed 团队 bot 落库带稳定工号，重跑 bootstrap 幂等
 - [ ] `builtin.agent.bot.show` 在 MCP `tools/list` 可见；`agent-api-key` 模式下无参调用返回自身身份（工号/name/roleCode/projectId/skills/tools）
-- [ ] `seagull-bot-identity` 模板 `perBotIdentity`/`deployToExecutor` 均为 true；`/v1/bots/:id/deploy-skills` 返回渲染后的 `Bot-{no}`（正文已填该 bot 的 no/name/role/tools/skills/projectId）
+- [ ] `seagull-bot-identity` 模板 `perBotIdentity`/`deployToExecutor` 均为 true；`/v1/bots/:id/deploy-skills` 返回渲染后的 `Bot-{no}`（正文已填该 bot 的 no/name/role/tools/skills/projectId）；部署文件 frontmatter `name` 为小写 `bot-{no}`（dsh 命名规则），目录/slug 仍为 `Bot-{no}`
 - [ ] claims 端点返回 `no`
 - [ ] `manifest.json` version = 9，migration 回填存量 bot 工号幂等
 

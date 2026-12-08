@@ -115,3 +115,4 @@
 
 - 工号「1 个大写字母 + 4 位数字」为默认格式；字母前缀当前固定 `B`，后续如需按团队/类型分前缀可再扩展（本轮不做）。
 - `Bot-{no}` 是「模板 + 部署时实例化」：seed 存一份带占位符的模板，云端按 bot 数据渲染成每 bot 独立的 `Bot-{no}` skill；`bot.show` 仍保留作为「最新身份」的动态兜底（自更新时拉最新数据）。
+- **修订（2026-12-09，fix）**：DSH 的 skill name 只接受 `^[a-z0-9]+(?:-[a-z0-9]+)*$`，原实现渲染出的 frontmatter `name: Bot-{no}`（含大写）会被 dsh 直接丢弃。现改为：部署文件 frontmatter `name: bot-{no}`（小写），目录/slug 仍是 `Bot-{no}`，激活命令为 `/bot-{no}`；`bot.show(withTemplate)` 的 `templateMarkdown` 返回**含 frontmatter 的完整 markdown**。Rock 同步改为「暂存文件 + 会话 source→target 原子替换」，不再把 skill 正文塞进部署 prompt。详见 `docs/dailylog/day/2026-12-09.md`。

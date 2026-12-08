@@ -90,19 +90,39 @@ codex app-server daemon restart
 
 部署必须保证执行侧的 skill 就位，否则 bot 起来后缺能力。本工具的 skill 根目录：**`$HOME/.codex/skills/`**（设置了 `$CODEX_HOME` 时用 `$CODEX_HOME/skills`）。
 
-本次要安装哪些 skill **不写死**：部署任务提示里会带 `deploySkills` 清单（每项含 `slug` / `name` / `description` / `markdown`），由云端按「绑定到本 bot 且标记 deployToExecutor 的 skill」生成，**是本次必须安装的全部 skill**。`deploySkills` 为空（或未提供）→ 整节跳过。
+本次要安装哪些 skill **不写死**：部署任务提示里的 `deploySkills` 清单是唯一来源，由云端按「绑定到本 bot 且标记 deployToExecutor 的 skill」生成。`deploySkills` 为空（或未提供）→ 整节跳过。清单有两种形态：
 
-### 4.1 逐个安装 deploySkills
+- **暂存形态（默认）**：每项含 `slug` / `source` / `target` / `sha256`，Rock 已把完整 markdown 写到 `source`。按 §4.1 做 source → target 原子替换，**不要读进上下文重写**。
+- **内联形态（回退）**：每项含 `markdown`（旧云端 / 不支持暂存的执行器）。按 §4.2 逐字写入。
+
+### 4.1 暂存形态：source → target 原子替换
+
+对清单里的**每一项**执行（`SOURCE` / `TARGET` 取清单里的绝对路径）：
 
 ```sh
-ROOT="${CODEX_HOME:-$HOME/.codex}/skills"
+SOURCE="<source>"
+TARGET="<target>"
+mkdir -p "$(dirname "$TARGET")"
+cp "$SOURCE" "$TARGET.tmp-$$"
+mv "$TARGET.tmp-$$" "$TARGET"
+cmp -s "$SOURCE" "$TARGET"
+head -1 "$TARGET" | grep -qx -- '---'
+rm -f "$SOURCE"
 ```
 
-对 `deploySkills` 里的**每一个** skill 依次执行：
+- **不要 `mv` 整个目录**，也不要自己拼 frontmatter；只替换 `SKILL.md` 文件。
+- 先 `cp` 到目标目录内的临时文件再 `mv`，保证即使 workspace 与 skill 根跨文件系统也是原子替换。
+- 校验 `cmp` 与首行 `---`；任一项失败 → 整次部署失败，说明卡在哪个 `slug`。
 
-1. **定位目标文件**：`TARGET="$ROOT/<slug>/SKILL.md"`；若该路径不存在、但已存在扁平文件 `"$ROOT/<slug>.md"`，则 `TARGET` 用扁平文件——**就地更新，不要再新建目录形态**（否则同一 skill 会出现两份）。
-2. **内容一致则跳过**：目标文件已存在且与清单里的 `markdown` 完全一致（`diff` 无差异）→ 记「已是最新」，不写。
-3. **写入 markdown（逐字）**：清单里的 `markdown` 已含 frontmatter，直接整段写入，**不要二次加工、不要自己拼 frontmatter**。用带引号的 heredoc（避免 `$`、反引号被 shell 展开）：
+> codex 从 skills 根目录加载 skill，写入后无需重启 daemon；想确认可看执行器下次会话是否列出对应 slug。
+
+### 4.2 内联形态（回退）：逐字写入
+
+仅当 `deploySkills` 项里带 `markdown` 时使用。对每一项：
+
+1. **定位目标文件**：`TARGET="$ROOT/<slug>/SKILL.md"`；若该路径不存在、但已存在扁平文件 `"$ROOT/<slug>.md"`，则 `TARGET` 用扁平文件——**就地更新，不要再新建目录形态**。
+2. **内容一致则跳过**：目标文件已存在且与清单里的 `markdown` 完全一致 → 记「已是最新」，不写。
+3. **写入 markdown（逐字）**：清单里的 `markdown` 已含 frontmatter，直接整段写入，**不要二次加工、不要自己拼 frontmatter**。用带引号的 heredoc：
 
 ```sh
 mkdir -p "$(dirname "$TARGET")"
@@ -111,13 +131,11 @@ cat > "$TARGET" <<'SKILL_EOF'
 SKILL_EOF
 ```
 
-4. **写入后校验**：`head -5 "$TARGET"` 应为 `---` / `name: ...` / `description: ...` / `---` / 空行；`tail -3 "$TARGET"` 应与 markdown 末尾一致。对不上说明写入被截断或改写，重做第 3 步。
+4. **写入后校验**：`head -5 "$TARGET"` 应为 `---` / `name: ...` / `description: ...` / `---` / 空行；`tail -3 "$TARGET"` 应与 markdown 末尾一致。
 
-> codex 从 skills 根目录加载 skill，写入后无需重启 daemon；想确认可看执行器下次会话是否列出对应 slug。
+### 4.3 失败处理
 
-### 4.2 失败处理
-
-任一 skill 安装失败（写不进去 / 校验不通过 / 清单项缺 `markdown`）→ **整次部署按失败回报**，说明卡在哪个 `slug`、哪一步（定位 / 写入 / 校验），不要「部分成功」静默通过。
+任一 skill 安装失败（暂存文件不可读 / 写不进去 / 校验不通过 / 内联项缺 `markdown`）→ **整次部署按失败回报**，说明卡在哪个 `slug`、哪一步（定位 / 替换 / 校验），不要「部分成功」静默通过。
 
 ## 5. 健康检查
 

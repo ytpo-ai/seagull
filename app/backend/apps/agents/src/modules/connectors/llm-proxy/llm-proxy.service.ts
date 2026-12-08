@@ -15,7 +15,7 @@ import { MemoryScope, MemoryTier } from '../../memory/contracts/memory-provider.
 import { ProxyService, type ProxyChatResult, type ProxyChatUsage, type ProxyPassthroughResult } from '../../proxy';
 import { ModelPricingService } from '../../models/model-pricing.service';
 import { SeatClaimService } from '../seat-claim/seat-claim.service';
-import { botIdentitySlug, renderBotIdentityMarkdown } from '../../skills/bot-identity.util';
+import { botIdentityContentHash, botIdentitySlug, buildBotIdentitySkillMarkdown } from '../../skills/bot-identity.util';
 import { LlmLogService } from '../../llm-logs/llm-log.service';
 import { SKILL_CONTENT_MAX_INJECT_LENGTH } from '../../agents/agent.constants';
 import {
@@ -769,19 +769,21 @@ export class LlmProxyService {
         : [];
       const skillNames = (skillDocs || []).map((s: any) => String(s.name || s.slug || '').trim()).filter(Boolean);
       const slug = botIdentitySlug(no);
+      const identityData = {
+        no,
+        name: String(agent.name || ''),
+        roleCode,
+        projectId: String(agent.projectId || ''),
+        tools: agent.tools || [],
+        skills: skillNames,
+      };
       for (const template of identityTemplates as any[]) {
-        const markdown = renderBotIdentityMarkdown(String(template.content || ''), {
-          no,
-          name: String(agent.name || ''),
-          roleCode,
-          projectId: String(agent.projectId || ''),
-          tools: agent.tools || [],
-          skills: skillNames,
-        });
+        const markdown = buildBotIdentitySkillMarkdown(template, identityData);
         deploySkills.push({
           slug,
           name: slug,
           description: `${slug}（${agent.name}）身份与工作入口`,
+          contentHash: botIdentityContentHash(markdown),
           markdown,
         });
       }

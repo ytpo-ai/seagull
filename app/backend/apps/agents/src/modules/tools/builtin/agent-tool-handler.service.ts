@@ -5,7 +5,7 @@ import { Agent, AgentDocument } from '@agent/schemas/agent.schema';
 import { AgentRole, AgentRoleDocument } from '../../../schemas/agent-role.schema';
 import { ApiKey, ApiKeyDocument } from '../../../../../../src/shared/schemas/api-key.schema';
 import { Skill, SkillDocument } from '../../../schemas/agent-skill.schema';
-import { botIdentitySlug, renderBotIdentityMarkdown } from '../../skills/bot-identity.util';
+import { botIdentitySkillName, botIdentitySlug, buildBotIdentitySkillMarkdown } from '../../skills/bot-identity.util';
 import { Tool, ToolDocument } from '../../../schemas/tool.schema';
 import { RedisService } from '@libs/infra';
 import { InternalApiClient } from '../internal-api-client.service';
@@ -254,15 +254,22 @@ export class AgentMasterToolHandler {
 
     const templateSkill = (await this.skillModel
       .findOne({ perBotIdentity: true, status: { $ne: 'disabled' } })
-      .select({ content: 1 })
+      .select({ content: 1, name: 1, description: 1, category: 1, tags: 1 })
       .lean()
-      .exec()) as { content?: string } | null;
+      .exec()) as {
+        content?: string;
+        name?: string;
+        description?: string;
+        category?: string;
+        tags?: string[];
+      } | null;
     const template = String(templateSkill?.content || '').trim();
+    const skillName = botIdentitySkillName(no);
     if (!template) {
-      return { ...identity, skillSlug: botIdentitySlug(no), templateMarkdown: '' };
+      return { ...identity, skillSlug: botIdentitySlug(no), skillName, templateMarkdown: '' };
     }
     const skillNames = skillSummaries.map((s) => s.name || s.slug).filter(Boolean);
-    const templateMarkdown = renderBotIdentityMarkdown(template, {
+    const templateMarkdown = buildBotIdentitySkillMarkdown(templateSkill || {}, {
       no,
       name,
       roleCode,
@@ -270,7 +277,7 @@ export class AgentMasterToolHandler {
       tools: agent.tools || [],
       skills: skillNames,
     });
-    return { ...identity, skillSlug: botIdentitySlug(no), templateMarkdown };
+    return { ...identity, skillSlug: botIdentitySlug(no), skillName, templateMarkdown };
   }
   async getAgentsMcpList(
     params: { includeHidden?: boolean; limit?: number; agentId?: string },
