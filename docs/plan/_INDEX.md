@@ -285,5 +285,6 @@
 | PLAN-0286 | [AUTH_TWO_FACTOR_PLAN.md](./AUTH_TWO_FACTOR_PLAN.md) | Google Authenticator 二次验证（2FA）计划 | approved |
 | PLAN-0287 | [SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN.md](./SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN.md) | Skill 管理优化（seed 检测同步 + 隐藏类别 + 全员内置/部署执行器属性） | approved |
 | PLAN-0288 | [GIT_WORKFLOW_PER_PLAN_BRANCH_PLAN.md](./GIT_WORKFLOW_PER_PLAN_BRANCH_PLAN.md) | Git 工作流 per-plan 分支改造（编号 reservation + plan 分支承载文档与代码） | done |
+| PLAN-0289 | [AGENT_BOT_IDENTITY_STABILIZATION_PLAN.md](./AGENT_BOT_IDENTITY_STABILIZATION_PLAN.md) | Bot 身份稳定化（工号 + bot.show 工具 + 身份 skill + 模型名用工号） | draft |
 
-**合计**： 265 个计划文档。
+**合计**： 266 个计划文档。
