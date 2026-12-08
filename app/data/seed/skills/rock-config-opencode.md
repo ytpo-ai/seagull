@@ -134,7 +134,12 @@ done
 
 ## 4. 确保项目 skill 已安装且最新
 
-部署必须保证执行侧的 skill 就位，否则 bot 起来后缺能力。本工具的 skill 根目录：**`$HOME/.config/opencode/skill/`**（若该目录不存在但 `~/.config/opencode/skills/` 存在，以实际存在的那个为准）。
+部署必须保证执行侧的 skill 就位，否则 bot 起来后缺能力。按 opencode 官方发现规则（<https://opencode.ai/zh/docs/skills/>），skill 根目录是：
+
+- **项目级（优先）**：`<项目目录>/.opencode/skills/`，opencode 会从会话工作目录逐级向上查找；
+- **全局（回退）**：`$HOME/.config/opencode/skills/`（兼容旧版 `$HOME/.config/opencode/skill/`）。
+
+Rock 的暂存形态会直接给出 `target` 绝对路径，**以 target 为准**；内联形态按 §4.2 的 `ROOT` 定位。
 
 本次要安装哪些 skill **不写死**：部署任务提示里的 `deploySkills` 清单是唯一来源，由云端按「绑定到本 bot 且标记 deployToExecutor 的 skill」生成。`deploySkills` 为空（或未提供）→ 整节跳过。清单有两种形态：
 
@@ -164,7 +169,16 @@ rm -f "$SOURCE"
 
 ### 4.2 内联形态（回退）：逐字写入
 
-仅当 `deploySkills` 项里带 `markdown` 时使用。对每一项：
+仅当 `deploySkills` 项里带 `markdown` 时使用。先确定根目录（项目级优先，没有则回退全局）：
+
+```sh
+ROOT="$PWD/.opencode/skills"
+if [ ! -d "$ROOT" ] && [ -d "$HOME/.config/opencode/skills" ]; then ROOT="$HOME/.config/opencode/skills"; fi
+if [ ! -d "$ROOT" ] && [ -d "$HOME/.config/opencode/skill" ]; then ROOT="$HOME/.config/opencode/skill"; fi
+mkdir -p "$ROOT"
+```
+
+对每一项：
 
 1. **定位目标文件**：`TARGET="$ROOT/<slug>/SKILL.md"`；若该路径不存在、但已存在扁平文件 `"$ROOT/<slug>.md"`，则 `TARGET` 用扁平文件——**就地更新，不要再新建目录形态**。
 2. **内容一致则跳过**：目标文件已存在且与清单里的 `markdown` 完全一致 → 记「已是最新」，不写。
