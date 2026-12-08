@@ -22,7 +22,7 @@
 | `PLAN.md` | Plan 管理规范及协议 | 全局编号规则、执行流程、输出要求、文档要求 |
 | `FIX.md` | Fix 修复记录规范及协议 | 执行流程、记录要求、文件命名与模板 |
 | `DAILYLOG.md` | 日常进度记录规范及协议 | 工作日志记录规范 |
-| `GIT_WORKFLOW.MD` | Git 工作流规范 | 分支/提交/协作规范 |
+| `GIT_WORKFLOW.MD` | Git 工作流规范（per-plan 分支） | 分支/提交/协作规范 |
 | `TEST_GUIDELINE.MD` | API 接口测试与编排验证规范 | 测试规范 |
 | `UI.md` | UI 设计规范 | UI 设计规范 |
 

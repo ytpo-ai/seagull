@@ -10,7 +10,7 @@
 3. 先询问用户是否需要落盘 fix 文档到 `docs/fix/`
 
 **执行中**：
-4. 触发标准 Git workflow：创建 feature branch + worktree 隔离开发，执行修复开发与验证（见 `GIT_WORKFLOW.MD`）
+4. 触发标准 Git workflow：创建 fix 分支（`fix/<module>-<brief>`，归属 plan 则 `PLAN-<NNNN>/fix/...`）+ worktree 隔离开发，执行修复开发与验证（见 `GIT_WORKFLOW.MD`）
 
 **结束后**：
 5. 修复完成后 commit + 分支收尾（见 `GIT_WORKFLOW.MD`，默认执行，无需询问）

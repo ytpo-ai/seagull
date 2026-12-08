@@ -14,21 +14,23 @@ Commit Message 格式和提交前检查清单见 `AGENTS.md` 的 Git Commit 协�
 - **禁止在 main 上直接开发**，除非用户明确要求
 - 所有功能开发、修复均在 feature branch 上进行
 
-### 1.2 Plan 分支
+### 1.2 Plan 分支（per-plan）
 
-- `plan` 是**共享的 plan/requirement 文档分支**：plan / requirement 阶段的所有文档变更都在此分支提交，不在 main 上直接提交。
-- plan / requirement 阶段：切到 `plan` 分支工作，输出 plan + requirement 文档，完成后 commit 到 `plan` 分支。
-- development / fix 阶段：从 `plan` 分支（或 `main`）切出 feature/fix 分支。
-- 收尾：`plan` 分支的文档随 feature 分支一起 merge 回 `main`（或单独 merge），并更新 feature 追溯表。
+- 每个 plan 一条独立分支 `PLAN-<NNNN>/<type>/<module>-<brief>`：plan 文档 + requirement + 代码同支，一次 merge 进 main。
+- **编号 reservation**：在 `main` 读 `docs/plan/_INDEX.md` 取 `max+1` 分配 `PLAN-<NNNN>`，**立即登记一行（状态 draft）并 commit 到 main**（`docs(plan): reserve PLAN-<NNNN> <title>`），防并行撞号。该 commit 属「纯文档编号登记」，豁免「禁止在 main 上直接开发」红线。
+- plan / requirement 阶段：切到 `PLAN-<NNNN>/...` 分支工作，输出 plan + requirement 文档，commit 到该分支。
+- development 阶段：主工作目录 checkout 回 `main`（释放 plan 分支），再对 plan 分支 `git worktree add`，在 worktree 中开发。
+- 收尾：plan 分支一次 merge 回 `main`（同时带入文档 + 代码），更新 `_INDEX.md` 状态与 feature 追溯表。
 
 ### 1.3 Feature Branch 命名规范
 
 ```
-<type>/<module>-<brief-description>
+PLAN-<NNNN>/<type>/<module>-<brief-description>
 ```
 
 | 字段 | 说明 | 示例 |
 |------|------|------|
+| `PLAN-<NNNN>` | plan 全局编号（`docs/plan/_INDEX.md` 分配） | `PLAN-0288` |
 | `type` | 分支类型 | `feat` / `fix` / `refactor` / `docs` / `chore` |
 | `module` | 所属模块（与 feature 文档对齐） | `agent-skill` / `orchestration` / `meeting` |
 | `brief-description` | 2-4 个词的简述，kebab-case | `batch-import` / `sse-push-optimize` |
@@ -36,17 +38,21 @@ Commit Message 格式和提交前检查清单见 `AGENTS.md` 的 Git Commit 协�
 ### 示例
 
 ```
-feat/agent-skill-batch-import
-fix/orchestration-sse-timeout
-refactor/meeting-context-split
-docs/requirement-template-update
+PLAN-0288/feat/agent-skill-batch-import
+PLAN-0288/fix/orchestration-sse-timeout
+PLAN-0288/refactor/meeting-context-split
+PLAN-0288/docs/requirement-template-update
 ```
+
+> 不归属任何 plan 的 `fix` 保持 `fix/<module>-<brief>`（见 §1.4）。
 
 ### 1.4 分支与 Requirement 的对应
 
-- 1 个 requirement = 1 个 feature branch = 1 次 develop + review 周期
-- 分支名中的 `<module>-<brief>` 应与 requirement 文件名的 `<MODULE>_REQ-<NNN>_<BRIEF>` 保持语义对齐
-- 分支创建后，在 requirement 文档的基本信息表中记录分支名
+- **1 个 plan = 1 条分支**：plan 内的 1~3 个 requirement 都在该 plan 分支上开发，一次 merge 进 main；requirement 仍是「验收单元」，分支按「plan 单元」划分。
+- 分支名中的 `<module>-<brief>` 应与 plan / requirement 文件名语义对齐。
+- 分支创建后，在 plan 文档「基本信息」记录分支名。
+- `fix`：不归属 plan → `fix/<module>-<brief>`；修复某 plan 引入的问题 → `PLAN-<NNNN>/fix/<module>-<brief>`。
+- `enhance`：不新建 plan，直接在已有 `PLAN-<NNNN>/...` 分支上增补 plan + 新增 requirement。
 
 ---
 
@@ -56,8 +62,9 @@ docs/requirement-template-update
 
 在 AI 辅助开发中，plan session 和 develop session 使用不同模型，需要物理隔离：
 
-- **Plan Session**（主工作目录，`plan` 分支）：讨论设计、输出 plan/requirement，commit 到 `plan` 分支；执行 code review
-- **Develop Session**（worktree，feature 分支）：在隔离目录中执行开发，不干扰主工作目录的状态
+- **Plan Session**（主工作目录，`PLAN-<NNNN>/...` 分支）：讨论设计、输出 plan/requirement，commit 到该 plan 分支
+- **Develop Session**（worktree，同一 `PLAN-<NNNN>/...` 分支）：在隔离目录中执行开发，不干扰主工作目录的状态
+- 同一分支不能同时挂两个 worktree：plan 文档 commit 后需 `git checkout main` 释放 plan 分支，再 `git worktree add`（见 §2.4）
 
 ### 2.2 Worktree 目录约定
 
@@ -66,8 +73,8 @@ docs/requirement-template-update
 ```
 <project-root>/
   ├── .worktrees/          ← worktree 存放目录（必须被 gitignore）
-  │   ├── feat-agent-skill-batch-import/
-  │   └── fix-orchestration-sse-timeout/
+  │   ├── PLAN-0288-feat-agent-skill-batch-import/
+  │   └── PLAN-0288-fix-orchestration-sse-timeout/
   └── ...（主工作目录）
 ```
 
@@ -89,12 +96,13 @@ git add .gitignore && git commit -m "chore: add .worktrees to gitignore"
 ### 2.4 Worktree 创建流程
 
 ```bash
-# 1. 确认在项目根目录
+# 1. 确认在项目根目录，且主目录已 checkout 回 main（释放 plan 分支）
 cd "$(git rev-parse --show-toplevel)"
+git checkout main
 
-# 2. 创建 worktree + feature branch
-BRANCH="feat/agent-skill-batch-import"
-git worktree add ".worktrees/${BRANCH##*/}" -b "$BRANCH"
+# 2. 为已存在的 plan 分支创建 worktree（plan 分支已在 plan 阶段创建，勿用 -b 新建）
+BRANCH="PLAN-0288/feat/agent-skill-batch-import"
+git worktree add ".worktrees/${BRANCH//\//-}" "$BRANCH"
 
 # 3. 进入 worktree 安装依赖
 cd ".worktrees/${BRANCH##*/}"
@@ -142,17 +150,17 @@ cd "$(git rev-parse --show-toplevel)"
 git checkout main
 git pull origin main
 
-# 3. Merge feature branch
-git merge feat/agent-skill-batch-import
+# 3. Merge plan 分支（同时带入 plan 文档 + requirement + 代码）
+git merge PLAN-0288/feat/agent-skill-batch-import
 
 # 4. 验证测试通过
 pnpm test
 
-# 5. 测试通过后，删除 feature branch
-git branch -d feat/agent-skill-batch-import
+# 5. 测试通过后，删除 plan 分支
+git branch -d PLAN-0288/feat/agent-skill-batch-import
 
 # 6. 清理 worktree
-git worktree remove .worktrees/agent-skill-batch-import
+git worktree remove .worktrees/PLAN-0288-feat-agent-skill-batch-import
 ```
 
 **测试不通过则不得完成 merge。**
@@ -161,14 +169,14 @@ git worktree remove .worktrees/agent-skill-batch-import
 
 ```bash
 # 1. 在 worktree 中推送
-git push -u origin feat/agent-skill-batch-import
+git push -u origin PLAN-0288/feat/agent-skill-batch-import
 
 # 2. 创建 PR
 gh pr create --title "feat(agent-skill): batch import" --body "..."
 
 # 3. 清理 worktree（PR 创建后可选）
 cd "$(git rev-parse --show-toplevel)"
-git worktree remove .worktrees/agent-skill-batch-import
+git worktree remove .worktrees/PLAN-0288-feat-agent-skill-batch-import
 ```
 
 ### 3.4 Option 4：丢弃工作
@@ -176,8 +184,8 @@ git worktree remove .worktrees/agent-skill-batch-import
 ```bash
 # 必须用户明确确认后才执行
 cd "$(git rev-parse --show-toplevel)"
-git worktree remove --force .worktrees/agent-skill-batch-import
-git branch -D feat/agent-skill-batch-import
+git worktree remove --force .worktrees/PLAN-0288-feat-agent-skill-batch-import
+git branch -D PLAN-0288/feat/agent-skill-batch-import
 ```
 
 ---
@@ -201,21 +209,26 @@ git branch -D feat/agent-skill-batch-import
 ### 5.1 完整周期
 
 ```
-Plan Session (主工作目录, plan 分支)
-  │  切到 plan 分支，讨论 feature/plan，输出 plan + requirement
-  │  commit plan + requirement 文档到 plan 分支
+编号分配 (main 分支)
+  │  读 _INDEX.md max+1 → PLAN-<NNNN>；登记一行（draft）→ commit 到 main
   ▼
-Develop Session (worktree 中, feature 分支)
-  │  从 plan 分支切出 feature branch + worktree
-  │  按 requirement 执行开发，commit 到 feature branch
+建 plan 分支 (主工作目录)
+  │  git checkout -b PLAN-<NNNN>/<type>/<module>-<brief>（从含 reservation 的 main）
+  ▼
+Plan Session (主工作目录, plan 分支)
+  │  输出 plan + requirement，commit 到 plan 分支；_INDEX.md 状态 draft → approved
+  ▼
+Develop Session (worktree 中, 同一 plan 分支)
+  │  主目录 git checkout main；git worktree add .worktrees/<brief> PLAN-<NNNN>/...
+  │  按 requirement 执行开发，commit 到 plan 分支
   ▼
 Review Session (主工作目录, main 分支)
   │  review worktree 中的代码（git diff / git log）
-  │  通过 → 分支收尾（plan 分支文档 + feature 分支 merge 到 main / PR）+ 清理 worktree
+  │  通过 → merge plan 分支 → main（一次带入文档 + 代码）+ 清理 worktree
   │  不通过 → 回到 develop session 修复
   ▼
 收尾
-  │  更新 requirement 状态 → done
+  │  更新 requirement 状态 → done；_INDEX.md 状态 → done
   │  更新 feature 追溯表
 ```
 
@@ -226,7 +239,7 @@ Review Session (主工作目录, main 分支)
 | 常规 requirement 开发 | 推荐使用 |
 | 纯文档修改 | 不需要，直接在主目录 |
 | 紧急 hotfix | 可选，视复杂度 |
-| 多个 requirement 并行 | 每个 requirement 一个 worktree |
+| 多个 plan 并行 | 每个 plan 一个 worktree |
 
 ---
 
