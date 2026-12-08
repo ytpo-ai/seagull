@@ -16,14 +16,12 @@ import { ImportAgentPanel } from './ImportAgentPanel';
 import type { CreateAgentModalProps } from './types';
 import type { AIModel, Project } from '../../types';
 import {
-  buildAutoGrantedPermissions,
   filterAndSortModelsByApiKeys,
   formatModelPriceSummary,
   getRoleDisplayName,
   getTierLabel,
   getToolKey,
   getToolNamespaceDisplay,
-  getToolRequiredPermissionIds,
   isProviderCompatible,
   normalizeTier,
 } from './utils';
@@ -128,7 +126,7 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
 
   const { getRoleCodeByRoleId, syncRoleChange } = useAgentFormSync({ businessRoles, toolPermissionSets });
   const selectedRoleCode = getRoleCodeByRoleId(formData.roleId);
-  const { allowedToolIds, allowedTools, toolNamespaceFilter, setToolNamespaceFilter, namespaceOptions, groupedTools } =
+  const { allowedToolIds, toolNamespaceFilter, setToolNamespaceFilter, namespaceOptions, groupedTools } =
     useAgentToolFilter({ availableTools, toolPermissionSets, selectedRoleCode });
 
   useEffect(() => {
@@ -219,10 +217,6 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
       return;
     }
 
-    const basePermissions: string[] = [];
-    // 注：工具执行鉴权已收敛为「分配即可用」，permissions 仅作为历史字段保留同步写入。
-    const nextPermissions = buildAutoGrantedPermissions(formData.selectedTools, allowedTools, basePermissions);
-
     onCreate({
       name: formData.name,
       roleId: formData.roleId,
@@ -237,7 +231,6 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
       projectId: formData.projectId || undefined,
       isActive: true,
       tools: formData.selectedTools,
-      permissions: nextPermissions,
       personality: {
         workEthic: 80,
         creativity: 75,
@@ -568,26 +561,12 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
                     {group.items.map((tool) => {
                       const toolId = getToolKey(tool);
                       const checked = formData.selectedTools.includes(toolId);
-                      const requiredPermissionIds = getToolRequiredPermissionIds(tool);
                       return (
                         <label key={toolId} className="block border border-border rounded-md p-2 hover:bg-muted">
                           <div className="flex items-start justify-between gap-3 text-sm text-foreground">
                             <div>
                               <p className="font-medium text-foreground">{tool.name}</p>
                               <p className="text-xs text-muted-foreground mt-0.5">ID: {toolId}</p>
-                              <div className="mt-1 flex flex-wrap gap-1">
-                                {requiredPermissionIds.length > 0 ? (
-                                  requiredPermissionIds.map((permissionId) => (
-                                    <span key={`${toolId}-${permissionId}`} className="inline-flex items-center rounded-full bg-info/10 px-2 py-0.5 text-[10px] font-medium text-info border border-info/20">
-                                      {permissionId}
-                                    </span>
-                                  ))
-                                ) : (
-                                  <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground border border-border">
-                                    无需额外权限
-                                  </span>
-                                )}
-                              </div>
                             </div>
                             <input
                               type="checkbox"
