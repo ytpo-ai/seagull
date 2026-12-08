@@ -12,7 +12,7 @@ Commit Message 格式和提交前检查清单见 `AGENTS.md` 的 Git Commit 协�
 
 - `main`（或 `master`）是唯一的长期分支，始终保持可部署状态
 - **禁止在 main 上直接开发**，除非用户明确要求
-- 所有功能开发、修复均在 feature branch 上进行
+- 所有功能开发、修复均在 plan 分支 / fix 分支上进行（见 §1.2 / §1.4）
 
 ### 1.2 Plan 分支（per-plan）
 
@@ -120,7 +120,7 @@ pnpm test  # 或对应测试命令
 
 | 规则 | 说明 |
 |------|------|
-| 一个 worktree 对应一个 feature branch | 不在同一个 worktree 中混合多个功能 |
+| 一个 worktree 对应一条 plan 分支（或 fix 分支） | 不在同一个 worktree 中混合多个功能 |
 | develop session 在 worktree 中执行 | 所有代码修改、commit 都在 worktree 目录中 |
 | review session 可在主目录或 worktree 中 | review 时通过 `git diff` 或 `git log` 查看变更 |
 | worktree 中不执行 merge | merge 操作回到主工作目录执行 |
