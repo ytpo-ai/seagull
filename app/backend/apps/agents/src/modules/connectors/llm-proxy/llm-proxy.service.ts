@@ -717,7 +717,7 @@ export class LlmProxyService {
   }
 
   /** Rock 部署清单（REQ-0207/REQ-0208/REQ-0210）：该 bot 绑定且 deployToExecutor=true 的 skill
-   *  + 每 bot 身份模板（perBotIdentity=true）渲染成的 `Bot-{no}`，返回可直接写入执行器的完整 markdown。 */
+   *  + 每 bot 身份模板（perBotIdentity=true）渲染成的 `bot-{no}`，返回可直接写入执行器的完整 markdown。 */
   async listDeploySkillsForBot(employeeId: string, agentBotId: string): Promise<DeploySkillPayload[]> {
     const ownedBotIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
     if (!ownedBotIds.includes(agentBotId)) {
@@ -756,7 +756,7 @@ export class LlmProxyService {
       });
     }
 
-    // 每 bot 身份 skill：占位符替换 + slug = Bot-{no}。
+    // 每 bot 身份 skill：占位符替换 + slug/目录 = bot-{no}。
     const no = String(agent.no || '').trim();
     if (no && identityTemplates.length) {
       const role = agent.roleId

@@ -1,5 +1,5 @@
 /**
- * 每 bot 身份 skill（`Bot-{no}`）渲染工具：把带占位符的模板按 bot 数据实例化。
+ * 每 bot 身份 skill（`bot-{no}`，展示名 `Bot-{no}`）渲染工具：把带占位符的模板按 bot 数据实例化。
  * 占位符：`{no}` `{name}` `{roleCode}` `{projectId}` `{tools}` `{skills}` `{skillName}`。
  */
 

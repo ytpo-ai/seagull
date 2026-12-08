@@ -82,7 +82,7 @@ export class Skill {
   @Prop({ default: false })
   deployToExecutor?: boolean;
 
-  /** 每 bot 身份模板：部署时按 bot 数据渲染成 `Bot-{no}` skill（占位符替换），slug 动态为 Bot-{no}。 */
+  /** 每 bot 身份模板：部署时按 bot 数据渲染成 `bot-{no}` skill（占位符替换），slug/目录动态为 `bot-{no}`。 */
   @Prop({ default: false })
   perBotIdentity?: boolean;
 
