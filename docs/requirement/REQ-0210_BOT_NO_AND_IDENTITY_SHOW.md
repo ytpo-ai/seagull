@@ -24,7 +24,7 @@
 
 1. bot 新增稳定工号 `no`（`^[A-Z]\d{4}$`，如 `B0004`），创建/seed 递增分配、唯一索引，与 `name` 解耦。
 2. 新增 `builtin.agent.bot.show` MCP 工具，无参返回自身身份。
-3. 新增每 bot 身份模板 `seagull-bot-identity`（`deployToExecutor` + `perBotIdentity`），云端部署时按 bot 数据渲染成 `Bot-{no}` skill（如 `Bot-B0004`），dsh 里 `/Bot-B0004` 激活即用该 bot 身份（与 `seagull-bot-rd-worker` 并存）。
+3. 新增每 bot 身份模板 `seagull-bot-identity`（`deployToExecutor` + `perBotIdentity`），云端部署时按 bot 数据渲染成 `Bot-{no}` skill（如 `Bot-B0004`），dsh 里 `/bot-b0004` 激活即用该 bot 身份（frontmatter name 小写；目录/slug 仍 `Bot-B0004`）（与 `seagull-bot-rd-worker` 并存）。
 4. claims 认领信息透出 `no`。
 
 ### 2.3 验收条件

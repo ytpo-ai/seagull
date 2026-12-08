@@ -92,7 +92,7 @@ const DEVELOPER_FLAG_COPY = {
   },
   deployToExecutor: {
     label: '部署到执行 Agent',
-    tip: '勾选后，当 Rock 部署绑定了该 skill 的 bot 时，会把该 skill 安装到执行器的 skill 目录（dsh ~/.dsh/skills、codex ~/.codex/skills、opencode ~/.config/opencode/skill），供执行 agent 使用。适合工作指导类 skill（如 seagull-bot-rd-worker）。',
+    tip: '勾选后，当 Rock 部署绑定了该 skill 的 bot 时，会把该 skill 安装到执行器的 skill 目录（dsh ~/.dsh/skills、codex ~/.codex/skills、opencode 项目 .opencode/skills / 全局 ~/.config/opencode/skills），供执行 agent 使用。适合工作指导类 skill（如 seagull-bot-rd-worker）。',
   },
 } as const;
 

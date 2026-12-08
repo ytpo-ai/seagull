@@ -33,7 +33,7 @@
 内置与部署属性（前端创建/编辑可勾选，seed frontmatter 同名布尔）：
 
 - `builtinForAllBots`（全员 bot 默认内置）：seed 导入与界面创建 bot 时自动把该 skill 绑定并加入 `defaultActiveSkillIds`（含专属助理）。在 UI 中由 `false → true` 时立即回填现存全部 bot；`true → false` 不自动解绑（避免误删人工绑定，需到「Agent 绑定」Tab 手动解绑）。
-- `deployToExecutor`（部署到执行 Agent）：Rock 部署绑定了该 skill 的 bot 时，把该 skill 安装到执行器 skill 目录（dsh `~/.dsh/skills`、codex `~/.codex/skills`、opencode `~/.config/opencode/skill`）。云端通过 `GET /v1/bots/:agentBotId/deploy-skills` 暴露清单。
+- `deployToExecutor`（部署到执行 Agent）：Rock 部署绑定了该 skill 的 bot 时，把该 skill 安装到执行器 skill 目录（dsh `~/.dsh/skills`、codex `~/.codex/skills`、opencode 项目 `.opencode/skills` / 全局 `~/.config/opencode/skills`）。云端通过 `GET /v1/bots/:agentBotId/deploy-skills` 暴露清单。
 - `category`：仅用于筛选/排序/memo 文本展示，无注入/激活语义；前端已隐藏（编辑不再回写，避免把未知值覆盖为 `general`），后端字段保留。
 
 目标演进（文档配置 + DB + Redis）：
