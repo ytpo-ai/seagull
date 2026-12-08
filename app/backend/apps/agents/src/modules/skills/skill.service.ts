@@ -27,6 +27,7 @@ interface CreateSkillInput {
   contentType?: string;
   builtinForAllBots?: boolean;
   deployToExecutor?: boolean;
+  perBotIdentity?: boolean;
   promptTemplateRef?: {
     scene?: string;
     role?: string;
@@ -129,6 +130,7 @@ export class SkillService {
       contentUpdatedAt: normalizedContent ? new Date() : undefined,
       builtinForAllBots: this.normalizeBooleanFlag(payload.builtinForAllBots),
       deployToExecutor: this.normalizeBooleanFlag(payload.deployToExecutor),
+      perBotIdentity: this.normalizeBooleanFlag(payload.perBotIdentity),
       promptTemplateRef: this.normalizePromptTemplateRef(payload.promptTemplateRef),
     });
 
@@ -294,6 +296,9 @@ export class SkillService {
     }
     if (Object.prototype.hasOwnProperty.call(updates, 'deployToExecutor')) {
       updatePayload.deployToExecutor = this.normalizeBooleanFlag(updates.deployToExecutor);
+    }
+    if (Object.prototype.hasOwnProperty.call(updates, 'perBotIdentity')) {
+      updatePayload.perBotIdentity = this.normalizeBooleanFlag(updates.perBotIdentity);
     }
     if (Object.prototype.hasOwnProperty.call(updates, 'content')) {
       const normalizedContent = this.normalizeOptionalContent(updates.content);
@@ -471,6 +476,7 @@ export class SkillService {
               contentSize: 1,
               builtinForAllBots: 1,
               deployToExecutor: 1,
+              perBotIdentity: 1,
             },
           )
           .lean()
@@ -632,6 +638,7 @@ export class SkillService {
       metadata: skill.metadata || {},
       builtinForAllBots: skill.builtinForAllBots === true,
       deployToExecutor: skill.deployToExecutor === true,
+      perBotIdentity: skill.perBotIdentity === true,
       updatedAt: (skill as any).updatedAt,
     };
     await this.redisService.set(this.skillIndexCacheKey(skill.slug), JSON.stringify(payload), this.skillIndexCacheTtlSeconds);
@@ -848,6 +855,7 @@ export class SkillService {
     pushIf('metadata', JSON.stringify((existed as any).metadata || {}) !== JSON.stringify(next.metadata || {}));
     pushIf('builtinForAllBots', ((existed as any).builtinForAllBots === true) !== (next.builtinForAllBots === true));
     pushIf('deployToExecutor', ((existed as any).deployToExecutor === true) !== (next.deployToExecutor === true));
+    pushIf('perBotIdentity', ((existed as any).perBotIdentity === true) !== (next.perBotIdentity === true));
 
     return changed;
   }

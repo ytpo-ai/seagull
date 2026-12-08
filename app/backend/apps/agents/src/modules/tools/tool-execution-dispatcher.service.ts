@@ -5,6 +5,7 @@ import { ModelToolHandler, SkillToolHandler, AuditToolHandler, MeetingToolHandle
 import {
   TOOL_ID__AGENT_CREATE,
   TOOL_ID__AGENT_LIST,
+  TOOL_ID__AGENT_SHOW,
   TOOL_ID__AGENT_ROLE_CREATE,
   TOOL_ID__AGENT_ROLE_DELETE,
   TOOL_ID__AGENT_ROLE_LIST,
@@ -81,6 +82,8 @@ export class ToolExecutionDispatcherService {
         return this.communicationToolHandler.sendInternalMessage(parameters, agentId);
       case TOOL_ID__AGENT_LIST:
         return this.agentMasterToolHandler.getAgentsMcpList(parameters, executionContext);
+      case TOOL_ID__AGENT_SHOW:
+        return this.agentMasterToolHandler.showAgentByMcp(parameters, agentId);
       case TOOL_ID__AGENT_CREATE:
         return this.agentMasterToolHandler.createAgentByMcp(parameters);
       case TOOL_ID__AGENT_ROLE_LIST:

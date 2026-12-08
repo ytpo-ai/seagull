@@ -15,6 +15,7 @@ import { MemoryScope, MemoryTier } from '../../memory/contracts/memory-provider.
 import { ProxyService, type ProxyChatResult, type ProxyChatUsage, type ProxyPassthroughResult } from '../../proxy';
 import { ModelPricingService } from '../../models/model-pricing.service';
 import { SeatClaimService } from '../seat-claim/seat-claim.service';
+import { botIdentitySlug, renderBotIdentityMarkdown } from '../../skills/bot-identity.util';
 import { LlmLogService } from '../../llm-logs/llm-log.service';
 import { SKILL_CONTENT_MAX_INJECT_LENGTH } from '../../agents/agent.constants';
 import {
@@ -715,8 +716,8 @@ export class LlmProxyService {
     };
   }
 
-  /** Rock 部署清单（REQ-0207/REQ-0208）：该 bot 绑定且 deployToExecutor=true 的 skill，
-   *  返回可直接写入执行器 skill 目录的完整 markdown（含 frontmatter）。 */
+  /** Rock 部署清单（REQ-0207/REQ-0208/REQ-0210）：该 bot 绑定且 deployToExecutor=true 的 skill
+   *  + 每 bot 身份模板（perBotIdentity=true）渲染成的 `Bot-{no}`，返回可直接写入执行器的完整 markdown。 */
   async listDeploySkillsForBot(employeeId: string, agentBotId: string): Promise<DeploySkillPayload[]> {
     const ownedBotIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
     if (!ownedBotIds.includes(agentBotId)) {
@@ -729,24 +730,64 @@ export class LlmProxyService {
     const boundSkillIds = Array.from(
       new Set((agent.skills || []).map((id) => String(id || '').trim()).filter(Boolean)),
     );
-    if (!boundSkillIds.length) return [];
 
-    const skills = await this.skillModel
-      .find({ id: { $in: boundSkillIds }, deployToExecutor: true, status: { $ne: 'disabled' } })
+    const boundSkills = boundSkillIds.length
+      ? await this.skillModel
+          .find({ id: { $in: boundSkillIds }, deployToExecutor: true, status: { $ne: 'disabled' } })
+          .lean()
+          .exec()
+      : [];
+    const identityTemplates = await this.skillModel
+      .find({ perBotIdentity: true, status: { $ne: 'disabled' } })
       .lean()
       .exec();
-    const skillById = new Map((skills || []).map((item: any) => [String(item.id || ''), item]));
 
-    return boundSkillIds
-      .map((skillId) => skillById.get(skillId))
-      .filter((skill): skill is Record<string, any> => Boolean(skill))
-      .map((skill) => ({
+    const skillById = new Map((boundSkills || []).map((item: any) => [String(item.id || ''), item]));
+    const deploySkills: DeploySkillPayload[] = [];
+    for (const skillId of boundSkillIds) {
+      const skill = skillById.get(skillId);
+      if (!skill) continue;
+      deploySkills.push({
         slug: String(skill.slug || ''),
         name: String(skill.name || ''),
         description: String(skill.description || ''),
         ...(skill.contentHash ? { contentHash: String(skill.contentHash) } : {}),
         markdown: this.buildDeploySkillMarkdown(skill),
-      }));
+      });
+    }
+
+    // 每 bot 身份 skill：占位符替换 + slug = Bot-{no}。
+    const no = String(agent.no || '').trim();
+    if (no && identityTemplates.length) {
+      const role = agent.roleId
+        ? await this.agentRoleModel.findOne({ id: agent.roleId }).select({ code: 1 }).lean().exec()
+        : null;
+      const roleCode = String(role?.code || '').trim();
+      const skillIds = Array.from(new Set((agent.skills || []).map((id) => String(id || '').trim()).filter(Boolean)));
+      const skillDocs = skillIds.length
+        ? await this.skillModel.find({ id: { $in: skillIds } }).select({ name: 1, slug: 1 }).lean().exec()
+        : [];
+      const skillNames = (skillDocs || []).map((s: any) => String(s.name || s.slug || '').trim()).filter(Boolean);
+      const slug = botIdentitySlug(no);
+      for (const template of identityTemplates as any[]) {
+        const markdown = renderBotIdentityMarkdown(String(template.content || ''), {
+          no,
+          name: String(agent.name || ''),
+          roleCode,
+          projectId: String(agent.projectId || ''),
+          tools: agent.tools || [],
+          skills: skillNames,
+        });
+        deploySkills.push({
+          slug,
+          name: slug,
+          description: `${slug}（${agent.name}）身份与工作入口`,
+          markdown,
+        });
+      }
+    }
+
+    return deploySkills;
   }
 
   /** 部署用 markdown：优先 metadata.rawMd（完整原文），否则用 frontmatter + 正文拼装。 */

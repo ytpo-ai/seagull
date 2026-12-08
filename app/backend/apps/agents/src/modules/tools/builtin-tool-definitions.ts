@@ -7,6 +7,7 @@ export const TOOL_ID__AGENT_SKILL_CREATE = 'builtin.agent.skill.create';
 export const TOOL_ID__AGENT_SKILL_LIST = 'builtin.agent.skill.list';
 export const TOOL_ID__AGENT_CREATE = 'builtin.agent.bot.create';
 export const TOOL_ID__AGENT_LIST = 'builtin.agent.bot.list';
+export const TOOL_ID__AGENT_SHOW = 'builtin.agent.bot.show';
 export const TOOL_ID__AGENT_ROLE_CREATE = 'builtin.agent.role.create';
 export const TOOL_ID__AGENT_ROLE_DELETE = 'builtin.agent.role.delete';
 export const TOOL_ID__AGENT_ROLE_LIST = 'builtin.agent.role.list';

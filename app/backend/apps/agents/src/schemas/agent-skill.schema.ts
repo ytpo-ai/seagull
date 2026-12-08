@@ -82,6 +82,10 @@ export class Skill {
   @Prop({ default: false })
   deployToExecutor?: boolean;
 
+  /** 每 bot 身份模板：部署时按 bot 数据渲染成 `Bot-{no}` skill（占位符替换），slug 动态为 Bot-{no}。 */
+  @Prop({ default: false })
+  perBotIdentity?: boolean;
+
   /** 溯源（D-025）：HR 提炼来源 + 提炼来源 run，可打包/可分发 */
   @Prop({
     type: {

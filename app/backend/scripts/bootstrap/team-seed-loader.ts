@@ -79,6 +79,21 @@ function normalizeStrings(items?: string[]): string[] {
   return Array.from(new Set((Array.isArray(items) ? items : []).map((i) => String(i || '').trim()).filter(Boolean)));
 }
 
+/** bot 工号格式：1 个大写字母 + 4 位数字（如 B0004）。 */
+const BOT_NO_REGEX = /^[A-Z]\d{4}$/;
+
+/** 计算下一个 bot 工号：`B0001` 起递增，超 `B9999` 进位下一字母。 */
+function nextBotNo(current: string): string {
+  const last = String(current || '').trim();
+  if (!BOT_NO_REGEX.test(last)) return 'B0001';
+  const letterCode = last.charCodeAt(0);
+  const digits = Number(last.slice(1));
+  if (digits < 9999) {
+    return `${String.fromCharCode(letterCode)}${String(digits + 1).padStart(4, '0')}`;
+  }
+  return `${String.fromCharCode(letterCode + 1)}0001`;
+}
+
 async function derivePermissionsFromTools(db: mongoose.mongo.Db, tools: string[]): Promise<string[]> {
   const normalized = normalizeStrings(tools);
   if (!normalized.length) return [];
@@ -204,6 +219,13 @@ export async function seedTeamBots(
       }
     : undefined;
 
+  // bot 工号：稳定身份键，seed 时按系统递增分配（与可变 name 解耦；已有工号的 bot 保持不变）。
+  const maxNoDoc = await db.collection('agent_bots').findOne(
+    { no: { $exists: true, $nin: [null, ''] } },
+    { sort: { no: -1 }, projection: { no: 1 } },
+  );
+  let cursorNo = nextBotNo(maxNoDoc?.no ? String(maxNoDoc.no).trim() : '');
+
   let created = 0;
   let updated = 0;
 
@@ -221,8 +243,14 @@ export async function seedTeamBots(
     const skills = normalizeStrings([...resolvedSkills.skills, ...builtinSkillIds]);
     const defaultActiveSkillIds = normalizeStrings([...resolvedSkills.defaultActiveSkillIds, ...builtinSkillIds]);
 
+    const existing = await db.collection('agent_bots').findOne({ roleId, name });
+    const existingNo = existing?.no ? String(existing.no).trim() : '';
+    const no = existingNo || cursorNo;
+    if (!existingNo) cursorNo = nextBotNo(cursorNo);
+
     const doc = {
       name,
+      no,
       roleId,
       tier: role.tier || 'executor',
       systemPrompt: String(role.promptTemplate || '').trim(),
@@ -241,12 +269,10 @@ export async function seedTeamBots(
     };
 
     if (dryRun) {
-      const exists = await db.collection('agent_bots').findOne({ roleId, name });
-      exists ? updated++ : created++;
+      existing ? updated++ : created++;
       continue;
     }
 
-    const existing = await db.collection('agent_bots').findOne({ roleId, name });
     if (existing) {
       await db.collection('agent_bots').updateOne({ roleId, name }, { $set: doc });
       updated++;

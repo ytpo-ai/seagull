@@ -5,6 +5,7 @@ import { Agent, AgentDocument } from '@agent/schemas/agent.schema';
 import { AgentRole, AgentRoleDocument } from '../../../schemas/agent-role.schema';
 import { ApiKey, ApiKeyDocument } from '../../../../../../src/shared/schemas/api-key.schema';
 import { Skill, SkillDocument } from '../../../schemas/agent-skill.schema';
+import { botIdentitySlug, renderBotIdentityMarkdown } from '../../skills/bot-identity.util';
 import { Tool, ToolDocument } from '../../../schemas/tool.schema';
 import { RedisService } from '@libs/infra';
 import { InternalApiClient } from '../internal-api-client.service';
@@ -200,6 +201,76 @@ export class AgentMasterToolHandler {
       roleResolvedBy: resolvedRole.matchedBy,
       createdAt: new Date().toISOString(),
     };
+  }
+  async showAgentByMcp(
+    params: { agentId?: string; withTemplate?: boolean } = {},
+    agentId?: string,
+  ): Promise<any> {
+    const targetAgentId = String(params?.agentId || agentId || '').trim();
+    if (!targetAgentId) {
+      throw new Error('builtin.agent.bot.show requires agentId (agent-api-key auto-resolves; project key must pass agentId)');
+    }
+    const lookup = Types.ObjectId.isValid(targetAgentId)
+      ? { $or: [{ _id: targetAgentId }, { id: targetAgentId }] }
+      : { id: targetAgentId };
+    const agent = (await this.agentModel.findOne(lookup).lean().exec()) as (Agent & { _id?: unknown }) | null;
+    if (!agent) {
+      throw new Error(`bot not found: ${targetAgentId}`);
+    }
+
+    const role = agent.roleId
+      ? await this.agentRoleModel.findOne({ id: agent.roleId }).select({ code: 1, name: 1 }).lean().exec()
+      : null;
+
+    const skillIds = Array.from(new Set((agent.skills || []).map((id) => String(id || '').trim()).filter(Boolean)));
+    const skills = skillIds.length
+      ? await this.skillModel.find({ id: { $in: skillIds } }).select({ id: 1, name: 1, slug: 1 }).lean().exec()
+      : [];
+    const skillSummaries = (skills || []).map((s: any) => ({
+      id: String(s.id || ''),
+      name: String(s.name || ''),
+      slug: String(s.slug || ''),
+    }));
+
+    const no = String(agent.no || '').trim();
+    const name = String(agent.name || '').trim();
+    const roleCode = String(role?.code || '').trim();
+    const projectId = String(agent.projectId || '').trim();
+
+    const identity: Record<string, unknown> = {
+      no,
+      name,
+      ...(roleCode ? { roleCode } : {}),
+      ...(agent.position ? { position: agent.position } : {}),
+      ...(projectId ? { projectId, projectRole: agent.projectRole ?? 'member' } : {}),
+      skills: skillSummaries,
+      tools: agent.tools || [],
+      defaultActiveSkillIds: agent.defaultActiveSkillIds || [],
+    };
+
+    if (params?.withTemplate !== true) {
+      return identity;
+    }
+
+    const templateSkill = (await this.skillModel
+      .findOne({ perBotIdentity: true, status: { $ne: 'disabled' } })
+      .select({ content: 1 })
+      .lean()
+      .exec()) as { content?: string } | null;
+    const template = String(templateSkill?.content || '').trim();
+    if (!template) {
+      return { ...identity, skillSlug: botIdentitySlug(no), templateMarkdown: '' };
+    }
+    const skillNames = skillSummaries.map((s) => s.name || s.slug).filter(Boolean);
+    const templateMarkdown = renderBotIdentityMarkdown(template, {
+      no,
+      name,
+      roleCode,
+      projectId,
+      tools: agent.tools || [],
+      skills: skillNames,
+    });
+    return { ...identity, skillSlug: botIdentitySlug(no), templateMarkdown };
   }
   async getAgentsMcpList(
     params: { includeHidden?: boolean; limit?: number; agentId?: string },

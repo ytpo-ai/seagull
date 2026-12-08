@@ -24,6 +24,8 @@ export interface LoadedSkillDoc {
   builtinForAllBots?: boolean;
   /** 部署到执行 Agent（frontmatter 布尔，兼容 "true"/"false" 字符串）。 */
   deployToExecutor?: boolean;
+  /** 每 bot 身份模板（frontmatter 布尔）：部署时按 bot 数据渲染成 Bot-{no}。 */
+  perBotIdentity?: boolean;
 }
 
 /** seed skill slug 归一（与 SkillService.normalizeSlug 口径一致，非法返回空串）。 */
@@ -61,6 +63,7 @@ export function buildSkillSeedDoc(doc: LoadedSkillDoc): Record<string, unknown> 
     updatedAt: now,
     builtinForAllBots: doc.builtinForAllBots === true,
     deployToExecutor: doc.deployToExecutor === true,
+    perBotIdentity: doc.perBotIdentity === true,
   };
 }
 
@@ -463,6 +466,7 @@ export class SkillDocLoaderService {
       contentSize: content ? Buffer.byteLength(content, 'utf8') : 0,
       builtinForAllBots: this.normalizeBooleanFlag(frontmatter.builtinForAllBots),
       deployToExecutor: this.normalizeBooleanFlag(frontmatter.deployToExecutor),
+      perBotIdentity: this.normalizeBooleanFlag(frontmatter.perBotIdentity),
     };
   }
 

@@ -229,8 +229,8 @@
 | REQ-0207 | AGENT_SKILL | [Skill 管理优化（seed 检测同步 + 隐藏类别 + 全员内置/部署执行器属性 + bot 部署清单端点）](./REQ-0207_SKILL_SEED_DETECT_AND_FLAGS.md) | draft | — | [SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN](../plan/SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN.md) |
 | REQ-0208 | CONNECTOR | [Rock 部署 bot 时安装「部署到执行Agent」skill（拉取 bot 部署清单 + 注入部署任务）](./REQ-0208_ROCK_DEPLOY_EXECUTOR_SKILLS.md) | draft | — | [SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN](../plan/SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN.md) |
 | REQ-0209 | FOUNDATION | [Git 工作流 per-plan 分支改造（重写 GIT_WORKFLOW.MD + PLAN.md + AGENTS.md + INDEX.md）](./REQ-0209_GIT_PER_PLAN_BRANCH.md) | done | — | [GIT_WORKFLOW_PER_PLAN_BRANCH_PLAN](../plan/GIT_WORKFLOW_PER_PLAN_BRANCH_PLAN.md) |
-| REQ-0210 | AGENT_BOT | [bot 工号字段（no）+分配 + builtin.agent.bot.show 工具 + 每 bot Bot-{no} skill 模板/渲染 + claims 返回工号](./REQ-0210_BOT_NO_AND_IDENTITY_SHOW.md) | draft | — | [AGENT_BOT_IDENTITY_STABILIZATION_PLAN](../plan/AGENT_BOT_IDENTITY_STABILIZATION_PLAN.md) |
-| REQ-0211 | CONNECTOR | [Rock 部署清单稳定键用工号（provider key/baseURL/模型名 {modelId}/{no}）+ relay 解析 + 清理重部署](./REQ-0211_ROCK_BOT_NO_MODEL_NAME.md) | draft | — | [AGENT_BOT_IDENTITY_STABILIZATION_PLAN](../plan/AGENT_BOT_IDENTITY_STABILIZATION_PLAN.md) |
+| REQ-0210 | AGENT_BOT | [bot 工号字段（no）+分配 + builtin.agent.bot.show 工具 + 每 bot Bot-{no} skill 模板/渲染 + claims 返回工号](./REQ-0210_BOT_NO_AND_IDENTITY_SHOW.md) | done | — | [AGENT_BOT_IDENTITY_STABILIZATION_PLAN](../plan/AGENT_BOT_IDENTITY_STABILIZATION_PLAN.md) |
+| REQ-0211 | CONNECTOR | [Rock 部署清单稳定键用工号（provider key/baseURL/模型名 {modelId}/{no}）+ relay 解析 + 清理重部署](./REQ-0211_ROCK_BOT_NO_MODEL_NAME.md) | done | — | [AGENT_BOT_IDENTITY_STABILIZATION_PLAN](../plan/AGENT_BOT_IDENTITY_STABILIZATION_PLAN.md) |
 
 **合计**：211 条 requirement（REQ-0001 ~ REQ-0211）。下一个可用编号：`REQ-0212`。
 
