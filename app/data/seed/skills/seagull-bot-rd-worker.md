@@ -47,7 +47,7 @@ deployToExecutor: true
 只有绑定了项目后，你才能为该项目创建 task（task 必须带 `projectId`）。开工第一步先拿到当前项目 id：
 
 1. **读注入上下文**：若会话由 rock 派发，任务/计划上下文里已带 `projectId`，直接使用，跳过下面步骤。
-2. **用 seagull MCP 工具查自己的绑定**：调用 `builtin.agent.bot.list`（List Agents，用 `agentId` 定位自己，或 `includeHidden:true` 列出全部后按名称找到自己），从返回条目读自己的 `projectId`（无 `projectId` = 全局 bot，尚未绑定项目）。
+2. **用 seagull MCP 工具查自己的绑定**：调用 `builtin.agent.bot.list`（List Bots，用 `agentId` 定位自己，或 `includeHidden:true` 列出全部后按名称找到自己），从返回条目读自己的 `projectId`（无 `projectId` = 全局 bot，尚未绑定项目）。
 3. **兜底问用户**：若工具不可用或查不到自己的绑定，明确向用户确认「当前属于哪个项目」，拿到 `projectId` 后再继续，**不要猜**。
 
 ### 2.2 澄清需求
@@ -99,7 +99,7 @@ deployToExecutor: true
 | `builtin.work.task.create` | 创建 task（传 `type=task`） |
 | `builtin.work.task.list` | 按项目/状态/类型/执行者/负责人过滤 |
 | `builtin.work.task.show` | 单条详情 |
-| `builtin.work.task.update-status` | 状态流转（in-progress / bot-completed / awaiting-review / cancelled，用于跟进与取消） |
+| `builtin.work.task.update` | 更新任务：元信息编辑（title/description/assignee/priority/dueAt/tags/skills）+ 可选状态流转（in-progress / bot-completed / awaiting-review / cancelled，用于跟进与取消） |
 
 ## 5. 步骤四：派发与跟进
 

@@ -6,7 +6,7 @@ import { Tool, ToolDocument } from '../../schemas/tool.schema';
 import { Toolkit, ToolkitDocument } from '../../schemas/toolkit.schema';
 import { ToolExecution, ToolExecutionDocument } from '../../schemas/tool-execution.schema';
 import { Agent, AgentDocument } from '../../schemas/agent.schema';
-import { BUILTIN_TOOLS, IMPLEMENTED_TOOL_IDS } from './builtin-tool-catalog';
+import { BUILTIN_TOOLS, IMPLEMENTED_TOOL_IDS, INITIAL_BUILTIN_FOR_ALL_BOTS_TOOL_IDS } from './builtin-tool-catalog';
 import { buildBuiltinToolMetadata, getToolkitDisplayName, inferNamespaceFromToolId, inferProviderFromToolId, inferResourceAndAction, inferToolkitAuthStrategy, inferToolkitFromToolId, inferToolkitIdFromToolId, normalizeStringArray, parseToolIdentity } from './tool-identity.util';
 
 interface ToolRouterQuery {
@@ -246,7 +246,6 @@ export class ToolRegistryService {
               type: toolData.type,
               category: toolData.category,
               terminal: (toolData as any).terminal ?? false,
-              authFree: (toolData as any).authFree ?? false,
               requiredPermissions: toolData.requiredPermissions,
               tokenCost: toolData.tokenCost,
               debugInput: (toolData as any).debugInput,
@@ -268,6 +267,7 @@ export class ToolRegistryService {
 
     if (mode === 'sync') {
       await this.alignStoredToolMetadata();
+      await this.backfillBuiltinForAllBots();
     }
     await this.syncToolkitsFromTools(mode);
 
@@ -292,6 +292,50 @@ export class ToolRegistryService {
       this.logger.warn(`Persisted built-in tools without implementation: ${unresolvedPersisted.join(', ')}`);
     }
 
+  }
+  /**
+   * 回填 `builtinForAllBots`（仅对字段缺失的历史数据，一次性）：
+   * 内置工具按 catalog 初始值 / 旧 `authFree` 判定，其余置 false。
+   * 字段已存在（含页面勾选结果）一律不覆盖，保证管理端设置持久。
+   */
+  private async backfillBuiltinForAllBots(): Promise<void> {
+    const missingDocs = await this.toolModel
+      .find({ builtinForAllBots: { $exists: false } })
+      .select({ id: 1, authFree: 1 })
+      .lean()
+      .exec();
+    if (!missingDocs.length) {
+      return;
+    }
+    for (const doc of missingDocs as any[]) {
+      const toolId = String(doc?.id || '').trim();
+      if (!toolId) continue;
+      const value = INITIAL_BUILTIN_FOR_ALL_BOTS_TOOL_IDS.has(toolId) || doc?.authFree === true;
+      await this.toolModel.updateOne({ id: toolId }, { $set: { builtinForAllBots: value } }).exec();
+    }
+    this.logger.log(`回填 builtinForAllBots: ${missingDocs.length} 个工具`);
+  }
+  /**
+   * 全员默认工具 ID 列表（运行时唯一来源）。
+   * 供 agent 工具解析 / MCP tools list / 工具执行鉴权动态合并，替代旧的静态 `AUTH_FREE_TOOL_IDS`。
+   */
+  async getBuiltinForAllBotsToolIds(): Promise<string[]> {
+    const tools = await this.toolModel
+      .find({
+        builtinForAllBots: true,
+        enabled: { $ne: false },
+        status: { $ne: 'deprecated' },
+      })
+      .select({ id: 1, canonicalId: 1 })
+      .lean()
+      .exec();
+    return Array.from(
+      new Set(
+        (tools as any[])
+          .map((tool) => String(tool?.canonicalId || tool?.id || '').trim())
+          .filter(Boolean),
+      ),
+    );
   }
   async getAllTools(): Promise<Tool[]> {
     return this.toolModel.find().sort({ category: 1, name: 1 }).exec();
@@ -332,6 +376,7 @@ export class ToolRegistryService {
       enabled: boolean;
       type: Tool['type'];
       requiredPermissions: Tool['requiredPermissions'];
+      builtinForAllBots: boolean;
       capabilitySet: string[];
       tokenCost?: number;
       debugInput?: any;
@@ -366,6 +411,7 @@ export class ToolRegistryService {
           enabled: tool.enabled !== false,
           type: tool.type,
           requiredPermissions: tool.requiredPermissions || [],
+          builtinForAllBots: (tool as any).builtinForAllBots === true,
           capabilitySet: tool.capabilitySet || [],
           tokenCost: tool.tokenCost,
           debugInput: (tool as any).debugInput,

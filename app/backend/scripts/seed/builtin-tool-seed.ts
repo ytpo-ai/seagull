@@ -2,6 +2,7 @@ import mongoose, { Schema } from 'mongoose';
 import {
   BUILTIN_TOOLS,
   IMPLEMENTED_TOOL_IDS,
+  INITIAL_BUILTIN_FOR_ALL_BOTS_TOOL_IDS,
 } from '../../apps/agents/src/modules/tools/builtin-tool-catalog';
 import { bootstrapEnv, getMongoUri } from '../shared/env-loader';
 
@@ -19,6 +20,7 @@ interface ParsedToolIdentity {
 }
 
 export const TOOL_IDS_TO_PURGE_ON_SYNC = [
+  'builtin.work.task.update-status',
   'builtin.sys-mg.internal.agent-admin.list-agents',
   'builtin.data-analysis.internal.content-analysis.extract',
   'builtin.web-retrieval.internal.web-fetch.fetch',
@@ -372,6 +374,37 @@ async function alignStoredToolMetadata(dryRun: boolean): Promise<number> {
   return updated;
 }
 
+/**
+ * 回填 `builtinForAllBots`（仅字段缺失的历史数据，一次性）：
+ * 内置工具按 catalog 初始值 / 旧 `authFree` 判定，其余置 false。
+ * 字段已存在（含工具管理页勾选结果）一律不覆盖。
+ */
+async function backfillBuiltinForAllBots(dryRun: boolean): Promise<number> {
+  const missingDocs = await ToolModel.find({
+    builtinForAllBots: { $exists: false },
+  })
+    .select({ id: 1, authFree: 1 })
+    .lean()
+    .exec();
+
+  let updated = 0;
+  for (const tool of missingDocs as any[]) {
+    const toolId = String(tool?.id || '').trim();
+    if (!toolId) continue;
+    const value =
+      INITIAL_BUILTIN_FOR_ALL_BOTS_TOOL_IDS.has(toolId) || tool?.authFree === true;
+    updated += 1;
+    if (!dryRun) {
+      await ToolModel.updateOne(
+        { _id: tool._id },
+        { $set: { builtinForAllBots: value } },
+      ).exec();
+    }
+  }
+
+  return updated;
+}
+
 async function syncToolkitsFromTools(
   mode: SeedMode,
   dryRun: boolean,
@@ -464,6 +497,7 @@ export async function seedBuiltinTools(
   updated: number;
   skipped: number;
   metadataAligned: number;
+  builtinForAllBotsBackfilled: number;
   toolkitsTouched: number;
 }> {
   bootstrapEnv();
@@ -575,6 +609,8 @@ export async function seedBuiltinTools(
 
     const metadataAligned =
       mode === 'sync' ? await alignStoredToolMetadata(dryRun) : 0;
+    const builtinForAllBotsBackfilled =
+      mode === 'sync' ? await backfillBuiltinForAllBots(dryRun) : 0;
     const toolkitSync = await syncToolkitsFromTools(mode, dryRun);
 
     const implementedToolIds = new Set(IMPLEMENTED_TOOL_IDS);
@@ -610,6 +646,7 @@ export async function seedBuiltinTools(
       updated,
       skipped,
       metadataAligned,
+      builtinForAllBotsBackfilled,
       toolkitsTouched: toolkitSync.toolkitsTouched,
     };
   } finally {
@@ -621,7 +658,7 @@ async function run(): Promise<void> {
   const { mode, dryRun } = parseArgs(process.argv.slice(2));
   const result = await seedBuiltinTools(mode, { dryRun });
   console.log(
-    `[seed:builtin-tools] mode=${result.mode} dryRun=${result.dryRun} created=${result.created} updated=${result.updated} skipped=${result.skipped} metadataAligned=${result.metadataAligned} toolkits=${result.toolkitsTouched}`,
+    `[seed:builtin-tools] mode=${result.mode} dryRun=${result.dryRun} created=${result.created} updated=${result.updated} skipped=${result.skipped} metadataAligned=${result.metadataAligned} builtinForAllBotsBackfilled=${result.builtinForAllBotsBackfilled} toolkits=${result.toolkitsTouched}`,
   );
 }
 

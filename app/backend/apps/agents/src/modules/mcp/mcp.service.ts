@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Agent, AgentDocument } from '../../schemas/agent.schema';
-import { AUTH_FREE_TOOL_IDS } from '../tools/builtin-tool-catalog';
 import { ToolRegistryService } from '../tools/tool-registry.service';
 import { ToolExecutionService } from '../tools/tool-execution.service';
 import type { CallToolResult, McpAuthContext, McpExecutionAuth, McpTool } from './mcp.types';
@@ -122,9 +121,9 @@ export class McpService {
     return { agentId, parameters: rest };
   }
 
-  /** 汇总鉴权上下文下的工具 id 集合（已并入 AUTH_FREE_TOOL_IDS）。 */
+  /** 汇总鉴权上下文下的工具 id 集合（已并入 DB 全员内置工具 builtinForAllBots）。 */
   private async resolveToolIds(auth: McpAuthContext): Promise<Set<string>> {
-    const ids = new Set<string>(AUTH_FREE_TOOL_IDS);
+    const ids = new Set<string>(await this.toolRegistryService.getBuiltinForAllBotsToolIds());
     if (auth.mode === 'agent-api-key') {
       const agent = await this.loadAgent(auth.agentId);
       if (!agent || agent.isActive !== true) {

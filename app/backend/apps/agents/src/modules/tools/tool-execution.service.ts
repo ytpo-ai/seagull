@@ -5,13 +5,12 @@ import { v4 as uuidv4 } from 'uuid';
 import { Tool, ToolDocument } from '../../schemas/tool.schema';
 import { ToolExecution, ToolExecutionDocument } from '../../schemas/tool-execution.schema';
 import { Agent, AgentDocument } from '@agent/schemas/agent.schema';
-import { AgentRole, AgentRoleDocument } from '../../schemas/agent-role.schema';
 import { normalizeAgentTier } from '../../../../../src/shared/agent-tier';
 import { ToolExecutionContext } from './tool-execution-context.type';
 import { ToolGovernanceService } from './tool-governance.service';
 import { ToolRegistryService } from './tool-registry.service';
 import { ToolExecutionDispatcherService } from './tool-execution-dispatcher.service';
-import { isSystemManagementTool, normalizeStringArray } from './tool-identity.util';
+import { isSystemManagementTool } from './tool-identity.util';
 
 interface NormalizedToolError {
   code: string;
@@ -22,14 +21,11 @@ interface NormalizedToolError {
 @Injectable()
 export class ToolExecutionService {
   private readonly logger = new Logger(ToolExecutionService.name);
-  private readonly rolePermissionCacheTtlMs = Math.max(30_000, Number(process.env.TOOL_ROLE_PERMISSION_CACHE_TTL_MS || 300_000));
-  private readonly rolePermissionCache = new Map<string, { roleCode?: string; permissions: string[]; expiresAt: number }>();
 
   constructor(
     @InjectModel(Tool.name) private readonly toolModel: Model<ToolDocument>,
     @InjectModel(ToolExecution.name) private readonly executionModel: Model<ToolExecutionDocument>,
     @InjectModel(Agent.name) private readonly agentModel: Model<AgentDocument>,
-    @InjectModel(AgentRole.name) private readonly agentRoleModel: Model<AgentRoleDocument>,
     private readonly toolGovernanceService: ToolGovernanceService,
     private readonly dispatcher: ToolExecutionDispatcherService,
     private readonly registry: ToolRegistryService,
@@ -172,7 +168,7 @@ export class ToolExecutionService {
     }
     const agent = await this.agentModel
       .findOne(agentLookup)
-      .select({ id: 1, roleId: 1, tier: 1, tools: 1, permissions: 1, isActive: 1, projectId: 1 })
+      .select({ id: 1, tier: 1, tools: 1, isActive: 1, projectId: 1 })
       .lean()
       .exec();
 
@@ -223,84 +219,16 @@ export class ToolExecutionService {
     const strictPermissions = String(process.env.TOOLS_AUTH_STRICT_PERMISSIONS || 'false').trim().toLowerCase();
     const strict = strictPermissions === 'true' || strictPermissions === '1' || strictPermissions === 'yes' || strictPermissions === 'on';
     const assignedToolIds = new Set((agent.tools || []).map((item) => String(item || '').trim()).filter(Boolean));
-    const authFree = tool.authFree === true;
+    const builtinForAllBots = tool.builtinForAllBots === true;
     const enforceAssignment = strict || authMode === 'agent-api-key' || assignedToolIds.size > 0;
     if (
       enforceAssignment
-      && !authFree
+      && !builtinForAllBots
       && !assignedToolIds.has(resolvedToolId)
       && !assignedToolIds.has(String(tool.id || '').trim())
     ) {
       throw new Error(`Tool not assigned: ${resolvedToolId}`);
     }
-
-    const requiredPermissions = Array.from(
-      new Set(
-        (Array.isArray(tool.requiredPermissions) ? tool.requiredPermissions : [])
-          .map((item) => String(item?.id || '').trim())
-          .filter(Boolean),
-      ),
-    );
-    if (requiredPermissions.length) {
-      // [禁用] 基于角色的权限鉴权：工具权限仅来自 bot 自身 permissions + 执行上下文。
-      // const roleBasedPermissions = await this.resolveRoleAndProfilePermissions(agent.roleId);
-      const granted = new Set(
-        [
-          ...(agent.permissions || []),
-          // ...roleBasedPermissions,
-          ...(executionContext?.auth?.permissions || []),
-        ]
-          .map((item) => String(item || '').trim())
-          .filter(Boolean),
-      );
-      const missing = requiredPermissions.filter((permissionId) => !granted.has(permissionId));
-      if (missing.length) {
-        throw new Error(`Tool permission denied: missing=${missing.join(',')}`);
-      }
-    }
-  }
-  private async resolveRoleAndProfilePermissions(roleId?: string): Promise<string[]> {
-    const normalizedRoleId = String(roleId || '').trim();
-    if (!normalizedRoleId) {
-      return [];
-    }
-
-    const now = Date.now();
-    const cached = this.rolePermissionCache.get(normalizedRoleId);
-    if (cached && cached.expiresAt > now) {
-      return cached.permissions;
-    }
-
-    const result = {
-      roleCode: undefined as string | undefined,
-      permissions: [] as string[],
-    };
-
-    try {
-      const role = await this.agentRoleModel
-        .findOne({ id: normalizedRoleId })
-        .select({ code: 1, capabilities: 1, permissions: 1, permissionsManual: 1, permissionsDerived: 1 })
-        .lean()
-        .exec();
-      result.roleCode = String((role as any)?.code || '').trim() || undefined;
-      result.permissions = normalizeStringArray([
-        ...((role as any)?.capabilities || []),
-        ...((role as any)?.permissions || []),
-        ...((role as any)?.permissionsManual || []),
-        ...((role as any)?.permissionsDerived || []),
-      ]);
-    } catch {
-      result.roleCode = undefined;
-      result.permissions = [];
-    }
-
-    this.rolePermissionCache.set(normalizedRoleId, {
-      roleCode: result.roleCode,
-      permissions: result.permissions,
-      expiresAt: now + this.rolePermissionCacheTtlMs,
-    });
-
-    return result.permissions;
   }
   private validateToolInput(parameters: any, inputSchema?: Record<string, unknown>): void {
     if (parameters === undefined || parameters === null) {

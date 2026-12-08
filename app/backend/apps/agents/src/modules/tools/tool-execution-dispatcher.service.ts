@@ -31,7 +31,7 @@ import {
   TOOL_ID__TASK_CREATE,
   TOOL_ID__TASK_LIST,
   TOOL_ID__TASK_GET,
-  TOOL_ID__TASK_UPDATE_STATUS,
+  TOOL_ID__TASK_UPDATE,
   TOOL_ID__CHECKIN_CREATE,
 } from './builtin-tool-definitions';
 import { IMPLEMENTED_TOOL_IDS } from './builtin-tool-catalog';
@@ -122,8 +122,8 @@ export class ToolExecutionDispatcherService {
         return this.taskToolHandler.list(parameters);
       case TOOL_ID__TASK_GET:
         return this.taskToolHandler.get(parameters);
-      case TOOL_ID__TASK_UPDATE_STATUS:
-        return this.taskToolHandler.updateStatus(parameters, agentId);
+      case TOOL_ID__TASK_UPDATE:
+        return this.taskToolHandler.update(parameters, agentId);
       case TOOL_ID__CHECKIN_CREATE:
         return this.checkinToolHandler.checkin(parameters, agentId);
       default:

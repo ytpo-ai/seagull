@@ -56,6 +56,11 @@ export class ToolService {
     return this.registry.getToolsByIds(toolIds);
   }
 
+  /** 全员默认工具 ID（DB `builtinForAllBots` 驱动，运行时动态生效）。 */
+  async getBuiltinForAllBotsToolIds() {
+    return this.registry.getBuiltinForAllBotsToolIds();
+  }
+
   async createTool(data: any) {
     return this.registry.createTool(data);
   }
