@@ -15,7 +15,7 @@ import { MemoryScope, MemoryTier } from '../../memory/contracts/memory-provider.
 import { ProxyService, type ProxyChatResult, type ProxyChatUsage, type ProxyPassthroughResult } from '../../proxy';
 import { ModelPricingService } from '../../models/model-pricing.service';
 import { SeatClaimService } from '../seat-claim/seat-claim.service';
-import { botIdentitySlug, renderBotIdentityMarkdown } from '../../skills/bot-identity.util';
+import { botIdentityContentHash, botIdentityDisplayName, botIdentitySlug, buildBotIdentitySkillMarkdown } from '../../skills/bot-identity.util';
 import { LlmLogService } from '../../llm-logs/llm-log.service';
 import { SKILL_CONTENT_MAX_INJECT_LENGTH } from '../../agents/agent.constants';
 import {
@@ -717,7 +717,7 @@ export class LlmProxyService {
   }
 
   /** Rock 部署清单（REQ-0207/REQ-0208/REQ-0210）：该 bot 绑定且 deployToExecutor=true 的 skill
-   *  + 每 bot 身份模板（perBotIdentity=true）渲染成的 `Bot-{no}`，返回可直接写入执行器的完整 markdown。 */
+   *  + 每 bot 身份模板（perBotIdentity=true）渲染成的 `bot-{no}`，返回可直接写入执行器的完整 markdown。 */
   async listDeploySkillsForBot(employeeId: string, agentBotId: string): Promise<DeploySkillPayload[]> {
     const ownedBotIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
     if (!ownedBotIds.includes(agentBotId)) {
@@ -756,7 +756,7 @@ export class LlmProxyService {
       });
     }
 
-    // 每 bot 身份 skill：占位符替换 + slug = Bot-{no}。
+    // 每 bot 身份 skill：占位符替换 + slug/目录 = bot-{no}。
     const no = String(agent.no || '').trim();
     if (no && identityTemplates.length) {
       const role = agent.roleId
@@ -769,19 +769,21 @@ export class LlmProxyService {
         : [];
       const skillNames = (skillDocs || []).map((s: any) => String(s.name || s.slug || '').trim()).filter(Boolean);
       const slug = botIdentitySlug(no);
+      const identityData = {
+        no,
+        name: String(agent.name || ''),
+        roleCode,
+        projectId: String(agent.projectId || ''),
+        tools: agent.tools || [],
+        skills: skillNames,
+      };
       for (const template of identityTemplates as any[]) {
-        const markdown = renderBotIdentityMarkdown(String(template.content || ''), {
-          no,
-          name: String(agent.name || ''),
-          roleCode,
-          projectId: String(agent.projectId || ''),
-          tools: agent.tools || [],
-          skills: skillNames,
-        });
+        const markdown = buildBotIdentitySkillMarkdown(template, identityData);
         deploySkills.push({
           slug,
           name: slug,
-          description: `${slug}（${agent.name}）身份与工作入口`,
+          description: `${botIdentityDisplayName(no)}（${agent.name}）身份与工作入口`,
+          contentHash: botIdentityContentHash(markdown),
           markdown,
         });
       }
