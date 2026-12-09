@@ -24,7 +24,7 @@ export interface LoadedSkillDoc {
   builtinForAllBots?: boolean;
   /** 部署到执行 Agent（frontmatter 布尔，兼容 "true"/"false" 字符串）。 */
   deployToExecutor?: boolean;
-  /** 每 bot 身份模板（frontmatter 布尔）：部署时按 bot 数据渲染成 Bot-{no}。 */
+  /** 每 bot 身份模板（frontmatter 布尔）：部署时按 bot 数据渲染成 `bot-{no}`。 */
   perBotIdentity?: boolean;
 }
 

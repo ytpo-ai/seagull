@@ -1,6 +1,6 @@
 ---
-name: Bot-{no}
-description: Bot-{no}（{name}）身份与工作入口：我是谁、有哪些工具/技能、场景路由、如何自我更新。
+name: bot-{noLower}
+description: bot-{noLower}（{name}）身份与工作入口：我是谁、有哪些工具/技能、场景路由、如何自我更新。
 category: rd-worker
 tags:
   - seagull
@@ -19,7 +19,7 @@ deployToExecutor: true
 perBotIdentity: true
 ---
 
-# Bot-{no} 身份与工作入口
+# bot-{noLower} 身份与工作入口
 
 你是 seagull 研发 bot，本 skill 是你在这个执行器里的「身份 + 工作入口」。
 
@@ -44,8 +44,8 @@ perBotIdentity: true
 
 ## 4. 如何更新自己的 skill 内容
 
-输入 `/Bot-{no} 检查更新`：
+输入 `/{skillName} 检查更新`：
 
-1. 调用 `builtin.agent.bot.show`（`withTemplate: true`），一次拿到最新身份 + 渲染后的模板正文。
-2. 用返回的 `templateMarkdown` 覆盖本 skill 文件正文（保持 frontmatter 不变）。
-3. 写回后即完成自更新；下次 `/Bot-{no}` 激活即用最新内容。
+1. 调用 `builtin.agent.bot.show`（`withTemplate: true`），一次拿到最新身份 + 渲染后的完整 skill markdown。
+2. 用返回的 `templateMarkdown` **整体覆盖**本 skill 文件（含 frontmatter，不要只改正文）。
+3. 写回后即完成自更新；下次 `/{skillName}` 激活即用最新内容。
