@@ -485,7 +485,7 @@
 
 - 必填：`name`、`roleId`、`model.id`（或 `modelId`）
 - `roleId` 兼容传 role `id` 或 role `code`（推荐传 `id`，传 `code` 时会在创建前自动解析）
-- 可选：`description`、`systemPrompt`、`model.*`、`capabilities`、`tools`、`permissions`、`learningAbility`、`isActive`、`apiKeyId`
+- 可选：`description`、`systemPrompt`、`model.*`、`capabilities`、`tools`、`learningAbility`、`isActive`、`apiKeyId`（`permissions` 已于 REQ-0213 删除，传了会被忽略）
 - `provider` 为 API Key 选择策略参数：默认 `default`（回退到模型 provider）
 - 未显式传入 `apiKeyId` 时，系统会按 provider 选择 `isDefault=true && isActive=true` 的 key；若不存在则回退系统默认 key 策略
 

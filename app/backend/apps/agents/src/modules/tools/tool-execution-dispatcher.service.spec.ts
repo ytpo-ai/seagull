@@ -10,7 +10,8 @@ describe('ToolExecutionDispatcherService', () => {
     const agentMasterToolHandler = { getAgentsMcpList: jest.fn() };
     const agentRoleToolHandler = { listAgentRolesByMcp: jest.fn() };
     const communicationToolHandler = { sendSlackMessage: jest.fn() };
-    const taskToolHandler = {};
+    const taskToolHandler = { update: jest.fn() };
+    const checkinToolHandler = { checkin: jest.fn() };
     const toolRegistryService = { getToolInputContract: jest.fn() };
     const mcpClientToolHandler = { callTool: jest.fn() };
 
@@ -24,6 +25,7 @@ describe('ToolExecutionDispatcherService', () => {
       agentRoleToolHandler as any,
       communicationToolHandler as any,
       taskToolHandler as any,
+      checkinToolHandler as any,
       toolRegistryService as any,
       mcpClientToolHandler as any,
     );

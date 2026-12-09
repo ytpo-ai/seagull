@@ -257,7 +257,6 @@ export async function seedTeamBots(
       promptTemplateRef: undefined,
       capabilities: normalizeStrings(role.capabilities),
       tools: normalizeStrings(role.tools),
-      permissions: normalizeStrings(role.permissions),
       skills,
       defaultActiveSkillIds,
       isActive,

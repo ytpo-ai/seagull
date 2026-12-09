@@ -103,9 +103,6 @@ export class Agent {
   @Prop({ type: [String], default: [] })
   defaultActiveSkillIds?: string[]; // 默认激活的技能ID子集（⊆ skills，LLM Proxy 常驻注入全文）
 
-  @Prop({ type: [String], default: [] })
-  permissions: string[]; // 权限ID列表
-
   @Prop(raw({
     workEthic: { type: Number, default: 80 },
     creativity: { type: Number, default: 75 },

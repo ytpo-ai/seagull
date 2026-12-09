@@ -102,10 +102,18 @@ export class Tool {
   terminal?: boolean;
 
   /**
-   * 免授权标记：该工具默认分配给所有 Agent，无需角色/Profile 授权。
+   * @deprecated 由 `builtinForAllBots` 取代，仅保留字段兼容历史数据，运行时不再读取。
    */
   @Prop({ default: false })
   authFree?: boolean;
+
+  /**
+   * 全员内置标记：勾选后该工具对所有 bot 默认可用（运行时动态合并，不改写 bot.tools）。
+   * 由「工具管理 → 配置 → 全员 bot 默认内置」维护；seed 只在首次创建时按 catalog 初始值写入，
+   * 已存在工具不会被 seed 覆盖，保证页面设置持久。
+   */
+  @Prop({ default: false, index: true })
+  builtinForAllBots?: boolean;
 
   @Prop({ default: 0 })
   tokenCost?: number;

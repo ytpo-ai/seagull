@@ -32,7 +32,6 @@ const JSON_PLACEHOLDER = `{
   "systemPrompt": "",
   "tools": [],
   "skills": [],
-  "permissions": [],
   "isActive": true
 }`;
 

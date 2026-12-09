@@ -661,7 +661,6 @@ export class EmployeeService implements OnModuleInit {
           'builtin.data-gathering.web.fetch',
           'builtin.data-gathering.content.extract',
         ];
-    const permissions = templateAgent?.permissions || [];
     const personality = templateAgent?.personality || {
       workEthic: 90,
       creativity: 70,
@@ -688,7 +687,6 @@ export class EmployeeService implements OnModuleInit {
         tools,
         skills,
         defaultActiveSkillIds,
-        permissions,
         personality,
         learningAbility,
         position,

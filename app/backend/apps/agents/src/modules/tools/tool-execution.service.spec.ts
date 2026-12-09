@@ -13,42 +13,39 @@ describe('ToolExecutionService', () => {
     };
   }
 
-  it('throws when target tool is not found', async () => {
-    const service = new ToolExecutionService(
+  /** 构造 ToolExecutionService（参数顺序：toolModel / executionModel / agentModel / governance / dispatcher / registry）。 */
+  function createService(agentModel: any, registry: any = {}) {
+    return new ToolExecutionService(
       {} as any,
       {} as any,
-      {} as any,
-      {} as any,
+      agentModel as any,
       { getGovernancePolicy: jest.fn(), getIdempotencyKey: jest.fn() } as any,
       {} as any,
-      { getTool: jest.fn().mockResolvedValue(null) } as any,
+      registry as any,
     );
+  }
+
+  afterEach(() => {
+    delete process.env.TOOLS_AUTH_STRICT_PERMISSIONS;
+  });
+
+  it('throws when target tool is not found', async () => {
+    const service = createService({} as any, { getTool: jest.fn().mockResolvedValue(null) });
 
     await expect(service.executeTool('missing.tool', 'agent-1', {})).rejects.toThrow('Tool not found: missing.tool');
   });
 
-  it('allows authFree tool execution without explicit assignment', async () => {
-    const originalStrict = process.env.TOOLS_AUTH_STRICT_PERMISSIONS;
+  it('allows builtinForAllBots tool execution without explicit assignment', async () => {
     process.env.TOOLS_AUTH_STRICT_PERMISSIONS = 'true';
 
     const agentModel = createLeanModel({
       id: 'agent-1',
-      roleId: 'role-1',
       tier: 'executor',
       tools: [],
-      permissions: [],
       isActive: true,
     });
 
-    const service = new ToolExecutionService(
-      {} as any,
-      {} as any,
-      agentModel as any,
-      {} as any,
-      {} as any,
-      {} as any,
-      {} as any,
-    );
+    const service = createService(agentModel);
 
     await expect(
       (service as any).authorizeToolExecution(
@@ -56,38 +53,25 @@ describe('ToolExecutionService', () => {
           id: 'builtin.work.message.create',
           canonicalId: 'builtin.work.message.create',
           enabled: true,
-          authFree: true,
+          builtinForAllBots: true,
           requiredPermissions: [],
         },
         'agent-1',
       ),
     ).resolves.toBeUndefined();
-
-    process.env.TOOLS_AUTH_STRICT_PERMISSIONS = originalStrict;
   });
 
-  it('rejects non-authFree tool when assignment is enforced and tool is missing', async () => {
-    const originalStrict = process.env.TOOLS_AUTH_STRICT_PERMISSIONS;
+  it('rejects non-builtinForAllBots tool when assignment is enforced and tool is missing', async () => {
     process.env.TOOLS_AUTH_STRICT_PERMISSIONS = 'true';
 
     const agentModel = createLeanModel({
       id: 'agent-1',
-      roleId: 'role-1',
       tier: 'executor',
       tools: [],
-      permissions: [],
       isActive: true,
     });
 
-    const service = new ToolExecutionService(
-      {} as any,
-      {} as any,
-      agentModel as any,
-      {} as any,
-      {} as any,
-      {} as any,
-      {} as any,
-    );
+    const service = createService(agentModel);
 
     await expect(
       (service as any).authorizeToolExecution(
@@ -95,13 +79,35 @@ describe('ToolExecutionService', () => {
           id: 'builtin.meeting.meeting.show',
           canonicalId: 'builtin.meeting.meeting.show',
           enabled: true,
-          authFree: false,
+          builtinForAllBots: false,
           requiredPermissions: [],
         },
         'agent-1',
       ),
     ).rejects.toThrow('Tool not assigned: builtin.meeting.meeting.show');
+  });
 
-    process.env.TOOLS_AUTH_STRICT_PERMISSIONS = originalStrict;
+  it('已分配的工具即可执行：不再有额外权限校验（REQ-0213 删除 agent.permissions）', async () => {
+    const agentModel = createLeanModel({
+      id: 'agent-1',
+      tier: 'executor',
+      tools: ['builtin.work.task.update'],
+      isActive: true,
+    });
+
+    const service = createService(agentModel);
+
+    await expect(
+      (service as any).authorizeToolExecution(
+        {
+          id: 'builtin.work.task.update',
+          canonicalId: 'builtin.work.task.update',
+          enabled: true,
+          builtinForAllBots: false,
+          requiredPermissions: [{ id: 'task_write', name: 'Task Write', level: 'intermediate' }],
+        },
+        'agent-1',
+      ),
+    ).resolves.toBeUndefined();
   });
 });

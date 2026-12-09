@@ -302,7 +302,6 @@ const Agents: React.FC = () => {
       tools: [...(agent.tools || [])],
       skills: [...(agent.skills || [])],
       defaultActiveSkillIds: [...(agent.defaultActiveSkillIds || [])],
-      permissions: [...(agent.permissions || [])],
       personality: agent.personality ? { ...agent.personality } : undefined,
       learningAbility: agent.learningAbility,
       apiKeyId: agent.apiKeyId,
