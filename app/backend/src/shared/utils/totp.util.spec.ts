@@ -62,10 +62,10 @@ describe('totp.util', () => {
 
   describe('buildOtpauthUrl', () => {
     it('builds a Google Authenticator compatible URI', () => {
-      const url = buildOtpauthUrl('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 'user@example.com', 'ytpo.ai');
+      const url = buildOtpauthUrl('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 'user@example.com', 'Seagull');
       expect(url).toContain('otpauth://totp/');
       expect(url).toContain('secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ');
-      expect(url).toContain('issuer=ytpo.ai');
+      expect(url).toContain('issuer=Seagull');
       expect(url).toContain('algorithm=SHA1');
       expect(url).toContain('digits=6');
       expect(url).toContain('period=30');

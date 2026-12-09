@@ -13,7 +13,7 @@ test('login redirects to dashboard with mocked APIs', async ({ page }) => {
           employee: {
             id: 'demo-employee-id',
             name: 'Demo User',
-            email: 'demo@ytpo.ai',
+            email: 'demo@seagull.dev',
             type: 'human',
             role: 'admin',
           },
@@ -39,7 +39,7 @@ test('login redirects to dashboard with mocked APIs', async ({ page }) => {
   });
 
   await page.goto('/login');
-  await page.getByLabel('邮箱地址').fill('demo@ytpo.ai');
+  await page.getByLabel('邮箱地址').fill('demo@seagull.dev');
   await page.getByLabel('密码').fill('demo-password');
   await page.getByRole('button', { name: '登录' }).click();
 

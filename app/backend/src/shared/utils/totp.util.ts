@@ -76,7 +76,7 @@ export function generateTotpSecret(byteLength = 20): string {
 export function buildOtpauthUrl(
   secret: string,
   account: string,
-  issuer = 'ytpo.ai',
+  issuer = 'Seagull',
 ): string {
   const label = `${encodeURIComponent(issuer)}:${encodeURIComponent(account)}`;
   const params = [

@@ -1,4 +1,4 @@
-# ytpo-ai
+# Seagull
 
 一个创新的AI Agent系统，支持多模型接入的Agent团队协作管理，模拟真实组织架构、成本核算、人力资源和决策治理。
 
@@ -34,7 +34,7 @@
 1. **克隆项目**
 ```bash
 git clone <repository-url>
-cd ytpo-ai
+cd seagull
 ```
 
 2. **安装依赖**

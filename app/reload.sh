@@ -12,7 +12,7 @@ export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
 
 FRONTEND_PORT=3000
-FRONTEND_DEPLOY_DIR="/var/www/html/ytpo"
+FRONTEND_DEPLOY_DIR="/var/www/html/seagull"
 
 usage() {
     echo "用法: $0 [environment] [-p|--port <port>]"
@@ -156,7 +156,7 @@ build_and_deploy_frontend_for_test() {
     deploy_frontend_build "$SCRIPT_DIR/frontend/dist" "$FRONTEND_DEPLOY_DIR"
 }
 
-echo "ytpo-ai 重启脚本"
+echo "Seagull 重启脚本"
 echo "========================================"
 echo "重启环境: $ENV"
 

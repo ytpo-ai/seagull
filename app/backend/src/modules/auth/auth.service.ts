@@ -29,7 +29,7 @@ const MFA_TOKEN_TTL_SECONDS = 5 * 60; // mfaToken 一次性短 TTL
 const MFA_PENDING_TTL_SECONDS = 10 * 60; // 待确认 secret TTL
 const MFA_FAIL_TTL_SECONDS = 15 * 60; // 失败计数空闲窗口
 const MFA_FREE_ATTEMPTS = 3; // OTP 码前 N 次免费
-const MFA_ISSUER = 'ytpo.ai';
+const MFA_ISSUER = 'Seagull';
 const HTTP_STATUS_LOCKED = 423; // Nest 10 HttpStatus 枚举无 423 LOCKED，用数字常量
 
 export interface LoginDto {

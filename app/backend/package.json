@@ -1,7 +1,7 @@
 {
-  "name": "ytpo-ai-backend",
+  "name": "seagull-backend",
   "version": "1.0.0",
-  "description": "ytpo-ai Backend",
+  "description": "Seagull Backend",
   "main": "dist/main.js",
   "scripts": {
     "reload": "bash ./reload.sh",

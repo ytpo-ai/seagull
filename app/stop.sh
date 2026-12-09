@@ -5,7 +5,7 @@ cd "$SCRIPT_DIR"
 
 set -e
 
-echo "ytpo-ai 停止脚本"
+echo "Seagull 停止脚本"
 echo "=================================="
 
 ENV=${1:-development}

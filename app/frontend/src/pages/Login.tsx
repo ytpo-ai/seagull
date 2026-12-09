@@ -120,7 +120,7 @@ const Login: React.FC = () => {
               <ShieldCheckIcon className="h-10 w-10 text-white" />
             )}
           </div>
-          <h1 className="text-3xl font-bold text-gray-900">ytpo.ai</h1>
+          <h1 className="text-3xl font-bold text-gray-900">Seagull</h1>
           <p className="mt-2 text-gray-600">
             {step === 'password'
               ? '员工登录'
@@ -360,7 +360,7 @@ const Login: React.FC = () => {
 
         {/* 底部信息 */}
         <div className="mt-8 text-center text-sm text-gray-500">
-          <p>© 2026 ytpo.ai. All rights reserved.</p>
+          <p>© 2026 Seagull. All rights reserved.</p>
         </div>
       </div>
     </div>

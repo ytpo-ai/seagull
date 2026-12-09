@@ -780,7 +780,7 @@ const Layout: React.FC = () => {
             }`}
           >
             <h1 className="text-xl font-bold text-gray-900">
-              {isSidebarExpanded ? 'ytpo.ai' : 'yt'}
+              {isSidebarExpanded ? 'Seagull' : 'Se'}
             </h1>
             <button
               type="button"
@@ -893,7 +893,7 @@ const Layout: React.FC = () => {
           <div className="h-[56px] min-h-[56px] max-h-[56px] border-t border-gray-200 flex items-center px-2">
             {isSidebarExpanded ? (
               <div className="text-xs text-gray-500">
-                <p>© 2026 ytpo.ai</p>
+                <p>© 2026 Seagull</p>
               </div>
             ) : null}
           </div>

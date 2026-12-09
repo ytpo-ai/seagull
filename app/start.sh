@@ -5,7 +5,7 @@ cd "$SCRIPT_DIR"
 
 set -e
 
-echo "ytpo-ai 启动脚本"
+echo "Seagull 启动脚本"
 echo "=================================="
 
 export NVM_DIR="$HOME/.nvm"
@@ -17,7 +17,7 @@ echo "Node.js版本: $NODE_VERSION"
 ENV=${1:-development}
 echo "启动环境: $ENV"
 
-FRONTEND_DEPLOY_DIR="/var/www/html/ytpo"
+FRONTEND_DEPLOY_DIR="/var/www/html/seagull"
 
 pick_backend_env_file() {
     local backend_dir="$SCRIPT_DIR/backend"
