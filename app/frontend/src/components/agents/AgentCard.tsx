@@ -109,9 +109,9 @@ export const AgentCard: React.FC<AgentCardProps> = ({
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm transition hover:shadow-md">
+    <div className="rounded-xl border border-border bg-card shadow-sm transition hover:shadow-md">
       {/* 卡片 header：左侧工号，右侧运行状态 */}
-      <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/40 px-5 py-2.5">
+      <div className="flex items-center justify-between gap-3 rounded-t-xl border-b border-border bg-muted/40 px-5 py-2.5">
         <span className="min-w-0 truncate text-xs font-medium text-muted-foreground">
           工号 {agent.no || '—'}
         </span>
