@@ -87,7 +87,7 @@ Skill 本身是一份 Markdown 文档（frontmatter + 正文）。当前编辑�
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0216 | Skill 编辑体验重构（双模式 + 系统属性分离 + 激活标签独立） | [链接](../requirement/REQ-0216_SKILL_MD_EDITOR.md) | draft |
+| REQ-0216 | Skill 编辑体验重构（双模式 + 系统属性分离 + 激活标签独立） | [链接](../requirement/REQ-0216_SKILL_MD_EDITOR.md) | done |
 
 ## 7. 关键影响点
 

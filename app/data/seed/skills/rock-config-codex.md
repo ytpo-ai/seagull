@@ -16,7 +16,6 @@ metadata:
     - connector
     - rock
   risk_level: medium
-status: active
 ---
 
 # codex 执行器：部署 bot（写 provider + 重启）

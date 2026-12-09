@@ -10,7 +10,7 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | — |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-10 |
 | 最后更新 | 2026-12-10 |
 
@@ -30,11 +30,11 @@ Skill 编辑抽屉目前只有一个「完整 md」裸 `textarea` + 右侧零散
 
 ### 2.3 验收条件
 
-- [ ] 编辑抽屉 + 新建向导均提供「全文 / 正文」两种模式，左文档右属性，交互符合预期。
-- [ ] 保存后 `tags` 只含普通标签，`activationTags` 独立持久化；项目/状态/内置/部署只走右区、不进 frontmatter。
-- [ ] 运行时激活匹配按 `activationTags` 生效（迁移前后行为一致，有单测覆盖）。
-- [ ] 「检测 Skills」只提示 name/description/tags/metadata/content 变更，不再因系统属性差异误报。
-- [ ] 迁移后存量 skill 激活标签独立、flags 值不丢；fresh bootstrap 后 rd-worker 仍 `deployToExecutor=true`。
+- [x] 编辑抽屉 + 新建向导均提供「全文 / 正文」两种模式，左文档右属性，交互符合预期。
+- [x] 保存后 `tags` 只含普通标签，`activationTags` 独立持久化；项目/状态/内置/部署只走右区、不进 frontmatter。
+- [x] 运行时激活匹配按 `activationTags` 生效（迁移前后行为一致，有单测覆盖）。
+- [x] 「检测 Skills」只提示 name/description/tags/metadata/content 变更，不再因系统属性差异误报。
+- [x] 迁移后存量 skill 激活标签独立、flags 值不丢；fresh bootstrap 后 rd-worker 仍 `deployToExecutor=true`。
 
 ## 3. 技术方案摘要
 
@@ -58,7 +58,7 @@ Skill 编辑抽屉目前只有一个「完整 md」裸 `textarea` + 右侧零散
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0216_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0216_DEVELOPMENT.md) | 已创建 |
 
 ### 4.2 Fix 记录
 

@@ -324,21 +324,24 @@
       "fileName": "rock-task-receipt.md",
       "filePath": "app/data/seed/skills/rock-task-receipt.md",
       "changeType": "updated",
-      "changedFields": ["content", "builtinForAllBots"]
+      "changedFields": ["content"]
     }
   ]
 }
 ```
 
-`changeType`：`new`（库中无该 slug）/ `updated`（`content`、元数据或 `builtinForAllBots` / `deployToExecutor` 变化）。
+`changeType`：`new`（库中无该 slug）/ `updated`（文档字段变化：`name`/`description`/`tags`/`metadata`/`content`/`contentType`/`contentHash`/`contentSize`；系统属性 `projectId`/`status`/`builtinForAllBots`/`deployToExecutor`/`activationTags` 不参与比对，不再因此误报）。
 
 **`POST /skills/docs/sync`**：
 
 - 请求体 `{ "slugs": ["rock-task-receipt"] }`；省略 `slugs` = 全量同步。
 - 响应：`{ "scanned", "inserted", "updated", "skipped", "failed", "synced": ["<slug>"] }`。
 - 同步 `builtinForAllBots=true` 的 skill 时，会同时把该 skill 回填给全部存量 bot（`skills` + `defaultActiveSkillIds`）。
+- 更新路径只回写文档字段；`status`/`builtinForAllBots`/`deployToExecutor`/`perBotIdentity` 等系统属性以 DB 为准、不回写（insert 时写入 seed 默认值）。
 
-**Skill 字段（创建/更新可写）**：`name` / `slug` / `description` / `category`（前端已隐藏，后端保留）/ `tags` / `projectId` / `status` / `metadata` / `content` / `contentType` / `promptTemplateRef` / `builtinForAllBots` / `deployToExecutor`。
+**Skill 字段（创建/更新可写）**：`name` / `slug` / `description` / `category`（前端已隐藏，后端保留）/ `tags`（普通标签）/ `activationTags`（激活标签，独立字段）/ `projectId` / `status` / `metadata` / `content` / `contentType` / `promptTemplateRef` / `builtinForAllBots` / `deployToExecutor`。
+
+**`POST /skills/parse` 契约（PLAN-0293 收敛）**：返回文档字段 `name`/`description`/`category`/`tags`/`metadata`/`content`/`contentType`/`sourceHash`/`raw`；**不返回** `status`/`projectId`/`builtinForAllBots`/`deployToExecutor`（系统属性出 frontmatter、只进 DB 与右区）。`metadata.deployToExecutor`/`metadata.builtinForAllBots` 会作为 seed 初始值提取并从 `metadata` 剥离，不在 parse 返回中出现。
 
 **特别说明（Skill 渐进式加载契约，DB + Redis）**：
 

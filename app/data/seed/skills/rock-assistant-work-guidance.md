@@ -15,7 +15,6 @@ metadata:
     - connector
     - rock
   risk_level: low
-status: active
 ---
 
 # 专属助理工作指导（默认激活）

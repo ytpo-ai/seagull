@@ -146,9 +146,18 @@ describe('ContextStrategyService', () => {
       },
     } as any);
 
+    const makeSkill = (activationTags: string[], tags: string[] = []) => ({
+      id: 's1',
+      name: 'rock-check',
+      description: '',
+      tags,
+      activationTags,
+      proficiencyLevel: 'beginner' as const,
+    });
+
     it('activates when must tags match', () => {
       const activated = service.shouldActivateSkillContent(
-        { id: 's1', name: 'rock-check', description: '', tags: ['1:rock:must', '2:executor:must'], proficiencyLevel: 'beginner' },
+        makeSkill(['1:rock:must', '2:executor:must']),
         { id: 't1', title: 'x', description: '', type: 'test', priority: 'medium' } as any,
         makeContext(['rock', 'executor']),
       );
@@ -157,7 +166,7 @@ describe('ContextStrategyService', () => {
 
     it('deactivates when must tag missing', () => {
       const activated = service.shouldActivateSkillContent(
-        { id: 's1', name: 'rock-check', description: '', tags: ['1:rock:must'], proficiencyLevel: 'beginner' },
+        makeSkill(['1:rock:must']),
         { id: 't1', title: 'x', description: '', type: 'test', priority: 'medium' } as any,
         makeContext(['other']),
       );
@@ -166,7 +175,16 @@ describe('ContextStrategyService', () => {
 
     it('deactivates when skill has no activation tags', () => {
       const activated = service.shouldActivateSkillContent(
-        { id: 's1', name: 'generic', description: '', tags: ['onboarding', 'tool'], proficiencyLevel: 'beginner' },
+        makeSkill([], ['onboarding', 'tool']),
+        { id: 't1', title: 'x', description: '', type: 'test', priority: 'medium' } as any,
+        makeContext(['rock']),
+      );
+      expect(activated).toBe(false);
+    });
+
+    it('reads activationTags only, not plain tags with activation-like format', () => {
+      const activated = service.shouldActivateSkillContent(
+        makeSkill([], ['1:rock:must']),
         { id: 't1', title: 'x', description: '', type: 'test', priority: 'medium' } as any,
         makeContext(['rock']),
       );
@@ -175,7 +193,7 @@ describe('ContextStrategyService', () => {
 
     it('activates all when contextTags is empty', () => {
       const activated = service.shouldActivateSkillContent(
-        { id: 's1', name: 'generic', description: '', tags: ['onboarding'], proficiencyLevel: 'beginner' },
+        makeSkill([], ['onboarding']),
         { id: 't1', title: 'x', description: '', type: 'test', priority: 'medium' } as any,
         makeContext([]),
       );
@@ -184,7 +202,7 @@ describe('ContextStrategyService', () => {
 
     it('no rule blocks activation when label matches', () => {
       const activated = service.shouldActivateSkillContent(
-        { id: 's1', name: 'rock-check', description: '', tags: ['1:rock:must', '2:executor:no'], proficiencyLevel: 'beginner' },
+        makeSkill(['1:rock:must', '2:executor:no']),
         { id: 't1', title: 'x', description: '', type: 'test', priority: 'medium' } as any,
         makeContext(['rock', 'executor']),
       );

@@ -14,9 +14,8 @@ metadata:
     - connector
     - seagull
   risk_level: low
-status: active
-deployToExecutor: true
-perBotIdentity: true
+  deployToExecutor: true
+  perBotIdentity: true
 ---
 
 # bot-{noLower} 身份与工作入口

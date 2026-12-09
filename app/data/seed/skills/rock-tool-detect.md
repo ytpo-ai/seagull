@@ -15,7 +15,6 @@ metadata:
     - connector
     - rock
   risk_level: low
-status: active
 ---
 
 # 工具检测编排
