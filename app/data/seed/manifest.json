@@ -1,5 +1,5 @@
 {
-  "version": 10,
+  "version": 11,
   "changelog": [
     {
       "version": 10,
@@ -9,6 +9,16 @@
       "changes": [
         "seagull-bot-identity 模板：项目 {projectId} → {projectSlug}",
         "rock-config-dsh/codex/opencode：MCP server 名 / env 键 / baseURL 改用工号 no"
+      ]
+    },
+    {
+      "version": 11,
+      "title": "rock-onboarding 检测判定细化",
+      "severity": "recommended",
+      "impact": "不升级：专属助理入职引导对「工具存在但 --version 异常」的场景判定不够严谨，可能误判为已安装；不影响核心功能。",
+      "changes": [
+        "rock-onboarding：补充 --version 返回非零/报错视为未安装的判定",
+        "rock-onboarding：metadata.version 0.1.0 → 0.2.0"
       ]
     }
   ],

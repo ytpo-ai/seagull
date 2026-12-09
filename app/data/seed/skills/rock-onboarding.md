@@ -9,7 +9,7 @@ tags:
   - tool-install
 metadata:
   author: opencode
-  version: "0.1.0"
+  version: "0.2.0"
   language: zh-CN
   applies_to:
     - connector
@@ -49,6 +49,7 @@ which <tool>
 
 - 两者都成功且返回版本号 → 已安装。
 - `which` 报 `command not found`（ENOENT）→ 未安装。
+- `<tool> --version` 返回非零或报错（工具存在但异常/损坏）→ 视为未安装，记录原因后进入征询清单。
 
 ## 3. 列出缺失并征询同意
 
