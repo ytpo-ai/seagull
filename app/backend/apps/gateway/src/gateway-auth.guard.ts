@@ -30,6 +30,7 @@ const AGENT_API_KEY_PREFIX = 'sk-agent-';
 
 const PUBLIC_PATHS = new Set([
   '/api/auth/login',
+  '/api/auth/login/mfa',
   '/api/auth/invite-login',
   '/api/auth/reset-password/set',
   '/api/auth/verify',
@@ -217,6 +218,7 @@ export class GatewayAuthGuard implements CanActivate {
     if (path === '/api/invitations' && method === 'POST') return true;
     if (/^\/api\/invitations\/[^/]+\/(cancel|resend)$/.test(path) && method === 'POST') return true;
     if (path === '/api/auth/reset-password/request' && method === 'POST') return true;
+    if (path === '/api/system-settings' && ['POST', 'PUT'].includes(method)) return true;
     return false;
   }
 

@@ -118,6 +118,8 @@ export interface PromptTemplateRef {
 export interface Agent {
   id: string;
   name: string;
+  /** bot 工号（如 B0004）：稳定身份键 */
+  no?: string;
   roleId: string;
   tier?: AgentTier;
   model: AIModel;
@@ -132,7 +134,6 @@ export interface Agent {
   tools: string[]; // 可使用的工具ID列表
   skills?: string[]; // 已启用技能ID列表（绑定池）
   defaultActiveSkillIds?: string[]; // 默认激活技能ID子集（⊆ skills，常驻注入全文）
-  permissions: string[]; // 权限ID列表
   personality: {
     workEthic: number; // 工作伦理 0-100
     creativity: number; // 创造力 0-100
@@ -206,6 +207,8 @@ export interface Tool {
   enabled: boolean;
   config?: any;
   debugInput?: any;
+  /** 全员 bot 默认内置：勾选后所有 bot 无需单独分配即可调用（运行时动态生效）。 */
+  builtinForAllBots?: boolean;
   requiredPermissions: Permission[];
   tokenCost?: number;
   executionTime?: number;
@@ -241,6 +244,10 @@ export interface Skill {
   contentSize?: number;
   contentUpdatedAt?: string;
   metadataUpdatedAt?: string;
+  /** 全员 bot 默认内置（创建 bot / seed 导入自动绑定并默认激活）。 */
+  builtinForAllBots?: boolean;
+  /** 部署到执行 Agent（Rock 部署时安装到执行器 skill 目录）。 */
+  deployToExecutor?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }

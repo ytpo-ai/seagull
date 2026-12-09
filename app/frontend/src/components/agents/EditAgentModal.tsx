@@ -18,14 +18,12 @@ import { useAgentFormSync } from './hooks/useAgentFormSync';
 import { useAgentToolFilter } from './hooks/useAgentToolFilter';
 import type { EditAgentModalProps } from './types';
 import {
-  buildAutoGrantedPermissions,
   filterAndSortModelsByApiKeys,
   formatModelPriceSummary,
   getRoleDisplayName,
   getTierLabel,
   getToolKey,
   getToolNamespaceDisplay,
-  getToolRequiredPermissionIds,
   isProviderCompatible,
   normalizeTier,
 } from './utils';
@@ -58,7 +56,6 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   const initialAgentTier = normalizeTier(agent.tier || initialRoleTier);
 
   const [activeTab, setActiveTab] = useState<'basic' | 'model' | 'tools' | 'skills'>('basic');
-  const [autoGrantPermissions, setAutoGrantPermissions] = useState(true);
   const [selectedModelId, setSelectedModelId] = useState(agent.model?.id || '');
   const [modelSearchKeyword, setModelSearchKeyword] = useState('');
   const [selectedProviderId, setSelectedProviderId] = useState((agent.model as any)?.providerId || '');
@@ -186,7 +183,6 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
     toolNamespaceFilter,
     setToolNamespaceFilter,
     allowedToolIds,
-    allowedTools,
     namespaceOptions,
     groupedTools,
   } = useAgentToolFilter({ availableTools, toolPermissionSets, selectedRoleCode });
@@ -277,10 +273,6 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
       return;
     }
     const selectedAllowedTools = selectedTools.filter((toolId) => allowedToolIds.has(toolId));
-    const basePermissions = Array.isArray(agent.permissions) ? agent.permissions : [];
-    const nextPermissions = autoGrantPermissions
-      ? buildAutoGrantedPermissions(selectedAllowedTools, allowedTools, basePermissions)
-      : basePermissions;
 
     onSave({
       model: {
@@ -290,7 +282,6 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
       apiKeyId: selectedApiKeyId || undefined,
       projectId: projectId.trim(),
       tools: selectedAllowedTools,
-      permissions: nextPermissions,
       name: name.trim(),
       roleId: roleId.trim(),
       tier,
@@ -591,15 +582,9 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
               </div>
             )}
             */}
-            <label className="inline-flex items-center text-xs text-foreground">
-              <input
-                type="checkbox"
-                checked={autoGrantPermissions}
-                onChange={(e) => setAutoGrantPermissions(e.target.checked)}
-                className="h-4 w-4 rounded border-input text-primary-600 focus:ring-primary-500"
-              />
-              <span className="ml-2">自动赋权（默认开启）：勾选工具时自动补齐工具所需权限</span>
-            </label>
+            <p className="text-xs text-muted-foreground">
+              工具分配即授权：勾选工具后该 bot 即可调用，无需再单独配置工具执行权限。
+            </p>
             <div className="mb-2">
               <select
                 value={toolNamespaceFilter}
@@ -619,7 +604,6 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                   {group.items.map((tool) => {
                     const toolId = getToolKey(tool);
                     const checked = selectedTools.includes(toolId);
-                    const requiredPermissionIds = getToolRequiredPermissionIds(tool);
                     return (
                       <label key={toolId} className="block border border-border rounded-md p-2 hover:bg-muted">
                         <div className="flex items-start justify-between gap-3">
@@ -627,19 +611,6 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                             <p className="text-sm font-medium text-foreground">{tool.name}</p>
                             {tool.description && <p className="text-xs text-muted-foreground mt-0.5">{tool.description}</p>}
                             <p className="text-xs text-muted-foreground mt-0.5">ID: {toolId}</p>
-                            <div className="mt-1 flex flex-wrap gap-1">
-                              {requiredPermissionIds.length > 0 ? (
-                                requiredPermissionIds.map((permissionId) => (
-                                  <span key={`${toolId}-${permissionId}`} className="inline-flex items-center rounded-full bg-info/10 px-2 py-0.5 text-[10px] font-medium text-info border border-info/20">
-                                    {permissionId}
-                                  </span>
-                                ))
-                              ) : (
-                                <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground border border-border">
-                                  无需额外权限
-                                </span>
-                              )}
-                            </div>
                           </div>
                           <input
                             type="checkbox"

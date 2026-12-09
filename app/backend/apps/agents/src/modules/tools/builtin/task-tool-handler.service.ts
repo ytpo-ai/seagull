@@ -4,13 +4,20 @@ import { WorkQueueService } from '../../work-queue/work-queue.service';
 type WorkItemType = 'task' | 'requirement';
 type TaskTargetStatus = 'in-progress' | 'bot-completed' | 'awaiting-review' | 'cancelled';
 
+const TASK_TARGET_STATUSES: readonly TaskTargetStatus[] = [
+  'in-progress',
+  'bot-completed',
+  'awaiting-review',
+  'cancelled',
+];
+
 /**
- * 任务管理工具处理器（REQ-0173）：
- * 薄封装 work-queue 服务的 create/list/get + 状态流转，供管理 bot 经统一鉴权调用。
+ * 任务管理工具处理器（REQ-0173 / REQ-0198）：
+ * 薄封装 work-queue 服务的 create/list/get/update，供管理 bot 经统一鉴权调用。
  * - create：创建任务/需求
  * - list：按项目/状态/类型/执行者/负责人过滤
  * - get：单条详情
- * - update-status：状态流转（bot 侧生命周期：in-progress / bot-completed / awaiting-review / cancelled）
+ * - update：元信息编辑 + 可选状态流转（in-progress / bot-completed / awaiting-review / cancelled）
  * 本次不含 assign（分配）/ review（验收）。
  */
 @Injectable()
@@ -73,35 +80,82 @@ export class TaskToolHandler {
     return this.toSummary(item);
   }
 
-  async updateStatus(parameters: any, agentId?: string): Promise<any> {
+  /**
+   * 更新任务：元信息编辑 + 可选状态流转（REQ-0198）。
+   * - 只传 `status` → 仅做状态流转（走 work-queue 状态机）
+   * - 只传元信息 → 仅更新元信息（未传字段保持原值，避免 workQueueService.update 的 `|| null` 清空语义）
+   * - 两者都传 → 先更新元信息再流转
+   */
+  async update(parameters: any, agentId?: string): Promise<any> {
     const taskId = String(parameters?.taskId || '').trim();
-    const status = String(parameters?.status || '').trim() as TaskTargetStatus;
-    const reason = String(parameters?.reason || '').trim();
     if (!taskId) {
-      throw new Error('task.update-status requires taskId');
+      throw new Error('task.update requires taskId');
     }
 
+    const status = String(parameters?.status || '').trim();
+    if (status && !(TASK_TARGET_STATUSES as readonly string[]).includes(status)) {
+      throw new Error(`task.update unsupported status: ${status}`);
+    }
+
+    const current = await this.workQueueService.get(taskId);
     const by = agentId || '';
-    let item: any;
+
+    const metadataKeys = ['title', 'description', 'projectId', 'assignee', 'priority', 'dueAt', 'tags', 'skills'];
+    const hasMetadataUpdate = metadataKeys.some((key) =>
+      Object.prototype.hasOwnProperty.call(parameters || {}, key),
+    );
+
+    if (hasMetadataUpdate) {
+      const doc: any = (current as any)?.toObject ? (current as any).toObject() : current;
+      const pick = <T>(key: string, fallback: T): T =>
+        Object.prototype.hasOwnProperty.call(parameters || {}, key)
+          ? ((parameters as any)[key] as T)
+          : fallback;
+      const nextTitle = String(pick('title', doc?.title || '') ?? '').trim();
+      if (!nextTitle) {
+        throw new Error('task.update requires non-empty title');
+      }
+      await this.workQueueService.update(taskId, {
+        title: nextTitle,
+        description: String(pick('description', doc?.description || '') ?? ''),
+        projectId: pick<string | null>('projectId', doc?.projectId ?? null),
+        assignee: pick<string | null>('assignee', doc?.assignee ?? null),
+        priority: pick<string | null>('priority', doc?.priority ?? null),
+        dueAt: pick<string | null>('dueAt', doc?.dueAt ?? null),
+        tags: pick<string[]>('tags', Array.isArray(doc?.tags) ? doc.tags : []),
+        skills: pick<string[]>('skills', Array.isArray(doc?.skills) ? doc.skills : []),
+      });
+    }
+
+    if (status) {
+      await this.applyStatusTransition(taskId, status as TaskTargetStatus, by);
+    }
+
+    this.logger.log(
+      `[task_update] taskId=${taskId} status=${status || '(unchanged)'} metadata=${hasMetadataUpdate ? 'yes' : 'no'} by=${by || '(system)'}`,
+    );
+    const latest = await this.workQueueService.get(taskId);
+    return this.toSummary(latest);
+  }
+
+  /** 状态流转：复用 work-queue 的既有动作，保证状态机约束不被绕过。 */
+  private async applyStatusTransition(taskId: string, status: TaskTargetStatus, by: string): Promise<void> {
     switch (status) {
       case 'in-progress':
-        item = await this.workQueueService.run(taskId, by);
-        break;
+        await this.workQueueService.run(taskId, by);
+        return;
       case 'bot-completed':
-        item = await this.workQueueService.markBotCompleted(taskId, by);
-        break;
+        await this.workQueueService.markBotCompleted(taskId, by);
+        return;
       case 'awaiting-review':
-        item = await this.workQueueService.submit(taskId, by);
-        break;
+        await this.workQueueService.submit(taskId, by);
+        return;
       case 'cancelled':
-        item = await this.workQueueService.cancel(taskId, by);
-        break;
+        await this.workQueueService.cancel(taskId, by);
+        return;
       default:
-        throw new Error(`task.update-status unsupported status: ${status}`);
+        throw new Error(`task.update unsupported status: ${status}`);
     }
-
-    this.logger.log(`[task_update_status] taskId=${taskId} status=${status} by=${by || '(system)'}`);
-    return this.toSummary(item);
   }
 
   private toSummary(item: any): Record<string, unknown> {

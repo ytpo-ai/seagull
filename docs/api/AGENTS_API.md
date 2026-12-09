@@ -307,8 +307,38 @@
 | DELETE | `/skills/:id` | 删除技能 |
 | POST | `/skills/assign` | 为 Agent 绑定/解绑技能（写入 `Agent.skills`） |
 | GET | `/skills/agents/:agentId` | 查询 Agent 技能清单 |
-| POST | `/skills/docs/sync` | 同步技能文档到 DB（默认扫描 `docs/skill`，可通过 `SKILL_DOCS_DIR` 覆盖） |
+| GET | `/skills/docs/changes` | 检测 seed skill 变更（默认扫描 `app/data/seed/skills`，可通过 `SKILL_DOCS_DIR` 覆盖） |
+| POST | `/skills/docs/sync` | 同步 seed skill 到 DB（body `{ slugs?: string[] }`，只同步选中项；不做删除） |
 | GET | `/skills/:id/content` | 按需读取技能正文（渐进式加载） |
+
+**`GET /skills/docs/changes` 响应**：
+
+```json
+{
+  "scanned": 14,
+  "unchanged": 12,
+  "changes": [
+    {
+      "slug": "rock-task-receipt",
+      "name": "rock-task-receipt",
+      "fileName": "rock-task-receipt.md",
+      "filePath": "app/data/seed/skills/rock-task-receipt.md",
+      "changeType": "updated",
+      "changedFields": ["content", "builtinForAllBots"]
+    }
+  ]
+}
+```
+
+`changeType`：`new`（库中无该 slug）/ `updated`（`content`、元数据或 `builtinForAllBots` / `deployToExecutor` 变化）。
+
+**`POST /skills/docs/sync`**：
+
+- 请求体 `{ "slugs": ["rock-task-receipt"] }`；省略 `slugs` = 全量同步。
+- 响应：`{ "scanned", "inserted", "updated", "skipped", "failed", "synced": ["<slug>"] }`。
+- 同步 `builtinForAllBots=true` 的 skill 时，会同时把该 skill 回填给全部存量 bot（`skills` + `defaultActiveSkillIds`）。
+
+**Skill 字段（创建/更新可写）**：`name` / `slug` / `description` / `category`（前端已隐藏，后端保留）/ `tags` / `projectId` / `status` / `metadata` / `content` / `contentType` / `promptTemplateRef` / `builtinForAllBots` / `deployToExecutor`。
 
 **特别说明（Skill 渐进式加载契约，DB + Redis）**：
 
@@ -455,7 +485,7 @@
 
 - 必填：`name`、`roleId`、`model.id`（或 `modelId`）
 - `roleId` 兼容传 role `id` 或 role `code`（推荐传 `id`，传 `code` 时会在创建前自动解析）
-- 可选：`description`、`systemPrompt`、`model.*`、`capabilities`、`tools`、`permissions`、`learningAbility`、`isActive`、`apiKeyId`
+- 可选：`description`、`systemPrompt`、`model.*`、`capabilities`、`tools`、`learningAbility`、`isActive`、`apiKeyId`（`permissions` 已于 REQ-0213 删除，传了会被忽略）
 - `provider` 为 API Key 选择策略参数：默认 `default`（回退到模型 provider）
 - 未显式传入 `apiKeyId` 时，系统会按 provider 选择 `isDefault=true && isActive=true` 的 key；若不存在则回退系统默认 key 策略
 

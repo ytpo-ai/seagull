@@ -96,7 +96,7 @@ Gateway 是前后端之间的**统一入口**，对外屏蔽后端微服务拆�
 ### 3.2 鉴权流程（`/api/*`）
 
 1. **公开路径判定**（无需 Token）：
-   - 白名单：`/api/auth/login`、`/api/auth/invite-login`、`/api/auth/reset-password/set`、`/api/auth/verify`、`/api/auth/refresh`、`/api/invitations/validate`、`/api/health`
+   - 白名单：`/api/auth/login`、`/api/auth/login/mfa`、`/api/auth/invite-login`、`/api/auth/reset-password/set`、`/api/auth/verify`、`/api/auth/refresh`、`/api/invitations/validate`、`/api/health`
    - 前缀：`/api/bootstrap/`
 2. **提取 Bearer Token**：优先 `Authorization: Bearer <token>`，其次 query 参数 `access_token`。
 3. **按前缀分流**：
@@ -128,6 +128,8 @@ Rock 客户端**员工级**凭证，与项目级 `sk-proj-`、Agent 级 `sk-agen
   - `/v1/connectors/*`：Rock 上报（`report`）、心跳（`heartbeat`）、工具状态（`tool-status`）、会话注册（`gateway/sessions`）等
   - `/v1/bots/{agentBotId}/chat/completions|responses|messages`：Rock 中转 LLM（D-034）
   - `/v1/bots/{agentBotId}/mcp-key`：bot key 供应（REQ-0175）
+  - `/v1/bots/{agentBotId}/skills/{slug}`：按 slug 取 skill 全文（REQ-0109）
+  - `/v1/bots/{agentBotId}/deploy-skills`：该 bot 的「部署到执行 Agent」skill 清单（含完整 markdown，REQ-0207/REQ-0208）
 
 ### 3.6 员工 JWT 认证
 
@@ -140,6 +142,7 @@ Rock 客户端**员工级**凭证，与项目级 `sk-proj-`、Agent 级 `sk-agen
   - `POST /api/positions`、`PUT/DELETE /api/positions/:id`
   - `POST /api/invitations`、`POST /api/invitations/:id/cancel|resend`
   - `POST /api/auth/reset-password/request`
+  - `POST/PUT /api/system-settings`
 
 ### 3.7 下游安全头（请求签名）
 

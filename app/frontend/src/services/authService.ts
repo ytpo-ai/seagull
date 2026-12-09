@@ -5,16 +5,30 @@ export interface LoginDto {
   password: string;
 }
 
+export interface LoginEmployee {
+  id: string;
+  name: string;
+  email: string;
+  type: string;
+  role: string;
+  mfaEnabled?: boolean;
+}
+
 export interface AuthResponse {
-  employee: {
-    id: string;
-    name: string;
-    email: string;
-    type: string;
-    role: string;
-  };
+  employee: LoginEmployee;
   token: string;
 }
+
+export interface MfaRequiredResponse {
+  employee: LoginEmployee;
+  requiresMfa: true;
+  mfaToken: string;
+  requiresMfaBinding?: boolean;
+  secret?: string;
+  otpauthUrl?: string;
+}
+
+export type LoginResponse = AuthResponse | MfaRequiredResponse;
 
 export interface CurrentUser {
   id: string;
@@ -24,6 +38,7 @@ export interface CurrentUser {
   role: string;
   tier?: string;
   passwordSet?: boolean;
+  mfaEnabled?: boolean;
 }
 
 export interface FeishuBindTokenResponse {
@@ -57,15 +72,45 @@ class AuthService {
     return payload as T;
   }
 
-  async login(data: LoginDto): Promise<AuthResponse> {
+  async login(data: LoginDto): Promise<LoginResponse> {
     const response = await api.post('/auth/login', data);
+    const authData = this.unwrapApiData<LoginResponse>(response.data);
+    const token = (authData as AuthResponse).token;
+    if (token) {
+      this.persistSession(token, authData.employee);
+    }
+    return authData;
+  }
+
+  /** 登录第二步：校验 TOTP 码，成功签发最终 JWT（公开端点）。 */
+  async loginMfa(mfaToken: string, code: string): Promise<AuthResponse> {
+    const response = await api.post('/auth/login/mfa', { mfaToken, code });
     const authData = this.unwrapApiData<AuthResponse>(response.data);
-    const { token, employee } = authData;
-    
+    this.persistSession(authData.token, authData.employee);
+    return authData;
+  }
+
+  /** 生成二次验证绑定二维码（JWT 鉴权）。 */
+  async generateMfa(): Promise<{ secret: string; otpauthUrl: string }> {
+    const response = await api.post('/auth/mfa/generate');
+    return this.unwrapApiData<{ secret: string; otpauthUrl: string }>(response.data);
+  }
+
+  /** 确认二次验证绑定（JWT 鉴权）。 */
+  async confirmMfa(code: string): Promise<{ mfaEnabled: boolean }> {
+    const response = await api.post('/auth/mfa/confirm', { code });
+    return this.unwrapApiData<{ mfaEnabled: boolean }>(response.data);
+  }
+
+  /** 解绑二次验证（JWT 鉴权，需登录密码）。 */
+  async disableMfa(password: string): Promise<{ mfaEnabled: boolean }> {
+    const response = await api.post('/auth/mfa/disable', { password });
+    return this.unwrapApiData<{ mfaEnabled: boolean }>(response.data);
+  }
+
+  private persistSession(token: string, employee: LoginEmployee): void {
     localStorage.setItem(this.tokenKey, token);
     localStorage.setItem(this.userKey, JSON.stringify(employee));
-    
-    return authData;
   }
 
   /** 通过邀请链接登录（校验邀请 + 找/建员工 + 签发 JWT）。 */

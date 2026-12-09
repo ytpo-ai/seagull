@@ -158,26 +158,6 @@ export const getToolProvider = (tool?: any): string => {
   return String(tool?.provider || 'unknown').trim();
 };
 
-export const getToolRequiredPermissionIds = (tool?: any): string[] => {
-  const requiredPermissions = Array.isArray(tool?.requiredPermissions) ? tool.requiredPermissions : [];
-  return Array.from(
-    new Set(
-      requiredPermissions
-        .map((item: any) => String(item?.id || '').trim())
-        .filter(Boolean),
-    ),
-  );
-};
-
-export const buildAutoGrantedPermissions = (selectedToolIds: string[], tools: any[], basePermissions: string[]): string[] => {
-  const selectedSet = new Set((selectedToolIds || []).map((item) => String(item || '').trim()).filter(Boolean));
-  const derivedPermissions = (tools || [])
-    .filter((tool) => selectedSet.has(getToolKey(tool)))
-    .flatMap((tool) => getToolRequiredPermissionIds(tool));
-
-  return Array.from(new Set([...(basePermissions || []), ...derivedPermissions].map((item) => String(item || '').trim()).filter(Boolean)));
-};
-
 export const getAgentAvatarUrl = (agent: Agent): string => {
   const withAvatar = agent as Agent & {
     avatar?: string;

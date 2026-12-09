@@ -18,7 +18,7 @@ Agent 承担 5 项核心职责，其中 1~3 为**通用职责**（跨项目一�
 
 1. **强制**：开始工作前，先阅读 `docs/architecture/PROJECT_STRUCTURE.md`，建立项目结构认知，必要时再用`ls`。
 2. **强制**：开始工作前，先阅读 `docs/rules/INDEX.md`，按照规则约束工作。
-3. **强制**：开始工作前，先阅读 `docs/rules/GIT_WORKFLOW.MD`，按 Git 工作流规范执行（feature branch、worktree 隔离、commit 与收尾）。
+3. **强制**：开始工作前，先阅读 `docs/rules/GIT_WORKFLOW.MD`，按 Git 工作流规范执行（per-plan 分支、worktree 隔离、commit 与收尾）。
 
 ## 子项目规则优先级
 
@@ -36,7 +36,7 @@ Agent 承担 5 项核心职责，其中 1~3 为**通用职责**（跨项目一�
 
 - `plan`：创建新需求、构建新功能 → 按计划流程执行
 - `fix`：修复已有问题（报错、回归、异常行为）→ 按修复流程执行
-- `enhance`：补充已有 plan 中的不足 → **不新建 plan**，而是在已有 plan 中增加内容
+- `enhance`：补充已有 plan 中的不足 → **不新建 plan**（在已有 plan 中增加内容），但仍新增 requirement 以分配开发任务（1 requirement = 1 开发任务）
 - 同时包含多类诉求 → 以当前主诉求优先；必要时拆多阶段（如先 fix 后 plan，或先 plan 后 fix）
 
 ### 1.2 Plan 的执行模式（分段为标准）
@@ -45,8 +45,8 @@ Agent 承担 5 项核心职责，其中 1~3 为**通用职责**（跨项目一�
 
 | 阶段 | 内容 | Git 动作 |
 |---|---|---|
-| **plan → requirement** | 规划与拆解，输出 plan + requirement 文档 | 提交到 `plan` 分支（共享文档分支） |
-| **development** | 单独 session 实现 | **触发标准 Git workflow**（feature branch + worktree） |
+| **plan → requirement** | 规划与拆解，输出 plan + requirement 文档 | 提交到 `PLAN-<NNNN>/...` plan 分支 |
+| **development** | 单独 session 实现 | **触发标准 Git workflow**（同一 plan 分支 + worktree 隔离） |
 
 - `fix` 通常单独执行，**触发标准 Git workflow**。
 - 「全流程」（plan → requirement → development 一次走完）仅作为例外：用户明确要求且需求极小、可一次交付时使用。
@@ -57,14 +57,15 @@ Agent 承担 5 项核心职责，其中 1~3 为**通用职责**（跨项目一�
 每种场景都有标准流程：**开始前**做好上下文准备，**结束后**做好收尾与追溯。详细步骤：
 
 - Plan 流程（分段为标准）→ `docs/rules/PLAN.md`
+- Enhance 流程 → 复用 `docs/rules/PLAN.md`（不新建 plan，在已有 plan 中增补 + 新增 requirement）
 - Fix 流程 → `docs/rules/FIX.md`
 
 共性要求：
 
 - **开始前**：先读 `docs/rules/INDEX.md` 确认文档规则 → 查阅 `docs/guide/`、`docs/technical/`、`docs/feature/` 获取上下文 → 明确目标与范围 → 输出方案并等用户确认
 - **结束后**：测试验收 → Git 提交与分支收尾 → 更新文档与追溯表
-- **plan / requirement 环节**：在共享 `plan` 分支上输出并 commit plan + requirement 文档（见 `docs/rules/GIT_WORKFLOW.MD`）
-- **development / fix 环节**：触发标准 Git workflow（feature branch + worktree 隔离 + commit + 收尾，见 `docs/rules/GIT_WORKFLOW.MD`）
+- **plan / requirement 环节**：在 `PLAN-<NNNN>/...` plan 分支上输出并 commit plan + requirement 文档（见 `docs/rules/GIT_WORKFLOW.MD`）
+- **development / fix 环节**：触发标准 Git workflow（plan 分支 + worktree 隔离 + commit + 收尾，见 `docs/rules/GIT_WORKFLOW.MD`）
 - **plan / requirement / development / fix 各环节执行后**：都要维护 dailylog（见 `docs/rules/DAILYLOG.md`）
 
 ## 职责二：文档系统维护
@@ -93,8 +94,8 @@ Agent 必须维护一套**从 idea 到落地全程可追溯**的文档系统，�
 分支策略、Worktree 隔离开发、分支收尾、安全红线、`.gitignore` / `.gitattributes` 等见 `docs/rules/GIT_WORKFLOW.MD`。
 
 **触发时机**：
-- `plan` / `requirement` 环节：在共享 `plan` 分支上输出文档并 commit。
-- `development` 与 `fix` 环节：触发标准 Git workflow（feature branch + worktree 隔离 + commit + 收尾）。
+- `plan` / `requirement` 环节：在 `PLAN-<NNNN>/...` plan 分支上输出文档并 commit。
+- `development` 与 `fix` 环节：触发标准 Git workflow（plan 分支 + worktree 隔离 + commit + 收尾）。
 
 ### 3.1 Commit Message 规范
 

@@ -16,14 +16,12 @@ import { ImportAgentPanel } from './ImportAgentPanel';
 import type { CreateAgentModalProps } from './types';
 import type { AIModel, Project } from '../../types';
 import {
-  buildAutoGrantedPermissions,
   filterAndSortModelsByApiKeys,
   formatModelPriceSummary,
   getRoleDisplayName,
   getTierLabel,
   getToolKey,
   getToolNamespaceDisplay,
-  getToolRequiredPermissionIds,
   isProviderCompatible,
   normalizeTier,
 } from './utils';
@@ -50,7 +48,6 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
   const { toast, showToast, clearToast } = useToast();
   const [mode, setMode] = useState<'manual' | 'import'>('manual');
   const [step, setStep] = useState<CreateStep>('basic');
-  const [autoGrantPermissions, setAutoGrantPermissions] = useState(true);
   const [importFromTemplate, setImportFromTemplate] = useState(false);
   const [modelSearchKeyword, setModelSearchKeyword] = useState('');
   const [formData, setFormData] = useState<{
@@ -129,7 +126,7 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
 
   const { getRoleCodeByRoleId, syncRoleChange } = useAgentFormSync({ businessRoles, toolPermissionSets });
   const selectedRoleCode = getRoleCodeByRoleId(formData.roleId);
-  const { allowedToolIds, allowedTools, toolNamespaceFilter, setToolNamespaceFilter, namespaceOptions, groupedTools } =
+  const { allowedToolIds, toolNamespaceFilter, setToolNamespaceFilter, namespaceOptions, groupedTools } =
     useAgentToolFilter({ availableTools, toolPermissionSets, selectedRoleCode });
 
   useEffect(() => {
@@ -220,11 +217,6 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
       return;
     }
 
-    const basePermissions: string[] = [];
-    const nextPermissions = autoGrantPermissions
-      ? buildAutoGrantedPermissions(formData.selectedTools, allowedTools, basePermissions)
-      : basePermissions;
-
     onCreate({
       name: formData.name,
       roleId: formData.roleId,
@@ -239,7 +231,6 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
       projectId: formData.projectId || undefined,
       isActive: true,
       tools: formData.selectedTools,
-      permissions: nextPermissions,
       personality: {
         workEthic: 80,
         creativity: 75,
@@ -548,15 +539,9 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
           {step === 'tools' && (
             <div>
               <label className="block text-sm font-medium text-foreground mb-2">工具设置</label>
-              <label className="mb-2 inline-flex items-center text-xs text-foreground">
-                <input
-                  type="checkbox"
-                  checked={autoGrantPermissions}
-                  onChange={(e) => setAutoGrantPermissions(e.target.checked)}
-                  className="h-4 w-4 rounded border-input text-primary-600 focus:ring-primary-500"
-                />
-                <span className="ml-2">自动赋权（默认开启）：勾选工具时自动补齐工具所需权限</span>
-              </label>
+              <p className="mb-2 text-xs text-muted-foreground">
+                工具分配即授权：勾选工具后该 bot 即可调用，无需再单独配置工具执行权限。
+              </p>
               <div className="mb-2">
                 <select
                   value={toolNamespaceFilter}
@@ -576,26 +561,12 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
                     {group.items.map((tool) => {
                       const toolId = getToolKey(tool);
                       const checked = formData.selectedTools.includes(toolId);
-                      const requiredPermissionIds = getToolRequiredPermissionIds(tool);
                       return (
                         <label key={toolId} className="block border border-border rounded-md p-2 hover:bg-muted">
                           <div className="flex items-start justify-between gap-3 text-sm text-foreground">
                             <div>
                               <p className="font-medium text-foreground">{tool.name}</p>
                               <p className="text-xs text-muted-foreground mt-0.5">ID: {toolId}</p>
-                              <div className="mt-1 flex flex-wrap gap-1">
-                                {requiredPermissionIds.length > 0 ? (
-                                  requiredPermissionIds.map((permissionId) => (
-                                    <span key={`${toolId}-${permissionId}`} className="inline-flex items-center rounded-full bg-info/10 px-2 py-0.5 text-[10px] font-medium text-info border border-info/20">
-                                      {permissionId}
-                                    </span>
-                                  ))
-                                ) : (
-                                  <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground border border-border">
-                                    无需额外权限
-                                  </span>
-                                )}
-                              </div>
                             </div>
                             <input
                               type="checkbox"

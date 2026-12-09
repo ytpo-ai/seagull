@@ -224,6 +224,15 @@
 | REQ-0202 | AGENT_BOT | [Bot 创建/编辑弹窗优化（项目选择 + Tab 顺序 + 技能设置重构）](./REQ-0202_BOT_CREATE_EDIT_MODAL_OPT.md) | in-progress | [REQ-0202_DEVELOPMENT](../development/REQ-0202_DEVELOPMENT.md) | [AGENT_BOT_MGMT_OPTIMIZATION_PLAN](../plan/AGENT_BOT_MGMT_OPTIMIZATION_PLAN.md) |
 | REQ-0203 | AGENT_BOT | [Bot 卡片「克隆」（用当前 Bot 配置创建新 Bot）](./REQ-0203_BOT_CARD_CLONE.md) | done | [REQ-0203_DEVELOPMENT](../development/REQ-0203_DEVELOPMENT.md) | [AGENT_BOT_MGMT_OPTIMIZATION_PLAN](../plan/AGENT_BOT_MGMT_OPTIMIZATION_PLAN.md) |
 | REQ-0204 | AGENT_BOT | [Bot JSON 复制/导出 + 导入创建](./REQ-0204_BOT_JSON_IMPORT_EXPORT.md) | done | [REQ-0204_DEVELOPMENT](../development/REQ-0204_DEVELOPMENT.md) | [AGENT_BOT_MGMT_OPTIMIZATION_PLAN](../plan/AGENT_BOT_MGMT_OPTIMIZATION_PLAN.md) |
+| REQ-0205 | GATEWAY_AUTH | [后端 2FA 核心（TOTP 工具 + 员工字段 + 系统设置 + 登录两步 + 递增锁定 + 绑定 API）](./REQ-0205_AUTH_MFA_BACKEND.md) | draft | — | [AUTH_TWO_FACTOR_PLAN](../plan/AUTH_TWO_FACTOR_PLAN.md) |
+| REQ-0206 | GATEWAY_AUTH | [前端 2FA（登录两步 + 个人中心绑定 + 系统设置页 + 强制绑定弹窗）](./REQ-0206_AUTH_MFA_FRONTEND.md) | draft | — | [AUTH_TWO_FACTOR_PLAN](../plan/AUTH_TWO_FACTOR_PLAN.md) |
+| REQ-0207 | AGENT_SKILL | [Skill 管理优化（seed 检测同步 + 隐藏类别 + 全员内置/部署执行器属性 + bot 部署清单端点）](./REQ-0207_SKILL_SEED_DETECT_AND_FLAGS.md) | draft | — | [SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN](../plan/SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN.md) |
+| REQ-0208 | CONNECTOR | [Rock 部署 bot 时安装「部署到执行Agent」skill（拉取 bot 部署清单 + 注入部署任务）](./REQ-0208_ROCK_DEPLOY_EXECUTOR_SKILLS.md) | draft | — | [SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN](../plan/SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN.md) |
+| REQ-0209 | FOUNDATION | [Git 工作流 per-plan 分支改造（重写 GIT_WORKFLOW.MD + PLAN.md + AGENTS.md + INDEX.md）](./REQ-0209_GIT_PER_PLAN_BRANCH.md) | done | — | [GIT_WORKFLOW_PER_PLAN_BRANCH_PLAN](../plan/GIT_WORKFLOW_PER_PLAN_BRANCH_PLAN.md) |
+| REQ-0210 | AGENT_BOT | [bot 工号字段（no）+分配 + builtin.agent.bot.show 工具 + 每 bot Bot-{no} skill 模板/渲染 + claims 返回工号](./REQ-0210_BOT_NO_AND_IDENTITY_SHOW.md) | done | — | [AGENT_BOT_IDENTITY_STABILIZATION_PLAN](../plan/AGENT_BOT_IDENTITY_STABILIZATION_PLAN.md) |
+| REQ-0211 | CONNECTOR | [Rock 部署清单稳定键用工号（provider key/baseURL/模型名 {modelId}/{no}）+ relay 解析 + 清理重部署](./REQ-0211_ROCK_BOT_NO_MODEL_NAME.md) | done | — | [AGENT_BOT_IDENTITY_STABILIZATION_PLAN](../plan/AGENT_BOT_IDENTITY_STABILIZATION_PLAN.md) |
+| REQ-0212 | AGENT_TOOL | [工具 builtinForAllBots + Update Task + 分配即执行权限](./REQ-0212_TOOL_BUILTIN_FOR_ALL_BOTS_AND_TASK_UPDATE.md) | done | [REQ-0212_DEVELOPMENT](../development/REQ-0212_DEVELOPMENT.md) | [TOOL_MANAGEMENT_BUILTIN_AND_UPDATE_PLAN](../plan/TOOL_MANAGEMENT_BUILTIN_AND_UPDATE_PLAN.md) |
+| REQ-0213 | AGENT_TOOL | [删除 Agent.permissions（字段 + 代码逻辑）](./REQ-0213_REMOVE_AGENT_PERMISSIONS.md) | done | [REQ-0213_DEVELOPMENT](../development/REQ-0213_DEVELOPMENT.md) | [TOOL_MANAGEMENT_BUILTIN_AND_UPDATE_PLAN](../plan/TOOL_MANAGEMENT_BUILTIN_AND_UPDATE_PLAN.md) |
 
-**合计**：204 条 requirement（REQ-0001 ~ REQ-0204）。下一个可用编号：`REQ-0205`。
+**合计**：213 条 requirement（REQ-0001 ~ REQ-0213）。下一个可用编号：`REQ-0214`。
 

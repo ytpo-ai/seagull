@@ -121,6 +121,7 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({ agent, roleName, tie
       <Section title="基础设置" description="Bot 的身份、层级、能力集与 Prompt 配置。">
         <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
           <Field label="名称">{agent.name}</Field>
+          <Field label="工号">{agent.no}</Field>
           <Field label="角色 / 职级">
             {roleName} - {tierLabel}
           </Field>

@@ -22,6 +22,10 @@ export class Agent {
   @Prop({ required: true })
   name: string;
 
+  /** bot 工号（`1 个大写字母 + 4 位数字`，如 B0004）：稳定配置键，与可变 name 解耦。 */
+  @Prop({ type: String, trim: true })
+  no?: string;
+
   @Prop({ required: true, trim: true })
   roleId: string;
 
@@ -99,9 +103,6 @@ export class Agent {
   @Prop({ type: [String], default: [] })
   defaultActiveSkillIds?: string[]; // 默认激活的技能ID子集（⊆ skills，LLM Proxy 常驻注入全文）
 
-  @Prop({ type: [String], default: [] })
-  permissions: string[]; // 权限ID列表
-
   @Prop(raw({
     workEthic: { type: Number, default: 80 },
     creativity: { type: Number, default: 75 },
@@ -150,6 +151,8 @@ export const AgentSchema = SchemaFactory.createForClass(Agent);
 // Create index on apiKeyId for efficient queries
 AgentSchema.index({ apiKeyId: 1 });
 AgentSchema.index({ projectId: 1, isActive: 1 });
+// bot 工号唯一（稀疏，仅对有 no 的文档生效）
+AgentSchema.index({ no: 1 }, { unique: true, sparse: true });
 
 // 每岗位至多一个助理模版（assistantTemplatePosition 非空才参与唯一约束）
 AgentSchema.index(

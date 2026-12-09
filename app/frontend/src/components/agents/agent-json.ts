@@ -97,7 +97,6 @@ export const buildAgentExport = (
     tools: agent.tools || [],
     skills: mapSkillIdsToSlugs(agent.skills, options.skillSlugMap),
     defaultActiveSkillIds: mapSkillIdsToSlugs(agent.defaultActiveSkillIds, options.skillSlugMap),
-    permissions: agent.permissions || [],
   };
 
   if (agent.promptTemplateRef?.scene && agent.promptTemplateRef?.role) {
@@ -401,7 +400,6 @@ export const parseAgentJson = (
     options.skills,
     errors,
   );
-  const permissions = readStringArray(raw.permissions, 'permissions', errors);
 
   let systemPrompt = '';
   if (raw.systemPrompt !== undefined && raw.systemPrompt !== null) {
@@ -446,7 +444,6 @@ export const parseAgentJson = (
     tools,
     skills,
     defaultActiveSkillIds,
-    permissions,
     ...(promptTemplateRef ? { promptTemplateRef } : {}),
   } as unknown as CreateAgentPayload;
 

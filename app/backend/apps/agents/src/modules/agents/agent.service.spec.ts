@@ -189,3 +189,95 @@ describe('AgentService assistant template listing', () => {
     expect(result.positions.map((p) => p.position).sort()).toEqual(['engineering', 'product']);
   });
 });
+
+describe('AgentService builtin skill binding', () => {
+  const queryResult = <T>(value: T) => {
+    const chain: any = {
+      exec: jest.fn().mockResolvedValue(value),
+      select: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      sort: jest.fn().mockReturnThis(),
+    };
+    return chain;
+  };
+
+  const buildService = (builtinSkillIds: string[] = ['skill-receipt']) => {
+    const savedAgents: any[] = [];
+    const AgentMock: any = function (this: any, data: any) {
+      Object.assign(this, data);
+      this.save = jest.fn().mockImplementation(async () => {
+        const saved = { ...data, id: 'new-agent' };
+        savedAgents.push(saved);
+        return saved;
+      });
+    };
+    AgentMock.find = jest.fn((query: any) => {
+      if (query?.builtinForAllBots === true) {
+        return queryResult(builtinSkillIds.map((id) => ({ id })));
+      }
+      return queryResult([
+        { id: 'skill-custom' },
+        ...builtinSkillIds.map((id) => ({ id })),
+      ]);
+    });
+    AgentMock.findOne = jest.fn(() => queryResult(null));
+
+    const skillModel = {
+      find: jest.fn((query: any) => {
+        if (query?.builtinForAllBots === true) {
+          return queryResult(builtinSkillIds.map((id) => ({ id })));
+        }
+        return queryResult([{ id: 'skill-custom' }, ...builtinSkillIds.map((id) => ({ id }))]);
+      }),
+    };
+
+    const memoEventBus = { emit: jest.fn() } as any;
+    const agentRoleService = {
+      assertRoleExists: jest.fn().mockResolvedValue({
+        code: 'human-exclusive-assistant',
+        name: '专属助理',
+        tier: 'executor',
+        promptTemplate: '',
+      }),
+    } as any;
+
+    const service = new AgentService(
+      AgentMock,
+      skillModel as any,
+      memoEventBus,
+      agentRoleService,
+      {} as any,
+    );
+
+    return { service, skillModel, savedAgents };
+  };
+
+  const buildPayload = () => ({
+    name: '专属助理',
+    roleId: 'role-assistant',
+    tier: 'executor' as any,
+    model: { id: 'model-1', name: 'Model', provider: 'openai', model: 'gpt-4o' } as any,
+    skills: ['skill-custom'],
+    defaultActiveSkillIds: ['skill-custom'],
+  });
+
+  it('binds builtin skills to newly created agents, including the exclusive assistant', async () => {
+    const { service, savedAgents } = buildService(['skill-receipt']);
+
+    await service.createAgent(buildPayload() as any);
+
+    expect(savedAgents).toHaveLength(1);
+    expect(savedAgents[0].skills).toEqual(['skill-custom', 'skill-receipt']);
+    expect(savedAgents[0].defaultActiveSkillIds).toEqual(['skill-custom', 'skill-receipt']);
+  });
+
+  it('skips builtin binding when no builtin skill is synchronized', async () => {
+    const { service, savedAgents } = buildService([]);
+
+    await service.createAgent(buildPayload() as any);
+
+    expect(savedAgents).toHaveLength(1);
+    expect(savedAgents[0].skills).toEqual(['skill-custom']);
+    expect(savedAgents[0].defaultActiveSkillIds).toEqual(['skill-custom']);
+  });
+});

@@ -20,6 +20,51 @@ export interface LoadedSkillDoc {
   contentType: string;
   contentHash?: string;
   contentSize: number;
+  /** 全员 bot 默认内置（frontmatter 布尔，兼容 "true"/"false" 字符串）。 */
+  builtinForAllBots?: boolean;
+  /** 部署到执行 Agent（frontmatter 布尔，兼容 "true"/"false" 字符串）。 */
+  deployToExecutor?: boolean;
+  /** 每 bot 身份模板（frontmatter 布尔）：部署时按 bot 数据渲染成 Bot-{no}。 */
+  perBotIdentity?: boolean;
+}
+
+/** seed skill slug 归一（与 SkillService.normalizeSlug 口径一致，非法返回空串）。 */
+export function normalizeSkillSeedSlug(value?: string): string {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)+/g, '');
+}
+
+/**
+ * 把已解析的 skill 文档映射为 agent_skills 写入字段（service 与 bootstrap 脚本共用，避免两套映射漂移）。
+ */
+export function buildSkillSeedDoc(doc: LoadedSkillDoc): Record<string, unknown> {
+  const now = new Date();
+  const content = doc.content;
+  return {
+    slug: normalizeSkillSeedSlug(doc.slug || doc.name),
+    name: String(doc.name || '').trim(),
+    description: String(doc.description || '').trim(),
+    category: String(doc.category || '').trim() || 'general',
+    tags: Array.from(
+      new Set((doc.tags || []).map((tag) => String(tag || '').trim()).filter(Boolean)),
+    ),
+    ...(doc.projectId?.trim() ? { projectId: doc.projectId.trim() } : {}),
+    status: doc.status || 'active',
+    metadata: doc.metadata || {},
+    metadataUpdatedAt: now,
+    content,
+    contentType: doc.contentType || 'text/markdown',
+    contentHash: doc.contentHash,
+    contentSize: doc.contentSize || 0,
+    ...(content ? { contentUpdatedAt: now } : {}),
+    updatedAt: now,
+    builtinForAllBots: doc.builtinForAllBots === true,
+    deployToExecutor: doc.deployToExecutor === true,
+    perBotIdentity: doc.perBotIdentity === true,
+  };
 }
 
 export interface ParsedSkillContent extends Omit<LoadedSkillDoc, 'filePath'> {
@@ -45,13 +90,32 @@ export class SkillDocLoaderService {
     return cwd;
   }
 
+  /** 仓库根目录（供 service 计算变更文件相对路径）。 */
+  getWorkspaceRootPath(): string {
+    return this.resolveWorkspaceRoot();
+  }
+
+  /**
+   * seed skill 扫描目录。优先级：SKILL_DOCS_DIR → <repo>/app/data/seed/skills → <cwd>/app/data/seed/skills
+   * → <repo>/data/seed/skills；不再默认扫描 docs/skill（那里的 md 只作文档）。
+   */
   private resolveSkillDocsDir(): string {
     const root = this.resolveWorkspaceRoot();
+    const cwd = process.cwd();
     const configuredDir = process.env.SKILL_DOCS_DIR?.trim();
-    if (!configuredDir) {
-      return path.join(root, 'docs', 'skill');
+    if (configuredDir) {
+      return path.resolve(path.isAbsolute(configuredDir) ? configuredDir : path.join(root, configuredDir));
     }
-    return path.resolve(path.isAbsolute(configuredDir) ? configuredDir : path.join(root, configuredDir));
+
+    const candidates = [
+      path.join(root, 'app', 'data', 'seed', 'skills'),
+      path.join(cwd, 'app', 'data', 'seed', 'skills'),
+      path.join(root, 'data', 'seed', 'skills'),
+    ];
+    for (const candidate of candidates) {
+      if (existsSync(candidate)) return candidate;
+    }
+    return candidates[0];
   }
 
   async loadDocs(): Promise<LoadedSkillDoc[]> {
@@ -400,7 +464,21 @@ export class SkillDocLoaderService {
       contentType: this.normalizeOptionalString(frontmatter.contentType) || 'text/markdown',
       contentHash,
       contentSize: content ? Buffer.byteLength(content, 'utf8') : 0,
+      builtinForAllBots: this.normalizeBooleanFlag(frontmatter.builtinForAllBots),
+      deployToExecutor: this.normalizeBooleanFlag(frontmatter.deployToExecutor),
+      perBotIdentity: this.normalizeBooleanFlag(frontmatter.perBotIdentity),
     };
+  }
+
+  /** frontmatter 布尔归一：兼容 true/false 布尔与 "true"/"false" 字符串。 */
+  private normalizeBooleanFlag(value: unknown): boolean | undefined {
+    if (typeof value === 'boolean') return value;
+    if (typeof value === 'string') {
+      const normalized = value.trim().toLowerCase();
+      if (normalized === 'true') return true;
+      if (normalized === 'false') return false;
+    }
+    return undefined;
   }
 
   private normalizeOptionalString(value: unknown): string | undefined {

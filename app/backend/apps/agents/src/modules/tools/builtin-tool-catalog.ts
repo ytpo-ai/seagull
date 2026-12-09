@@ -1,6 +1,7 @@
 import {
   TOOL_ID__AGENT_CREATE,
   TOOL_ID__AGENT_LIST,
+  TOOL_ID__AGENT_SHOW,
   TOOL_ID__AGENT_ROLE_CREATE,
   TOOL_ID__AGENT_ROLE_DELETE,
   TOOL_ID__AGENT_ROLE_LIST,
@@ -23,7 +24,7 @@ import {
   TOOL_ID__TASK_CREATE,
   TOOL_ID__TASK_LIST,
   TOOL_ID__TASK_GET,
-  TOOL_ID__TASK_UPDATE_STATUS,
+  TOOL_ID__TASK_UPDATE,
   TOOL_ID__CHECKIN_CREATE,
 } from './builtin-tool-definitions';
 
@@ -78,7 +79,7 @@ export const BUILTIN_TOOLS = [
         prompt: `当你需要通知其他 Agent 时，调用 ${TOOL_ID__SEND_INTERNAL_MESSAGE}。默认使用短版开工通知（任务一句话+截止点），仅当用户明确要求时再补充验收细节。只有拿到返回中的 messageId，才可以对用户确认“已发送”。`,
         type: 'api_call' as const,
         category: 'Communication',
-        authFree: true,
+        builtinForAllBots: true,
         requiredPermissions: [{ id: 'inner_message_write', name: 'Inner Message Write', level: 'basic' }],
         tokenCost: 3,
         implementation: {
@@ -109,7 +110,7 @@ export const BUILTIN_TOOLS = [
           '当你不确定某个工具的参数格式时，先调用 get-tool-schema 查询其 inputSchema，然后根据返回的参数契约正确构造 tool_call。不要猜测参数结构。注意：toolId 只能传工具列表中列出的工具 ID，不能传 Skill ID。Skill 是知识型指令（已通过 system message 注入），不是可调用的工具，无需也无法通过 get-tool-schema 查询。',
         type: 'api_call' as const,
         category: 'System',
-        authFree: true,
+        builtinForAllBots: true,
         requiredPermissions: [],
         tokenCost: 1,
         implementation: {
@@ -128,10 +129,10 @@ export const BUILTIN_TOOLS = [
       },
       {
         id: TOOL_ID__AGENT_LIST,
-        name: 'List Agents',
+        name: 'List Bots',
         debugInput: { limit: 10, includeHidden: false },
-        description: 'List current agents with role/capability summaries and runtime status from Redis cache',
-        prompt: `当用户询问“系统里有哪些agents/当前有哪些agent/agent列表”时，请优先调用 ${TOOL_ID__AGENT_LIST} 工具获取实时名单，再基于工具结果回答。`,
+        description: 'List current bots with role/capability summaries and runtime status from Redis cache',
+        prompt: `当用户询问“系统里有哪些 bots/当前有哪些 bot/bot 列表”时，请优先调用 ${TOOL_ID__AGENT_LIST} 工具获取实时名单，再基于工具结果回答。`,
         type: 'data_analysis' as const,
         category: 'System Intelligence',
         requiredPermissions: [{ id: 'agent_registry_read', name: 'Agent Registry Read', level: 'basic' }],
@@ -142,10 +143,26 @@ export const BUILTIN_TOOLS = [
         },
       },
       {
+        id: TOOL_ID__AGENT_SHOW,
+        name: 'Show Bot',
+        debugInput: {},
+        description: '返回当前 bot 的身份（工号/名称/角色/项目/技能/工具）；withTemplate=true 时额外返回 Bot-{no} 身份 skill 的渲染后 markdown',
+        prompt: `当需要确认“我是谁 / 我的工号 / 我的项目 / 我的工具与技能”时，优先调用 ${TOOL_ID__AGENT_SHOW}（agent-api-key 模式下无需传参）获取自身身份，不要靠 List Bots 全量查找。`,
+        type: 'data_analysis' as const,
+        category: 'System Intelligence',
+        builtinForAllBots: true,
+        requiredPermissions: [],
+        tokenCost: 2,
+        implementation: {
+          type: 'built_in' as const,
+          parameters: { agentId: 'string', withTemplate: 'boolean' },
+        },
+      },
+      {
         id: TOOL_ID__AGENT_CREATE,
-        name: 'Create Agent',
+        name: 'Create Bot',
         debugInput: { name: '调试助手', systemPrompt: '你是用于调试的助手' },
-        description: 'Create a new agent with provider default api-key fallback',
+        description: 'Create a new bot with provider default api-key fallback',
         type: 'data_analysis' as const,
         category: 'System Intelligence',
         requiredPermissions: [{ id: 'agent_registry_write', name: 'Agent Registry Write', level: 'admin' }],
@@ -163,7 +180,6 @@ export const BUILTIN_TOOLS = [
             apiKeyId: 'string',
             capabilities: 'string[]',
             tools: 'string[]',
-            permissions: 'string[]',
             learningAbility: 'number',
             isActive: 'boolean',
           },
@@ -522,10 +538,11 @@ export const BUILTIN_TOOLS = [
         },
       },
       {
-        id: TOOL_ID__TASK_UPDATE_STATUS,
-        name: 'Update Task Status',
-        debugInput: { taskId: '', status: 'in-progress', reason: '调试' },
-        description: 'Transition a task status (in-progress / bot-completed / awaiting-review / cancelled)',
+        id: TOOL_ID__TASK_UPDATE,
+        name: 'Update Task',
+        debugInput: { taskId: '', title: '更新后的调试任务标题', status: 'in-progress', reason: '调试' },
+        description:
+          'Update a work queue item: metadata (title / description / projectId / assignee / priority / dueAt / tags / skills) and/or status transition (in-progress / bot-completed / awaiting-review / cancelled)',
         type: 'api_call' as const,
         category: 'Task Management',
         requiredPermissions: [{ id: 'task_write', name: 'Task Write', level: 'intermediate' }],
@@ -534,15 +551,23 @@ export const BUILTIN_TOOLS = [
           type: 'built_in' as const,
           parameters: {
             type: 'object',
-            required: ['taskId', 'status'],
+            required: ['taskId'],
             properties: {
-              taskId: { type: 'string', description: '任务 ID' },
+              taskId: { type: 'string', description: '任务 ID（必填）' },
+              title: { type: 'string', description: '标题（不传则保持不变）' },
+              description: { type: 'string', description: '描述（不传则保持不变；传空字符串清空）' },
+              projectId: { type: 'string', description: '归属项目 ID（不传则保持不变；传 null 清空）' },
+              assignee: { type: 'string', description: '负责人（不传则保持不变；传 null 清空）' },
+              priority: { type: 'string', enum: ['low', 'medium', 'high'], description: '优先级（不传则保持不变）' },
+              dueAt: { type: 'string', description: '截止时间 ISO 8601（不传则保持不变；传 null 清空）' },
+              tags: { type: 'array', items: { type: 'string' }, description: '标签（不传则保持不变；传 [] 清空）' },
+              skills: { type: 'array', items: { type: 'string' }, description: '关联 skill ID 列表（不传则保持不变；传 [] 清空）' },
               status: {
                 type: 'string',
                 enum: ['in-progress', 'bot-completed', 'awaiting-review', 'cancelled'],
-                description: '目标状态',
+                description: '可选：目标状态（传了才做状态流转）',
               },
-              reason: { type: 'string', description: '流转备注' },
+              reason: { type: 'string', description: '流转备注（仅 status 生效时有意义）' },
             },
           },
         },
@@ -554,7 +579,7 @@ export const BUILTIN_TOOLS = [
         description: '调用打卡工具在系统完成打卡（记录 bot 名、执行器与打卡时间）',
         type: 'api_call' as const,
         category: 'Task Management',
-        authFree: true,
+        builtinForAllBots: true,
         requiredPermissions: [],
         tokenCost: 1,
         implementation: {
@@ -583,9 +608,11 @@ export const TERMINAL_TOOL_IDS: ReadonlySet<string> = new Set(
 );
 
 /**
- * 免授权工具 ID 集合：所有 Agent 默认携带，无需 MCP Profile 或角色授权。
- * 从 BUILTIN_TOOLS 静态过滤，避免运行时 DB 查询。
+ * 全员内置工具的**初始值**（仅用于 seed 首次创建工具时写入 DB 的 `builtinForAllBots`）。
+ * 运行时以 DB 字段 `builtinForAllBots` 为准（见 ToolRegistryService.getBuiltinForAllBotsToolIds），
+ * 不再使用本静态集合做鉴权，避免「页面改了但被 seed 覆盖」。
  */
-export const AUTH_FREE_TOOL_IDS: ReadonlySet<string> = new Set(
-  BUILTIN_TOOLS.filter((t) => (t as any).authFree === true).map((t) => t.id),
+export const INITIAL_BUILTIN_FOR_ALL_BOTS_TOOL_IDS: ReadonlySet<string> = new Set(
+  BUILTIN_TOOLS.filter((t) => (t as any).builtinForAllBots === true).map((t) => t.id),
 );
+

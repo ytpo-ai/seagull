@@ -79,6 +79,21 @@ function normalizeStrings(items?: string[]): string[] {
   return Array.from(new Set((Array.isArray(items) ? items : []).map((i) => String(i || '').trim()).filter(Boolean)));
 }
 
+/** bot 工号格式：1 个大写字母 + 4 位数字（如 B0004）。 */
+const BOT_NO_REGEX = /^[A-Z]\d{4}$/;
+
+/** 计算下一个 bot 工号：`B0001` 起递增，超 `B9999` 进位下一字母。 */
+function nextBotNo(current: string): string {
+  const last = String(current || '').trim();
+  if (!BOT_NO_REGEX.test(last)) return 'B0001';
+  const letterCode = last.charCodeAt(0);
+  const digits = Number(last.slice(1));
+  if (digits < 9999) {
+    return `${String.fromCharCode(letterCode)}${String(digits + 1).padStart(4, '0')}`;
+  }
+  return `${String.fromCharCode(letterCode + 1)}0001`;
+}
+
 async function derivePermissionsFromTools(db: mongoose.mongo.Db, tools: string[]): Promise<string[]> {
   const normalized = normalizeStrings(tools);
   if (!normalized.length) return [];
@@ -173,6 +188,7 @@ export async function seedTeamBots(
     defaultModel?: DefaultModelSeed;
     defaultProviderId?: string;
     skillIdBySlug?: Map<string, string>;
+    builtinSkillIds?: string[];
   },
 ): Promise<{
   team: string;
@@ -184,6 +200,7 @@ export async function seedTeamBots(
   const dryRun = options?.dryRun === true;
   const agentsFile = loadTeamBots(team);
   const roles = loadTeamRoles(team);
+  const builtinSkillIds = normalizeStrings(options?.builtinSkillIds);
   const roleByCode = new Map(roles.map((r) => [String(r.code || '').trim(), r]));
   const defaults = agentsFile.defaults || {};
   const defaultModel = options?.defaultModel;
@@ -202,6 +219,13 @@ export async function seedTeamBots(
       }
     : undefined;
 
+  // bot 工号：稳定身份键，seed 时按系统递增分配（与可变 name 解耦；已有工号的 bot 保持不变）。
+  const maxNoDoc = await db.collection('agent_bots').findOne(
+    { no: { $exists: true, $nin: [null, ''] } },
+    { sort: { no: -1 }, projection: { no: 1 } },
+  );
+  let cursorNo = nextBotNo(maxNoDoc?.no ? String(maxNoDoc.no).trim() : '');
+
   let created = 0;
   let updated = 0;
 
@@ -215,17 +239,24 @@ export async function seedTeamBots(
     const roleId = role.id || `role-${role.code}`;
     const name = String(bot.name || role.name || role.code).trim();
     const isActive = bot.isActive !== undefined ? bot.isActive === true : defaults.isActive === true;
-    const { skills, defaultActiveSkillIds } = resolveRoleSkillIds(role, skillIdBySlug);
+    const resolvedSkills = resolveRoleSkillIds(role, skillIdBySlug);
+    const skills = normalizeStrings([...resolvedSkills.skills, ...builtinSkillIds]);
+    const defaultActiveSkillIds = normalizeStrings([...resolvedSkills.defaultActiveSkillIds, ...builtinSkillIds]);
+
+    const existing = await db.collection('agent_bots').findOne({ roleId, name });
+    const existingNo = existing?.no ? String(existing.no).trim() : '';
+    const no = existingNo || cursorNo;
+    if (!existingNo) cursorNo = nextBotNo(cursorNo);
 
     const doc = {
       name,
+      no,
       roleId,
       tier: role.tier || 'executor',
       systemPrompt: String(role.promptTemplate || '').trim(),
       promptTemplateRef: undefined,
       capabilities: normalizeStrings(role.capabilities),
       tools: normalizeStrings(role.tools),
-      permissions: normalizeStrings(role.permissions),
       skills,
       defaultActiveSkillIds,
       isActive,
@@ -237,12 +268,10 @@ export async function seedTeamBots(
     };
 
     if (dryRun) {
-      const exists = await db.collection('agent_bots').findOne({ roleId, name });
-      exists ? updated++ : created++;
+      existing ? updated++ : created++;
       continue;
     }
 
-    const existing = await db.collection('agent_bots').findOne({ roleId, name });
     if (existing) {
       await db.collection('agent_bots').updateOne({ roleId, name }, { $set: doc });
       updated++;
@@ -255,15 +284,18 @@ export async function seedTeamBots(
   return { team, botCount: (agentsFile.bots || []).length, created, updated, dryRun };
 }
 
-/** 迁移兜底：按 roles.json 的 skills/defaultActiveSkillIds 只刷 bot 的技能字段（幂等，仅对有 skill 的角色）。 */
+/** 迁移兜底：按 roles.json 的 skills/defaultActiveSkillIds 只刷 bot 的技能字段（幂等）；
+ * 同时把 builtinSkillIds（全员内置 skill）合并进每个 bot 的绑定池与默认激活池（去重）。 */
 export async function applyRoleSkillsToBots(
   db: mongoose.mongo.Db,
   team: string,
   skillIdBySlug?: Map<string, string>,
+  builtinSkillIds?: string[],
 ): Promise<{ team: string; botCount: number; updated: number }> {
   const agentsFile = loadTeamBots(team);
   const roles = loadTeamRoles(team);
   const roleByCode = new Map(roles.map((r) => [String(r.code || '').trim(), r]));
+  const builtinIds = normalizeStrings(builtinSkillIds);
 
   let botCount = 0;
   let updated = 0;
@@ -271,15 +303,35 @@ export async function applyRoleSkillsToBots(
     const role = roleByCode.get(String(bot.roleCode || '').trim());
     if (!role) continue;
     const { skills, defaultActiveSkillIds } = resolveRoleSkillIds(role, skillIdBySlug);
-    if (!skills.length && !defaultActiveSkillIds.length) continue;
+    const mergedSkills = normalizeStrings([...skills, ...builtinIds]);
+    const mergedDefaultActiveSkillIds = normalizeStrings([...defaultActiveSkillIds, ...builtinIds]);
+    if (!mergedSkills.length && !mergedDefaultActiveSkillIds.length) continue;
 
     botCount++;
     const roleId = role.id || `role-${role.code}`;
     const name = String(bot.name || role.name || role.code).trim();
-    const res = await db.collection('agent_bots').updateOne(
-      { roleId, name },
-      { $set: { skills, defaultActiveSkillIds, updatedAt: new Date() } },
-    );
+    const filter = { roleId, name };
+
+    // 角色未声明 skill 的 bot：只补内置 skill，避免 $set 清掉人工绑定。
+    if (!skills.length && !defaultActiveSkillIds.length) {
+      const res = await db.collection('agent_bots').updateOne(filter, {
+        $addToSet: {
+          skills: { $each: mergedSkills },
+          defaultActiveSkillIds: { $each: mergedDefaultActiveSkillIds },
+        },
+        $set: { updatedAt: new Date() },
+      });
+      updated += res.modifiedCount || 0;
+      continue;
+    }
+
+    const res = await db.collection('agent_bots').updateOne(filter, {
+      $set: {
+        skills: mergedSkills,
+        defaultActiveSkillIds: mergedDefaultActiveSkillIds,
+        updatedAt: new Date(),
+      },
+    });
     updated += res.modifiedCount || 0;
   }
 

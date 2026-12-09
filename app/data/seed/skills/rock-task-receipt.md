@@ -15,6 +15,7 @@ metadata:
     - rock
   risk_level: low
 status: active
+builtinForAllBots: true
 ---
 
 # 任务回执：向归档文件追加一行回执

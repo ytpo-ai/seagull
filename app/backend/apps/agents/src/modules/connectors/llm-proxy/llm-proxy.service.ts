@@ -15,6 +15,7 @@ import { MemoryScope, MemoryTier } from '../../memory/contracts/memory-provider.
 import { ProxyService, type ProxyChatResult, type ProxyChatUsage, type ProxyPassthroughResult } from '../../proxy';
 import { ModelPricingService } from '../../models/model-pricing.service';
 import { SeatClaimService } from '../seat-claim/seat-claim.service';
+import { botIdentitySlug, renderBotIdentityMarkdown } from '../../skills/bot-identity.util';
 import { LlmLogService } from '../../llm-logs/llm-log.service';
 import { SKILL_CONTENT_MAX_INJECT_LENGTH } from '../../agents/agent.constants';
 import {
@@ -62,6 +63,15 @@ const TIER_LEVEL: Record<RoleTier, 'high' | 'medium' | 'low'> = {
 
 /** Rock 中继请求的占位模型 id：表示「由 Seagull 按 bot 绑定模型路由」，不当作显式模型覆盖。 */
 const RELAY_PLACEHOLDER_MODEL = 'seagull-relay';
+
+/** bot 级「部署到执行 Agent」skill 清单项（GET /v1/bots/:agentBotId/deploy-skills）。 */
+export interface DeploySkillPayload {
+  slug: string;
+  name: string;
+  description: string;
+  contentHash?: string;
+  markdown: string;
+}
 
 interface ResolvedPipeline {
   agent: AgentDocument;
@@ -704,6 +714,100 @@ export class LlmProxyService {
       slug: String((skill as any).slug || ''),
       content: String((skill as any).content || '').trim(),
     };
+  }
+
+  /** Rock 部署清单（REQ-0207/REQ-0208/REQ-0210）：该 bot 绑定且 deployToExecutor=true 的 skill
+   *  + 每 bot 身份模板（perBotIdentity=true）渲染成的 `Bot-{no}`，返回可直接写入执行器的完整 markdown。 */
+  async listDeploySkillsForBot(employeeId: string, agentBotId: string): Promise<DeploySkillPayload[]> {
+    const ownedBotIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
+    if (!ownedBotIds.includes(agentBotId)) {
+      throw new ForbiddenException(`Employee '${employeeId}' does not own bot '${agentBotId}'`);
+    }
+    const agent = await this.findAgent(agentBotId);
+    if (!agent || agent.isActive === false) {
+      throw new UnauthorizedException('Agent not found or inactive');
+    }
+    const boundSkillIds = Array.from(
+      new Set((agent.skills || []).map((id) => String(id || '').trim()).filter(Boolean)),
+    );
+
+    const boundSkills = boundSkillIds.length
+      ? await this.skillModel
+          .find({ id: { $in: boundSkillIds }, deployToExecutor: true, status: { $ne: 'disabled' } })
+          .lean()
+          .exec()
+      : [];
+    const identityTemplates = await this.skillModel
+      .find({ perBotIdentity: true, status: { $ne: 'disabled' } })
+      .lean()
+      .exec();
+
+    const skillById = new Map((boundSkills || []).map((item: any) => [String(item.id || ''), item]));
+    const deploySkills: DeploySkillPayload[] = [];
+    for (const skillId of boundSkillIds) {
+      const skill = skillById.get(skillId);
+      if (!skill) continue;
+      deploySkills.push({
+        slug: String(skill.slug || ''),
+        name: String(skill.name || ''),
+        description: String(skill.description || ''),
+        ...(skill.contentHash ? { contentHash: String(skill.contentHash) } : {}),
+        markdown: this.buildDeploySkillMarkdown(skill),
+      });
+    }
+
+    // 每 bot 身份 skill：占位符替换 + slug = Bot-{no}。
+    const no = String(agent.no || '').trim();
+    if (no && identityTemplates.length) {
+      const role = agent.roleId
+        ? await this.agentRoleModel.findOne({ id: agent.roleId }).select({ code: 1 }).lean().exec()
+        : null;
+      const roleCode = String(role?.code || '').trim();
+      const skillIds = Array.from(new Set((agent.skills || []).map((id) => String(id || '').trim()).filter(Boolean)));
+      const skillDocs = skillIds.length
+        ? await this.skillModel.find({ id: { $in: skillIds } }).select({ name: 1, slug: 1 }).lean().exec()
+        : [];
+      const skillNames = (skillDocs || []).map((s: any) => String(s.name || s.slug || '').trim()).filter(Boolean);
+      const slug = botIdentitySlug(no);
+      for (const template of identityTemplates as any[]) {
+        const markdown = renderBotIdentityMarkdown(String(template.content || ''), {
+          no,
+          name: String(agent.name || ''),
+          roleCode,
+          projectId: String(agent.projectId || ''),
+          tools: agent.tools || [],
+          skills: skillNames,
+        });
+        deploySkills.push({
+          slug,
+          name: slug,
+          description: `${slug}（${agent.name}）身份与工作入口`,
+          markdown,
+        });
+      }
+    }
+
+    return deploySkills;
+  }
+
+  /** 部署用 markdown：优先 metadata.rawMd（完整原文），否则用 frontmatter + 正文拼装。 */
+  private buildDeploySkillMarkdown(skill: Record<string, any>): string {
+    const rawMd = typeof skill?.metadata?.rawMd === 'string' ? skill.metadata.rawMd.trim() : '';
+    if (rawMd) return rawMd.endsWith('\n') ? rawMd : `${rawMd}\n`;
+
+    const name = String(skill.name || skill.slug || '').trim();
+    const description = String(skill.description || '').trim();
+    const lines = ['---', `name: ${name}`, `description: ${description}`];
+    const category = String(skill.category || '').trim();
+    if (category) lines.push(`category: ${category}`);
+    const tags = Array.isArray(skill.tags)
+      ? Array.from(new Set(skill.tags.map((tag: any) => String(tag || '').trim()).filter(Boolean)))
+      : [];
+    if (tags.length) lines.push(`tags: ${tags.join(', ')}`);
+    lines.push('---', '');
+
+    const content = String(skill.content || '').trim();
+    return `${lines.join('\n')}\n${content ? `${content}\n` : ''}`;
   }
 
   // [停用·翻译入口逻辑] buildPipeline（旧 8 步流水线，含 chat 格式记忆注入）已由

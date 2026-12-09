@@ -62,7 +62,7 @@
 | 2级功能 | 说明 | 功能文档 |
 |---------|------|----------|
 | `gateway/api_management` | API 管理 | `docs/feature/GATEWAY_API_MANAGEMENT.md` |
-| `gateway/auth` | 认证授权 | (待完善) |
+| `gateway/auth` | 认证授权（登录 + Google Authenticator 二次验证） | `docs/feature/GATEWAY_AUTH.md` |
 
 ### 4b. Connector 模块 (connector)
 
@@ -127,6 +127,7 @@
 | `docs/feature/INNER_MESSAGE.md` | agent/agent_message |
 | `docs/feature/MEETING_CHAT.md` | meeting/meeting_chat |
 | `docs/feature/GATEWAY_API_MANAGEMENT.md` | gateway/api_management |
+| `docs/feature/GATEWAY_AUTH.md` | gateway/auth |
 | `docs/feature/CONNECTOR.md` | connector/connector_client, connector/connector_gateway, connector/seat_claim |
 | `docs/feature/ROCK_ONBOARDING.md` | connector/connector_onboarding |
 | `docs/feature/WORK_QUEUE.md` | work-queue/task_list, work-queue/distribution |

@@ -20,9 +20,10 @@ describe('McpService', () => {
     expect(service.initialize().protocolVersion).toBe('2024-11-05');
   });
 
-  it('listTools（bot key）合并 agent.tools 与 AUTH_FREE_TOOL_IDS 并委托投影', async () => {
+  it('listTools（bot key）合并 agent.tools 与 builtinForAllBots 并委托投影', async () => {
     const agentModel = chainableModel({ id: 'agent-1', tools: ['t1'], isActive: true });
     const registry = {
+      getBuiltinForAllBotsToolIds: jest.fn().mockResolvedValue(['builtin.work.checkin.create']),
       getToolsByIds: jest.fn().mockResolvedValue([
         { canonicalId: 't1', description: 'd1', inputSchema: { type: 'object' } },
       ]),
@@ -38,7 +39,8 @@ describe('McpService', () => {
 
     const ids = registry.getToolsByIds.mock.calls[0][0];
     expect(ids).toContain('t1');
-    // AUTH_FREE_TOOL_IDS 已并入
+    // builtinForAllBots 已并入
+    expect(ids).toContain('builtin.work.checkin.create');
     expect(ids.length).toBeGreaterThan(1);
     expect(result.tools).toHaveLength(1);
     expect(result.tools[0].name).toBe('t1');
@@ -46,7 +48,8 @@ describe('McpService', () => {
 
   it('listTools（bot key）inactive agent 抛错', async () => {
     const agentModel = chainableModel({ id: 'agent-1', tools: [], isActive: false });
-    const service = new McpService(agentModel as any, {} as any, {} as any);
+    const registry = { getBuiltinForAllBotsToolIds: jest.fn().mockResolvedValue([]) };
+    const service = new McpService(agentModel as any, registry as any, {} as any);
     await expect(
       service.listTools({ mode: 'agent-api-key', agentId: 'agent-1', keyId: 'k' }),
     ).rejects.toThrow('Agent not found or inactive');

@@ -16,7 +16,18 @@
     ],
     "tools": [
       "builtin.work.message.create",
-      "builtin.work.checkin.create"
+      "builtin.work.checkin.create",
+      "builtin.work.task.create",
+      "builtin.work.task.list",
+      "builtin.work.task.show",
+      "builtin.work.task.update-status",
+      "builtin.agent.bot.list"
+    ],
+    "skills": [
+      "seagull-bot-rd-worker"
+    ],
+    "defaultActiveSkillIds": [
+      "seagull-bot-rd-worker"
     ],
     "permissions": [],
     "exposed": true,
@@ -56,7 +67,18 @@
     ],
     "tools": [
       "builtin.work.message.create",
-      "builtin.work.checkin.create"
+      "builtin.work.checkin.create",
+      "builtin.work.task.create",
+      "builtin.work.task.list",
+      "builtin.work.task.show",
+      "builtin.work.task.update-status",
+      "builtin.agent.bot.list"
+    ],
+    "skills": [
+      "seagull-bot-rd-worker"
+    ],
+    "defaultActiveSkillIds": [
+      "seagull-bot-rd-worker"
     ],
     "permissions": [],
     "exposed": true,

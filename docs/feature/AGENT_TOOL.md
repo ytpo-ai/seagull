@@ -19,6 +19,7 @@
 | [TOOL_CALL_LOG_PAGE_RELOCATION_PLAN](../plan/TOOL_CALL_LOG_PAGE_RELOCATION_PLAN.md) | [REQ-0183 工具调用日志迁至数据状态 + Tools 页 UI 合规](../requirement/REQ-0183_TOOL_CALL_LOG_PAGE_RELOCATION.md)（in-progress） | [开发记录](../development/REQ-0183_DEVELOPMENT.md) | — |
 | [TOOL_INTERNAL_EDIT_DRAWER_DEBUG_PLAN](../plan/TOOL_INTERNAL_EDIT_DRAWER_DEBUG_PLAN.md) | [REQ-0184 工具默认调试输入（debugInput）](../requirement/REQ-0184_TOOL_DEBUG_INPUT.md)（in-review） | [开发记录](../development/REQ-0184_DEVELOPMENT.md) | — |
 | | [REQ-0185 内部工具编辑抽屉收敛 + 工具调试](../requirement/REQ-0185_INTERNAL_TOOL_DRAWER_DEBUG.md)（in-review） | [开发记录](../development/REQ-0185_DEVELOPMENT.md) | — |
+| [TOOL_MANAGEMENT_BUILTIN_AND_UPDATE_PLAN](../plan/TOOL_MANAGEMENT_BUILTIN_AND_UPDATE_PLAN.md) | [REQ-0212 工具 builtinForAllBots + Update Task + 分配即执行权限](../requirement/REQ-0212_TOOL_BUILTIN_FOR_ALL_BOTS_AND_TASK_UPDATE.md)（done） | [开发记录](../development/REQ-0212_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 
@@ -74,12 +75,16 @@
 25. Prompt Registry 写入工具：新增 `builtin.sys-mg.mcp.prompt-registry.save-template`，支持单条/批量保存 PromptTemplate，按 `scene+role` 自动递增版本并可选自动发布；`category` 必须为 `system/recruitment`，且 `recruitment` 类强制 `role=<domain>:<persona-role>`。
 26. Prompt Registry 读取工具：新增 `builtin.sys-mg.mcp.prompt-registry.list-templates`（摘要列表，不含 content）与 `builtin.sys-mg.mcp.prompt-registry.get-template`（按 `scene+role` 或 `templateId` 获取完整内容），支持 Agent 在绑定前先检索后读取。
 27. 新增元工具 `builtin.sys-mg.internal.tool-meta.get-tool-schema`：允许 Agent 在不确定参数结构时先查询目标工具 `inputSchema`，减少盲猜参数导致的重试扣分。
-28. 内置工具新增 `authFree` 标记：`search-memo`、`append-memo`、`send-internal-message`、`get-tool-schema` 改为默认免授权工具，通过 `AUTH_FREE_TOOL_IDS` 静态集合统一分配给全部 Agent。
+28. 内置工具新增 `authFree` 标记（⚠️ 2026-12-09 已由下文第 32 条 `builtinForAllBots` 取代）：`search-memo`、`append-memo`、`send-internal-message`、`get-tool-schema` 改为默认免授权工具，通过 `AUTH_FREE_TOOL_IDS` 静态集合统一分配给全部 Agent。
 29. 内置工具瘦身（2026-11）：分两轮下线 27 个低使用率/未绑定工具，内置工具由 53 个收敛为 26 个：
    - 第一轮：代码阅读 + 智能工程类 13 个（`fs.repo_read/repo_write/docs_read/docs.write/git.commit_list`、`statistics.*`、`data-collection.*`、`discussion-outline.manage`、`prompt-registry.*`）。
    - 第二轮：编排 + 需求类 14 个（`orchestration.*` 8 个、`requirement.*` 6 个），对应编排/需求后端能力已下线，同步删除 handler 与角色绑定。
    详见 `docs/plan/AGENT_TOOL_UNUSED_BUILTIN_CLEANUP_PLAN.md`。
 30. 工具鉴权下放 Bot（2026-11-20）：工具/权限不再经角色（`agent_roles`）白名单与权限继承，改为直接分配给 Bot（`agent.tools`/`agent.permissions`）。后端 `agent.service.ts`（创建/更新）、`agent-role.service.ts`（`getAllowedToolIds`）、`tool-execution.service.ts`（`requiredPermissions` 聚合）三处角色鉴权逻辑已注释禁用；前端取消角色工具白名单过滤，并隐藏「工具权限集管理/工具权限管理」入口与角色工具数据列。`Agent` 仍存 `roleId`，Schema 未改。详见 `docs/development/AGENT_ROLE_TOOL_AUTH_DIRECT_BOT_DEVELOPMENT.md`。
+31. 工具展示名对齐 bot 术语（2026-12-09，PLAN-0290）：`List Agents → List Bots`、`Create Agent → Create Bot`（工具 ID `builtin.agent.bot.list/create` 不变），描述与 prompt 文案同步改为 bot 语义。
+32. 工具「全员内置」页面化（2026-12-09，PLAN-0290）：`Tool.builtinForAllBots`（DB 字段，工具管理页可勾选）取代硬编码 `authFree`/`AUTH_FREE_TOOL_IDS`。运行时由 `ToolRegistryService.getBuiltinForAllBotsToolIds()` 动态合并进 `agent-role.getAllowedToolIds` 与 `mcp.resolveToolIds`，**不写入 `bot.tools`**：勾选即对所有 bot 生效、取消立即失效；seed 仅在创建时写入 catalog 初始值并在 sync 时回填历史缺失字段，不覆盖页面设置。
+33. 工具执行鉴权收敛为「分配即可用」（2026-12-09，PLAN-0290）：删除 `tool-execution.service.ts` 中 `requiredPermissions` 校验与角色权限缓存，`agent.permissions` 已彻底删除（字段 + 代码逻辑，REQ-0213；迁移脚本 `migrate:remove-agent-permissions`），前端 bot 弹窗改为声明文案「工具分配即授权」。剩余闸门：工具启用、agent 存在、bot key 要求 active、project key 归属/白名单、intern tier 系统管理工具黑名单、API key scope、工具分配（`agent.tools ∪ builtinForAllBots`）。
+34. 任务工具收敛（2026-12-09，PLAN-0290）：新增 `builtin.work.task.update`（Update Task，元信息编辑 + 可选状态流转），下线 `builtin.work.task.update-status`（DB 记录由 seed 的 `TOOL_IDS_TO_PURGE_ON_SYNC` 清理）。历史 plan `docs/plan/TOOL_NAMING_FOUR_SEGMENT_REFACTOR_PLAN.md` 中 `update-status` 的命名记录仅作历史参考。
 
 ---
 

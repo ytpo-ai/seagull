@@ -36,6 +36,7 @@ describe('SkillService', () => {
     };
     const skillDocLoaderService = {
       loadDocs: jest.fn().mockResolvedValue([]),
+      getWorkspaceRootPath: jest.fn().mockReturnValue('/repo'),
     };
     const memoEventBus = {
       emit: jest.fn(),
@@ -132,6 +133,125 @@ describe('SkillService', () => {
     expect(result.updated).toBe(0);
     expect(result.failed).toBe(0);
     expect(skillModel.create).toHaveBeenCalled();
+  });
+
+  it('detects new and updated seed skill docs without writing', async () => {
+    const { service, skillModel, skillDocLoaderService } = createService();
+    skillDocLoaderService.loadDocs.mockResolvedValueOnce([
+      {
+        filePath: '/repo/app/data/seed/skills/new-skill.md',
+        name: 'New Skill',
+        slug: 'new-skill',
+        description: 'brand new',
+        tags: [],
+        content: '# new',
+        contentType: 'text/markdown',
+        contentHash: 'hash-new',
+        contentSize: 5,
+      },
+      {
+        filePath: '/repo/app/data/seed/skills/existing-skill.md',
+        name: 'Existing Skill',
+        slug: 'existing-skill',
+        description: 'changed body',
+        tags: ['seed'],
+        content: '# changed',
+        contentType: 'text/markdown',
+        contentHash: 'hash-changed',
+        contentSize: 9,
+      },
+    ]);
+    skillModel.find.mockReturnValue(
+      queryResult([
+        {
+          slug: 'existing-skill',
+          name: 'Existing Skill',
+          description: 'old body',
+          tags: ['seed'],
+          status: 'active',
+          metadata: {},
+          content: '# old',
+          contentType: 'text/markdown',
+          contentHash: 'hash-old',
+          contentSize: 5,
+        },
+      ]),
+    );
+
+    const result = await service.detectSkillDocChanges();
+
+    expect(result.scanned).toBe(2);
+    expect(result.unchanged).toBe(0);
+    const newEntry = result.changes.find((item) => item.slug === 'new-skill');
+    const updatedEntry = result.changes.find((item) => item.slug === 'existing-skill');
+    expect(newEntry?.changeType).toBe('new');
+    expect(updatedEntry?.changeType).toBe('updated');
+    expect(updatedEntry?.changedFields).toContain('content');
+    expect(updatedEntry?.filePath).toBe('app/data/seed/skills/existing-skill.md');
+    expect(skillModel.create).not.toHaveBeenCalled();
+  });
+
+  it('syncs only the selected slugs', async () => {
+    const { service, skillModel, skillDocLoaderService } = createService();
+    skillDocLoaderService.loadDocs.mockResolvedValueOnce([
+      {
+        filePath: '/repo/app/data/seed/skills/alpha.md',
+        name: 'Alpha',
+        slug: 'alpha',
+        description: 'alpha skill',
+        content: '# alpha',
+        contentType: 'text/markdown',
+        contentHash: 'hash-alpha',
+        contentSize: 7,
+      },
+      {
+        filePath: '/repo/app/data/seed/skills/beta.md',
+        name: 'Beta',
+        slug: 'beta',
+        description: 'beta skill',
+        content: '# beta',
+        contentType: 'text/markdown',
+        contentHash: 'hash-beta',
+        contentSize: 6,
+      },
+    ]);
+    skillModel.findOne.mockReturnValue(queryResult(null));
+    skillModel.create.mockImplementation(async (payload: any) => ({ ...payload }));
+
+    const result = await service.syncSkillDocsToDb({ slugs: ['alpha'] });
+
+    expect(result.inserted).toBe(1);
+    expect(result.synced).toEqual(['alpha']);
+    expect(skillModel.create).toHaveBeenCalledTimes(1);
+    expect(skillModel.create.mock.calls[0][0].slug).toBe('alpha');
+  });
+
+  it('backfills builtin skill to all agents after sync', async () => {
+    const { service, skillModel, agentModel, skillDocLoaderService } = createService();
+    skillDocLoaderService.loadDocs.mockResolvedValueOnce([
+      {
+        filePath: '/repo/app/data/seed/skills/receipt.md',
+        name: 'Receipt',
+        slug: 'receipt',
+        description: 'builtin skill',
+        content: '# receipt',
+        contentType: 'text/markdown',
+        contentHash: 'hash-receipt',
+        contentSize: 9,
+        builtinForAllBots: true,
+      },
+    ]);
+    skillModel.findOne.mockReturnValue(queryResult(null));
+    skillModel.create.mockImplementation(async (payload: any) => ({ ...payload, id: 'skill-receipt' }));
+    agentModel.updateMany.mockReturnValue(queryResult({ modifiedCount: 3 }));
+
+    const result = await service.syncSkillDocsToDb();
+
+    expect(result.inserted).toBe(1);
+    expect(agentModel.updateMany).toHaveBeenCalledWith(
+      {},
+      { $addToSet: { skills: 'skill-receipt', defaultActiveSkillIds: 'skill-receipt' } },
+    );
   });
 
   it('assigns skill by writing into agent.skills', async () => {

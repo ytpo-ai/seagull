@@ -21,6 +21,8 @@ export interface SeatClaimInfo {
   claimedAt: string;
   /** Human-readable bot name resolved from the agent; absent when the agent is unavailable. */
   name?: string;
+  /** bot 工号（如 B0004）：稳定身份键。 */
+  no?: string;
   /** Human-readable role name resolved from the agent's role; absent when the role is unavailable. */
   role?: string;
   /** Upstream LLM route for display; absent when the agent has no model. */
@@ -42,6 +44,8 @@ export interface BotModelInfo {
 export interface AssistantInfo {
   agentBotId: string;
   name?: string;
+  /** bot 工号（如 B0004）：稳定身份键。 */
+  no?: string;
   role?: string;
   /** Upstream LLM route for display; absent when the agent has no model. */
   model?: BotModelInfo;
@@ -182,6 +186,7 @@ export class SeatClaimService {
     return [{
       agentBotId,
       ...agent.name === undefined ? {} : { name: agent.name },
+      ...nonEmpty(agent.no) ? { no: agent.no } : {},
       ...role?.name === undefined ? {} : { role: role.name },
       ...agent.model === undefined ? {} : { model: this.toModelInfo(agent.model, provider) },
       ...nonEmpty(agent.projectId) ? { projectId: agent.projectId } : {},
@@ -311,10 +316,11 @@ export class SeatClaimService {
       .lean()
       .exec();
 
-    const agentByBotId = new Map<string, { name?: string; roleId?: string; model?: Agent['model']; projectId?: string }>();
+    const agentByBotId = new Map<string, { name?: string; no?: string; roleId?: string; model?: Agent['model']; projectId?: string }>();
     for (const agent of agents) {
       const entry = {
         name: agent.name,
+        ...nonEmpty(agent.no) ? { no: agent.no } : {},
         roleId: agent.roleId,
         ...agent.model === undefined ? {} : { model: agent.model },
         ...nonEmpty(agent.projectId) ? { projectId: agent.projectId } : {},
@@ -344,6 +350,7 @@ export class SeatClaimService {
       return {
         ...info,
         ...agent.name === undefined ? {} : { name: agent.name },
+        ...agent.no === undefined ? {} : { no: agent.no },
         ...role === undefined ? {} : { role },
         ...agent.model === undefined ? {} : { model: this.toModelInfo(agent.model, provider) },
         ...agent.projectId === undefined ? {} : { projectId: agent.projectId },

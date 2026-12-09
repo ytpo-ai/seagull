@@ -16,7 +16,6 @@ import {
   normalizeToolIds,
   uniqueStrings,
 } from './agent.constants';
-import { AUTH_FREE_TOOL_IDS } from '@agent/modules/tools/builtin-tool-catalog';
 import {
   AgentTier,
   getTierByAgentRoleCode,
@@ -328,9 +327,10 @@ export class AgentRoleService {
   async getAllowedToolIds(agent: { tools?: string[]; roleId: string }): Promise<string[]> {
     // [禁用] 基于角色的工具授权：工具直接来自 bot 自身，不再合并角色工具白名单。
     // const role = await this.getRoleById(agent.roleId);
-    // const merged = uniqueStrings(agent.tools || [], role?.tools || [], [...AUTH_FREE_TOOL_IDS])
-    //   .map((toolId) => normalizeToolId(toolId));
-    const merged = uniqueStrings(agent.tools || [], [...AUTH_FREE_TOOL_IDS])
+    // 全员内置工具（builtinForAllBots=true）运行时从 DB 动态合并：勾选即生效、取消即失效，
+    // 不改写 bot.tools，避免污染各 bot 自身配置。
+    const builtinForAllBotsToolIds = await this.toolService.getBuiltinForAllBotsToolIds();
+    const merged = uniqueStrings(agent.tools || [], builtinForAllBotsToolIds)
       .map((toolId) => normalizeToolId(toolId));
 
     return merged;

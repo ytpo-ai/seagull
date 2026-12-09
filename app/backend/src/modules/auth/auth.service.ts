@@ -15,21 +15,61 @@ import {
   getPasswordStrengthError,
 } from '../../shared/utils/password.util';
 import { createToken, verifyToken, getJwtSecret } from '../../shared/utils/jwt.util';
+import {
+  SystemSettingService,
+  SETTING_REQUIRE_MFA,
+} from '../system-settings/system-setting.service';
+import {
+  verifyTotp,
+  generateTotpSecret,
+  buildOtpauthUrl,
+} from '../../shared/utils/totp.util';
+
+const MFA_TOKEN_TTL_SECONDS = 5 * 60; // mfaToken 一次性短 TTL
+const MFA_PENDING_TTL_SECONDS = 10 * 60; // 待确认 secret TTL
+const MFA_FAIL_TTL_SECONDS = 15 * 60; // 失败计数空闲窗口
+const MFA_FREE_ATTEMPTS = 3; // OTP 码前 N 次免费
+const MFA_ISSUER = 'ytpo.ai';
+const HTTP_STATUS_LOCKED = 423; // Nest 10 HttpStatus 枚举无 423 LOCKED，用数字常量
 
 export interface LoginDto {
   email: string;
   password: string;
 }
 
+export interface LoginEmployee {
+  id: string;
+  name: string;
+  email: string;
+  type: string;
+  role: string;
+  mfaEnabled: boolean;
+}
+
 export interface AuthResponse {
-  employee: {
-    id: string;
-    name: string;
-    email: string;
-    type: string;
-    role: string;
-  };
+  employee: LoginEmployee;
   token: string;
+}
+
+export interface MfaRequiredResponse {
+  employee: LoginEmployee;
+  requiresMfa: true;
+  mfaToken: string;
+  requiresMfaBinding?: boolean;
+  secret?: string;
+  otpauthUrl?: string;
+}
+
+export type LoginResponse = AuthResponse | MfaRequiredResponse;
+
+export interface LoginMfaDto {
+  mfaToken: string;
+  code: string;
+}
+
+export interface MfaGenerateResponse {
+  secret: string;
+  otpauthUrl: string;
 }
 
 export interface FeishuBindTokenResponse {
@@ -70,12 +110,18 @@ export class AuthService {
     private readonly invitationService: InvitationService,
     private readonly employeeService: EmployeeService,
     private readonly redisService: RedisService,
+    private readonly systemSettingService: SystemSettingService,
   ) {}
 
   /**
-   * 员工登录
+   * 员工登录（两步协议第一步）
+   *
+   * - 无 mfaEnabled 且 requireMfa=false：直接签发 JWT（现状不变）。
+   * - mfaEnabled=true：生成一次性 mfaToken（purpose=login）→ { requiresMfa, mfaToken }。
+   * - mfaEnabled=false 且 requireMfa=true：生成一次性 mfaToken（purpose=bind，含 pendingSecret）→
+   *   { requiresMfa, requiresMfaBinding, mfaToken, secret, otpauthUrl }。
    */
-  async login(dto: LoginDto): Promise<AuthResponse> {
+  async login(dto: LoginDto): Promise<LoginResponse> {
     const employee = await this.employeeModel.findOne({
       email: dto.email.toLowerCase(),
       type: EmployeeType.HUMAN,
@@ -103,21 +149,203 @@ export class AuthService {
       throw new BadRequestException('账户已被暂停');
     }
 
-    // 生成Token
+    const mfaEnabled = !!employee.mfaEnabled;
+    const requireMfa = await this.systemSettingService.getBool(SETTING_REQUIRE_MFA, false);
+
+    // 未绑定且未强制：直接签发 JWT（向后兼容，行为不变）
+    if (!mfaEnabled && !requireMfa) {
+      const token = this.generateToken(employee);
+      this.logger.log(`Employee ${employee.name} logged in`);
+      return {
+        employee: this.toLoginEmployee(employee),
+        token,
+      };
+    }
+
+    // 需要二次验证：生成一次性 mfaToken
+    const purpose: 'login' | 'bind' = mfaEnabled ? 'login' : 'bind';
+    const mfaToken = crypto.randomBytes(32).toString('hex');
+    const payload: { employeeId: string; purpose: 'login' | 'bind'; pendingSecret?: string } = {
+      employeeId: employee.id,
+      purpose,
+    };
+
+    const response: MfaRequiredResponse = {
+      requiresMfa: true,
+      mfaToken,
+      employee: this.toLoginEmployee(employee),
+    };
+
+    if (purpose === 'bind') {
+      // 强制绑定：登录时生成待确认 secret + 二维码，由 loginMfa 确认后落库。
+      const pendingSecret = generateTotpSecret();
+      payload.pendingSecret = pendingSecret;
+      response.requiresMfaBinding = true;
+      response.secret = pendingSecret;
+      response.otpauthUrl = buildOtpauthUrl(pendingSecret, employee.email || employee.id, MFA_ISSUER);
+    }
+
+    await this.redisService.set(`auth:mfa:${mfaToken}`, JSON.stringify(payload), MFA_TOKEN_TTL_SECONDS);
+
+    return response;
+  }
+
+  /**
+   * 员工登录（两步协议第二步）：校验 6 位 TOTP 码，成功签发最终 JWT。
+   *
+   * - 锁定中：423 + 剩余秒数。
+   * - purpose=login：校验 code → 成功签发 JWT 并清零。
+   * - purpose=bind：校验 code → 落库 mfaSecret+mfaEnabled=true → 签发 JWT 并清零。
+   * - 失败：递增计数（前 3 次免费），第 4 次起锁定 (次数-3) 分钟。
+   */
+  async loginMfa(dto: LoginMfaDto): Promise<AuthResponse> {
+    const mfaToken = String(dto?.mfaToken || '').trim();
+    const code = String(dto?.code || '').trim();
+    if (!mfaToken) {
+      throw new BadRequestException('mfaToken 缺失');
+    }
+    if (!code) {
+      throw new BadRequestException('验证码缺失');
+    }
+
+    const raw = await this.redisService.get(`auth:mfa:${mfaToken}`);
+    if (!raw) {
+      throw new BadRequestException('验证已过期，请重新登录');
+    }
+
+    let payload: { employeeId: string; purpose: 'login' | 'bind'; pendingSecret?: string };
+    try {
+      payload = JSON.parse(raw);
+    } catch {
+      throw new BadRequestException('验证已过期，请重新登录');
+    }
+
+    const employee = await this.employeeModel
+      .findOne({ id: payload.employeeId, type: EmployeeType.HUMAN })
+      .exec();
+    if (!employee) {
+      throw new NotFoundException('员工不存在');
+    }
+
+    // 锁定检查
+    const lockRemaining = await this.getMfaLockRemaining(employee.id);
+    if (lockRemaining > 0) {
+      throw new HttpException(
+        { message: `尝试次数过多，请 ${lockRemaining} 秒后重试`, retryAfterSeconds: lockRemaining },
+        HTTP_STATUS_LOCKED,
+      );
+    }
+
+    const secret = payload.purpose === 'bind' ? payload.pendingSecret : employee.mfaSecret;
+    const valid = secret ? verifyTotp(secret, code, { window: 1 }) : false;
+
+    if (!valid) {
+      const failCount = await this.recordMfaFailure(employee.id);
+      if (failCount > MFA_FREE_ATTEMPTS) {
+        const lockSeconds = (failCount - MFA_FREE_ATTEMPTS) * 60;
+        await this.redisService.set(
+          `auth:mfa:lock:${employee.id}`,
+          String(Date.now() + lockSeconds * 1000),
+          lockSeconds,
+        );
+        throw new HttpException(
+          { message: `验证码错误次数过多，请 ${lockSeconds} 秒后重试`, retryAfterSeconds: lockSeconds },
+          HTTP_STATUS_LOCKED,
+        );
+      }
+      const remaining = MFA_FREE_ATTEMPTS - failCount;
+      throw new BadRequestException(`验证码错误，剩余 ${remaining} 次机会`);
+    }
+
+    // 校验成功：用后即焚 + 清零失败计数与锁定
+    await this.redisService.getdel(`auth:mfa:${mfaToken}`);
+    await this.clearMfaFailure(employee.id);
+
+    // 强制绑定：确认后落库
+    if (payload.purpose === 'bind' && !employee.mfaEnabled && payload.pendingSecret) {
+      employee.mfaSecret = payload.pendingSecret;
+      employee.mfaEnabled = true;
+      await employee.save();
+    }
+
     const token = this.generateToken(employee);
-
-    this.logger.log(`Employee ${employee.name} logged in`);
-
+    this.logger.log(`Employee ${employee.name} logged in (MFA)`);
     return {
-      employee: {
-        id: employee.id,
-        name: employee.name || '',
-        email: employee.email || '',
-        type: employee.type,
-        role: employee.role,
-      },
+      employee: this.toLoginEmployee(employee),
       token,
     };
+  }
+
+  /** 生成绑定二维码（个人中心，JWT 鉴权）。pending secret 存 Redis，TTL 10 分钟。 */
+  async generateMfa(employeeId: string): Promise<MfaGenerateResponse> {
+    const employee = await this.employeeModel
+      .findOne({ id: employeeId, type: EmployeeType.HUMAN })
+      .exec();
+    if (!employee) {
+      throw new NotFoundException('员工不存在');
+    }
+    if (employee.mfaEnabled) {
+      throw new BadRequestException('二次验证已开启');
+    }
+
+    const secret = generateTotpSecret();
+    const otpauthUrl = buildOtpauthUrl(secret, employee.email || employee.id, MFA_ISSUER);
+    await this.redisService.set(`auth:mfa:pending:${employeeId}`, secret, MFA_PENDING_TTL_SECONDS);
+    return { secret, otpauthUrl };
+  }
+
+  /** 确认绑定（个人中心，JWT 鉴权）。校验 pending secret 对应的 TOTP 码。 */
+  async confirmMfa(employeeId: string, code: string): Promise<{ mfaEnabled: boolean }> {
+    const employee = await this.employeeModel
+      .findOne({ id: employeeId, type: EmployeeType.HUMAN })
+      .exec();
+    if (!employee) {
+      throw new NotFoundException('员工不存在');
+    }
+    if (employee.mfaEnabled) {
+      throw new BadRequestException('二次验证已开启');
+    }
+
+    const pendingKey = `auth:mfa:pending:${employeeId}`;
+    const pendingSecret = await this.redisService.get(pendingKey);
+    if (!pendingSecret) {
+      throw new BadRequestException('绑定会话已过期，请重新生成二维码');
+    }
+    if (!verifyTotp(pendingSecret, code, { window: 1 })) {
+      throw new BadRequestException('验证码错误');
+    }
+
+    employee.mfaSecret = pendingSecret;
+    employee.mfaEnabled = true;
+    await employee.save();
+    await this.redisService.del(pendingKey);
+
+    return { mfaEnabled: true };
+  }
+
+  /** 解绑二次验证（需再次校验登录密码）。 */
+  async disableMfa(employeeId: string, password: string): Promise<{ mfaEnabled: boolean }> {
+    const employee = await this.employeeModel
+      .findOne({ id: employeeId, type: EmployeeType.HUMAN })
+      .exec();
+    if (!employee) {
+      throw new NotFoundException('员工不存在');
+    }
+    if (!employee.passwordHash) {
+      throw new BadRequestException('请先设置密码');
+    }
+
+    const valid = await this.verifyPassword(password, employee.passwordHash);
+    if (!valid) {
+      throw new BadRequestException('密码错误');
+    }
+
+    employee.mfaSecret = undefined;
+    employee.mfaEnabled = false;
+    await employee.save();
+    await this.redisService.del(`auth:mfa:pending:${employeeId}`);
+
+    return { mfaEnabled: false };
   }
 
   /**
@@ -365,6 +593,7 @@ export class AuthService {
     role?: string;
     tier?: string;
     passwordHash?: string;
+    mfaEnabled?: boolean;
   }): {
     id: string;
     name: string;
@@ -373,6 +602,7 @@ export class AuthService {
     role: string;
     tier: string;
     passwordSet: boolean;
+    mfaEnabled: boolean;
   } {
     return {
       id: employee.id,
@@ -382,7 +612,57 @@ export class AuthService {
       role: String(employee.role || ''),
       tier: employee.tier || 'employee',
       passwordSet: !!employee.passwordHash,
+      mfaEnabled: !!employee.mfaEnabled,
     };
+  }
+
+  /** 登录响应中的员工画像。 */
+  private toLoginEmployee(employee: {
+    id: string;
+    name?: string;
+    email?: string;
+    type: EmployeeType;
+    role?: string;
+    mfaEnabled?: boolean;
+  }): LoginEmployee {
+    return {
+      id: employee.id,
+      name: employee.name || '',
+      email: employee.email || '',
+      type: employee.type,
+      role: String(employee.role || ''),
+      mfaEnabled: !!employee.mfaEnabled,
+    };
+  }
+
+  /** 读取 MFA 锁定剩余秒数（0 表示未锁定）。 */
+  private async getMfaLockRemaining(employeeId: string): Promise<number> {
+    const raw = await this.redisService.get(`auth:mfa:lock:${employeeId}`);
+    if (!raw) {
+      return 0;
+    }
+    const deadline = Number(raw);
+    if (!Number.isFinite(deadline)) {
+      return 0;
+    }
+    const remaining = Math.ceil((deadline - Date.now()) / 1000);
+    return remaining > 0 ? remaining : 0;
+  }
+
+  /** 记录一次 MFA 校验失败，返回累计失败次数。 */
+  private async recordMfaFailure(employeeId: string): Promise<number> {
+    const failKey = `auth:mfa:fail:${employeeId}`;
+    const count = await this.redisService.incr(failKey);
+    if (count === 1) {
+      await this.redisService.expire(failKey, MFA_FAIL_TTL_SECONDS);
+    }
+    return count;
+  }
+
+  /** 清零失败计数与锁定。 */
+  private async clearMfaFailure(employeeId: string): Promise<void> {
+    await this.redisService.del(`auth:mfa:fail:${employeeId}`);
+    await this.redisService.del(`auth:mfa:lock:${employeeId}`);
   }
 
   /**
