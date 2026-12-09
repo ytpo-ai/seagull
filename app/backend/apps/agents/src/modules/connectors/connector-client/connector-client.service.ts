@@ -360,6 +360,6 @@ export class ConnectorClientService {
 
   private buildKeyPrefix(rawKey: string): string {
     const body = rawKey.slice(CONNECTOR_CLIENT_KEY_PREFIX.length);
-    return `${CONNECTOR_CLIENT_KEY_PREFIX}${body.slice(0, 8)}`;
+    return `${CONNECTOR_CLIENT_KEY_PREFIX}${body.slice(-4)}`;
   }
 }

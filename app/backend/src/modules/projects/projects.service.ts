@@ -440,7 +440,7 @@ export class ProjectsService {
   private generateApiKey(): { rawKey: string; keyHash: string; keyPrefix: string } {
     const rawKey = `sk-proj-${crypto.randomBytes(24).toString('hex')}`;
     const keyHash = crypto.createHash('sha256').update(rawKey).digest('hex');
-    const keyPrefix = rawKey.slice(0, 16) + '...';
+    const keyPrefix = `sk-proj-${rawKey.slice(-4)}`;
     return { rawKey, keyHash, keyPrefix };
   }
 

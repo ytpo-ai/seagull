@@ -360,7 +360,7 @@ const PersonalCenter: React.FC = () => {
                 <li key={client.clientId} className="flex items-center justify-between gap-3 px-3 py-2.5">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-gray-900">{client.name}</p>
-                    <p className="truncate font-mono text-xs text-gray-500">{client.keyPrefix}…</p>
+                    <p className="truncate font-mono text-xs text-gray-500">{client.keyPrefix}</p>
                     <p className="text-xs text-gray-400">
                       {client.isActive ? '有效' : '已吊销'}
                       {client.lastSeenAt ? ` · 最近使用 ${new Date(client.lastSeenAt).toLocaleString()}` : ''}
