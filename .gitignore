@@ -5,6 +5,8 @@ app/backend/dist
 app/frontend/dist
 
 # .gitignore 至少包含
+# macOS 目录元数据
+.DS_Store
 app/backend/.env
 app/backend/.env.development
 backups/
