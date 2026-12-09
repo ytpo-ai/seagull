@@ -15,7 +15,7 @@
 
 | 集合 | Schema 文件 | 说明 |
 |------|-------------|------|
-| `agent_skills` | `agent-skill.schema.ts` | 技能主表（name/slug/description/category/tags/projectId/status/metadata/content/promptTemplateRef/builtinForAllBots/deployToExecutor 等） |
+| `agent_skills` | `agent-skill.schema.ts` | 技能主表（name/slug/description/category/tags/projectId/status/metadata/content/promptTemplateRef/builtinForAllBots/deployToExecutor/activationTags 等） |
 | `agents` | `agent.schema.ts` | Agent 主表中的 `skills: string[]` 维护已启用 skillId |
 
 `agent_skills` 的状态语义：
@@ -30,15 +30,20 @@
 
 - `projectId`：空/缺省 = **全局 skill**（所有 Agent 可用）；有值 = **项目专属 skill**（仅归属该项目的场景使用）。
 
-内置与部署属性（前端创建/编辑可勾选，seed frontmatter 同名布尔）：
+内置与部署属性（系统属性：只进 DB、右区编辑；seed 文件从 frontmatter 顶层下沉到 `metadata` 子对象，解析器 `metadata` 读取并剥离）：
 
 - `builtinForAllBots`（全员 bot 默认内置）：seed 导入与界面创建 bot 时自动把该 skill 绑定并加入 `defaultActiveSkillIds`（含专属助理）。在 UI 中由 `false → true` 时立即回填现存全部 bot；`true → false` 不自动解绑（避免误删人工绑定，需到「Agent 绑定」Tab 手动解绑）。
 - `deployToExecutor`（部署到执行 Agent）：Rock 部署绑定了该 skill 的 bot 时，把该 skill 安装到执行器 skill 目录（dsh `~/.dsh/skills`、codex `~/.codex/skills`、opencode `~/.config/opencode/skills`）。云端通过 `GET /v1/bots/:agentBotId/deploy-skills` 暴露清单。
 - `category`：仅用于筛选/排序/memo 文本展示，无注入/激活语义；前端已隐藏（编辑不再回写，避免把未知值覆盖为 `general`），后端字段保留。
 
+标签与激活标签（PLAN-0293 起分离，不再混存在 `tags`）：
+
+- `tags`：只存**普通标签**（用于列表/目录展示与筛选、seed 检测比对）。
+- `activationTags`：独立字段，只存**激活标签** `{level}:{label}:{rule}`（`rule ∈ must/no/enable`），运行时按任务上下文 tags 逐层匹配决定是否注入正文；系统属性、不进 md frontmatter。
+
 目标演进（文档配置 + DB + Redis）：
 
-- `metadata`：用于技能识别、路由和列表展示的轻量元数据（frontmatter 映射）。
+- `metadata`：用于技能识别、路由和列表展示的轻量元数据（frontmatter 映射 + 非标准顶层字段折叠）。
 - `content`：技能正文（Markdown），仅在命中技能执行时按需加载。
 - `contentHash`/`contentUpdatedAt`：用于缓存失效与版本对齐。
 
@@ -57,7 +62,7 @@
     - content 加载失败时仅告警，不阻断任务执行（fail-open）。
    - 当前内置场景映射：
      - 会议执行与异常：`meeting-resilience`
-     - 场景化激活：由 skill 的激活标签 `{level}:{label}:{rule}`（`rule ∈ must/no/enable`）与任务上下文 tags 逐层匹配，**不依赖 `category`**
+     - 场景化激活：由 skill 的激活标签 `activationTags`（`{level}:{label}:{rule}`，`rule ∈ must/no/enable`）与任务上下文 tags 逐层匹配，**不依赖 `category`**
      - 通用运行时基线：`agent-runtime-baseline`
      - Before-Step 强制动作模板：`forced-action-template`
 7. 缓存策略：
@@ -131,6 +136,8 @@
 - `category` 已从前端隐藏（表单 / 列表列 / 筛选 / 排序全部移除），保存不再提交该字段（2026-12-08，见 PLAN-0287）。
 - 右上角「检测 Skills」→ 变更确认弹窗（默认全选、展示新增/更新与变更字段）→ 同步选中项；无变更时提示「已是最新」（2026-12-08，见 PLAN-0287）。
 - 创建/编辑表单提供「全员 bot 默认内置」「部署到执行 Agent」两个复选框，各带解释文案。
+- 编辑抽屉「编辑」Tab 与「新增 Skill」向导第二步重构为「左文档 + 右系统属性」两区；左区文档支持「全文 / 正文」双模式切换（全文 = 单个 md 编辑器含 frontmatter；正文 = 正文 md + 格式化信息 name/description/普通标签/metadata JSON），右区集中编辑项目/状态/内置/部署 + 激活标签编辑器（2026-12-10，见 PLAN-0293）。
+- 普通标签与激活标签拆分编辑：普通标签逗号分隔输入，激活标签用结构化编辑器（层级/关键词/规则）维护；保存后 `tags` 只余普通标签、`activationTags` 独立持久化，系统属性（项目/状态/内置/部署）只进右区、不进 md frontmatter（2026-12-10，见 PLAN-0293）。
 
 ---
 
@@ -146,4 +153,5 @@
 | [SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN](../plan/SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN.md) | [REQ-0095 Skill 创建体验重构](../requirement/REQ-0095_SKILL_CREATE_EXPERIENCE.md) | [待创建](../development/REQ-0095_DEVELOPMENT.md) | — |
 | [SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN](../plan/SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN.md) | [REQ-0096 Skill 页 UI 规范化](../requirement/REQ-0096_SKILL_UI_COMPLIANCE.md) | [待创建](../development/REQ-0096_DEVELOPMENT.md) | — |
 | [SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN](../plan/SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN.md) | [REQ-0097 Skill 生命周期 UI](../requirement/REQ-0097_SKILL_LIFECYCLE_UI.md) | [待创建](../development/REQ-0097_DEVELOPMENT.md) | — |
+| [SKILL_MD_EDITOR_PLAN](../plan/SKILL_MD_EDITOR_PLAN.md) | [REQ-0216 Skill 编辑体验重构](../requirement/REQ-0216_SKILL_MD_EDITOR.md) | [待创建](../development/REQ-0216_DEVELOPMENT.md) | — |
 | — | — | — | [2026-07-09-agent-skill-injection-truncation](../fix/2026-07-09-agent-skill-injection-truncation.md) |

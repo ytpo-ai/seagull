@@ -4,7 +4,6 @@ import { lookup } from 'dns/promises';
 import { promises as fs } from 'fs';
 import { existsSync } from 'fs';
 import * as path from 'path';
-import { SkillStatus } from '../../schemas/agent-skill.schema';
 
 export interface LoadedSkillDoc {
   filePath: string;
@@ -12,19 +11,18 @@ export interface LoadedSkillDoc {
   name?: string;
   description?: string;
   category?: string;
+  /** 普通标签（不含激活标签，激活标签独立成 activationTags DB 字段、不进 md frontmatter）。 */
   tags?: string[];
-  projectId?: string;
-  status?: SkillStatus;
   metadata?: Record<string, any>;
   content?: string;
   contentType: string;
   contentHash?: string;
   contentSize: number;
-  /** 全员 bot 默认内置（frontmatter 布尔，兼容 "true"/"false" 字符串）。 */
+  /** 全员 bot 默认内置（从 metadata 读取并剥离；seed 首次 insert 时作为 DB 初始值）。 */
   builtinForAllBots?: boolean;
-  /** 部署到执行 Agent（frontmatter 布尔，兼容 "true"/"false" 字符串）。 */
+  /** 部署到执行 Agent（从 metadata 读取并剥离；seed 首次 insert 时作为 DB 初始值）。 */
   deployToExecutor?: boolean;
-  /** 每 bot 身份模板（frontmatter 布尔）：部署时按 bot 数据渲染成 `bot-{no}`。 */
+  /** 每 bot 身份模板（从 metadata 读取并剥离）：部署时按 bot 数据渲染成 `bot-{no}`。 */
   perBotIdentity?: boolean;
 }
 
@@ -51,8 +49,7 @@ export function buildSkillSeedDoc(doc: LoadedSkillDoc): Record<string, unknown> 
     tags: Array.from(
       new Set((doc.tags || []).map((tag) => String(tag || '').trim()).filter(Boolean)),
     ),
-    ...(doc.projectId?.trim() ? { projectId: doc.projectId.trim() } : {}),
-    status: doc.status || 'active',
+    status: 'active',
     metadata: doc.metadata || {},
     metadataUpdatedAt: now,
     content,
@@ -67,7 +64,17 @@ export function buildSkillSeedDoc(doc: LoadedSkillDoc): Record<string, unknown> 
   };
 }
 
-export interface ParsedSkillContent extends Omit<LoadedSkillDoc, 'filePath'> {
+export interface ParsedSkillContent {
+  slug?: string;
+  name?: string;
+  description?: string;
+  category?: string;
+  tags?: string[];
+  metadata?: Record<string, any>;
+  content?: string;
+  contentType: string;
+  contentHash?: string;
+  contentSize: number;
   /** 导入源内容的 sha256（文件内容 / url 响应体 / 模板 content），供后续「检测更新」对比 */
   sourceHash: string;
   /** 原始完整 md（frontmatter + 正文），供编辑页展示/回写 */
@@ -141,13 +148,25 @@ export class SkillDocLoaderService {
     return loaded;
   }
 
-  /** 解析单段 skill 文档内容（供 /skills/parse 复用），返回字段 + sourceHash + raw。 */
+  /** 解析单段 skill 文档内容（供 /skills/parse 复用），返回文档字段 + sourceHash + raw（不含系统属性/flags）。 */
   parseContent(raw: string): ParsedSkillContent {
     const { frontmatter, content } = this.splitFrontmatter(raw);
     const sourceHash = createHash('sha256').update(raw).digest('hex');
     const doc = this.toLoadedSkillDoc('', frontmatter, content);
-    const { filePath: _filePath, ...rest } = doc;
-    return { ...rest, sourceHash, raw };
+    return {
+      slug: doc.slug,
+      name: doc.name,
+      description: doc.description,
+      category: doc.category,
+      tags: doc.tags,
+      metadata: doc.metadata,
+      content: doc.content,
+      contentType: doc.contentType,
+      contentHash: doc.contentHash,
+      contentSize: doc.contentSize,
+      sourceHash,
+      raw,
+    };
   }
 
   /** 三种来源（content / filePath / url）三选一解析，带安全防护。 */
@@ -443,11 +462,32 @@ export class SkillDocLoaderService {
 
   private toLoadedSkillDoc(filePath: string, frontmatter: Record<string, any>, content: string): LoadedSkillDoc {
     const contentHash = content ? createHash('sha256').update(content).digest('hex') : undefined;
-    const metadata = frontmatter.metadata && typeof frontmatter.metadata === 'object'
+    const rawMetadata = frontmatter.metadata && typeof frontmatter.metadata === 'object'
       ? { ...(frontmatter.metadata as Record<string, any>) }
       : {};
+
+    // 非标准 frontmatter 顶层字段折叠进 metadata（系统属性 status/projectId/flags 也一并折叠，稍后提取/剥离）。
+    const metadata = { ...rawMetadata };
+    const standardKeys = new Set(['slug', 'name', 'description', 'category', 'tags', 'contentType', 'metadata']);
+    for (const [key, value] of Object.entries(frontmatter)) {
+      if (standardKeys.has(key)) continue;
+      metadata[key] = value;
+    }
+
+    // 系统属性：只从 metadata 读取并剥离，不再读顶层 frontmatter。
+    const builtinForAllBots = this.normalizeBooleanFlag(metadata.builtinForAllBots);
+    const deployToExecutor = this.normalizeBooleanFlag(metadata.deployToExecutor);
+    const perBotIdentity = this.normalizeBooleanFlag(metadata.perBotIdentity);
+    delete metadata.builtinForAllBots;
+    delete metadata.deployToExecutor;
+    delete metadata.perBotIdentity;
+    // status/projectId/activationTags 属系统属性（右区编辑、DB 独有），不进文档 metadata。
+    delete metadata.status;
+    delete metadata.projectId;
+    delete metadata.activationTags;
+
     const tags = this.normalizeStringArray(frontmatter.tags)
-      || this.normalizeStringArray(metadata.tags)
+      || this.normalizeStringArray(rawMetadata.tags)
       || undefined;
 
     return {
@@ -457,16 +497,14 @@ export class SkillDocLoaderService {
       description: this.normalizeOptionalString(frontmatter.description),
       category: this.normalizeOptionalString(frontmatter.category),
       tags,
-      projectId: this.normalizeOptionalString(frontmatter.projectId),
-      status: this.normalizeStatus(frontmatter.status),
       metadata,
       content: content || undefined,
       contentType: this.normalizeOptionalString(frontmatter.contentType) || 'text/markdown',
       contentHash,
       contentSize: content ? Buffer.byteLength(content, 'utf8') : 0,
-      builtinForAllBots: this.normalizeBooleanFlag(frontmatter.builtinForAllBots),
-      deployToExecutor: this.normalizeBooleanFlag(frontmatter.deployToExecutor),
-      perBotIdentity: this.normalizeBooleanFlag(frontmatter.perBotIdentity),
+      builtinForAllBots,
+      deployToExecutor,
+      perBotIdentity,
     };
   }
 
@@ -493,18 +531,5 @@ export class SkillDocLoaderService {
       .map((item) => (typeof item === 'string' ? item.trim() : ''))
       .filter(Boolean);
     return normalized.length ? Array.from(new Set(normalized)) : undefined;
-  }
-
-  private normalizeStatus(value: unknown): SkillStatus | undefined {
-    if (
-      value !== 'active' &&
-      value !== 'experimental' &&
-      value !== 'deprecated' &&
-      value !== 'disabled' &&
-      value !== 'candidate'
-    ) {
-      return undefined;
-    }
-    return value;
   }
 }

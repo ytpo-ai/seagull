@@ -34,6 +34,13 @@ export class Skill {
   @Prop({ type: [String], default: [] })
   tags: string[];
 
+  /**
+   * 激活标签（独立于普通 tags）：`{level}:{label}:{rule}`（rule ∈ must/no/enable），
+   * 运行时按任务上下文 tags 逐层匹配决定是否注入正文。普通标签只存 `tags`，激活标签只存此字段。
+   */
+  @Prop({ type: [String], default: [] })
+  activationTags?: string[];
+
   /** 项目归属：空/缺省 = 全局 skill；有值 = 项目专属 skill */
   @Prop({ index: true })
   projectId?: string;

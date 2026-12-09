@@ -16,8 +16,7 @@ metadata:
     - connector
     - seagull
   risk_level: low
-status: active
-deployToExecutor: true
+  deployToExecutor: true
 ---
 
 # 研发 Worker 工作指导（默认激活）

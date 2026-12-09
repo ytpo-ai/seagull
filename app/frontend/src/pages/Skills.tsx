@@ -61,6 +61,7 @@ interface SkillFormPayload {
   name: string;
   description: string;
   tags: string[];
+  activationTags: string[];
   projectId?: string;
   status: Skill['status'];
   content: string;
@@ -125,9 +126,8 @@ interface ActivationTagDraft {
   rule: string;
 }
 
-function splitActivationTags(tags: string[]): { activation: ActivationTagDraft[]; plain: string[] } {
-  const activation: ActivationTagDraft[] = [];
-  const plain: string[] = [];
+function parseActivationTags(tags: string[]): ActivationTagDraft[] {
+  const result: ActivationTagDraft[] = [];
   for (const tag of tags || []) {
     const parts = String(tag || '').split(':');
     if (
@@ -136,37 +136,128 @@ function splitActivationTags(tags: string[]): { activation: ActivationTagDraft[]
       parts[1].trim().length > 0 &&
       (ACTIVATION_RULES as readonly string[]).includes(parts[2])
     ) {
-      activation.push({ level: parts[0], label: parts[1].trim(), rule: parts[2] });
-    } else if (String(tag || '').trim()) {
-      plain.push(String(tag).trim());
+      result.push({ level: parts[0], label: parts[1].trim(), rule: parts[2] });
     }
   }
-  return { activation, plain };
+  return result;
 }
 
-function joinTags(activation: ActivationTagDraft[], plainText: string): string[] {
-  const activationTags = activation
+function serializeActivationTags(activation: ActivationTagDraft[]): string[] {
+  return activation
     .filter((t) => /^[1-9]\d*$/.test(t.level) && t.label.trim().length > 0 && t.rule)
     .map((t) => `${t.level}:${t.label.trim()}:${t.rule}`);
-  const plainTags = plainText.split(',').map((s) => s.trim()).filter(Boolean);
-  return [...activationTags, ...plainTags];
 }
 
-const TagsEditor: React.FC<{ value: string[]; onChange: (tags: string[]) => void }> = ({ value, onChange }) => {
+/** 把完整 md 拆成 frontmatter 与正文（供双模式视图同步正文）。 */
+function splitMd(raw: string): { frontmatter: string; body: string } {
+  const normalized = String(raw || '').replace(/\r\n/g, '\n');
+  const lines = normalized.split('\n');
+  if (lines[0]?.trim() !== '---') return { frontmatter: '', body: normalized.trim() };
+  for (let i = 1; i < lines.length; i += 1) {
+    if (lines[i].trim() === '---') {
+      return {
+        frontmatter: lines.slice(0, i + 1).join('\n'),
+        body: lines.slice(i + 1).join('\n').trim(),
+      };
+    }
+  }
+  return { frontmatter: '', body: normalized.trim() };
+}
+
+function reassembleMd(frontmatter: string, body: string): string {
+  const fm = String(frontmatter || '').trim();
+  const b = String(body || '').trim();
+  if (!fm) return b;
+  return `${fm}\n\n${b}\n`;
+}
+
+function yamlScalar(value: unknown): string {
+  if (value === null || value === undefined) return 'null';
+  if (typeof value === 'boolean') return value ? 'true' : 'false';
+  if (typeof value === 'number') return String(value);
+  const s = String(value);
+  if (s === '' || /[:#\n"']/.test(s) || s !== s.trim()) return JSON.stringify(s);
+  return s;
+}
+
+/** 最小 YAML 序列化（对象/标量数组/嵌套对象），输出与后端 parseYamlLike 兼容。 */
+function yamlSerialize(value: unknown, indent: number): string {
+  const pad = '  '.repeat(indent);
+  if (Array.isArray(value)) {
+    if (value.length === 0) return `${pad}[]`;
+    return value
+      .map((item) => {
+        if (item && typeof item === 'object' && !Array.isArray(item)) {
+          const nested = yamlSerialize(item, indent + 1);
+          const lines = nested.split('\n');
+          return `${pad}- ${lines[0].trim()}\n${lines.slice(1).join('\n')}`;
+        }
+        return `${pad}- ${yamlScalar(item)}`;
+      })
+      .join('\n');
+  }
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (entries.length === 0) return `${pad}{}`;
+    return entries
+      .map(([k, v]) => {
+        if (v && typeof v === 'object') {
+          return `${pad}${k}:\n${yamlSerialize(v, indent + 1)}`;
+        }
+        return `${pad}${k}: ${yamlScalar(v)}`;
+      })
+      .join('\n');
+  }
+  return `${pad}${yamlScalar(value)}`;
+}
+
+const METADATA_BOOKKEEPING_KEYS = ['rawMd', 'importedFrom', 'sourceHash'];
+
+/** 剥离 metadata 里的 UI 簿记键（rawMd/importedFrom/sourceHash），只保留文档 metadata。 */
+function stripMetadataBookkeeping(metadata: Record<string, any> | undefined): Record<string, any> {
+  const result = { ...(metadata || {}) };
+  for (const key of METADATA_BOOKKEEPING_KEYS) delete result[key];
+  return result;
+}
+
+/** 用文档字段（name/description/普通标签/metadata + 正文）重序列化生成完整 md（frontmatter 不含系统属性）。 */
+function buildSkillMarkdown(fields: {
+  name: string;
+  description: string;
+  tags: string[];
+  metadata: Record<string, any>;
+  content: string;
+}): string {
+  const lines: string[] = ['---'];
+  lines.push(`name: ${yamlScalar(fields.name)}`);
+  lines.push(`description: ${yamlScalar(fields.description)}`);
+  if (fields.tags.length) {
+    lines.push('tags:');
+    fields.tags.forEach((t) => lines.push(`  - ${yamlScalar(t)}`));
+  }
+  const meta = stripMetadataBookkeeping(fields.metadata);
+  if (Object.keys(meta).length) {
+    lines.push('metadata:');
+    lines.push(yamlSerialize(meta, 1));
+  }
+  lines.push('---');
+  const frontmatter = lines.join('\n');
+  const body = String(fields.content || '').trim();
+  return body ? `${frontmatter}\n\n${body}\n` : `${frontmatter}\n`;
+}
+
+const ActivationTagsEditor: React.FC<{ value: string[]; onChange: (tags: string[]) => void }> = ({ value, onChange }) => {
   const [activation, setActivation] = useState<ActivationTagDraft[]>([]);
-  const [plainText, setPlainText] = useState('');
   const lastEmittedRef = useRef<string>('');
 
   useEffect(() => {
     const key = JSON.stringify(value);
     if (key === lastEmittedRef.current) return;
-    const { activation: a, plain } = splitActivationTags(value);
-    setActivation(a);
-    setPlainText(plain.join(','));
+    setActivation(parseActivationTags(value));
   }, [value]);
 
-  const emit = (nextActivation: ActivationTagDraft[], nextPlainText: string) => {
-    const joined = joinTags(nextActivation, nextPlainText);
+  const emit = (nextActivation: ActivationTagDraft[]) => {
+    const joined = serializeActivationTags(nextActivation);
     lastEmittedRef.current = JSON.stringify(joined);
     onChange(joined);
   };
@@ -174,19 +265,19 @@ const TagsEditor: React.FC<{ value: string[]; onChange: (tags: string[]) => void
   const updateActivation = (index: number, patch: Partial<ActivationTagDraft>) => {
     const next = activation.map((t, i) => (i === index ? { ...t, ...patch } : t));
     setActivation(next);
-    emit(next, plainText);
+    emit(next);
   };
 
   const removeActivation = (index: number) => {
     const next = activation.filter((_, i) => i !== index);
     setActivation(next);
-    emit(next, plainText);
+    emit(next);
   };
 
   const addActivation = () => {
     const next = [...activation, { level: '1', label: '', rule: 'must' }];
     setActivation(next);
-    emit(next, plainText);
+    emit(next);
   };
 
   return (
@@ -229,16 +320,80 @@ const TagsEditor: React.FC<{ value: string[]; onChange: (tags: string[]) => void
       ))}
 
       <Button variant="secondary" size="sm" onClick={addActivation}>+ 添加激活标签</Button>
+    </div>
+  );
+};
 
-      <div>
-        <span className="text-xs font-medium text-muted-foreground">普通标签</span>
-        <input
-          value={plainText}
-          onChange={(e) => { setPlainText(e.target.value); emit(activation, e.target.value); }}
-          className="mt-1 w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground"
-          placeholder="逗号分隔普通标签（如 meeting,discussion）"
-        />
-      </div>
+const PlainTagsEditor: React.FC<{ value: string[]; onChange: (tags: string[]) => void }> = ({ value, onChange }) => {
+  const [text, setText] = useState('');
+  const lastValueRef = useRef<string>('');
+
+  useEffect(() => {
+    const key = JSON.stringify(value || []);
+    if (key === lastValueRef.current) return;
+    setText((value || []).join(', '));
+  }, [value]);
+
+  const handleChange = (next: string) => {
+    setText(next);
+    const tags = next.split(',').map((s) => s.trim()).filter(Boolean);
+    lastValueRef.current = JSON.stringify(tags);
+    onChange(tags);
+  };
+
+  return (
+    <input
+      value={text}
+      onChange={(e) => handleChange(e.target.value)}
+      className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground"
+      placeholder="逗号分隔普通标签（如 meeting,discussion）"
+    />
+  );
+};
+
+const MetadataEditor: React.FC<{ value: Record<string, any>; onChange: (metadata: Record<string, any>) => void }> = ({ value, onChange }) => {
+  const [text, setText] = useState('');
+  const [error, setError] = useState('');
+  const lastValueRef = useRef<string>('');
+
+  useEffect(() => {
+    const key = JSON.stringify(stripMetadataBookkeeping(value));
+    if (key === lastValueRef.current) return;
+    setText(JSON.stringify(stripMetadataBookkeeping(value), null, 2));
+  }, [value]);
+
+  const handleChange = (next: string) => {
+    setText(next);
+    if (!next.trim()) {
+      lastValueRef.current = JSON.stringify({});
+      setError('');
+      onChange({});
+      return;
+    }
+    try {
+      const parsed = JSON.parse(next);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        lastValueRef.current = JSON.stringify(parsed);
+        setError('');
+        onChange(parsed);
+      } else {
+        setError('metadata 必须是 JSON 对象');
+      }
+    } catch {
+      setError('JSON 解析失败');
+    }
+  };
+
+  return (
+    <div>
+      <textarea
+        value={text}
+        onChange={(e) => handleChange(e.target.value)}
+        rows={5}
+        className="w-full rounded-md border border-border bg-card p-3 font-mono text-xs text-foreground"
+        placeholder='{"author":"opencode","version":"0.1.0"}'
+      />
+      {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
     </div>
   );
 };
@@ -905,10 +1060,11 @@ const SkillDetailDrawer: React.FC<{
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const [saveError, setSaveError] = useState('');
   const [form, setForm] = useState<SkillFormPayload>({
-    name: '', description: '', tags: [], status: 'active', content: '', metadata: {},
+    name: '', description: '', tags: [], activationTags: [], status: 'active', content: '', metadata: {},
     builtinForAllBots: false, deployToExecutor: false,
   });
   const [fullMd, setFullMd] = useState('');
+  const [docMode, setDocMode] = useState<'full' | 'body'>('full');
 
   const [agentSearch, setAgentSearch] = useState('');
   const [agentRoleFilter, setAgentRoleFilter] = useState('');
@@ -932,6 +1088,7 @@ const SkillDetailDrawer: React.FC<{
       name: skill.name,
       description: skill.description,
       tags: skill.tags || [],
+      activationTags: (skill as any).activationTags || [],
       projectId: skill.projectId || '',
       status: skill.status,
       content: skill.content || '',
@@ -940,6 +1097,7 @@ const SkillDetailDrawer: React.FC<{
       deployToExecutor: skill.deployToExecutor === true,
     });
     setFullMd(String((skill.metadata as any)?.rawMd || skill.content || ''));
+    setDocMode('full');
     setSaveError('');
   }, [skill?.id, skill]);
 
@@ -962,6 +1120,18 @@ const SkillDetailDrawer: React.FC<{
 
   const unboundAgents = filteredAgents.filter((agent) => !boundAgentIds.has(agent.id));
   const boundAgents = filteredAgents.filter((agent) => boundAgentIds.has(agent.id));
+
+  const switchDocMode = (mode: 'full' | 'body') => {
+    if (mode === docMode) return;
+    if (mode === 'full') {
+      const { frontmatter } = splitMd(fullMd);
+      setFullMd(reassembleMd(frontmatter, form.content));
+    } else {
+      const { body } = splitMd(fullMd);
+      setForm((prev) => ({ ...prev, content: body }));
+    }
+    setDocMode(mode);
+  };
 
   if (!open) return null;
 
@@ -1007,13 +1177,60 @@ const SkillDetailDrawer: React.FC<{
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <div className="flex flex-col">
-                <label className="mb-1 block text-xs font-medium text-muted-foreground">Skill 文档（完整 md）</label>
-                <textarea
-                  value={fullMd}
-                  onChange={(e) => setFullMd(e.target.value)}
-                  className="min-h-[440px] w-full flex-1 rounded-md border border-border bg-card p-3 font-mono text-sm text-foreground"
-                  placeholder="Markdown 完整文档（frontmatter + 正文）"
-                />
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="block text-xs font-medium text-muted-foreground">文档</label>
+                  <div className="flex items-center gap-1 rounded-md border border-border bg-muted/40 p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => switchDocMode('full')}
+                      className={`rounded px-2.5 py-1 text-xs ${docMode === 'full' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                    >
+                      全文
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => switchDocMode('body')}
+                      className={`rounded px-2.5 py-1 text-xs ${docMode === 'body' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                    >
+                      正文
+                    </button>
+                  </div>
+                </div>
+                {docMode === 'full' ? (
+                  <textarea
+                    value={fullMd}
+                    onChange={(e) => setFullMd(e.target.value)}
+                    className="min-h-[440px] w-full flex-1 rounded-md border border-border bg-card p-3 font-mono text-sm text-foreground"
+                    placeholder="Markdown 完整文档（frontmatter + 正文）"
+                  />
+                ) : (
+                  <div className="flex flex-col space-y-3">
+                    <textarea
+                      value={form.content}
+                      onChange={(e) => setForm({ ...form, content: e.target.value })}
+                      className="min-h-[220px] w-full rounded-md border border-border bg-card p-3 font-mono text-sm text-foreground"
+                      placeholder="正文（不含 frontmatter）"
+                    />
+                    <div className="space-y-3 rounded-md border border-border bg-muted/30 p-3">
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-muted-foreground">名称</label>
+                        <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground" placeholder="skill 名称" />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-muted-foreground">描述</label>
+                        <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground" rows={3} placeholder="描述" />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-muted-foreground">普通标签</label>
+                        <PlainTagsEditor value={form.tags} onChange={(tags) => setForm({ ...form, tags })} />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-muted-foreground">metadata（JSON）</label>
+                        <MetadataEditor value={form.metadata || {}} onChange={(metadata) => setForm({ ...form, metadata })} />
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
               <div className="space-y-3">
                 <div>
@@ -1024,30 +1241,21 @@ const SkillDetailDrawer: React.FC<{
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-muted-foreground">名称</label>
-                  <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground" placeholder="skill 名称" />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-muted-foreground">描述</label>
-                  <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground" rows={3} placeholder="描述" />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-muted-foreground">标签</label>
-                  <TagsEditor value={form.tags} onChange={(tags) => setForm({ ...form, tags })} />
-                </div>
-                <div>
                   <label className="mb-1 block text-xs font-medium text-muted-foreground">状态</label>
                   <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as Skill['status'] })} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground">
                     {statusOptions.map((status) => <option key={status} value={status}>{statusLabelMap[status]}</option>)}
                   </select>
                 </div>
+                <DeveloperFlagsEditor
+                  values={{ builtinForAllBots: form.builtinForAllBots, deployToExecutor: form.deployToExecutor }}
+                  onChange={(patch) => setForm({ ...form, ...patch })}
+                />
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-muted-foreground">激活标签</label>
+                  <ActivationTagsEditor value={form.activationTags} onChange={(activationTags) => setForm({ ...form, activationTags })} />
+                </div>
               </div>
             </div>
-
-            <DeveloperFlagsEditor
-              values={{ builtinForAllBots: form.builtinForAllBots, deployToExecutor: form.deployToExecutor }}
-              onChange={(patch) => setForm({ ...form, ...patch })}
-            />
 
             <div className="flex justify-end">
               <Button
@@ -1055,18 +1263,49 @@ const SkillDetailDrawer: React.FC<{
                 loading={saving}
                 onClick={async () => {
                   if (!skill) return;
-                  if (!form.name.trim() || !form.description.trim()) { setSaveError('名称和描述必填'); return; }
                   setSaveError('');
                   try {
-                    const parsed = await skillService.parseSkillDoc({ content: fullMd });
+                    const bookkeeping = {
+                      ...(form.metadata?.importedFrom ? { importedFrom: form.metadata.importedFrom } : {}),
+                      ...(form.metadata?.sourceHash ? { sourceHash: form.metadata.sourceHash } : {}),
+                    };
+                    let docPayload: Partial<Skill>;
+                    if (docMode === 'full') {
+                      if (!fullMd.trim()) { setSaveError('全文内容不能为空'); return; }
+                      const parsed = await skillService.parseSkillDoc({ content: fullMd });
+                      const name = (parsed.name || '').trim();
+                      const description = (parsed.description || '').trim();
+                      if (!name || !description) { setSaveError('frontmatter 的 name/description 必填'); return; }
+                      docPayload = {
+                        name,
+                        description,
+                        tags: parsed.tags || [],
+                        content: parsed.content || '',
+                        metadata: { ...(parsed.metadata || {}), rawMd: fullMd, ...bookkeeping },
+                      };
+                    } else {
+                      if (!form.name.trim() || !form.description.trim()) { setSaveError('名称和描述必填'); return; }
+                      const content = form.content || '';
+                      const finalRawMd = buildSkillMarkdown({
+                        name: form.name.trim(),
+                        description: form.description.trim(),
+                        tags: form.tags,
+                        metadata: form.metadata || {},
+                        content,
+                      });
+                      docPayload = {
+                        name: form.name.trim(),
+                        description: form.description.trim(),
+                        tags: form.tags,
+                        content,
+                        metadata: { ...stripMetadataBookkeeping(form.metadata), rawMd: finalRawMd, ...bookkeeping },
+                      };
+                    }
                     await onSave({
-                      name: form.name.trim(),
-                      description: form.description.trim(),
+                      ...docPayload,
                       projectId: form.projectId || undefined,
                       status: form.status,
-                      tags: form.tags,
-                      content: parsed.content || '',
-                      metadata: { ...(parsed.metadata || {}), rawMd: fullMd },
+                      activationTags: form.activationTags,
                       builtinForAllBots: form.builtinForAllBots,
                       deployToExecutor: form.deployToExecutor,
                     });
@@ -1160,10 +1399,11 @@ const SkillCreateWizard: React.FC<{
   const [url, setUrl] = useState('');
 
   const [form, setForm] = useState<SkillFormPayload>({
-    name: '', description: '', tags: [], status: 'active', content: '', metadata: {},
+    name: '', description: '', tags: [], activationTags: [], status: 'active', content: '', metadata: {},
     builtinForAllBots: false, deployToExecutor: false,
   });
   const [rawMd, setRawMd] = useState('');
+  const [docMode, setDocMode] = useState<'full' | 'body'>('full');
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -1186,7 +1426,8 @@ const SkillCreateWizard: React.FC<{
     setFileContent('');
     setUrl('');
     setRawMd('');
-    setForm({ name: '', description: '', tags: [], status: 'active', content: '', metadata: {}, builtinForAllBots: false, deployToExecutor: false });
+    setForm({ name: '', description: '', tags: [], activationTags: [], status: 'active', content: '', metadata: {}, builtinForAllBots: false, deployToExecutor: false });
+    setDocMode('full');
     setSelectedScene('');
     setSelectedRole('');
   }, [open]);
@@ -1199,16 +1440,12 @@ const SkillCreateWizard: React.FC<{
 
   if (!open) return null;
 
-  const applyParsed = (parsed: { name?: string; description?: string; tags?: string[]; projectId?: string; status?: Skill['status']; metadata?: Record<string, any>; content?: string; sourceHash: string; raw?: string; builtinForAllBots?: boolean; deployToExecutor?: boolean }, sourceMeta: Record<string, any>) => {
+  const applyParsed = (parsed: { name?: string; description?: string; tags?: string[]; metadata?: Record<string, any>; content?: string; sourceHash: string; raw?: string }, sourceMeta: Record<string, any>) => {
     setForm((prev) => ({
       ...prev,
       name: parsed.name || prev.name,
       description: parsed.description || prev.description,
-      ...(parsed.builtinForAllBots === true ? { builtinForAllBots: true } : {}),
-      ...(parsed.deployToExecutor === true ? { deployToExecutor: true } : {}),
       tags: parsed.tags || prev.tags,
-      projectId: parsed.projectId || prev.projectId || '',
-      status: parsed.status || 'active',
       content: parsed.content || prev.content,
       metadata: parsed.metadata || {},
     }));
@@ -1279,21 +1516,59 @@ const SkillCreateWizard: React.FC<{
 
   const roleOptions = selectedScene ? (sceneRoleMap[selectedScene] || []) : [];
 
+  const switchDocMode = (mode: 'full' | 'body') => {
+    if (mode === docMode) return;
+    if (mode === 'full') {
+      const { frontmatter } = splitMd(rawMd);
+      setRawMd(reassembleMd(frontmatter, form.content));
+    } else {
+      const { body } = splitMd(rawMd);
+      setForm((prev) => ({ ...prev, content: body }));
+    }
+    setDocMode(mode);
+  };
+
   const handleSubmit = () => {
-    if (!form.name.trim() || !form.description.trim()) { setParseError('名称和描述必填'); return; }
-    const metadata = {
-      ...(form.metadata || {}),
-      ...(rawMd ? { rawMd } : {}),
-      ...(importedFrom ? { importedFrom: { ...importedFrom, sourceHash, importedAt: new Date().toISOString() } } : {}),
-    };
-    onSubmit({
-      ...form,
-      name: form.name.trim(),
-      description: form.description.trim(),
-      projectId: form.projectId || undefined,
-      tags: form.tags,
-      metadata,
-    });
+    const bookkeeping = importedFrom
+      ? { importedFrom: { ...importedFrom, sourceHash, importedAt: new Date().toISOString() } }
+      : {};
+    let payload: SkillFormPayload & { name: string; description: string };
+    if (docMode === 'full') {
+      if (!rawMd.trim()) { setParseError('全文内容不能为空'); return; }
+      const { body } = splitMd(rawMd);
+      const name = form.name.trim() || 'untitled';
+      const description = form.description.trim() || name;
+      payload = {
+        ...form,
+        name,
+        description,
+        projectId: form.projectId || undefined,
+        tags: form.tags,
+        activationTags: form.activationTags,
+        content: body,
+        metadata: { ...stripMetadataBookkeeping(form.metadata), rawMd, ...bookkeeping },
+      };
+    } else {
+      if (!form.name.trim() || !form.description.trim()) { setParseError('名称和描述必填'); return; }
+      const finalRawMd = buildSkillMarkdown({
+        name: form.name.trim(),
+        description: form.description.trim(),
+        tags: form.tags,
+        metadata: form.metadata || {},
+        content: form.content || '',
+      });
+      payload = {
+        ...form,
+        name: form.name.trim(),
+        description: form.description.trim(),
+        projectId: form.projectId || undefined,
+        tags: form.tags,
+        activationTags: form.activationTags,
+        content: form.content || '',
+        metadata: { ...stripMetadataBookkeeping(form.metadata), rawMd: finalRawMd, ...bookkeeping },
+      };
+    }
+    onSubmit(payload);
   };
 
   return (
@@ -1363,13 +1638,60 @@ const SkillCreateWizard: React.FC<{
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto px-6 py-5 lg:grid-cols-2">
               <div className="flex flex-col">
-                <label className="mb-1 block text-xs font-medium text-muted-foreground">文档编辑（完整 md）</label>
-                <textarea
-                  value={rawMd}
-                  onChange={(e) => setRawMd(e.target.value)}
-                  className="min-h-[60vh] w-full flex-1 rounded-md border border-border bg-card p-3 font-mono text-sm text-foreground"
-                  placeholder="Markdown 完整文档"
-                />
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="block text-xs font-medium text-muted-foreground">文档编辑</label>
+                  <div className="flex items-center gap-1 rounded-md border border-border bg-muted/40 p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => switchDocMode('full')}
+                      className={`rounded px-2.5 py-1 text-xs ${docMode === 'full' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                    >
+                      全文
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => switchDocMode('body')}
+                      className={`rounded px-2.5 py-1 text-xs ${docMode === 'body' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                    >
+                      正文
+                    </button>
+                  </div>
+                </div>
+                {docMode === 'full' ? (
+                  <textarea
+                    value={rawMd}
+                    onChange={(e) => setRawMd(e.target.value)}
+                    className="min-h-[60vh] w-full flex-1 rounded-md border border-border bg-card p-3 font-mono text-sm text-foreground"
+                    placeholder="Markdown 完整文档"
+                  />
+                ) : (
+                  <div className="flex flex-col space-y-3">
+                    <textarea
+                      value={form.content}
+                      onChange={(e) => setForm({ ...form, content: e.target.value })}
+                      className="min-h-[30vh] w-full rounded-md border border-border bg-card p-3 font-mono text-sm text-foreground"
+                      placeholder="正文（不含 frontmatter）"
+                    />
+                    <div className="space-y-3 rounded-md border border-border bg-muted/30 p-3">
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-muted-foreground">名称 *</label>
+                        <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground" placeholder="skill 名称" />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-muted-foreground">描述 *</label>
+                        <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground" rows={3} placeholder="描述" />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-muted-foreground">普通标签</label>
+                        <PlainTagsEditor value={form.tags} onChange={(tags) => setForm({ ...form, tags })} />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-muted-foreground">metadata（JSON）</label>
+                        <MetadataEditor value={form.metadata || {}} onChange={(metadata) => setForm({ ...form, metadata })} />
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
               <div className="space-y-3">
                 <div>
@@ -1378,18 +1700,6 @@ const SkillCreateWizard: React.FC<{
                     <option value="">全局</option>
                     {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
                   </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-muted-foreground">名称 *</label>
-                  <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground" placeholder="skill 名称" />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-muted-foreground">描述 *</label>
-                  <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground" rows={3} placeholder="描述" />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-muted-foreground">标签</label>
-                  <TagsEditor value={form.tags} onChange={(tags) => setForm({ ...form, tags })} />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-muted-foreground">状态</label>
@@ -1401,6 +1711,10 @@ const SkillCreateWizard: React.FC<{
                   values={{ builtinForAllBots: form.builtinForAllBots, deployToExecutor: form.deployToExecutor }}
                   onChange={(patch) => setForm({ ...form, ...patch })}
                 />
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-muted-foreground">激活标签</label>
+                  <ActivationTagsEditor value={form.activationTags} onChange={(activationTags) => setForm({ ...form, activationTags })} />
+                </div>
                 {importedFrom && (
                   <p className="rounded-md border border-border bg-muted px-3 py-2 text-xs text-muted-foreground">
                     来源：{importedFrom.source === 'file' ? `本地文件 ${importedFrom.path}` : importedFrom.source === 'url' ? importedFrom.url : `prompt 库 ${importedFrom.scene}/${importedFrom.role}`}

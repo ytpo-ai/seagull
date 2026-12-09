@@ -68,13 +68,9 @@ export const skillService = {
     description?: string;
     category?: string;
     tags?: string[];
-    projectId?: string;
-    status?: Skill['status'];
     metadata?: Record<string, any>;
     content?: string;
     contentType?: string;
-    builtinForAllBots?: boolean;
-    deployToExecutor?: boolean;
     sourceHash: string;
     raw?: string;
   }> {

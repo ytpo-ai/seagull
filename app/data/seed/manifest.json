@@ -1,5 +1,5 @@
 {
-  "version": 11,
+  "version": 12,
   "changelog": [
     {
       "version": 10,
@@ -19,6 +19,16 @@
       "changes": [
         "rock-onboarding：补充 --version 返回非零/报错视为未安装的判定",
         "rock-onboarding：metadata.version 0.1.0 → 0.2.0"
+      ]
+    },
+    {
+      "version": 12,
+      "title": "Skill 激活标签独立 + 系统属性下沉 metadata",
+      "severity": "strong-recommended",
+      "impact": "不升级：存量 skill 的激活标签仍混存在 tags 里、系统属性仍可能留在 md frontmatter，编辑体验与运行时按 activationTags 激活不生效；不影响既有功能运行。",
+      "changes": [
+        "agent_skills 新增 activationTags 字段，tags 只余普通标签（运行时激活匹配改读 activationTags）",
+        "seed skill 的 status / deployToExecutor / builtinForAllBots / perBotIdentity 移出 frontmatter 顶层、系统属性下沉到 metadata"
       ]
     }
   ],

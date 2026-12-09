@@ -16,7 +16,6 @@ metadata:
     - connector
     - rock
   risk_level: medium
-status: active
 ---
 
 # opencode 执行器：检测 / 监测 / 调试 / 安装启动

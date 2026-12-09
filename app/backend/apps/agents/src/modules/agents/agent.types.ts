@@ -114,6 +114,8 @@ export interface EnabledAgentSkillContext {
   description: string;
   category?: string;
   tags: string[];
+  /** 激活标签（独立于 tags）：`{level}:{label}:{rule}`，运行时按上下文逐层匹配决定是否注入正文。 */
+  activationTags?: string[];
   proficiencyLevel: 'beginner' | 'intermediate' | 'advanced' | 'expert';
 }
 

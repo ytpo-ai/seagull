@@ -2329,6 +2329,7 @@ export class AgentExecutorService {
       description: skill.description,
       category: skill.category,
       tags: skill.tags || [],
+      activationTags: skill.activationTags || [],
       proficiencyLevel: 'beginner',
     }));
 

@@ -191,6 +191,101 @@ describe('SkillService', () => {
     expect(skillModel.create).not.toHaveBeenCalled();
   });
 
+  it('stores activationTags separately from tags on create', async () => {
+    const { service, skillModel } = createService();
+    skillModel.create.mockImplementation(async (payload: any) => ({ ...payload }));
+
+    const created = await service.createSkill({
+      name: 'Tagged',
+      description: 'desc',
+      tags: ['onboarding', 'meeting'],
+      activationTags: ['1:rock:must'],
+    });
+
+    expect(created.tags).toEqual(['onboarding', 'meeting']);
+    expect(created.activationTags).toEqual(['1:rock:must']);
+  });
+
+  it('does not flag seed change when only system properties differ', async () => {
+    const { service, skillModel, skillDocLoaderService } = createService();
+    skillDocLoaderService.loadDocs.mockResolvedValueOnce([
+      {
+        filePath: '/repo/app/data/seed/skills/rd-worker.md',
+        name: 'RD Worker',
+        slug: 'rd-worker',
+        description: 'desc',
+        category: 'general',
+        tags: ['rd-worker'],
+        metadata: { author: 'test' },
+        deployToExecutor: true,
+        content: '# body',
+        contentType: 'text/markdown',
+        contentHash: 'hash-a',
+        contentSize: 6,
+      },
+    ]);
+    skillModel.find.mockReturnValue(
+      queryResult([
+        {
+          slug: 'rd-worker',
+          name: 'RD Worker',
+          description: 'desc',
+          category: 'general',
+          tags: ['rd-worker'],
+          status: 'active',
+          metadata: { author: 'test' },
+          deployToExecutor: false,
+          content: '# body',
+          contentType: 'text/markdown',
+          contentHash: 'hash-a',
+          contentSize: 6,
+        },
+      ]),
+    );
+
+    const result = await service.detectSkillDocChanges();
+
+    expect(result.unchanged).toBe(1);
+    expect(result.changes).toEqual([]);
+  });
+
+  it('sync update path does not overwrite system properties', async () => {
+    const { service, skillModel, agentModel, skillDocLoaderService } = createService();
+    skillDocLoaderService.loadDocs.mockResolvedValueOnce([
+      {
+        filePath: '/repo/app/data/seed/skills/rd-worker.md',
+        name: 'RD Worker',
+        slug: 'rd-worker',
+        description: 'desc',
+        category: 'general',
+        tags: ['rd-worker'],
+        metadata: { author: 'test' },
+        deployToExecutor: true,
+        content: '# body new',
+        contentType: 'text/markdown',
+        contentHash: 'hash-new',
+        contentSize: 9,
+      },
+    ]);
+    skillModel.findOne.mockReturnValue(
+      queryResult({ id: 's-rd', slug: 'rd-worker', content: '# body old', contentHash: 'hash-old' }),
+    );
+    let capturedUpdatePayload: any;
+    skillModel.findOneAndUpdate.mockImplementation((_query: any, payload: any) => {
+      capturedUpdatePayload = payload;
+      return queryResult({ ...payload, id: 's-rd' });
+    });
+    agentModel.find.mockReturnValue(queryResult([]));
+
+    const result = await service.syncSkillDocsToDb();
+
+    expect(result.updated).toBe(1);
+    expect(capturedUpdatePayload).not.toHaveProperty('status');
+    expect(capturedUpdatePayload).not.toHaveProperty('deployToExecutor');
+    expect(capturedUpdatePayload).not.toHaveProperty('builtinForAllBots');
+    expect(capturedUpdatePayload).not.toHaveProperty('perBotIdentity');
+  });
+
   it('syncs only the selected slugs', async () => {
     const { service, skillModel, skillDocLoaderService } = createService();
     skillDocLoaderService.loadDocs.mockResolvedValueOnce([

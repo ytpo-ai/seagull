@@ -17,7 +17,6 @@ metadata:
     - connector
     - rock
   risk_level: medium
-status: active
 ---
 
 # 执行器服务通信通道调试（dsh / opencode）

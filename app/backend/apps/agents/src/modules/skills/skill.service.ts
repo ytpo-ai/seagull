@@ -20,6 +20,7 @@ interface CreateSkillInput {
   description: string;
   category?: string;
   tags?: string[];
+  activationTags?: string[];
   projectId?: string;
   status?: SkillStatus;
   metadata?: Record<string, any>;
@@ -85,6 +86,9 @@ export interface SkillDocChangeSet {
   changes: SkillDocChange[];
 }
 
+/** seed 同步 update 路径不回写的系统属性字段（insert 时作为初始默认值写入）。 */
+const SEED_SYSTEM_PROPERTY_KEYS = ['status', 'builtinForAllBots', 'deployToExecutor', 'perBotIdentity'] as const;
+
 @Injectable()
 export class SkillService {
   private readonly logger = new Logger(SkillService.name);
@@ -119,6 +123,7 @@ export class SkillService {
       description: payload.description.trim(),
       category: payload.category?.trim() || 'general',
       tags: this.uniqueStrings(payload.tags || []),
+      activationTags: this.uniqueStrings(payload.activationTags || []),
       projectId: payload.projectId?.trim() || undefined,
       status: payload.status || 'active',
       metadata: payload.metadata || {},
@@ -274,6 +279,14 @@ export class SkillService {
     }
     if (updates.tags) {
       updatePayload.tags = this.uniqueStrings(updates.tags);
+    }
+    if (Object.prototype.hasOwnProperty.call(updates, 'activationTags')) {
+      const activationTags = this.uniqueStrings(Array.isArray(updates.activationTags) ? updates.activationTags : []);
+      if (activationTags.length) {
+        updatePayload.activationTags = activationTags;
+      } else {
+        updatePayload.$unset = { ...(updatePayload.$unset || {}), activationTags: 1 };
+      }
     }
     if (Object.prototype.hasOwnProperty.call(updates, 'projectId')) {
       const nextProjectId = String(updates.projectId || '').trim();
@@ -635,6 +648,7 @@ export class SkillService {
       status: skill.status,
       category: skill.category,
       tags: skill.tags || [],
+      activationTags: skill.activationTags || [],
       metadata: skill.metadata || {},
       builtinForAllBots: skill.builtinForAllBots === true,
       deployToExecutor: skill.deployToExecutor === true,
@@ -812,7 +826,12 @@ export class SkillService {
         return { inserted: 0, updated: 0, skipped: 1, failed: 0, slug, skillId: existed.id, builtinForAllBots };
       }
 
-      const updated = await this.skillModel.findOneAndUpdate({ id: existed.id }, payload, { new: true }).exec();
+      // update 只回写文档字段（系统属性 DB 为准、右区编辑，不回写 seed 默认值）。
+      const docPayload: Record<string, any> = { ...payload };
+      for (const key of SEED_SYSTEM_PROPERTY_KEYS) {
+        delete docPayload[key];
+      }
+      const updated = await this.skillModel.findOneAndUpdate({ id: existed.id }, docPayload, { new: true }).exec();
       if (!updated) {
         return { inserted: 0, updated: 0, skipped: 0, failed: 1, slug, builtinForAllBots };
       }
@@ -837,7 +856,7 @@ export class SkillService {
     }
   }
 
-  /** 比对 seed 文档与库内记录，返回发生变化的字段（内容 / 元数据 / 两个开发者属性）。 */
+  /** 比对 seed 文档与库内记录，只返回发生变化的文档字段（系统属性 status/projectId/flags/activationTags 不参与比对，避免误报）。 */
   private collectChangedFields(existed: SkillDocument | Record<string, any>, next: Record<string, any>): string[] {
     const changed: string[] = [];
     const pushIf = (field: string, isChanged: boolean) => {
@@ -849,13 +868,8 @@ export class SkillService {
     }
     pushIf('tags', JSON.stringify(this.uniqueStrings(((existed as any).tags || []).map((tag: any) => String(tag || ''))))
       !== JSON.stringify(this.uniqueStrings((next.tags || []).map((tag: any) => String(tag || '')))));
-    pushIf('projectId', String((existed as any).projectId ?? '') !== String(next.projectId ?? ''));
-    pushIf('status', String((existed as any).status ?? '') !== String(next.status ?? ''));
     pushIf('contentSize', Number((existed as any).contentSize ?? 0) !== Number(next.contentSize ?? 0));
     pushIf('metadata', JSON.stringify((existed as any).metadata || {}) !== JSON.stringify(next.metadata || {}));
-    pushIf('builtinForAllBots', ((existed as any).builtinForAllBots === true) !== (next.builtinForAllBots === true));
-    pushIf('deployToExecutor', ((existed as any).deployToExecutor === true) !== (next.deployToExecutor === true));
-    pushIf('perBotIdentity', ((existed as any).perBotIdentity === true) !== (next.perBotIdentity === true));
 
     return changed;
   }

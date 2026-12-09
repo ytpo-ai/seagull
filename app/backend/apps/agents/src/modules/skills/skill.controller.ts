@@ -74,6 +74,7 @@ export class SkillController {
       description: string;
       category?: string;
       tags?: string[];
+      activationTags?: string[];
       projectId?: string;
       status?: SkillStatus;
       metadata?: Record<string, any>;

@@ -235,6 +235,7 @@
 | REQ-0213 | AGENT_TOOL | [删除 Agent.permissions（字段 + 代码逻辑）](./REQ-0213_REMOVE_AGENT_PERMISSIONS.md) | done | [REQ-0213_DEVELOPMENT](../development/REQ-0213_DEVELOPMENT.md) | [TOOL_MANAGEMENT_BUILTIN_AND_UPDATE_PLAN](../plan/TOOL_MANAGEMENT_BUILTIN_AND_UPDATE_PLAN.md) |
 | REQ-0214 | AGENT_BOT | [项目 slug + 三执行器部署 env 键/MCP server 名用工号（对外不暴露内部 id）](./REQ-0214_PROJECT_SLUG_AND_EXECUTOR_NO_KEYS.md) | done | — | [AGENT_BOT_IDENTITY_STABILIZATION_PLAN](../plan/AGENT_BOT_IDENTITY_STABILIZATION_PLAN.md) |
 | REQ-0215 | SYSTEM_BOOTSTRAP | [非阻断式 seed 升级提示（导航条提示 + changelog 变化详情 + 建议级别）](./REQ-0215_SEED_UPGRADE_NOTICE.md) | draft | — | [SEED_UPGRADE_NOTICE_PLAN](../plan/SEED_UPGRADE_NOTICE_PLAN.md) |
+| REQ-0216 | AGENT_SKILL | [Skill 编辑体验重构（Markdown 双模式 + 系统属性分离 + 激活标签独立）](./REQ-0216_SKILL_MD_EDITOR.md) | draft | — | [SKILL_MD_EDITOR_PLAN](../plan/SKILL_MD_EDITOR_PLAN.md) |
 
-**合计**：215 条 requirement（REQ-0001 ~ REQ-0215）。下一个可用编号：`REQ-0216`。
+**合计**：216 条 requirement（REQ-0001 ~ REQ-0216）。下一个可用编号：`REQ-0217`。
 

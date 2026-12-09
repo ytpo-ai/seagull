@@ -15,7 +15,6 @@ metadata:
     - connector
     - rock
   risk_level: low
-status: active
 ---
 
 # Rock 入职引导：检测并安装缺失的 agent 工具

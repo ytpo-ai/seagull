@@ -15,7 +15,6 @@ metadata:
     - connector
     - rock
   risk_level: medium
-status: active
 ---
 
 # claude-code 执行器：检测 / 调试 / 安装启动

@@ -13,7 +13,7 @@ interface LeveledActivationTag {
 @Injectable()
 export class ContextStrategyService {
   /**
-   * 解析 skill.tags 中的激活标签，格式：`{level}:{label}:{rule}`
+   * 解析激活标签，格式：`{level}:{label}:{rule}`
    *
    * 示例:
    *   "1:rock:must" → { level: 1, label: 'rock', rule: 'must' }
@@ -149,7 +149,7 @@ export class ContextStrategyService {
         // 未传 tags → 全部激活
         return true;
       }
-      const activationTags = this.parseLeveledActivationTags(skill.tags || []);
+      const activationTags = this.parseLeveledActivationTags(skill.activationTags || []);
       if (activationTags.length === 0) {
         // skill 无 activation tags → 不激活
         return false;
