@@ -15,7 +15,7 @@
 
 | 集合 | Schema 文件 | 说明 |
 |------|-------------|------|
-| `agent_skills` | `agent-skill.schema.ts` | 技能主表（name/slug/description/category/tags/projectId/status/metadata/content/promptTemplateRef/builtinForAllBots/deployToExecutor 等） |
+| `agent_skills` | `agent-skill.schema.ts` | 技能主表（name/slug/description/category/tags/projectId/status/metadata/content/promptTemplateRef/builtinForAllBots/deployToExecutor/activationTags 等） |
 | `agents` | `agent.schema.ts` | Agent 主表中的 `skills: string[]` 维护已启用 skillId |
 
 `agent_skills` 的状态语义：
@@ -146,4 +146,5 @@
 | [SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN](../plan/SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN.md) | [REQ-0095 Skill 创建体验重构](../requirement/REQ-0095_SKILL_CREATE_EXPERIENCE.md) | [待创建](../development/REQ-0095_DEVELOPMENT.md) | — |
 | [SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN](../plan/SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN.md) | [REQ-0096 Skill 页 UI 规范化](../requirement/REQ-0096_SKILL_UI_COMPLIANCE.md) | [待创建](../development/REQ-0096_DEVELOPMENT.md) | — |
 | [SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN](../plan/SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN.md) | [REQ-0097 Skill 生命周期 UI](../requirement/REQ-0097_SKILL_LIFECYCLE_UI.md) | [待创建](../development/REQ-0097_DEVELOPMENT.md) | — |
+| [SKILL_MD_EDITOR_PLAN](../plan/SKILL_MD_EDITOR_PLAN.md) | [REQ-0216 Skill 编辑体验重构](../requirement/REQ-0216_SKILL_MD_EDITOR.md) | [待创建](../development/REQ-0216_DEVELOPMENT.md) | — |
 | — | — | — | [2026-07-09-agent-skill-injection-truncation](../fix/2026-07-09-agent-skill-injection-truncation.md) |
