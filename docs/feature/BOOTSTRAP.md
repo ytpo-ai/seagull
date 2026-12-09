@@ -16,15 +16,15 @@
 
 ### 目标
 
-把系统「首次启动初始化」与「seed 数据/格式变化后的迁移」从手动脚本升级为**前端引导 + 后端 worker 执行**的可观测流程：
+把系统「首次启动初始化」与「seed 数据/格式变化后的升级」从手动脚本升级为**可观测流程**：首次启动走「前端 Setup 引导 + 后端 worker 执行」；seed 版本变化走「导航条非阻断升级提示」，由管理员决定是否迁移。
 
-- 启动后检测三态：`uninitialized`（首次启动）/ `migration_needed`（manifest 版本落后）/ `ready`。
+- 启动后检测三态：`uninitialized`（首次启动）/ `migrating`（manifest 版本落后，非阻断）/ `ready`。
 - 首次启动分步引导：管理员账号 → 模型库同步（按渠道白名单过滤导入 + 进度展示）→ 渠道（DeepSeek 默认 + 多协议端点 + 全量模型库选默认模型）→ 团队模版（内置工具 → 内置 skill → 角色 → 半成品 bot；专属助理绑定管理员并设为全局模版，展示 bot 卡片）→ Onboarding 数据（示例项目 + 打卡任务）→ 引导工作总结页（「知晓，去登录」）。
 - 种子数据与脚本分离：数据落 `app/data/seed/`（JSON + 全局 manifest 版本号），脚本只负责「读数据 → 写库」。
 
 ### 数据结构
 
-- `app/data/seed/manifest.json`：`{ "version": <int>, "bundles": [...] }`，全局单版本号，版本递增即触发迁移。
+- `app/data/seed/manifest.json`：`{ "version": <int>, "changelog": [...], "bundles": {...} }`，全局单版本号，版本递增即触发「seed 升级提示」；`changelog` 每条含 `version/title/severity/impact/changes`，`severity` ∈ `required`(必须)/`strong-recommended`(强烈建议)/`recommended`(建议)/`optional`(可以升级)。
 - `app/data/seed/teams/<team-code>/roles.json` + `bot.json`：团队模版（角色 code/name/tier/tools/skills/defaultActiveSkillIds/permissions/promptTemplate + 半成品 bot 定义，bot 含独立 name + isActive）。
 - `app/data/seed/models/model-catalog.json`：模型库本地化快照（导入时按白名单过滤）。
 - `app/data/seed/models/provider-whitelist.json`：模型外部渠道白名单（21 渠道），`stepModelsInit` 只导入白名单内渠道的模型。
@@ -37,14 +37,22 @@
 ### 核心逻辑
 
 ```
-前端 Setup 向导
-  └─> POST /api/bootstrap/commands  (下发初始化指令)
-        └─> Redis 队列 bootstrap:command:queue
-              └─> bootstrap-worker (独立常驻进程) brpop 消费
-                    ├─> 分步执行：admin.init / models.init / channels.init / roles-tools-bots.init / onboarding-data.init
-                    ├─> 更新 system_bootstrap 状态 + 进度
-                    └─> publish 进度到 bootstrap:progress
-  <─ 前端轮询 GET /api/bootstrap/status / 订阅 progress 展示进度
+首次启动（uninitialized）
+  前端 Setup 向导
+    └─> POST /api/bootstrap/commands  (下发初始化指令)
+          └─> Redis 队列 bootstrap:command:queue
+                └─> bootstrap-worker (独立常驻进程) brpop 消费
+                      ├─> 分步执行：admin.init / models.init / channels.init / roles-tools-bots.init / onboarding-data.init
+                      ├─> 更新 system_bootstrap 状态 + 进度
+                      └─> publish 进度到 bootstrap:progress
+    <─ 前端轮询 GET /api/bootstrap/status / 订阅 progress 展示进度
+
+seed 版本变化（migrating，非阻断）
+  GET /api/bootstrap/status 返回 upgrade（pending 变更 + 建议级别）
+    └─> 导航条 SeedUpgradeNotice（仅管理员）提示
+          └─> 点击弹窗：查看各版本 title/severity/impact/changes + 建议级别
+                └─> 「立即迁移」→ onboarding-data.init（worker 重灌 seed + 回填版本号）
+                      └─> 轮询 status 直到 ready → 提示消失
 ```
 
 ## 2. 需求追溯
@@ -66,5 +74,5 @@
 
 ## 4. 相关代码文件
 
-- 后端：`app/backend/scripts/bootstrap/`（worker + 步骤实现 + 加载器）、`app/data/seed/`、`system_bootstrap` schema。
-- 前端：`app/frontend/src/pages/Setup*.tsx`（向导）+ 路由守卫。
+- 后端：`app/backend/scripts/bootstrap/`（worker + 步骤实现 + 加载器）、`app/data/seed/`、`system_bootstrap` schema；升级提示判定 `app/backend/libs/common/src/bootstrap.constants.ts`（`resolveSeedUpgrade`）+ `app/backend/src/modules/bootstrap/bootstrap.service.ts`（`getStatus().upgrade`）。
+- 前端：`app/frontend/src/pages/Setup*.tsx`（首次启动向导）+ 路由门禁（`App.tsx` `BootstrapGate`）+ `app/frontend/src/components/SeedUpgradeNotice.tsx`（导航条升级提示）。

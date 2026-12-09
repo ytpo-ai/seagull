@@ -226,8 +226,6 @@ export default function Setup({ onDone }: { onDone: () => void }) {
   const [summary, setSummary] = useState<BootstrapSummary | null>(null);
   /** 正在异步轮询执行状态的步骤 key（团队模版/Onboarding 数据等耗时步骤）。 */
   const [pollingStep, setPollingStep] = useState<string | null>(null);
-  /** 迁移执行中（seed manifest 版本落后时的一键重灌）。 */
-  const [migrationRunning, setMigrationRunning] = useState(false);
 
   // 管理员
   const [email, setEmail] = useState('admin@seagull.dev');
@@ -443,31 +441,7 @@ export default function Setup({ onDone }: { onDone: () => void }) {
     };
   }, [pollingStep]);
 
-  const migrating = status?.status === 'migrating';
   const current = STEPS[step];
-
-  // 迁移：下发 onboarding-data.init（worker 会重灌 seed skill/工具并回填版本号），
-  // 随后轮询整体 status 直到 ready（不能用步骤状态判断，迁移前步骤已是 done）。
-  const startMigration = async () => {
-    setMigrationRunning(true);
-    setError(null);
-    try {
-      await bootstrapService.dispatch('onboarding-data.init', undefined);
-      for (let i = 0; i < 120; i++) {
-        await new Promise((r) => setTimeout(r, 1500));
-        const s = await bootstrapService.getStatus();
-        setStatus(s);
-        if (s.status === 'ready') {
-          onDone();
-          return;
-        }
-      }
-      throw new Error('迁移超时，请刷新页面重试');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-      setMigrationRunning(false);
-    }
-  };
 
   const handleNext = async () => {
     try {
@@ -600,44 +574,13 @@ export default function Setup({ onDone }: { onDone: () => void }) {
     );
   }
 
-  // 迁移分支：seed manifest 版本落后时，一键重灌 seed 数据并轮询至 ready。
-  if (migrating) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
-        <div className="w-full max-w-xl bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600">
-              ↑
-            </span>
-            <div>
-              <h1 className="text-xl font-semibold text-gray-900">系统迁移</h1>
-              <p className="text-sm text-gray-500 mt-0.5">
-                检测到 seed 数据版本变化（v{status?.seedManifestVersion ?? '?'} → v{status?.currentManifestVersion}），请完成迁移以继续使用系统。
-              </p>
-            </div>
-          </div>
-          {error && <div className="mt-4 p-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
-          <button
-            className="mt-6 w-full px-4 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-40"
-            disabled={migrationRunning}
-            onClick={startMigration}
-          >
-            {migrationRunning ? '迁移中…' : '开始迁移'}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
       <div className="w-2/3 max-w-5xl bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
         <div className="mb-6">
           <h1 className="text-xl font-semibold text-gray-900">系统初始化</h1>
           <p className="text-sm text-gray-500 mt-1">
-            {migrating
-              ? '检测到 seed 数据版本变化，请完成迁移以继续使用系统。'
-              : '首次启动，请按步骤完成初始化。'}
+            首次启动，请按步骤完成初始化。
           </p>
         </div>
 

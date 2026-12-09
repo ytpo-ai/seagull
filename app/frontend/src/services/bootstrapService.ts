@@ -3,6 +3,23 @@ import api from '../lib/axios';
 export type BootstrapStatus = 'uninitialized' | 'initializing' | 'migrating' | 'ready';
 export type BootstrapCommandType = 'admin.init' | 'channels.init' | 'models.init' | 'roles-tools-bots.init' | 'onboarding-data.init';
 
+export type SeedUpgradeSeverity = 'required' | 'strong-recommended' | 'recommended' | 'optional';
+
+export interface SeedChangelogEntry {
+  version: number;
+  title: string;
+  severity: SeedUpgradeSeverity;
+  impact: string;
+  changes: string[];
+}
+
+export interface SeedUpgradeInfo {
+  installedVersion: number;
+  currentVersion: number;
+  recommendation: SeedUpgradeSeverity;
+  pending: SeedChangelogEntry[];
+}
+
 export interface BootstrapStepState {
   status?: string;
   error?: string;
@@ -14,6 +31,7 @@ export interface BootstrapStatusResponse {
   status: BootstrapStatus;
   seedManifestVersion?: number;
   currentManifestVersion: number;
+  upgrade?: SeedUpgradeInfo | null;
   steps?: Record<string, BootstrapStepState>;
   defaultModelId?: string;
   installedTeamTemplate?: string;

@@ -63,3 +63,65 @@ export function resolveBootstrapStatus(input: {
   }
   return 'ready';
 }
+
+/**
+ * seed 升级建议级别（依据「不升级对系统功能的影响」）：
+ * - required           必须（不升级会破坏核心功能）
+ * - strong-recommended 强烈建议（不升级影响重要功能）
+ * - recommended        建议（不升级缺少改进/优化）
+ * - optional           可以升级（不升级无功能影响）
+ */
+export const SEED_UPGRADE_SEVERITIES = ['required', 'strong-recommended', 'recommended', 'optional'] as const;
+export type SeedUpgradeSeverity = (typeof SEED_UPGRADE_SEVERITIES)[number];
+
+export type SeedChangelogEntry = {
+  version: number;
+  title: string;
+  severity: SeedUpgradeSeverity;
+  impact: string;
+  changes: string[];
+};
+
+export type SeedUpgradeInfo = {
+  installedVersion: number;
+  currentVersion: number;
+  recommendation: SeedUpgradeSeverity;
+  pending: SeedChangelogEntry[];
+};
+
+const SEED_UPGRADE_SEVERITY_RANK: Record<SeedUpgradeSeverity, number> = {
+  optional: 0,
+  recommended: 1,
+  'strong-recommended': 2,
+  required: 3,
+};
+
+/**
+ * 计算待升级的 seed 变更与整体建议级别（纯函数）。
+ * - 无已安装版本记录（installed<=0）或已追平（installed>=current）→ null。
+ * - pending = changelog 中 installed < version <= current 的条目，按 version 升序。
+ * - recommendation = pending 中最高 severity。
+ * - 无 pending 条目（老 manifest 无 changelog）→ null。
+ */
+export function resolveSeedUpgrade(input: {
+  seedManifestVersion?: number;
+  currentManifestVersion: number;
+  changelog: SeedChangelogEntry[];
+}): SeedUpgradeInfo | null {
+  const installed = Number(input.seedManifestVersion || 0);
+  const current = Number(input.currentManifestVersion || 0);
+  if (installed <= 0 || installed >= current) return null;
+
+  const pending = (input.changelog || [])
+    .filter((entry) => Number(entry.version) > installed && Number(entry.version) <= current)
+    .sort((a, b) => Number(a.version) - Number(b.version));
+  if (pending.length === 0) return null;
+
+  const recommendation = pending.reduce<SeedUpgradeSeverity>(
+    (max, entry) =>
+      SEED_UPGRADE_SEVERITY_RANK[entry.severity] > SEED_UPGRADE_SEVERITY_RANK[max] ? entry.severity : max,
+    pending[0].severity,
+  );
+
+  return { installedVersion: installed, currentVersion: current, recommendation, pending };
+}

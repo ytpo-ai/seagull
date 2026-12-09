@@ -1,5 +1,17 @@
 {
   "version": 10,
+  "changelog": [
+    {
+      "version": 10,
+      "title": "身份 skill 改用项目 slug + 执行器配置用工号",
+      "severity": "strong-recommended",
+      "impact": "不升级：bot 身份 skill 仍对外暴露内部项目 id / agentBotId，新渲染规则不生效；不影响既有功能运行。",
+      "changes": [
+        "seagull-bot-identity 模板：项目 {projectId} → {projectSlug}",
+        "rock-config-dsh/codex/opencode：MCP server 名 / env 键 / baseURL 改用工号 no"
+      ]
+    }
+  ],
   "bundles": {
     "base": {
       "team": "base",

@@ -60,14 +60,14 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   return <>{children}</>;
 };
 
-// 系统启动初始化门禁：uninitialized / migrating 时进入 Setup 向导，ready 才渲染正常路由。
+// 系统启动初始化门禁：仅「首次启动 uninitialized」进入 Setup 向导；migrating（seed 版本落后）不再阻断，改由导航条升级提示处理。
 const BootstrapGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = React.useState<'loading' | 'setup' | 'ready'>('loading');
 
   React.useEffect(() => {
     bootstrapService
       .getStatus()
-      .then((s) => setState(s.status === 'uninitialized' || s.status === 'migrating' ? 'setup' : 'ready'))
+      .then((s) => setState(s.status === 'uninitialized' ? 'setup' : 'ready'))
       .catch(() => setState('ready')); // 后端不可用时不阻塞
   }, []);
 

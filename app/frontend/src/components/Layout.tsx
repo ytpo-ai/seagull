@@ -43,6 +43,7 @@ import {
 } from '../services/messageCenterService';
 import { wsService } from '../services/wsService';
 import { validatePasswordStrength, generateRandomPassword } from '../lib/password';
+import SeedUpgradeNotice from './SeedUpgradeNotice';
 
 type NavigationItem = {
   name: string;
@@ -917,6 +918,8 @@ const Layout: React.FC = () => {
                 </span>
               )}
             </button>
+
+            <SeedUpgradeNotice isAdmin={isAdminUser(currentUser)} />
 
             {currentUser && (
               <div className="relative">

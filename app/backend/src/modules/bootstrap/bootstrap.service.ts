@@ -12,6 +12,9 @@ import {
   BootstrapCommandType,
   BootstrapStatus,
   resolveBootstrapStatus,
+  resolveSeedUpgrade,
+  SeedChangelogEntry,
+  SeedUpgradeInfo,
 } from '@libs/common';
 import { SystemBootstrap, SystemBootstrapDocument } from '../../shared/schemas/system-bootstrap.schema';
 import { ModelRegistry, ModelRegistryDocument } from '@agent/schemas/model-registry.schema';
@@ -28,20 +31,31 @@ export class BootstrapService {
     status: BootstrapStatus;
     seedManifestVersion?: number;
     currentManifestVersion: number;
+    upgrade?: SeedUpgradeInfo | null;
     steps?: Record<string, unknown>;
     defaultModelId?: string;
     installedTeamTemplate?: string;
   }> {
     const record = await this.bootstrapModel.findOne({}).lean().exec();
-    const currentManifestVersion = this.readManifestVersion();
+    const manifest = this.readManifest();
+    const currentManifestVersion = manifest.version;
     const status = resolveBootstrapStatus({
       seedManifestVersion: record?.seedManifestVersion,
       currentManifestVersion,
     });
+    const upgrade =
+      status === 'migrating'
+        ? resolveSeedUpgrade({
+            seedManifestVersion: record?.seedManifestVersion,
+            currentManifestVersion,
+            changelog: manifest.changelog,
+          })
+        : null;
     return {
       status,
       seedManifestVersion: record?.seedManifestVersion,
       currentManifestVersion,
+      upgrade,
       steps: record?.steps,
       defaultModelId: record?.defaultModelId,
       installedTeamTemplate: record?.installedTeamTemplate,
@@ -189,18 +203,24 @@ export class BootstrapService {
     return null;
   }
 
-  private readManifestVersion(): number {
+  private readManifest(): { version: number; changelog: SeedChangelogEntry[] } {
     const cwd = process.cwd();
     const candidates = [resolve(cwd, '../data/seed/manifest.json'), resolve(cwd, 'app/data/seed/manifest.json')];
     for (const filePath of candidates) {
       if (!existsSync(filePath)) continue;
       try {
-        const parsed = JSON.parse(readFileSync(filePath, 'utf-8')) as { version?: number };
-        return Number(parsed?.version || 0);
+        const parsed = JSON.parse(readFileSync(filePath, 'utf-8')) as {
+          version?: number;
+          changelog?: SeedChangelogEntry[];
+        };
+        return {
+          version: Number(parsed?.version || 0),
+          changelog: Array.isArray(parsed?.changelog) ? parsed.changelog : [],
+        };
       } catch {
         // try next candidate
       }
     }
-    return 0;
+    return { version: 0, changelog: [] };
   }
 }
