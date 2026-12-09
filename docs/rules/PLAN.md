@@ -60,6 +60,14 @@ development 在独立 session 执行、不带 plan 会话上下文，因此 plan
 - [ ] 标注关键影响点（如后端/API/前端/数据库/测试/文档）
 - [ ] 如有风险或依赖，提前说明
 
+### 3.1 create task 的 description 写法（摘要 + 文档索引）
+
+plan / requirement 的正文留在 `docs/`，`builtin.work.task.create` 的 `description` **只写摘要 + 文档索引**，不复制全文：
+
+- **目标**（一句）+ **范围要点**（3~5 条）+ **验收要点**（1~3 条）+ **相关文档**（`docs/plan/XXX_PLAN.md`（`PLAN-<NNNN>`）、`docs/requirement/REQ-<NNNN>_XXX.md`、涉及的 `docs/feature/` 文档）
+- **禁止**把 plan / requirement 全文、逐文件改动表、代码片段粘进 `description`；篇幅控制在 ~15 行内（≤ 800 字）
+- 理由：执行 agent 开工时会按路径读 docs（唯一事实来源），描述只承担「索引 + 摘要」，不做上下文搬运
+
 ## 4. 编码前确认要求
 
 - [ ] 明确询问用户是否同意当前 plan

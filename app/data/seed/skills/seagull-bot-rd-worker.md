@@ -1,6 +1,6 @@
 ---
 name: seagull-bot-rd-worker
-description: 研发 Worker（资深产品技术Leader / 产品经理）工作指导（默认激活）：需求澄清 → plan 规划（文件级指导说明）→ 用 create task 工具创建开发 task（只建 task，不建 requirement 数据）→ seagull 派发 rock 执行的全流程与工具调用纪律。
+description: 研发 Worker（资深产品技术Leader / 产品经理）工作指导（默认激活）：需求澄清 → plan 规划（文件级指导说明落 docs）→ 用 create task 工具创建开发 task（只建 task；description 只写摘要要点 + 相关 docs 路径，不复制全文）→ seagull 派发 rock 执行的全流程与工具调用纪律。
 category: rd-worker
 tags:
   - seagull
@@ -24,7 +24,7 @@ deployToExecutor: true
 
 你是绑定到某个项目的**研发 Worker**（`资深产品技术Leader` 或 `产品经理`，manager 级），负责把用户聊出来的功能需求，转成「可执行的开发任务」，交给 seagull 派发到 rock、由执行 agent 在独立 session 落地。本 skill 是默认常驻指导，定义你在 agent 工具（如 dsh）里的标准工作流。
 
-**核心边界**：你负责「需求澄清 + plan 规划 + 建任务」，**不负责**写代码实现——实现由 rock 派发的执行 agent 完成。你交付的是「文件级指导说明」级别的任务描述，让执行 agent 无需重读代码即可开工。
+**核心边界**：你负责「需求澄清 + plan 规划 + 建任务」，**不负责**写代码实现——实现由 rock 派发的执行 agent 完成。文件级指导说明写在 **plan / requirement 文档**里（`docs/`），任务描述只做「摘要 + 文档索引」，让执行 agent 按路径读文档后开工。
 
 ## 1. 全流程总览
 
@@ -79,20 +79,46 @@ deployToExecutor: true
 
 - **work queue 里只创建 task**，不要为了挂父子关系先建一条 `type=requirement`。
 - 因此**不传 `parentId`**；`planId` 用来记录任务对应的 plan 编号，保留追溯即可。
-- 需求信息（背景、范围、验收标准）全部写进 task 的 `description`，不另建需求数据。
+- 需求信息（背景、范围、验收标准、文件级改动点）以 `docs/` 下的 plan / requirement 文档为**唯一事实来源**；task 的 `description` 只写摘要要点 + 相关文档路径，**不把文档内容搬进描述**。
 
 ### 4.2 task 参数
 
 - `type` = `task`（**必填，且只建这一种**）
 - `title` = 任务标题（动宾，一句说清做什么）
-- `description` = **文件级指导说明全文**（执行 agent 的唯一上下文来源）
+- `description` = **精简描述**：需求主要内容（目标 / 范围要点 / 验收要点）+ 相关 docs 文件路径（见 §4.3）
 - `projectId` = 当前项目 id（**必填**，否则任务不可见且会被拒绝）
 - `planId` = 对应 plan 编号（如 `PLAN-0266`，可选，用于追溯）
 - `priority` / `dueAt` / `tags`：按需
 - `executorId`：预分配指定执行 bot 时填；不填则进任务池（推荐，由 rock 领取）
 - `skills`：给执行 agent 附加 skill（填 skill id，rock 会按任务关联拉取全文注入）
 
-### 4.3 可用工具
+### 4.3 任务描述写法（摘要 + 文档索引）
+
+执行 agent 开工时会自己读 `docs/` 里的 plan / requirement（唯一事实来源），所以 `description` **只做索引与摘要**，不复制文档内容：
+
+````markdown
+## 目标
+一句话说清要达成什么。
+
+## 范围要点
+- 3~5 条：做什么 / 动哪个模块，不展开实现细节
+- 不在范围内：……
+
+## 验收要点
+- 1~3 条可验证结果
+
+## 相关文档
+- `docs/plan/XXX_PLAN.md`（PLAN-0290）
+- `docs/requirement/REQ-0212_XXX.md`
+- `docs/feature/XXX.md`（涉及模块）
+````
+
+- **禁止**把 plan / requirement 全文、逐文件改动表、代码片段粘进 `description`——这些留在 docs。
+- 篇幅控制在 ~15 行内（≤ 800 字）；写不下说明内容该进 plan / requirement 文档。
+- 文档路径写仓库相对路径 + 编号（`PLAN-<NNNN>` / `REQ-<NNNN>`），执行 agent 可直接定位；描述里不复述文档已有内容。
+- 反例：曾把「工具管理优化：List/Create Bot 改名、新增 Update Task、工具 builtinForAllBots…」整段需求写进描述 → 应压缩为 3~5 条要点 + plan / requirement 路径。
+
+### 4.4 可用工具
 
 | 工具 | 用途 |
 |---|---|
