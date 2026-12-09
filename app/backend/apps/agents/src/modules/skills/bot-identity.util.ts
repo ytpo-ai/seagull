@@ -1,6 +1,6 @@
 /**
  * 每 bot 身份 skill（`bot-{no}`，展示名 `Bot-{no}`）渲染工具：把带占位符的模板按 bot 数据实例化。
- * 占位符：`{no}` `{noLower}` `{name}` `{roleCode}` `{projectId}` `{tools}` `{skills}` `{skillName}`。
+ * 占位符：`{no}` `{noLower}` `{name}` `{roleCode}` `{projectId}` `{projectSlug}` `{tools}` `{skills}` `{skillName}`。
  */
 
 import { createHash } from 'node:crypto';
@@ -17,6 +17,8 @@ export interface BotIdentityData {
   roleCode?: string;
   /** 所属项目 id；空 = 全局 bot。 */
   projectId?: string;
+  /** 所属项目 slug（对外部署用，避免暴露内部项目 id）；空 = 全局 bot。 */
+  projectSlug?: string;
   /** 工具 id 列表。 */
   tools?: string[];
   /** 技能名/slug 列表。 */
@@ -117,6 +119,7 @@ function renderPlaceholders(template: string, data: BotIdentityData): string {
     .replace(/\{name\}/g, String(data.name || '').trim())
     .replace(/\{roleCode\}/g, String(data.roleCode || '').trim() || '—')
     .replace(/\{projectId\}/g, String(data.projectId || '').trim() || '（全局，未绑定项目）')
+    .replace(/\{projectSlug\}/g, String(data.projectSlug || '').trim() || '（全局，未绑定项目）')
     .replace(/\{tools\}/g, list(data.tools) || '（无）')
     .replace(/\{skills\}/g, list(data.skills) || '（无）')
     .replace(/\{skillName\}/g, skillName);

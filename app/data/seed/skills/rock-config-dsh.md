@@ -21,7 +21,7 @@ status: active
 
 # dsh 执行器：部署 bot（写 provider + 重启 + 收 token）
 
-把 bot 部署到 dsh = 往 dsh 服务的 profile 里加一条 LLM provider（指向 `rock-llm-relay` 的 `/v1/bots/{botId}`），重启 dsh，再把 dsh 新打印的 launch token 回写给 Rock。
+把 bot 部署到 dsh = 往 dsh 服务的 profile 里加一条 LLM provider（指向 `rock-llm-relay` 的 `/v1/bots/{no}`），重启 dsh，再把 dsh 新打印的 launch token 回写给 Rock。
 
 ## 1. 先取 bot 的部署清单（不要写死）
 
@@ -34,14 +34,15 @@ status: active
 
 | 字段 | 取自 | 用途 |
 |---|---|---|
-| `agentBotId` | checklist.botId / bot.id | URL 的 `/v1/bots/{agentBotId}` |
-| `botName` | bot 显示名 | provider 显示名、模型名 |
-| `providerId` | checklist.providerId（= `rock-{agentBotId}`） | provider 的 key |
-| `baseUrl` | checklist.baseUrl（= `http://127.0.0.1:4090/v1/bots/{agentBotId}`） | provider 的 baseURL |
+| `no` | checklist.no（工号，如 B0004） | 稳定键：provider id / baseURL / 模型名 / env 键 / MCP server 名 |
+| `agentBotId` | checklist.botId | 云端端点用（relay 内部解析 `no` → `agentBotId`，不落执行器配置） |
+| `botName` | bot 显示名 | 仅展示/描述用（稳定键用工号 no） |
+| `providerId` | checklist.providerId（= `rock-{no}`） | provider 的 key |
+| `baseUrl` | checklist.baseUrl（= `http://127.0.0.1:4090/v1/bots/{no}`） | provider 的 baseURL |
 | `apiKey` | checklist.apiKey（relay key） | 写进环境变量 |
 | `wireProtocol` | checklist.wireProtocol | provider 的 `api` 取值（见下） |
 | `modelId` | checklist.modelId（bot 绑定模型） | 模型 id |
-| `modelName` | checklist.modelName（= `{modelId}/{botName}`） | 模型显示名 |
+| `modelName` | checklist.modelName（= `{modelId}/{no}`） | 模型显示名 |
 | `mcp` | checklist.mcp（**仅 `deployMcp=true` 时存在**） | MCP server 配置：`{ mcpUrl, mcpApiKey }`；缺省=不部署 MCP |
 
 取不到清单就停下来报错，不要猜值。
@@ -54,7 +55,7 @@ status: active
 
 ```yaml
       {providerId}:
-        displayName: Rock/{botName}
+        displayName: Rock/{no}
         apiKeyEnv: {API_KEY_ENV}
         api: {api}
         baseURL: {baseUrl}
@@ -63,10 +64,10 @@ status: active
             name: {modelName}
 ```
 
-- `API_KEY_ENV` = `ROCK_` + 大写 `agentBotId` + `_API_KEY`（如 `ROCK_69A04A2574989E4972C4CBB9_API_KEY`）。
+- `API_KEY_ENV` = `ROCK_` + 大写 `no`（工号本身即大写）+ `_API_KEY`（如 `ROCK_B0004_API_KEY`）。
 - **`api` 由 `checklist.wireProtocol` 映射**：`anthropic-messages` → `anthropic-messages`；`openai-responses` → `openai-responses`；`chat-completions` → `openai-completions`。
 - relay key 写进同名环境变量（启动 dsh 的同一 shell 里 export），**不落进 cordis 文件**。
-- 统一命名：provider `displayName` = `Rock/{botName}`，模型 `name` = `{modelId}/{botName}`。
+- 统一命名：provider `displayName` = `Rock/{no}`，模型 `name` = `{modelId}/{no}`。
 
 ## 2b. 写 MCP server 配置（仅 deployMcp=true）
 
@@ -75,19 +76,19 @@ status: active
 dsh 用 `@deepseek-ai/dsh-mcp-client` 挂外部 MCP server。在同一个 `cordis.patch.yml` 追加一行（bot key 走 env 引用，**不落文件**）：
 
 ```yaml
-- id: mcp-seagull-{agentBotId}
+- id: mcp-seagull-{no}
   name: '@deepseek-ai/dsh-mcp-client'
   config:
-    serverName: seagull-{agentBotId}
+    serverName: seagull-{no}
     transport: streamable-http
     url: {mcpUrl}
     headers:
       Authorization: !!js '`Bearer ${process.env.{MCP_KEY_ENV}}`'
 ```
 
-- `{agentBotId}` = checklist.botId；`{mcpUrl}` = checklist.mcp.mcpUrl。
-- `{MCP_KEY_ENV}` = `ROCK_` + 大写 `agentBotId` + `_MCP_KEY`（如 `ROCK_69A04A2574989E4972C4CBB9_MCP_KEY`）；bot key（`checklist.mcp.mcpApiKey`）写进同名环境变量（与 relay key 同一 shell / ecosystem env）。
-- 工具名对外呈现为 `mcp__seagull-{agentBotId}__<tool>`。
+- `{no}` = checklist.no（工号）；`{mcpUrl}` = checklist.mcp.mcpUrl。
+- `{MCP_KEY_ENV}` = `ROCK_` + 大写 `no` + `_MCP_KEY`（如 `ROCK_B0004_MCP_KEY`）；bot key（`checklist.mcp.mcpApiKey`）写进同名环境变量（与 relay key 同一 shell / ecosystem env）。
+- 工具名对外呈现为 `mcp__seagull-{no}__<tool>`。
 
 ## 3. 重启 dsh + 收集新 token（关键）
 

@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger, UnauthorizedException, ForbiddenException, HttpException, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { randomUUID } from 'crypto';
 import { Agent, AgentDocument } from '../../../schemas/agent.schema';
 import { AgentRole, AgentRoleDocument } from '../../../schemas/agent-role.schema';
@@ -769,11 +769,13 @@ export class LlmProxyService {
         : [];
       const skillNames = (skillDocs || []).map((s: any) => String(s.name || s.slug || '').trim()).filter(Boolean);
       const slug = botIdentitySlug(no);
+      const projectSlug = await this.resolveProjectSlug(agent.projectId);
       const identityData = {
         no,
         name: String(agent.name || ''),
         roleCode,
         projectId: String(agent.projectId || ''),
+        projectSlug,
         tools: agent.tools || [],
         skills: skillNames,
       };
@@ -790,6 +792,17 @@ export class LlmProxyService {
     }
 
     return deploySkills;
+  }
+
+  /** 解析 bot 所属项目的 slug（供身份 skill 对外渲染，避免暴露内部项目 id）。 */
+  private async resolveProjectSlug(projectId?: string): Promise<string> {
+    const id = String(projectId || '').trim();
+    if (!id) return '';
+    const query = Types.ObjectId.isValid(id) ? { _id: new Types.ObjectId(id) } : { slug: id };
+    const project = await this.agentModel.db
+      .collection('projects')
+      .findOne(query, { projection: { slug: 1 } });
+    return String((project as { slug?: string } | null)?.slug || '').trim();
   }
 
   /** 部署用 markdown：优先 metadata.rawMd（完整原文），否则用 frontmatter + 正文拼装。 */

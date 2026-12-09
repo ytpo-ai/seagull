@@ -21,7 +21,7 @@ status: active
 
 # codex 执行器：部署 bot（写 provider + 重启）
 
-把 bot 部署到 codex = 在 `~/.codex/config.toml` 里加一个 `model_providers` 条目（base_url 指向 `rock-llm-relay` 的 `/v1/bots/{botId}`），把全局 `model`/`model_provider` 指向它，然后重启 codex app-server daemon。
+把 bot 部署到 codex = 在 `~/.codex/config.toml` 里加一个 `model_providers` 条目（base_url 指向 `rock-llm-relay` 的 `/v1/bots/{no}`），把全局 `model`/`model_provider` 指向它，然后重启 codex app-server daemon。
 
 ## 1. 先取 bot 的部署清单（不要写死）
 
@@ -30,14 +30,15 @@ status: active
 
 | 字段 | 取自 | 用途 |
 |---|---|---|
-| `agentBotId` | checklist.botId | `/v1/bots/{agentBotId}` |
-| `botName` | bot 显示名 | provider `name` |
-| `providerId` | `rock-{agentBotId}` | `model_provider` |
-| `baseUrl` | `http://127.0.0.1:4090/v1/bots/{agentBotId}` | `base_url` |
+| `no` | checklist.no（工号，如 B0004） | 稳定键：provider id / base_url / 模型名 / MCP server 名 |
+| `agentBotId` | checklist.botId | 云端端点用（relay 内部解析 `no` → `agentBotId`，不落执行器配置） |
+| `botName` | bot 显示名 | 仅展示/描述用（稳定键用工号 no） |
+| `providerId` | `rock-{no}` | `model_provider` |
+| `baseUrl` | `http://127.0.0.1:4090/v1/bots/{no}` | `base_url` |
 | `apiKey` | checklist.apiKey（relay key） | 直写 `experimental_bearer_token` |
 | `wireProtocol` | checklist.wireProtocol | `wire_api` 取值（见下） |
 | `modelId` | checklist.modelId | 全局 `model` |
-| `modelName` | `{modelId}/{botName}` | 展示名 |
+| `modelName` | `{modelId}/{no}` | 展示名 |
 | `mcp` | checklist.mcp（**仅 `deployMcp=true` 时存在**） | MCP server 配置：`{ mcpUrl, mcpApiKey }`；缺省=不部署 MCP |
 
 取不到清单就停下报错。
@@ -51,7 +52,7 @@ model = "{modelId}"
 model_provider = "{providerId}"
 
 [model_providers.{providerId}]
-name = "Rock/{botName}"
+name = "Rock/{no}"
 base_url = "{baseUrl}"
 experimental_bearer_token = "{apiKey}"
 wire_api = "{wireApi}"
@@ -59,7 +60,7 @@ wire_api = "{wireApi}"
 
 - `apiKey` = checklist.apiKey（relay key），**直写 `experimental_bearer_token`**，不依赖环境变量。
 - **`wire_api` 由 `checklist.wireProtocol` 映射**：`openai-responses` → `responses`；`chat-completions` → `chat`；`anthropic-messages` → codex 不支持，停下报错并提示用户改选 `responses`。
-- 统一命名：provider `name` = `Rock/{botName}`。
+- 统一命名：provider `name` = `Rock/{no}`。
 
 ## 2b. 写 MCP server 配置（仅 deployMcp=true）
 
@@ -68,13 +69,13 @@ wire_api = "{wireApi}"
 在同一个 `config.toml` 追加 `[mcp_servers.<name>]` 表：
 
 ```toml
-[mcp_servers.seagull-{agentBotId}]
+[mcp_servers.seagull-{no}]
 url = "{mcpUrl}"
 http_headers = { Authorization = "Bearer {mcpApiKey}" }
 ```
 
-- `{agentBotId}` = checklist.botId；`{mcpUrl}` = checklist.mcp.mcpUrl；`{mcpApiKey}` = checklist.mcp.mcpApiKey。
-- codex remote MCP 用 `url` + `http_headers`（字面 header，bot key 明文落盘）；若确认 codex 版本支持 `env_http_headers` / `bearer_token_env_var`，可改 env 引用（变量名 `ROCK_<AGENTBOTID 大写>_MCP_KEY`，key 写进该环境变量）。
+- `{no}` = checklist.no（工号）；`{mcpUrl}` = checklist.mcp.mcpUrl；`{mcpApiKey}` = checklist.mcp.mcpApiKey。
+- codex remote MCP 用 `url` + `http_headers`（字面 header，bot key 明文落盘）；若确认 codex 版本支持 `env_http_headers` / `bearer_token_env_var`，可改 env 引用（变量名 `ROCK_<工号>_MCP_KEY`，key 写进该环境变量）。
 
 ## 3. 重启 codex daemon
 
@@ -141,7 +142,7 @@ SKILL_EOF
 
 
 1. relay 在听：`lsof -nP -iTCP:4090 -sTCP:LISTEN`。
-2. relay 冒烟：`curl` 打 `http://127.0.0.1:4090/v1/bots/{agentBotId}{pathSuffix}`（`Authorization: Bearer {apiKey}`），非 401/404 即通；`pathSuffix` = `responses` 时 `/responses`、`chat` 时 `/chat/completions`。
+2. relay 冒烟：`curl` 打 `http://127.0.0.1:4090/v1/bots/{no}{pathSuffix}`（`Authorization: Bearer {apiKey}`），非 401/404 即通；`pathSuffix` = `responses` 时 `/responses`、`chat` 时 `/chat/completions`。
 3. socket 存在 + daemon 版本可查。
 4. **真实 codex 调用冒烟**：`codex exec "回复 ok"`（在同工作目录），确认 codex 能通过 relay 完成一次真实 LLM 调用；这一步能暴露「daemon 读不到 key」之类的问题，失败就回报失败。
 

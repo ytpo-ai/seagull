@@ -17,6 +17,7 @@ const TEMPLATE = {
     '',
     '- 工号：`{no}`',
     '- 名称：`{name}`',
+    '- 项目：`{projectSlug}`',
     '- 工具：`{tools}`',
     '- 技能：`{skills}`',
     '',
@@ -30,6 +31,7 @@ const DATA = {
   name: '产品技术Leader',
   roleCode: 'technical-architect',
   projectId: '6b1853f8c4e9afd7b3e53262',
+  projectSlug: 'seagull',
   tools: ['builtin.work.task.create', 'builtin.agent.bot.show'],
   skills: ['seagull-bot-rd-worker', 'rock-task-receipt'],
 };
@@ -61,11 +63,13 @@ describe('buildBotIdentitySkillMarkdown', () => {
 
     expect(markdown).toContain('bot-b0005（产品技术Leader）身份与工作入口');
     expect(markdown).toContain('工号：`B0005`');
+    expect(markdown).toContain('项目：`seagull`');
     expect(markdown).toContain('builtin.work.task.create, builtin.agent.bot.show');
     expect(markdown).toContain('seagull-bot-rd-worker, rock-task-receipt');
     expect(markdown).toContain('/bot-b0005 检查更新');
     expect(markdown).not.toContain('{no}');
     expect(markdown).not.toContain('{noLower}');
+    expect(markdown).not.toContain('{projectSlug}');
     expect(markdown).not.toContain('{skillName}');
   });
 

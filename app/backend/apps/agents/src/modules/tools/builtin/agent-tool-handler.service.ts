@@ -234,6 +234,7 @@ export class AgentMasterToolHandler {
     const name = String(agent.name || '').trim();
     const roleCode = String(role?.code || '').trim();
     const projectId = String(agent.projectId || '').trim();
+    const projectSlug = await this.resolveProjectSlug(agent.projectId);
 
     const identity: Record<string, unknown> = {
       no,
@@ -241,6 +242,7 @@ export class AgentMasterToolHandler {
       ...(roleCode ? { roleCode } : {}),
       ...(agent.position ? { position: agent.position } : {}),
       ...(projectId ? { projectId, projectRole: agent.projectRole ?? 'member' } : {}),
+      ...(projectSlug ? { projectSlug } : {}),
       skills: skillSummaries,
       tools: agent.tools || [],
       defaultActiveSkillIds: agent.defaultActiveSkillIds || [],
@@ -272,10 +274,21 @@ export class AgentMasterToolHandler {
       name,
       roleCode,
       projectId,
+      projectSlug,
       tools: agent.tools || [],
       skills: skillNames,
     });
     return { ...identity, skillSlug: botIdentitySlug(no), skillName, templateMarkdown };
+  }
+  /** 解析 bot 所属项目的 slug（供身份 skill 对外渲染，避免暴露内部项目 id）。 */
+  private async resolveProjectSlug(projectId?: string): Promise<string> {
+    const id = String(projectId || '').trim();
+    if (!id) return '';
+    const query = Types.ObjectId.isValid(id) ? { _id: new Types.ObjectId(id) } : { slug: id };
+    const project = await this.agentModel.db
+      .collection('projects')
+      .findOne(query, { projection: { slug: 1 } });
+    return String((project as { slug?: string } | null)?.slug || '').trim();
   }
   async getAgentsMcpList(
     params: { includeHidden?: boolean; limit?: number; agentId?: string },

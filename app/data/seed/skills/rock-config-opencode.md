@@ -21,7 +21,7 @@ status: active
 
 # opencode 执行器：部署 bot（写 provider + agent + 重启）
 
-把 bot 部署到 opencode = 在 opencode 全局配置里加一个 provider（指向 `rock-llm-relay` 的 `/v1/bots/{botId}`）+ 一个 agent（model 指向该 provider），然后重启 opencode。
+把 bot 部署到 opencode = 在 opencode 全局配置里加一个 provider（指向 `rock-llm-relay` 的 `/v1/bots/{no}`）+ 一个 agent（model 指向该 provider），然后重启 opencode。
 
 ## 1. 先取 bot 的部署清单（不要写死）
 
@@ -34,14 +34,15 @@ status: active
 
 | 字段 | 取自 | 用途 |
 |---|---|---|
-| `agentBotId` | checklist.botId / bot.id | URL 的 `/v1/bots/{agentBotId}` |
-| `botName` | bot 显示名 | provider 名称、模型名 |
-| `providerId` | checklist.providerId（= `rock-{agentBotId}`） | provider 的 key |
-| `baseUrl` | checklist.baseUrl（= `http://127.0.0.1:4090/v1/bots/{agentBotId}`） | provider 的 baseURL |
+| `no` | checklist.no（工号，如 B0004） | 稳定键：provider id / baseURL / 模型名 / MCP server 名 |
+| `agentBotId` | checklist.botId | 云端端点用（relay 内部解析 `no` → `agentBotId`，不落执行器配置） |
+| `botName` | bot 显示名 | 仅展示/描述用（如 agent description；稳定键用工号 no） |
+| `providerId` | checklist.providerId（= `rock-{no}`） | provider 的 key |
+| `baseUrl` | checklist.baseUrl（= `http://127.0.0.1:4090/v1/bots/{no}`） | provider 的 baseURL |
 | `apiKey` | checklist.apiKey（relay key） | provider 的 apiKey |
 | `wireProtocol` | checklist.wireProtocol | provider 的 `npm` 包取值（见下） |
 | `modelId` | checklist.modelId（bot 绑定模型） | 模型 id |
-| `modelName` | checklist.modelName（= `{modelId}/{botName}`） | 模型显示名 |
+| `modelName` | checklist.modelName（= `{modelId}/{no}`） | 模型显示名 |
 | `mcp` | checklist.mcp（**仅 `deployMcp=true` 时存在**） | MCP server 配置：`{ mcpUrl, mcpApiKey }`；缺省=不部署 MCP |
 
 取不到清单就停下来报错，不要猜值。
@@ -54,7 +55,7 @@ status: active
 
 ```jsonc
 "{providerId}": {
-  "name": "Rock/{botName}",
+  "name": "Rock/{no}",
   "npm": "{npmPackage}",
   "options": {
     "baseURL": "{baseUrl}",
@@ -81,7 +82,7 @@ status: active
 }
 ```
 
-- 统一命名：provider `name` = `Rock/{botName}`，模型 `name` = `{modelId}/{botName}`；会话选择器显示 `Rock/{botName} / {modelId}/{botName}`。
+- 统一命名：provider `name` = `Rock/{no}`，模型 `name` = `{modelId}/{no}`；会话选择器显示 `Rock/{no} / {modelId}/{no}`。
 - **`npm` 包由 `checklist.wireProtocol` 映射**：`chat-completions` → `@ai-sdk/openai-compatible`；`openai-responses` → `@ai-sdk/openai`；`anthropic-messages` → `@ai-sdk/anthropic`。注意 opencode 没有 `api` 字段，协议由 `npm` 包隐式决定；且 provider 级 `npm` 只有在同 provider 下也配置 `models` 才生效。
 - agent 的 `model` 是 `{providerId}/{modelId}`（provider id / model id，不是显示名）。
 
@@ -93,7 +94,7 @@ status: active
 
 ```jsonc
 "mcp": {
-  "seagull-{agentBotId}": {
+  "seagull-{no}": {
     "type": "remote",
     "url": "{mcpUrl}",
     "headers": { "Authorization": "Bearer {mcpApiKey}" }
@@ -101,8 +102,8 @@ status: active
 }
 ```
 
-- `{agentBotId}` = checklist.botId；`{mcpUrl}` = checklist.mcp.mcpUrl；`{mcpApiKey}` = checklist.mcp.mcpApiKey。
-- opencode 无官方 env 引用机制时，bot key 明文落进 `opencode.json`（风险已提示）；若确认支持 `{env:VAR}` 插值，可改 `"Authorization": "Bearer {env:ROCK_<AGENTBOTID 大写>_MCP_KEY}"` 并把 key 写进该环境变量。
+- `{no}` = checklist.no（工号）；`{mcpUrl}` = checklist.mcp.mcpUrl；`{mcpApiKey}` = checklist.mcp.mcpApiKey。
+- opencode 无官方 env 引用机制时，bot key 明文落进 `opencode.json`（风险已提示）；若确认支持 `{env:VAR}` 插值，可改 `"Authorization": "Bearer {env:ROCK_<工号>_MCP_KEY}"` 并把 key 写进该环境变量。
 
 ## 3. 重启 opencode
 
@@ -201,7 +202,7 @@ SKILL_EOF
 
 1. relay 在听：`lsof -nP -iTCP:4090 -sTCP:LISTEN`。
 2. 发现文件可读且 `url` 可达：`~/.local/state/opencode/service.json`（`subagent-opencode` 读的就是它；`~/.config/opencode/service.json` 是桌面应用的 remote 配置，不是发现文件）。
-3. relay 冒烟：`curl` 打 `http://127.0.0.1:4090/v1/bots/{agentBotId}/chat/completions`，带 `Authorization: Bearer {apiKey}`，非 401/404 即通。
+3. relay 冒烟：`curl` 打 `http://127.0.0.1:4090/v1/bots/{no}/chat/completions`，带 `Authorization: Bearer {apiKey}`，非 401/404 即通。
 
 ## 6. 回报格式
 

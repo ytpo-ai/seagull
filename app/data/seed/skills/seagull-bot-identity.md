@@ -28,7 +28,7 @@ perBotIdentity: true
 - 工号：`{no}`
 - 名称：`{name}`
 - 角色：`{roleCode}`
-- 项目：`{projectId}`
+- 项目：`{projectSlug}`
 
 > 需要最新身份时，调用 `builtin.agent.bot.show`（无需传参）实时获取，不要靠 `builtin.agent.bot.list` 全量查找猜测。
 
