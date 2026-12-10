@@ -10,7 +10,7 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | — |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-10 |
 
 ## 2. 需求描述
@@ -51,7 +51,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0215_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0215_DEVELOPMENT.md) | 已完成 |
 
 ## 5. 备注
 

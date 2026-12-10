@@ -7,7 +7,7 @@
 | 内部编号 | PLAN-0292 |
 | 所属 Feature | [system/bootstrap](../feature/BOOTSTRAP.md) |
 | 所属项目 | Seagull |
-| 状态 | draft |
+| 状态 | done |
 | Agent Name | dsh |
 | Agent Session | — |
 | 创建日期 | 2026-12-10 |

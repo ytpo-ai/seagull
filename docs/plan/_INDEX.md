@@ -288,7 +288,7 @@
 | PLAN-0289 | [AGENT_BOT_IDENTITY_STABILIZATION_PLAN.md](./AGENT_BOT_IDENTITY_STABILIZATION_PLAN.md) | Bot 身份稳定化（工号 + bot.show 工具 + 身份 skill + 模型名用工号） | done |
 | PLAN-0290 | [TOOL_MANAGEMENT_BUILTIN_AND_UPDATE_PLAN.md](./TOOL_MANAGEMENT_BUILTIN_AND_UPDATE_PLAN.md) | 工具管理优化（工具改名 + Update Task + builtinForAllBots + 分配即执行权限） | done |
 | PLAN-0291 | [CONNECTOR_KEY_UX_OPTIMIZATION_PLAN.md](./CONNECTOR_KEY_UX_OPTIMIZATION_PLAN.md) | Connector/Project Key 交互与显示格式统一优化 | draft |
-| PLAN-0292 | [SEED_UPGRADE_NOTICE_PLAN.md](./SEED_UPGRADE_NOTICE_PLAN.md) | 非阻断式 seed 升级提示（导航条提示 + changelog 变化详情 + 建议级别） | draft |
+| PLAN-0292 | [SEED_UPGRADE_NOTICE_PLAN.md](./SEED_UPGRADE_NOTICE_PLAN.md) | 非阻断式 seed 升级提示（导航条提示 + changelog 变化详情 + 建议级别） | done |
 | PLAN-0293 | [SKILL_MD_EDITOR_PLAN.md](./SKILL_MD_EDITOR_PLAN.md) | Skill 编辑体验重构（Markdown 全文/正文双模式 + 系统属性彻底分离 + 激活标签独立） | approved |
 
 **合计**： 269 个计划文档。

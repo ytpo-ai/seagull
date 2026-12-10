@@ -64,11 +64,13 @@ seed 版本变化（migrating，非阻断）
 | 同上 | [REQ-0188 BOOTSTRAP_SETUP_WIZARD](../requirement/REQ-0188_BOOTSTRAP_SETUP_WIZARD.md) | [开发记录](../development/REQ-0188_DEVELOPMENT.md) | — |
 | 同上 | [REQ-0194 PROJECT_SEED_DATA](../requirement/REQ-0194_PROJECT_SEED_DATA.md) | [开发记录](../development/REQ-0194_DEVELOPMENT.md) | — |
 | 同上 | [REQ-0195 ONBOARDING_CHECKIN](../requirement/REQ-0195_ONBOARDING_CHECKIN.md) | [开发记录](../development/REQ-0195_DEVELOPMENT.md) | — |
+| [SEED_UPGRADE_NOTICE_PLAN](../plan/SEED_UPGRADE_NOTICE_PLAN.md) | [REQ-0215 SEED_UPGRADE_NOTICE](../requirement/REQ-0215_SEED_UPGRADE_NOTICE.md) | [开发记录](../development/REQ-0215_DEVELOPMENT.md) | [迁移卡死修复](../fix/2026-12-10-bootstrap-migration-stuck.md) |
 
 ## 3. 相关文档
 
 - 规划文档：`docs/plan/SYSTEM_BOOTSTRAP_SEED_PLAN.md`
 - 需求文档：`docs/requirement/REQ-0186_*.md` / `REQ-0187_*.md` / `REQ-0188_*.md` / `REQ-0194_*.md` / `REQ-0195_*.md`
+- 升级提示（非阻断）：`docs/plan/SEED_UPGRADE_NOTICE_PLAN.md` / `docs/requirement/REQ-0215_*.md` / `docs/development/REQ-0215_DEVELOPMENT.md`
 - 技术文档：`docs/technical/`（模型同步 `MODEL_DATA_SYNC_AND_FILTERING.MD`；Redis 消息 `INNER_MESSAGE_REDIS_EVENT_SUBSCRIPTION_ROUTING_DESIGN.md`）
 - 指南文档：`docs/guide/SCRIPT.md`
 
