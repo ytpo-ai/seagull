@@ -10,7 +10,7 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | — |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-11 |
 | 最后更新 | 2026-12-11 |
 
@@ -32,12 +32,12 @@ PLAN-0293（Skill 编辑体验重构）在 §9 备注中预留了「任务（tas
 
 ### 2.3 验收条件
 
-- [ ] `EditTaskModal` 与 `CreateTaskModal` 的「描述」显示为带工具栏的 Markdown 编辑器，输入/编辑正常。
-- [ ] `TaskDetailModal` 的描述按 Markdown 渲染（标题/列表/加粗/代码块等生效）。
-- [ ] 列表行描述仍为纯文本 `line-clamp-2`，无 Markdown 语法残留。
-- [ ] 保存/创建逻辑不回归：payload 仍 `description.trim()`，空描述仍为 `undefined`。
-- [ ] 新增 `MarkdownPreview` 组件可从 `../components/ui` 统一 import，空源返回 `null`。
-- [ ] 前端 `npx tsc --noEmit` 与 `npm run build` 通过；Markdown 编辑器/预览样式正常加载。
+- [x] `EditTaskModal` 与 `CreateTaskModal` 的「描述」显示为带工具栏的 Markdown 编辑器，输入/编辑正常。
+- [x] `TaskDetailModal` 的描述按 Markdown 渲染（标题/列表/加粗/代码块等生效）。
+- [x] 列表行描述仍为纯文本 `line-clamp-2`，无 Markdown 语法残留。
+- [x] 保存/创建逻辑不回归：payload 仍 `description.trim()`，空描述仍为 `undefined`。
+- [x] 新增 `MarkdownPreview` 组件可从 `../components/ui` 统一 import，空源返回 `null`。
+- [x] 前端 `npx tsc --noEmit` 与 `npm run build` 通过；Markdown 编辑器/预览样式正常加载。
 
 ## 3. 技术方案摘要
 
@@ -60,7 +60,7 @@ PLAN-0293（Skill 编辑体验重构）在 §9 备注中预留了「任务（tas
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0218_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0218_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

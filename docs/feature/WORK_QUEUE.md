@@ -29,7 +29,7 @@
 | | [REQ-0103 Rock 任务看板](../requirement/REQ-0103_ROCK_TASK_BOARD.md) | [开发记录](../development/REQ-0103_DEVELOPMENT.md) | — |
 | [WORK_QUEUE_LIST_BOARD_REFINEMENT_PLAN](../plan/WORK_QUEUE_LIST_BOARD_REFINEMENT_PLAN.md) | [REQ-0106 工作队列列表/看板界面收敛](../requirement/REQ-0106_WORK_QUEUE_LIST_BOARD_REFINEMENT.md) | — | — |
 | [ROCK_WORK_QUEUE_UI_REPLICA_PLAN](../plan/ROCK_WORK_QUEUE_UI_REPLICA_PLAN.md) | [REQ-0107 Rock 工作队列 UI 复刻](../requirement/REQ-0107_ROCK_WORK_QUEUE_UI_REPLICA.md) | — | — |
-| [SKILL_MD_EDITOR_PLAN](../plan/SKILL_MD_EDITOR_PLAN.md) | [REQ-0218 任务描述编辑 Markdown 化](../requirement/REQ-0218_TASK_DESCRIPTION_MD_EDITOR.md) | — | — |
+| [SKILL_MD_EDITOR_PLAN](../plan/SKILL_MD_EDITOR_PLAN.md) | [REQ-0218 任务描述编辑 Markdown 化](../requirement/REQ-0218_TASK_DESCRIPTION_MD_EDITOR.md) | [开发记录](../development/REQ-0218_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 
