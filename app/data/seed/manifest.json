@@ -1,5 +1,5 @@
 {
-  "version": 12,
+  "version": 13,
   "changelog": [
     {
       "version": 10,
@@ -29,6 +29,16 @@
       "changes": [
         "agent_skills 新增 activationTags 字段，tags 只余普通标签（运行时激活匹配改读 activationTags）",
         "seed skill 的 status / deployToExecutor / builtinForAllBots / perBotIdentity 移出 frontmatter 顶层、系统属性下沉到 metadata"
+      ]
+    },
+    {
+      "version": 13,
+      "title": "新增 builtin.work.number.reserve 编号工具",
+      "severity": "strong-recommended",
+      "impact": "不升级：新增的 plan/requirement 集中编号工具不会加载，agent 分配编号回退文件登记（best-effort，可能撞号）；不影响既有功能运行。",
+      "changes": [
+        "新增内置工具 builtin.work.number.reserve（按项目原子分配 PLAN-<NNNN>/REQ-<NNNN>，仅自己绑定项目）",
+        "projects 集合新增 planSeq/reqSeq 计数字段"
       ]
     }
   ],
