@@ -9,7 +9,7 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | — |
-| 状态 | approved |
+| 状态 | done |
 | 优先级 | medium |
 | 创建日期 | 2026-12-10 |
 
