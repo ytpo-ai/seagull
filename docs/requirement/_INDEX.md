@@ -237,6 +237,7 @@
 | REQ-0215 | SYSTEM_BOOTSTRAP | [非阻断式 seed 升级提示（导航条提示 + changelog 变化详情 + 建议级别）](./REQ-0215_SEED_UPGRADE_NOTICE.md) | done | [REQ-0215_DEVELOPMENT](../development/REQ-0215_DEVELOPMENT.md) | [SEED_UPGRADE_NOTICE_PLAN](../plan/SEED_UPGRADE_NOTICE_PLAN.md) |
 | REQ-0216 | AGENT_SKILL | [Skill 编辑体验重构（Markdown 双模式 + 系统属性分离 + 激活标签独立）](./REQ-0216_SKILL_MD_EDITOR.md) | draft | — | [SKILL_MD_EDITOR_PLAN](../plan/SKILL_MD_EDITOR_PLAN.md) |
 | REQ-0217 | AGENT_SKILL | [Skill 编辑器增强（全文 bug 修复 + 接入 @uiw/react-md-editor）](./REQ-0217_SKILL_MD_EDITOR_INTEGRATION.md) | done | — | [SKILL_MD_EDITOR_PLAN](../plan/SKILL_MD_EDITOR_PLAN.md) |
+| REQ-0218 | WORK_QUEUE | [任务描述编辑 Markdown 化（编辑/新建弹窗 + 详情渲染）](./REQ-0218_TASK_DESCRIPTION_MD_EDITOR.md) | draft | — | [SKILL_MD_EDITOR_PLAN](../plan/SKILL_MD_EDITOR_PLAN.md) |
 
-**合计**：217 条 requirement（REQ-0001 ~ REQ-0217）。下一个可用编号：`REQ-0218`。
+**合计**：218 条 requirement（REQ-0001 ~ REQ-0218）。下一个可用编号：`REQ-0219`。
 
