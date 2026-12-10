@@ -22,7 +22,7 @@
 
 ### 2.2 目标
 
-更新规则文档，统一「集中编号优先 + 文件回退」协议。
+更新规则/指导文档（含根 `AGENTS.md` 与 `seagull-bot-rd-worker` skill），统一「集中编号优先 + 文件回退」协议。
 
 ### 2.3 验收条件
 
@@ -30,6 +30,8 @@
 - [ ] `PLAN.md` §1 + §2.2 step 2/8 同步上述口径
 - [ ] `GIT_WORKFLOW.MD` §1.2 / §5.1 编号分配覆盖两条路径（工具 / 文件回退 + merge 兜底去重）
 - [ ] `docs/plan/_INDEX.md`、`docs/requirement/_INDEX.md` 头部补「`_INDEX.md` 为可追溯镜像」说明
+- [ ] 根 `AGENTS.md` 职责三含「编号分配」口径（优先 `builtin.work.number.reserve` / 回退 `_INDEX.md`）
+- [ ] `seagull-bot-rd-worker` skill §3/§4.4 更新为「优先 number.reserve + 回退」并加入工具表
 - [ ] 交叉引用无失效链接
 
 ## 3. 技术方案摘要
@@ -42,7 +44,7 @@
 - **前端**：无。
 - **数据库**：无。
 - **API**：无。
-- **文档**：`docs/rules/REQUIREMENT.md`、`docs/rules/PLAN.md`、`docs/rules/GIT_WORKFLOW.MD`、`docs/rules/INDEX.md`、`docs/plan/_INDEX.md`、`docs/requirement/_INDEX.md`。
+- **文档**：`docs/rules/REQUIREMENT.md`、`docs/rules/PLAN.md`、`docs/rules/GIT_WORKFLOW.MD`、`docs/rules/INDEX.md`、根 `AGENTS.md`、`docs/plan/_INDEX.md`、`docs/requirement/_INDEX.md`、`app/data/seed/skills/seagull-bot-rd-worker.md`。
 
 ## 4. 交付物与追溯
 

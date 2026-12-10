@@ -29,7 +29,7 @@ per-plan 分支改造（PLAN-0288）只给 plan 编号加了「在 `main` 上 re
 1. seagull 提供 `builtin.work.number.reserve` 工具，**按项目（projectId）原子分配** plan / requirement 编号，MongoDB 计数器保证跨 workspace、跨并发唯一单调。
 2. 编号按项目隔离，数据落在项目数据上；支持可选 `init` 初始化计数器（`init` = 已用最大编号，返回 `init+1` 起）。
 3. agent **无 seagull 编号工具**时回退文件登记（`_INDEX.md` max+1，best-effort）；merge / review 时兜底去重。
-4. 规则文档口径统一：集中编号优先 + 文件回退，并更新 `REQUIREMENT.md` / `PLAN.md` / `GIT_WORKFLOW.MD` / `INDEX.md` 及两个 `_INDEX.md` 头部。
+4. 规则文档口径统一：集中编号优先 + 文件回退，并更新 `REQUIREMENT.md` / `PLAN.md` / `GIT_WORKFLOW.MD` / `INDEX.md`、根 `AGENTS.md`、两个 `_INDEX.md` 头部，以及 `seagull-bot-rd-worker` skill。
 
 ## 4. 执行步骤
 
@@ -37,7 +37,7 @@ per-plan 分支改造（PLAN-0288）只给 plan 编号加了「在 `main` 上 re
 2. [ ] 实现 `number.reserve` 服务：原子自增（pipeline update）+ `init` 初始化 + 编号格式化（`PLAN-`/`REQ-` + 补零 4 位）。
 3. [ ] 注册 builtin 工具 `builtin.work.number.reserve`（definition + catalog + handler + dispatcher + module），经 MCP `tools/call` 暴露。
 4. [ ] 补并发 / 幂等 / init / 格式化单测 + 接口测试。
-5. [ ] 更新规则文档与两个 `_INDEX.md` 头部，写「集中编号优先 + 文件回退」协议。
+5. [ ] 更新规则文档（含根 `AGENTS.md`）、两个 `_INDEX.md` 头部与 `seagull-bot-rd-worker` skill，写「集中编号优先 + 文件回退」协议。
 6. [ ] 收尾：文档注明 seagull 项目首次用 `init` 引导（plan=293 / req=221）。
 
 ## 5. 文件级实施指导
@@ -72,6 +72,8 @@ per-plan 分支改造（PLAN-0288）只给 plan 编号加了「在 `main` 上 re
 | `docs/rules/GIT_WORKFLOW.MD` | §1.2「编号 reservation」+ §5.1 周期图：编号分配分两条路径——有工具走 `number.reserve`；无工具走 main 文件登记（plan）或本地登记（requirement）+ merge 兜底去重 | 周期图覆盖两条路径 |
 | `docs/plan/_INDEX.md`、`docs/requirement/_INDEX.md` | 头部说明补一句「编号由 seagull 编号工具或文件回退分配，`_INDEX.md` 为可追溯镜像」 | 头部说明更新 |
 | `docs/rules/INDEX.md` | §1 表里 REQUIREMENT.md / PLAN.md / GIT_WORKFLOW.MD 主题描述微调（可选） | 无失效引用 |
+| `AGENTS.md`（根） | 职责三「触发时机」下新增「编号分配」一条：plan/requirement 编号**优先**走 `builtin.work.number.reserve`（按 projectId），**无工具回退** `_INDEX.md` 文件登记（best-effort + merge 兜底去重），细节指向 GIT_WORKFLOW.MD §1.2 | 与 GIT_WORKFLOW.MD 口径一致，无失效引用 |
+| `app/data/seed/skills/seagull-bot-rd-worker.md` | §3「文档登记」改为「优先调 `builtin.work.number.reserve`（按 projectId）分配 PLAN/REQ 编号，无工具回退 `_INDEX.md` max+1」；§4.4 可用工具表加 `builtin.work.number.reserve` | 重新 seed 同步后，研发 bot 的编号指导与规则一致 |
 
 ## 6. Requirement 拆解
 
@@ -86,7 +88,7 @@ per-plan 分支改造（PLAN-0288）只给 plan 编号加了「在 `main` 上 re
 - **前端**：无。
 - **数据库**：新增 `number_counters` 集合（MongoDB）。
 - **API**：新增 MCP 工具 `builtin.work.number.reserve`（经 `/api/v1/mcp` `tools/call`）；可选 REST `POST /api/v1/numbers/reserve`。
-- **文档**：`REQUIREMENT.md` / `PLAN.md` / `GIT_WORKFLOW.MD` / `INDEX.md` + 两个 `_INDEX.md` 头部。
+- **文档**：`REQUIREMENT.md` / `PLAN.md` / `GIT_WORKFLOW.MD` / `INDEX.md` / 根 `AGENTS.md` + 两个 `_INDEX.md` 头部 + `seagull-bot-rd-worker` skill（seed）。
 
 ## 8. 风险与依赖
 
