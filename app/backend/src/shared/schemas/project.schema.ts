@@ -27,6 +27,14 @@ export class Project {
   @Prop({ type: [String], default: [] })
   memberIds: string[];
 
+  /** plan 编号计数器（PLAN-<NNNN>），已用最大编号（PLAN-0294 / REQ-0222）。 */
+  @Prop({ default: 0 })
+  planSeq: number;
+
+  /** requirement 编号计数器（REQ-<NNNN>），已用最大编号（PLAN-0294 / REQ-0222）。 */
+  @Prop({ default: 0 })
+  reqSeq: number;
+
   @Prop({ default: true })
   isActive: boolean;
 

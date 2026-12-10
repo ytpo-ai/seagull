@@ -109,6 +109,21 @@ export class InternalApiClient {
     return Array.isArray(result) ? result : [];
   }
 
+  /** PLAN-0294：按项目原子分配 plan/requirement 编号（root backend projects 计数器端点）。 */
+  async reserveNumber(
+    projectId: string,
+    body: { kind: 'plan' | 'requirement'; count?: number; init?: number },
+  ): Promise<any> {
+    return this.callApi({
+      system: 'Projects',
+      errorCode: 'projects_reserve_number_api_request_failed',
+      method: 'POST',
+      endpoint: `/${projectId}/reserve-number`,
+      url: `${this.backendBaseUrl}/projects/${projectId}/reserve-number`,
+      body,
+    });
+  }
+
   /** REQ-011：读取员工 onboarding 状态；无记录返回 null。 */
   async getEmployeeOnboarding(employeeId: string): Promise<{ status?: string } | null> {
     let result: any;

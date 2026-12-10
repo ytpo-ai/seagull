@@ -12,6 +12,7 @@ describe('ToolExecutionDispatcherService', () => {
     const communicationToolHandler = { sendSlackMessage: jest.fn() };
     const taskToolHandler = { update: jest.fn() };
     const checkinToolHandler = { checkin: jest.fn() };
+    const numberToolHandler = { reserve: jest.fn() };
     const toolRegistryService = { getToolInputContract: jest.fn() };
     const mcpClientToolHandler = { callTool: jest.fn() };
 
@@ -26,6 +27,7 @@ describe('ToolExecutionDispatcherService', () => {
       communicationToolHandler as any,
       taskToolHandler as any,
       checkinToolHandler as any,
+      numberToolHandler as any,
       toolRegistryService as any,
       mcpClientToolHandler as any,
     );
@@ -33,6 +35,7 @@ describe('ToolExecutionDispatcherService', () => {
     return {
       service,
       agentMasterToolHandler,
+      numberToolHandler,
       toolRegistryService,
       mcpClientToolHandler,
     };
@@ -114,5 +117,25 @@ describe('ToolExecutionDispatcherService', () => {
 
     expect(mcpClientToolHandler.callTool).toHaveBeenCalledWith(tool, { channel: '#x' }, 'agent-1');
     expect(result).toEqual({ ok: 1 });
+  });
+
+  it('dispatches number reserve tool to number handler', async () => {
+    const { service, numberToolHandler } = createService();
+    numberToolHandler.reserve.mockResolvedValue({ numbers: ['REQ-0222'] });
+
+    const executionContext = { auth: { mode: 'agent-api-key' } };
+    const result = await service.executeToolImplementation(
+      { id: 'builtin.work.number.reserve' } as any,
+      { kind: 'requirement' },
+      'agent-1',
+      executionContext as any,
+    );
+
+    expect(numberToolHandler.reserve).toHaveBeenCalledWith(
+      { kind: 'requirement' },
+      'agent-1',
+      executionContext,
+    );
+    expect(result).toEqual({ numbers: ['REQ-0222'] });
   });
 });

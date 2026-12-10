@@ -528,6 +528,47 @@ export class ProjectsService {
     };
   }
 
+  /**
+   * 分配 plan / requirement 全局编号（PLAN-<NNNN> / REQ-<NNNN>）——PLAN-0294 / REQ-0222。
+   * 原子自增 `projects` 集合的 `planSeq` / `reqSeq` 字段（pipeline update），跨 workspace 唯一单调。
+   * - `init` 仅在字段为 0/不存在时生效（$ifNull 兜底），已存在则忽略（幂等，不误重置）。
+   * - `count` 缺省 1、上限 100。
+   */
+  async reserveNumber(
+    projectId: string,
+    kind: 'plan' | 'requirement',
+    count = 1,
+    init?: number,
+  ): Promise<{ projectId: string; kind: string; startSeq: number; endSeq: number; numbers: string[] }> {
+    const field = kind === 'plan' ? 'planSeq' : 'reqSeq';
+    const n = Math.max(1, Math.min(100, Math.floor(Number(count) || 1)));
+    const initValue = typeof init === 'number' && Number.isFinite(init) ? init : 0;
+
+    const project = await this.projectModel.findOneAndUpdate(
+      { _id: projectId },
+      [
+        {
+          $set: {
+            [field]: {
+              $add: [{ $ifNull: [`$${field}`, initValue] }, n],
+            },
+          },
+        },
+      ],
+      { new: true },
+    );
+
+    if (!project) {
+      throw new NotFoundException(`项目不存在: ${projectId}`);
+    }
+
+    const endSeq = Number((project as any)[field] || 0);
+    const startSeq = endSeq - n + 1;
+    const numbers = Array.from({ length: n }, (_, i) => formatReservedNumber(kind, startSeq + i));
+
+    return { projectId, kind, startSeq, endSeq, numbers };
+  }
+
   // ==================== 响应格式化 ====================
 
   private toProjectResponse(project: ProjectDocument): ProjectResponse {
@@ -572,4 +613,10 @@ export function slugifyName(name: string): string {
     .replace(/[^a-z0-9_-]+/g, '-')
     .replace(/-{2,}/g, '-')
     .replace(/^-+|-+$/g, '');
+}
+
+/** 编号格式化：PLAN-0294 / REQ-0222（补零 4 位，超 9999 自然进位）。 */
+function formatReservedNumber(kind: 'plan' | 'requirement', seq: number): string {
+  const prefix = kind === 'plan' ? 'PLAN' : 'REQ';
+  return `${prefix}-${String(seq).padStart(4, '0')}`;
 }

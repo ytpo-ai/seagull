@@ -5,6 +5,7 @@ import {
   Put,
   Delete,
   Body,
+  BadRequestException,
   Param,
   Req,
   Logger,
@@ -71,6 +72,19 @@ export class ProjectsController {
   async getProject(@Param('id') id: string, @Req() req: any) {
     const userContext = this.tryGetUserContext(req);
     return this.projectsService.getProject(id, userContext);
+  }
+
+  /** 编号分配（PLAN-0294）：agents 服务经内部签名调用；无签名视为内部调用兼容。 */
+  @Post(':id/reserve-number')
+  async reserveNumber(
+    @Param('id') id: string,
+    @Body() body: { kind: 'plan' | 'requirement'; count?: number; init?: number },
+    @Req() req: any,
+  ) {
+    if (body?.kind !== 'plan' && body?.kind !== 'requirement') {
+      throw new BadRequestException('kind must be plan or requirement');
+    }
+    return this.projectsService.reserveNumber(id, body.kind, body.count, body.init);
   }
 
   @Put(':id')

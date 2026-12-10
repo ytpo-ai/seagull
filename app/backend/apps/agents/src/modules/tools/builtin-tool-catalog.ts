@@ -26,6 +26,7 @@ import {
   TOOL_ID__TASK_GET,
   TOOL_ID__TASK_UPDATE,
   TOOL_ID__CHECKIN_CREATE,
+  TOOL_ID__NUMBER_RESERVE,
 } from './builtin-tool-definitions';
 
 export const BUILTIN_TOOLS = [
@@ -589,6 +590,31 @@ export const BUILTIN_TOOLS = [
             properties: {
               executor: { type: 'string', description: '执行器（如 dsh / codex / opencode / pi）' },
               note: { type: 'string', description: '打卡备注（可选）' },
+            },
+          },
+        },
+      },
+      {
+        id: TOOL_ID__NUMBER_RESERVE,
+        name: 'Reserve Number',
+        debugInput: { kind: 'requirement', count: 1 },
+        description:
+          '按项目原子分配 plan/requirement 全局编号（PLAN-<NNNN>/REQ-<NNNN>），只能对自己绑定项目 reserve；无 seagull 工具时回退 _INDEX.md 文件登记',
+        type: 'api_call' as const,
+        category: 'Task Management',
+        builtinForAllBots: true,
+        requiredPermissions: [],
+        tokenCost: 1,
+        implementation: {
+          type: 'built_in' as const,
+          parameters: {
+            type: 'object',
+            required: ['kind'],
+            properties: {
+              kind: { type: 'string', enum: ['plan', 'requirement'], description: '编号类型' },
+              count: { type: 'number', description: '分配个数，默认 1，上限 100' },
+              init: { type: 'number', description: '可选：初始化已用最大编号（仅字段为 0 时生效，返回 init+1 起）' },
+              projectId: { type: 'string', description: '可选：目标项目，缺省用调用方绑定项目；与绑定项目不一致则拒绝' },
             },
           },
         },
