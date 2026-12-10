@@ -237,6 +237,9 @@
 | REQ-0215 | SYSTEM_BOOTSTRAP | [非阻断式 seed 升级提示（导航条提示 + changelog 变化详情 + 建议级别）](./REQ-0215_SEED_UPGRADE_NOTICE.md) | done | [REQ-0215_DEVELOPMENT](../development/REQ-0215_DEVELOPMENT.md) | [SEED_UPGRADE_NOTICE_PLAN](../plan/SEED_UPGRADE_NOTICE_PLAN.md) |
 | REQ-0216 | AGENT_SKILL | [Skill 编辑体验重构（Markdown 双模式 + 系统属性分离 + 激活标签独立）](./REQ-0216_SKILL_MD_EDITOR.md) | draft | — | [SKILL_MD_EDITOR_PLAN](../plan/SKILL_MD_EDITOR_PLAN.md) |
 | REQ-0217 | AGENT_SKILL | [Skill 编辑器增强（全文 bug 修复 + 接入 @uiw/react-md-editor）](./REQ-0217_SKILL_MD_EDITOR_INTEGRATION.md) | done | — | [SKILL_MD_EDITOR_PLAN](../plan/SKILL_MD_EDITOR_PLAN.md) |
+| REQ-0219 | CONNECTOR | [Connector Key 创建弹窗两步流程](./REQ-0219_CONNECTOR_KEY_CREATE_MODAL.md) | done | [REQ-0219_DEVELOPMENT](../development/REQ-0219_DEVELOPMENT.md) | [CONNECTOR_KEY_UX_OPTIMIZATION_PLAN](../plan/CONNECTOR_KEY_UX_OPTIMIZATION_PLAN.md) |
+| REQ-0220 | CONNECTOR | [Key 展示格式 sk-{category}-{后四位}（Seagull）](./REQ-0220_KEY_DISPLAY_LAST4.md) | done | [REQ-0220_DEVELOPMENT](../development/REQ-0220_DEVELOPMENT.md) | [CONNECTOR_KEY_UX_OPTIMIZATION_PLAN](../plan/CONNECTOR_KEY_UX_OPTIMIZATION_PLAN.md) |
+| REQ-0221 | CONNECTOR | [Rock 连接器编辑页 key 展示格式](./REQ-0221_ROCK_KEY_DISPLAY_LAST4.md) | done | [REQ-0221_DEVELOPMENT](../development/REQ-0221_DEVELOPMENT.md) | [CONNECTOR_KEY_UX_OPTIMIZATION_PLAN](../plan/CONNECTOR_KEY_UX_OPTIMIZATION_PLAN.md) |
 
-**合计**：217 条 requirement（REQ-0001 ~ REQ-0217）。下一个可用编号：`REQ-0218`。
+**合计**：220 条 requirement（REQ-0001 ~ REQ-0221）。下一个可用编号：`REQ-0222`。
 

@@ -100,6 +100,9 @@
 | [SEAGULL_MCP_SERVER_PLAN](../plan/SEAGULL_MCP_SERVER_PLAN.md) | [REQ-0174 Seagull MCP Server（`/api/v1/mcp` 端点 + tools/list + tools/call）](../requirement/REQ-0174_SEAGULL_MCP_SERVER.md)（done） | [开发记录](../development/REQ-0174_DEVELOPMENT.md) | — |
 | | [REQ-0175 Rock 部署写 MCP 配置（bot key 供应 + 拉取注入 + skill 更新）](../requirement/REQ-0175_ROCK_DEPLOY_MCP_CONFIG.md)（done） | [开发记录](../development/REQ-0175_DEVELOPMENT.md) | — |
 | [SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN](../plan/SKILL_SEED_DETECT_AND_EXECUTOR_DEPLOY_PLAN.md) | [REQ-0208 Rock 部署 bot 时安装「部署到执行Agent」skill（拉取 bot 部署清单 + 注入部署任务）](../requirement/REQ-0208_ROCK_DEPLOY_EXECUTOR_SKILLS.md)（draft） | [待创建](../development/REQ-0208_DEVELOPMENT.md) | — |
+| [CONNECTOR_KEY_UX_OPTIMIZATION_PLAN](../plan/CONNECTOR_KEY_UX_OPTIMIZATION_PLAN.md) | [REQ-0219 Connector Key 创建弹窗两步流程](../requirement/REQ-0219_CONNECTOR_KEY_CREATE_MODAL.md)（done） | [开发记录](../development/REQ-0219_DEVELOPMENT.md) | — |
+| | [REQ-0220 Key 展示格式 sk-{category}-{后四位}（Seagull）](../requirement/REQ-0220_KEY_DISPLAY_LAST4.md)（done） | [开发记录](../development/REQ-0220_DEVELOPMENT.md) | — |
+| | [REQ-0221 Rock 连接器编辑页 key 展示格式](../requirement/REQ-0221_ROCK_KEY_DISPLAY_LAST4.md)（done） | [开发记录](../development/REQ-0221_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

@@ -72,9 +72,9 @@ Seagull 个人中心与 Rock 工作台的 key（Connector Key / Project Key）�
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0214 | Connector Key 创建弹窗交互 | [链接](../requirement/REQ-0214_CONNECTOR_KEY_CREATE_MODAL.md) | draft |
-| REQ-0215 | Key 展示格式 `sk-{category}-{后四位}`（Seagull） | [链接](../requirement/REQ-0215_KEY_DISPLAY_LAST4.md) | draft |
-| REQ-0216 | Rock 连接器编辑页 key 展示格式 | [链接](../requirement/REQ-0216_ROCK_KEY_DISPLAY_LAST4.md) | draft |
+| REQ-0219 | Connector Key 创建弹窗交互 | [链接](../requirement/REQ-0219_CONNECTOR_KEY_CREATE_MODAL.md) | done |
+| REQ-0220 | Key 展示格式 `sk-{category}-{后四位}`（Seagull） | [链接](../requirement/REQ-0220_KEY_DISPLAY_LAST4.md) | done |
+| REQ-0221 | Rock 连接器编辑页 key 展示格式 | [链接](../requirement/REQ-0221_ROCK_KEY_DISPLAY_LAST4.md) | done |
 
 ## 7. 关键影响点
 
