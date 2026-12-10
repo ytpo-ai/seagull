@@ -5,7 +5,6 @@ import {
   ArrowDownTrayIcon,
   ArrowPathIcon,
   CheckIcon,
-  InformationCircleIcon,
   PencilSquareIcon,
   PlusIcon,
   TrashIcon,
@@ -20,6 +19,7 @@ import { Project, Skill } from '../types';
 import { Button } from '../components/ui/Button';
 import { Badge, BadgeVariant } from '../components/ui/Badge';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { MarkdownEditor } from '../components/ui/MarkdownEditor';
 import Toast from '../components/Toast';
 import { useToast } from '../hooks/useToast';
 
@@ -99,8 +99,10 @@ const DEVELOPER_FLAG_COPY = {
 
 const DeveloperFlagsEditor: React.FC<{
   values: { builtinForAllBots: boolean; deployToExecutor: boolean };
+  activationTags: string[];
   onChange: (patch: Partial<Pick<SkillFormPayload, 'builtinForAllBots' | 'deployToExecutor'>>) => void;
-}> = ({ values, onChange }) => (
+  onActivationTagsChange: (tags: string[]) => void;
+}> = ({ values, activationTags, onChange, onActivationTagsChange }) => (
   <div className="space-y-3 rounded-md border border-border bg-muted/40 p-3">
     <p className="text-xs font-medium text-muted-foreground">开发者属性</p>
     {(['builtinForAllBots', 'deployToExecutor'] as const).map((key) => (
@@ -117,6 +119,13 @@ const DeveloperFlagsEditor: React.FC<{
         <span className="mt-1 block pl-6 text-xs text-muted-foreground">{DEVELOPER_FLAG_COPY[key].tip}</span>
       </label>
     ))}
+    <div className="border-t border-border pt-3">
+      <span className="text-sm text-foreground">激活标签</span>
+      <p className="mt-1 whitespace-pre-line text-xs text-muted-foreground">{activationTagTip}</p>
+      <div className="mt-2">
+        <ActivationTagsEditor value={activationTags} onChange={onActivationTagsChange} />
+      </div>
+    </div>
   </div>
 );
 
@@ -162,13 +171,6 @@ function splitMd(raw: string): { frontmatter: string; body: string } {
     }
   }
   return { frontmatter: '', body: normalized.trim() };
-}
-
-function reassembleMd(frontmatter: string, body: string): string {
-  const fm = String(frontmatter || '').trim();
-  const b = String(body || '').trim();
-  if (!fm) return b;
-  return `${fm}\n\n${b}\n`;
 }
 
 function yamlScalar(value: unknown): string {
@@ -217,6 +219,14 @@ const METADATA_BOOKKEEPING_KEYS = ['rawMd', 'importedFrom', 'sourceHash'];
 function stripMetadataBookkeeping(metadata: Record<string, any> | undefined): Record<string, any> {
   const result = { ...(metadata || {}) };
   for (const key of METADATA_BOOKKEEPING_KEYS) delete result[key];
+  return result;
+}
+
+/** 提取 metadata 里的来源簿记键（importedFrom/sourceHash），供模式切换时保留来源信息。 */
+function pickMetadataSource(metadata: Record<string, any> | undefined): Record<string, any> {
+  const result: Record<string, any> = {};
+  if (metadata?.importedFrom) result.importedFrom = metadata.importedFrom;
+  if (metadata?.sourceHash) result.sourceHash = metadata.sourceHash;
   return result;
 }
 
@@ -282,13 +292,6 @@ const ActivationTagsEditor: React.FC<{ value: string[]; onChange: (tags: string[
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-1.5">
-        <span className="text-xs font-medium text-muted-foreground">激活标签</span>
-        <button type="button" title={activationTagTip} aria-label="激活标签匹配机制说明" className="text-muted-foreground hover:text-foreground">
-          <InformationCircleIcon className="h-4 w-4" />
-        </button>
-      </div>
-
       {activation.length === 0 && <p className="text-xs text-muted-foreground">暂无激活标签</p>}
       {activation.map((tag, index) => (
         <div key={index} className="flex items-center gap-2">
@@ -1096,7 +1099,18 @@ const SkillDetailDrawer: React.FC<{
       builtinForAllBots: skill.builtinForAllBots === true,
       deployToExecutor: skill.deployToExecutor === true,
     });
-    setFullMd(String((skill.metadata as any)?.rawMd || skill.content || ''));
+    const rawMd = (skill.metadata as any)?.rawMd;
+    setFullMd(
+      rawMd
+        ? String(rawMd)
+        : buildSkillMarkdown({
+            name: skill.name,
+            description: skill.description,
+            tags: skill.tags || [],
+            metadata: skill.metadata || {},
+            content: skill.content || '',
+          }),
+    );
     setDocMode('full');
     setSaveError('');
   }, [skill?.id, skill]);
@@ -1121,14 +1135,31 @@ const SkillDetailDrawer: React.FC<{
   const unboundAgents = filteredAgents.filter((agent) => !boundAgentIds.has(agent.id));
   const boundAgents = filteredAgents.filter((agent) => boundAgentIds.has(agent.id));
 
-  const switchDocMode = (mode: 'full' | 'body') => {
+  const switchDocMode = async (mode: 'full' | 'body') => {
     if (mode === docMode) return;
     if (mode === 'full') {
-      const { frontmatter } = splitMd(fullMd);
-      setFullMd(reassembleMd(frontmatter, form.content));
+      setFullMd(buildSkillMarkdown({
+        name: form.name,
+        description: form.description,
+        tags: form.tags,
+        metadata: form.metadata || {},
+        content: form.content,
+      }));
     } else {
-      const { body } = splitMd(fullMd);
-      setForm((prev) => ({ ...prev, content: body }));
+      try {
+        const parsed = await skillService.parseSkillDoc({ content: fullMd });
+        setForm((prev) => ({
+          ...prev,
+          name: parsed.name || prev.name,
+          description: parsed.description || prev.description,
+          tags: parsed.tags || [],
+          content: parsed.content || '',
+          metadata: { ...(parsed.metadata || {}), ...pickMetadataSource(prev.metadata) },
+        }));
+      } catch {
+        const { body } = splitMd(fullMd);
+        setForm((prev) => ({ ...prev, content: body }));
+      }
     }
     setDocMode(mode);
   };
@@ -1205,11 +1236,10 @@ const SkillDetailDrawer: React.FC<{
                   />
                 ) : (
                   <div className="flex flex-col space-y-3">
-                    <textarea
+                    <MarkdownEditor
                       value={form.content}
-                      onChange={(e) => setForm({ ...form, content: e.target.value })}
-                      className="min-h-[220px] w-full rounded-md border border-border bg-card p-3 font-mono text-sm text-foreground"
-                      placeholder="正文（不含 frontmatter）"
+                      onChange={(content) => setForm({ ...form, content })}
+                      height={320}
                     />
                     <div className="space-y-3 rounded-md border border-border bg-muted/30 p-3">
                       <div>
@@ -1248,12 +1278,10 @@ const SkillDetailDrawer: React.FC<{
                 </div>
                 <DeveloperFlagsEditor
                   values={{ builtinForAllBots: form.builtinForAllBots, deployToExecutor: form.deployToExecutor }}
+                  activationTags={form.activationTags}
                   onChange={(patch) => setForm({ ...form, ...patch })}
+                  onActivationTagsChange={(activationTags) => setForm({ ...form, activationTags })}
                 />
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-muted-foreground">激活标签</label>
-                  <ActivationTagsEditor value={form.activationTags} onChange={(activationTags) => setForm({ ...form, activationTags })} />
-                </div>
               </div>
             </div>
 
@@ -1404,6 +1432,7 @@ const SkillCreateWizard: React.FC<{
   });
   const [rawMd, setRawMd] = useState('');
   const [docMode, setDocMode] = useState<'full' | 'body'>('full');
+  const [submitting, setSubmitting] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -1516,59 +1545,82 @@ const SkillCreateWizard: React.FC<{
 
   const roleOptions = selectedScene ? (sceneRoleMap[selectedScene] || []) : [];
 
-  const switchDocMode = (mode: 'full' | 'body') => {
+  const switchDocMode = async (mode: 'full' | 'body') => {
     if (mode === docMode) return;
     if (mode === 'full') {
-      const { frontmatter } = splitMd(rawMd);
-      setRawMd(reassembleMd(frontmatter, form.content));
+      setRawMd(buildSkillMarkdown({
+        name: form.name,
+        description: form.description,
+        tags: form.tags,
+        metadata: form.metadata || {},
+        content: form.content,
+      }));
     } else {
-      const { body } = splitMd(rawMd);
-      setForm((prev) => ({ ...prev, content: body }));
+      try {
+        const parsed = await skillService.parseSkillDoc({ content: rawMd });
+        setForm((prev) => ({
+          ...prev,
+          name: parsed.name || prev.name,
+          description: parsed.description || prev.description,
+          tags: parsed.tags || [],
+          content: parsed.content || '',
+          metadata: { ...(parsed.metadata || {}), ...pickMetadataSource(prev.metadata) },
+        }));
+      } catch {
+        const { body } = splitMd(rawMd);
+        setForm((prev) => ({ ...prev, content: body }));
+      }
     }
     setDocMode(mode);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    setParseError('');
     const bookkeeping = importedFrom
       ? { importedFrom: { ...importedFrom, sourceHash, importedAt: new Date().toISOString() } }
       : {};
-    let payload: SkillFormPayload & { name: string; description: string };
     if (docMode === 'full') {
       if (!rawMd.trim()) { setParseError('全文内容不能为空'); return; }
-      const { body } = splitMd(rawMd);
-      const name = form.name.trim() || 'untitled';
-      const description = form.description.trim() || name;
-      payload = {
-        ...form,
-        name,
-        description,
-        projectId: form.projectId || undefined,
-        tags: form.tags,
-        activationTags: form.activationTags,
-        content: body,
-        metadata: { ...stripMetadataBookkeeping(form.metadata), rawMd, ...bookkeeping },
-      };
-    } else {
-      if (!form.name.trim() || !form.description.trim()) { setParseError('名称和描述必填'); return; }
-      const finalRawMd = buildSkillMarkdown({
-        name: form.name.trim(),
-        description: form.description.trim(),
-        tags: form.tags,
-        metadata: form.metadata || {},
-        content: form.content || '',
-      });
-      payload = {
-        ...form,
-        name: form.name.trim(),
-        description: form.description.trim(),
-        projectId: form.projectId || undefined,
-        tags: form.tags,
-        activationTags: form.activationTags,
-        content: form.content || '',
-        metadata: { ...stripMetadataBookkeeping(form.metadata), rawMd: finalRawMd, ...bookkeeping },
-      };
+      setSubmitting(true);
+      try {
+        const parsed = await skillService.parseSkillDoc({ content: rawMd });
+        const name = (parsed.name || '').trim() || 'untitled';
+        const description = (parsed.description || '').trim() || name;
+        onSubmit({
+          ...form,
+          name,
+          description,
+          projectId: form.projectId || undefined,
+          tags: parsed.tags || [],
+          activationTags: form.activationTags,
+          content: parsed.content || '',
+          metadata: { ...(parsed.metadata || {}), rawMd, ...bookkeeping },
+        });
+      } catch (e) {
+        setParseError((e as any)?.response?.data?.message || (e as Error).message || '解析失败');
+      } finally {
+        setSubmitting(false);
+      }
+      return;
     }
-    onSubmit(payload);
+    if (!form.name.trim() || !form.description.trim()) { setParseError('名称和描述必填'); return; }
+    const finalRawMd = buildSkillMarkdown({
+      name: form.name.trim(),
+      description: form.description.trim(),
+      tags: form.tags,
+      metadata: form.metadata || {},
+      content: form.content || '',
+    });
+    onSubmit({
+      ...form,
+      name: form.name.trim(),
+      description: form.description.trim(),
+      projectId: form.projectId || undefined,
+      tags: form.tags,
+      activationTags: form.activationTags,
+      content: form.content || '',
+      metadata: { ...stripMetadataBookkeeping(form.metadata), rawMd: finalRawMd, ...bookkeeping },
+    });
   };
 
   return (
@@ -1666,11 +1718,10 @@ const SkillCreateWizard: React.FC<{
                   />
                 ) : (
                   <div className="flex flex-col space-y-3">
-                    <textarea
+                    <MarkdownEditor
                       value={form.content}
-                      onChange={(e) => setForm({ ...form, content: e.target.value })}
-                      className="min-h-[30vh] w-full rounded-md border border-border bg-card p-3 font-mono text-sm text-foreground"
-                      placeholder="正文（不含 frontmatter）"
+                      onChange={(content) => setForm({ ...form, content })}
+                      height={360}
                     />
                     <div className="space-y-3 rounded-md border border-border bg-muted/30 p-3">
                       <div>
@@ -1709,12 +1760,10 @@ const SkillCreateWizard: React.FC<{
                 </div>
                 <DeveloperFlagsEditor
                   values={{ builtinForAllBots: form.builtinForAllBots, deployToExecutor: form.deployToExecutor }}
+                  activationTags={form.activationTags}
                   onChange={(patch) => setForm({ ...form, ...patch })}
+                  onActivationTagsChange={(activationTags) => setForm({ ...form, activationTags })}
                 />
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-muted-foreground">激活标签</label>
-                  <ActivationTagsEditor value={form.activationTags} onChange={(activationTags) => setForm({ ...form, activationTags })} />
-                </div>
                 {importedFrom && (
                   <p className="rounded-md border border-border bg-muted px-3 py-2 text-xs text-muted-foreground">
                     来源：{importedFrom.source === 'file' ? `本地文件 ${importedFrom.path}` : importedFrom.source === 'url' ? importedFrom.url : `prompt 库 ${importedFrom.scene}/${importedFrom.role}`}
@@ -1733,7 +1782,7 @@ const SkillCreateWizard: React.FC<{
           {step === 1 ? (
             <Button variant="primary" disabled={!canProceed} loading={parsing} onClick={handleNext}>下一步</Button>
           ) : (
-            <Button variant="primary" loading={loading} onClick={handleSubmit}>创建 Skill</Button>
+            <Button variant="primary" loading={loading || submitting} onClick={handleSubmit}>创建 Skill</Button>
           )}
         </div>
       </div>
