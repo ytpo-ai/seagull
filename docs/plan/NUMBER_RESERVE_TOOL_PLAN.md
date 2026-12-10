@@ -26,16 +26,16 @@ per-plan 分支改造（PLAN-0288）只给 plan 编号加了「在 `main` 上 re
 
 ## 3. 目标
 
-1. seagull 提供 `builtin.work.number.reserve` 工具，**按项目（projectId）原子分配** plan / requirement 编号，MongoDB 计数器保证跨 workspace、跨并发唯一单调。
+1. seagull 提供 `builtin.work.number.reserve` 工具，**按项目（projectId）原子分配** plan / requirement 编号，计数器落在 `projects` 集合（MongoDB 原子自增），保证跨 workspace、跨并发唯一单调；**agent bot 只能对自己绑定项目 reserve**。
 2. 编号按项目隔离，数据落在项目数据上；支持可选 `init` 初始化计数器（`init` = 已用最大编号，返回 `init+1` 起）。
 3. agent **无 seagull 编号工具**时回退文件登记（`_INDEX.md` max+1，best-effort）；merge / review 时兜底去重。
 4. 规则文档口径统一：集中编号优先 + 文件回退，并更新 `REQUIREMENT.md` / `PLAN.md` / `GIT_WORKFLOW.MD` / `INDEX.md`、根 `AGENTS.md`、两个 `_INDEX.md` 头部，以及 `seagull-bot-rd-worker` skill。
 
 ## 4. 执行步骤
 
-1. [ ] 新增 `number_counter` schema（`{ projectId, kind, seq }`，唯一索引 `{ projectId, kind }`），落 MongoDB。
-2. [ ] 实现 `number.reserve` 服务：原子自增（pipeline update）+ `init` 初始化 + 编号格式化（`PLAN-`/`REQ-` + 补零 4 位）。
-3. [ ] 注册 builtin 工具 `builtin.work.number.reserve`（definition + catalog + handler + dispatcher + module），经 MCP `tools/call` 暴露。
+1. [ ] `projects` 集合加 `planSeq` / `reqSeq` 两个计数字段（缺省 0）。
+2. [ ] root backend `ProjectsService` 加 `reserveNumber` 原子分配方法（pipeline update）+ 内部端点 `POST /api/projects/:id/reserve-number`。
+3. [ ] agents 侧注册 builtin 工具 `builtin.work.number.reserve`（definition + catalog + handler + dispatcher + module），handler 解析调用方项目并鉴权限制（仅自己绑定项目），经 `InternalApiClient` 调 root 端点；MCP `tools/call` 暴露。
 4. [ ] 补并发 / 幂等 / init / 格式化单测 + 接口测试。
 5. [ ] 更新规则文档（含根 `AGENTS.md`）、两个 `_INDEX.md` 头部与 `seagull-bot-rd-worker` skill，写「集中编号优先 + 文件回退」协议。
 6. [ ] 收尾：文档注明 seagull 项目首次用 `init` 引导（plan=293 / req=221）。
@@ -46,22 +46,25 @@ per-plan 分支改造（PLAN-0288）只给 plan 编号加了「在 `main` 上 re
 
 | 文件（新增/修改） | 改动要点 | 关键数据结构/接口契约 | 验收点 |
 |---|---|---|---|
-| `app/backend/apps/agents/src/schemas/number-counter.schema.ts`（新增） | 计数器集合。`projectId` + `kind` 联合唯一 | Schema：`{ projectId: string(required), kind: enum['plan','requirement'](required), seq: number(default 0) }`，collection `number_counters`，唯一索引 `{ projectId: 1, kind: 1 }` | 同 `(projectId, kind)` 只能存在一条 |
-| `app/backend/apps/agents/src/modules/work-queue/number-reserve.service.ts`（新增） | 原子分配服务。用 **pipeline update** 一次覆盖 insert/existing，避免 `$inc`+`$setOnInsert` 同字段冲突 | `reserve({ projectId, kind, count?, init? }): Promise<{ projectId, kind, startSeq, endSeq, numbers: string[] }>`。实现：`findOneAndUpdate({projectId, kind}, [ { $set: { seq: { $add: [ { $ifNull: ['$seq', init ?? 0] }, count ] } } } ], { upsert: true, new: true })` | 首次 `init=221,count=1` → `seq=222`，返回 `REQ-0222`；再次 `count=1` → `REQ-0223`；并发调用编号不重复 |
+| `app/backend/src/shared/schemas/project.schema.ts`（修改） | `projects` 集合加计数字段 | 加 `@Prop({ default: 0 }) planSeq: number;`、`@Prop({ default: 0 }) reqSeq: number;` | 项目文档含 `planSeq`/`reqSeq`，缺省 0 |
+| `app/backend/src/modules/projects/projects.service.ts`（修改） | 新增 `reserveNumber`（root backend 拥有 `projects` 集合，原子性在此保证） | `reserveNumber(projectId, kind, count, init)`：`field = kind==='plan' ? 'planSeq' : 'reqSeq'`；`findOneAndUpdate({_id: projectId}, [{ $set: { [field]: { $add: [{ $ifNull: ['$'+field, init ?? 0] }, count] } } }], { new: true })`；返回 `{ projectId, kind, startSeq, endSeq, numbers }` | 首次 `init=221,count=1` → `reqSeq=222` 返回 `REQ-0222`；并发不重复 |
+| `app/backend/src/modules/projects/projects.controller.ts`（修改） | 新增内部端点 | `POST /api/projects/:id/reserve-number`，body `{ kind, count?, init? }`，内部鉴权（签名上下文，null 视为内部） | 内部调用可分配编号 |
+| `app/backend/apps/agents/src/modules/tools/internal-api-client.service.ts`（修改） | 加 `reserveNumber` 封装 | `reserveNumber(projectId, { kind, count?, init? })` → `callApi({ method:'POST', url: \`${backendBaseUrl}/projects/${projectId}/reserve-number\`, body, context: { actorId } })` | 调通 root 端点 |
 | `app/backend/apps/agents/src/modules/tools/builtin-tool-definitions.ts`（修改） | 加工具 ID 常量 | `export const TOOL_ID__NUMBER_RESERVE = 'builtin.work.number.reserve';` | 编译通过 |
-| `app/backend/apps/agents/src/modules/tools/builtin-tool-catalog.ts`（修改） | 加 catalog 条目。`builtinForAllBots: true`（编号是基础能力，低风险）、`requiredPermissions: []` | inputSchema：`{ type:'object', required:['projectId','kind'], additionalProperties:false, properties:{ projectId:{type:'string'}, kind:{type:'string', enum:['plan','requirement']}, count:{type:'number', default:1}, init:{type:'number'} } }` | `tools/list` 能列出该工具，schema 归一化正确 |
-| `app/backend/apps/agents/src/modules/tools/builtin/number-tool-handler.service.ts`（新增） | 薄封装，透传 `number-reserve.service` | `reserve(parameters, agentId?): Promise<any>` → 校验 `projectId`/`kind` 非空，返回 `{ projectId, kind, numbers }` | `tools/call` 返回编号数组 |
+| `app/backend/apps/agents/src/modules/tools/builtin-tool-catalog.ts`（修改） | 加 catalog 条目，`builtinForAllBots: true`、`requiredPermissions: []` | inputSchema：`{ type:'object', required:['kind'], additionalProperties:false, properties:{ kind:{type:'string', enum:['plan','requirement']}, count:{type:'number', default:1}, init:{type:'number'}, projectId:{type:'string'} } }`（`projectId` 可选，缺省用调用方绑定项目） | `tools/list` 能列出，schema 归一化正确 |
+| `app/backend/apps/agents/src/modules/tools/builtin/number-tool-handler.service.ts`（新增） | **解析调用方项目 + 鉴权限制**，再调 root 端点 | `reserve(parameters, agentId, executionContext?)`：① project key（`executionContext.auth.mode==='project-api-key'`）用 `auth.projectId`；否则按 `agentId` 查 `agent.projectId`；② 未绑定项目 → 报错；③ `parameters.projectId` 若传且 ≠ 调用方项目 → 报错；④ `InternalApiClient.reserveNumber(projectId, {kind,count,init})` 返回 `{projectId, kind, numbers}` | bot 只能 reserve 自己绑定项目；project key 限定其项目 |
 | `app/backend/apps/agents/src/modules/tools/builtin/index.ts`（修改） | 导出 `NumberToolHandler` | barrel 导出 | 编译通过 |
-| `app/backend/apps/agents/src/modules/tools/tool-execution-dispatcher.service.ts`（修改） | 注入 handler 并加 case | `case TOOL_ID__NUMBER_RESERVE: return this.numberToolHandler.reserve(parameters, agentId);` | 调用能路由到 handler |
-| `app/backend/apps/agents/src/modules/work-queue/work-queue.module.ts`（修改） | 注册 schema + provider | `MongooseModule.forFeature([{ name: NumberCounter.name, schema: NumberCounterSchema }])` + `providers: [NumberReserveService]` | 服务可注入 |
-| `app/backend/apps/agents/src/modules/work-queue/number-reserve.controller.ts`（新增，可选） | REST 兜底端点，供非 MCP 脚本调用 | `POST /api/v1/numbers/reserve`，内部鉴权（与 work-queue 管理端点一致） | curl 可分配编号 |
+| `app/backend/apps/agents/src/modules/tools/tool-execution-dispatcher.service.ts`（修改） | 注入 handler 并加 case（透传 `executionContext`） | `case TOOL_ID__NUMBER_RESERVE: return this.numberToolHandler.reserve(parameters, agentId, executionContext);` | 调用能路由到 handler |
+| `app/backend/apps/agents/src/modules/tools/tool.module.ts`（修改） | 注册 `NumberToolHandler` provider（依赖 `InternalApiClient` + agent model） | `providers: [NumberToolHandler]`；构造注入 `InternalApiClient` + `@InjectModel(Agent.name)` | 服务可注入 |
 
 **契约细节（已定）**：
 
-- `init`（可选，number）：仅在计数器**首次创建**时生效（`$ifNull` 兜底）；已存在的计数器忽略 `init`（幂等安全，不会误重置）。缺省视为 `0`（从 `0001` 起），但建议首次调用显式传 `init` = 当前 `_INDEX.md` max。
-- `count`（可选，number）：一次分配几个，默认 `1`，上限 `100`。
-- 编号格式：`kind='plan'` → `PLAN-{seq}`；`kind='requirement'` → `REQ-{seq}`；`seq` 补零到 4 位（超 `9999` 自然进位）。
-- 返回：`{ projectId, kind, startSeq, endSeq, numbers: ['REQ-0222', ...] }`。
+- **存储**：计数器落在 `projects` 集合两个字段 `planSeq` / `reqSeq`（缺省 0），按项目隔离，数据落在项目数据上（不再用独立 `number_counters` 集合）。
+- **鉴权限制**：调用方项目 = project key 的 `auth.projectId`，或 bot key 的 `agent.projectId`（未绑定项目 → 拒绝）；`projectId` 参数可选，若传且与调用方项目不一致 → 拒绝。
+- **`init`**（可选，number）：仅在对应计数字段为 0/不存在时生效（`$ifNull` 兜底）；已存在则忽略 `init`（幂等安全，不误重置）。缺省 0（从 0001 起），建议首次显式传 `init` = 当前 `_INDEX.md` max。
+- **`count`**（可选，number）：默认 1，上限 100。
+- **编号格式**：`kind='plan'` → `PLAN-{seq}`；`kind='requirement'` → `REQ-{seq}`；`seq` 补零 4 位（超 9999 自然进位）。
+- **返回**：`{ projectId, kind, startSeq, endSeq, numbers: [...] }`。
 
 ### 5.2 REQ-0223（规则文档 + 回退协议）
 
@@ -79,26 +82,26 @@ per-plan 分支改造（PLAN-0288）只给 plan 编号加了「在 `main` 上 re
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0222 | 编号计数器 + `builtin.work.number.reserve` 工具（schema/service/handler/dispatcher/module + MCP 暴露） | [链接](../requirement/REQ-0222_NUMBER_RESERVE_TOOL.md) | draft |
+| REQ-0222 | 编号计数器（projects 集合 planSeq/reqSeq）+ `builtin.work.number.reserve` 工具（root 端点 + handler + MCP 暴露 + 绑定项目鉴权限制） | [链接](../requirement/REQ-0222_NUMBER_RESERVE_TOOL.md) | draft |
 | REQ-0223 | 规则文档回退协议更新（REQUIREMENT.md / PLAN.md / GIT_WORKFLOW.MD / INDEX.md + 两个 `_INDEX.md` 头部） | [链接](../requirement/REQ-0223_NUMBERING_FALLBACK_RULES.md) | draft |
 
 ## 7. 关键影响点
 
-- **后端**：新增 counter schema + number-reserve 服务 + builtin 工具（agents 服务 work-queue 模块）。
+- **后端**：root backend projects 模块（schema 字段 + `reserveNumber` + 端点）+ agents 服务（builtin 工具 handler + dispatcher + catalog）。
 - **前端**：无。
-- **数据库**：新增 `number_counters` 集合（MongoDB）。
-- **API**：新增 MCP 工具 `builtin.work.number.reserve`（经 `/api/v1/mcp` `tools/call`）；可选 REST `POST /api/v1/numbers/reserve`。
+- **数据库**：`projects` 集合新增 `planSeq` / `reqSeq` 字段（无新集合）。
+- **API**：新增 MCP 工具 `builtin.work.number.reserve`（经 `/api/v1/mcp` `tools/call`）+ 内部端点 `POST /api/projects/:id/reserve-number`。
 - **文档**：`REQUIREMENT.md` / `PLAN.md` / `GIT_WORKFLOW.MD` / `INDEX.md` / 根 `AGENTS.md` + 两个 `_INDEX.md` 头部 + `seagull-bot-rd-worker` skill（seed）。
 
 ## 8. 风险与依赖
 
 - **计数器误初始化**：`init` 一旦给错会从错误编号起（如 `init=1` 会撞已占用号）。缓解：首次调用必须显式对齐 `_INDEX.md` 当前 max；已存在计数器忽略 `init`，不会误重置。
 - **回退路径仍会撞号**：无工具时文件登记是 best-effort，merge 时需兜底去重（人工 review 或后续加 `_INDEX.md` 撞号校验脚本）。
-- **projectId 存在性**：本版只做非空校验，不跨服务校验 projectId 是否存在（后续可接 projects 端点校验）。
+- **projectId 校验**：项目由鉴权上下文解析（bot 的 `agent.projectId` / project key 的 `auth.projectId`），reserve 端点按 `_id` 更新项目文档，天然保证项目存在；未绑定项目的 bot 直接拒绝。
 - **计数器与 `_INDEX.md` 可能短暂不一致**：工具先分配、`_INDEX.md` 后登记并 commit；若分配后未登记，`_INDEX.md` 会滞后。缓解：拿到编号后立即登记并 commit（规则里强调）。
 
 ## 9. 备注
 
 - 编号工具只服务 **docs 的 plan/requirement 编号**（`PLAN-<NNNN>` / `REQ-<NNNN>`），与工作队列 DB 条目的 `id`（`randomUUID`）是两套 ID，本 plan 不做打通。
-- seagull 项目首次引导：`number.reserve({ projectId: '<seagull projectId>', kind: 'plan', init: 293 })` / `kind:'requirement', init: 221`。
+- seagull 项目首次引导：`number.reserve({ kind: 'plan', init: 293 })` / `{ kind: 'requirement', init: 221 }`（projectId 由调用方绑定项目自动解析，无需显式传）。
 - 本项目自身（PLAN-0294 / REQ-0222 / REQ-0223）按**现有文件登记**规则完成（工具尚未实现）。
