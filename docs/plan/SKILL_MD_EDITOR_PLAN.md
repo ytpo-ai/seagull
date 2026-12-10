@@ -118,6 +118,7 @@ REQ-0216 落地后反馈两点改进，本次以 enhance 方式在原有 PLAN-02
 2. **正文编辑接入专业 Markdown 编辑器** —— 当前正文/全文均用裸 `<textarea>`，无工具栏/预览。正文模式改用 `@uiw/react-md-editor`（`preview="edit"`，纯编辑带工具栏）；全文模式保持等宽 textarea（含 YAML frontmatter，非 markdown，不做预览）。
 3. **插件选型**：选定 `@uiw/react-md-editor`（v4.2.x，peer `react>=16.8`，本项目 React 18.2 兼容）。理由：无 CodeMirror/Monaco 引擎（轻量）、自带 `MDEditor.Markdown` 纯预览子组件、GFM + 深色模式 + 自定义工具栏 + TS。备选 `react-markdown-editor-lite`（需另配渲染器）、`react-simplemde-editor`（内置 CodeMirror 5，不轻）均不选。
 4. **任务描述编辑（WorkQueue.tsx）留接口、本次不做**：任务描述后续走「默认 markdown 浏览 + 编辑 + 预览按钮」，本次仅封装可复用组件/约定，不改 `WorkQueue.tsx`。
+5. **模式切换双向全量同步**：当前 `switchDocMode` 只交换 body，name/description/普通标签/metadata 在切换时丢/不一致（正文改 name → 切全文仍是旧 name → 全文保存会覆盖）。修复：正文→全文用 `buildSkillMarkdown({ name, description, tags, metadata, content })` 重建全文（而非只换 body）；全文→正文解析 frontmatter + 正文，回填 `form` 的 name/description/tags/metadata/content（复用 `/skills/parse` 或轻量前端 frontmatter 解析器）。
 
 ### 文件级指导（development 唯一上下文）
 
@@ -125,7 +126,7 @@ REQ-0216 落地后反馈两点改进，本次以 enhance 方式在原有 PLAN-02
 |---|---|---|
 | `app/frontend/package.json` | 增 `@uiw/react-md-editor`（`^4.2.0`） | 依赖可安装 |
 | `app/frontend/src/main.tsx`（或入口） | 引入 `@uiw/react-md-editor/markdown-editor.css` + `@uiw/react-markdown-preview/markdown.css` | 编辑器样式正常、工具栏可见 |
-| `app/frontend/src/pages/Skills.tsx` | ① `SkillDetailDrawer` 初始化 `fullMd`：`metadata.rawMd` 缺失时用 `buildSkillMarkdown` 重建（约 L1099）；② 正文模式 `<textarea>`（约 L1208、L1669）换成 `<MDEditor preview="edit" value={form.content} onChange={(v) => setForm({ ...form, content: v || '' })} data-color-mode="dark" height={300} />`；③ 全文模式维持现有等宽 `<textarea>` 不变 | 存量 skill「全文」显示 frontmatter+正文；正文模式工具栏/编辑可用；`npx tsc --noEmit` + `npm run build` 通过 |
+| `app/frontend/src/pages/Skills.tsx` | ① `SkillDetailDrawer` 初始化 `fullMd`：`metadata.rawMd` 缺失时用 `buildSkillMarkdown` 重建（约 L1099）；② 正文模式 `<textarea>`（约 L1208、L1669）换成 `<MDEditor preview="edit" value={form.content} onChange={(v) => setForm({ ...form, content: v || '' })} data-color-mode="dark" height={300} />`；③ 全文模式维持现有等宽 `<textarea>` 不变；④ `switchDocMode` 双向全量同步：正文→全文用 `buildSkillMarkdown` 重建（而非只换 body），全文→正文解析 frontmatter 回填 `form` 的 name/description/tags/metadata/content | 存量 skill「全文」显示 frontmatter+正文；正文模式工具栏/编辑可用；正文↔全文切换后结构化字段一致、无丢改动；`npx tsc --noEmit` + `npm run build` 通过 |
 | （可选）`app/frontend/src/components/ui/MarkdownEditor.tsx` | 抽轻量受控组件（默认 `preview="edit"`，预留 `preview`/`readOnly` props 供任务描述后续复用） | 组件可被 Skills 引用、后续可被 WorkQueue 复用 |
 
 > 类型注意：`MDEditor` 的 `onChange` 签名为 `(value?: string) => void`，需包一层 `v || ''`；深色模式用 `data-color-mode="dark"` 跟随应用主题。
