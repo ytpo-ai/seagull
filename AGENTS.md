@@ -97,6 +97,12 @@ Agent 必须维护一套**从 idea 到落地全程可追溯**的文档系统，�
 - `plan` / `requirement` 环节：在 `PLAN-<NNNN>/...` plan 分支上输出文档并 commit。
 - `development` 与 `fix` 环节：触发标准 Git workflow（plan 分支 + worktree 隔离 + commit + 收尾）。
 
+**分支红线**（防「任务从 main 起手找不到 plan / requirement 文档」）：
+- **未完成的 plan 分支禁止 merge 回 main**：只有 development 完成、验收（测试）通过后才收尾 merge（`_INDEX.md` 状态 → done）。
+- **development / fix 必须基于 Plan 分支**：执行 agent 从 task description 写明的 Plan 分支起手（worktree 该分支），从该分支读 plan / requirement 文档；**禁止从 main 起手找文档**（merge 前 main 上没有该 plan 的文档正文）。
+- **建 task 时 description 必须写明 Plan 分支名**（如 `PLAN-0293/feat/agent-skill-md-editor-integration`），执行 agent 开工先切到该分支再读文档。
+- **enhance 复用同一 Plan 分支**（1 plan = 1 分支），不新建第二条分支，避免文档与代码分叉。
+
 ### 3.1 Commit Message 规范
 
 格式：`<type>(<scope>): <subject>` + `<body>` + `<footer>`

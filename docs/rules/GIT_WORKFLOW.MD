@@ -21,6 +21,8 @@ Commit Message 格式和提交前检查清单见 `AGENTS.md` 的 Git Commit 协�
 - plan / requirement 阶段：切到 `PLAN-<NNNN>/...` 分支工作，输出 plan + requirement 文档，commit 到该分支。
 - development 阶段：主工作目录 checkout 回 `main`（释放 plan 分支），再对 plan 分支 `git worktree add`，在 worktree 中开发。
 - 收尾：plan 分支一次 merge 回 `main`（同时带入文档 + 代码），更新 `_INDEX.md` 状态与 feature 追溯表。
+- **未完成不 merge**：plan 分支只有 development 完成、验收（测试）通过后才 merge 回 main；未完成/未验收的 plan 分支禁止 merge 回 main（否则 main 上出现「任务引用文档缺失」的状态）。
+- **development / fix 从 Plan 分支起手**：执行 agent 开工先切到 task description 里写明的 Plan 分支（worktree），从该分支读 plan / requirement 文档；禁止从 main 起手找文档（merge 前 main 没有该 plan 的文档正文）。
 
 ### 1.3 Feature Branch 命名规范
 
@@ -197,6 +199,8 @@ git branch -D PLAN-0288/feat/agent-skill-batch-import
 | **不在 main 上直接开发** | 除非用户明确要求 |
 | **不 force-push** | 除非用户明确要求，且不得 force-push 到 main |
 | **测试不过不 merge** | merge 前必须验证测试通过 |
+| **未完成 plan 不 merge** | 只有 development 完成、验收（测试）通过后才 merge 回 main |
+| **executor 从 Plan 分支起手** | development / fix 必须基于 Plan 分支读文档，禁止从 main 起手找文档（merge 前 main 无该 plan 文档正文） |
 | **丢弃工作需确认** | 删除分支/worktree 前必须获得用户明确确认 |
 | **Worktree 目录必须被 gitignore** | 创建前验证，未忽略则先添加 |
 | **不提交敏感信息** | .env、API Keys、密码、私钥等 |
