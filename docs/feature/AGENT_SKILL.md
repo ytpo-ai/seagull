@@ -138,6 +138,7 @@
 - 创建/编辑表单提供「全员 bot 默认内置」「部署到执行 Agent」两个复选框，各带解释文案。
 - 编辑抽屉「编辑」Tab 与「新增 Skill」向导第二步重构为「左文档 + 右系统属性」两区；左区文档支持「全文 / 正文」双模式切换（全文 = 单个 md 编辑器含 frontmatter；正文 = 正文 md + 格式化信息 name/description/普通标签/metadata JSON），右区集中编辑项目/状态/内置/部署 + 激活标签编辑器（2026-12-10，见 PLAN-0293）。
 - 普通标签与激活标签拆分编辑：普通标签逗号分隔输入，激活标签用结构化编辑器（层级/关键词/规则）维护；保存后 `tags` 只余普通标签、`activationTags` 独立持久化，系统属性（项目/状态/内置/部署）只进右区、不进 md frontmatter（2026-12-10，见 PLAN-0293）。
+- 正文模式接入 `@uiw/react-md-editor`（纯编辑 `preview="edit"` 带工具栏）；全文模式保持等宽 textarea 并修复「只显示正文」问题（`metadata.rawMd` 缺失时重建 frontmatter）；任务描述编辑后续复用同一编辑器（本次未实现，2026-12-10，见 PLAN-0293 §10 / REQ-0217）。
 
 ---
 
@@ -154,4 +155,5 @@
 | [SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN](../plan/SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN.md) | [REQ-0096 Skill 页 UI 规范化](../requirement/REQ-0096_SKILL_UI_COMPLIANCE.md) | [待创建](../development/REQ-0096_DEVELOPMENT.md) | — |
 | [SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN](../plan/SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN.md) | [REQ-0097 Skill 生命周期 UI](../requirement/REQ-0097_SKILL_LIFECYCLE_UI.md) | [待创建](../development/REQ-0097_DEVELOPMENT.md) | — |
 | [SKILL_MD_EDITOR_PLAN](../plan/SKILL_MD_EDITOR_PLAN.md) | [REQ-0216 Skill 编辑体验重构](../requirement/REQ-0216_SKILL_MD_EDITOR.md) | [待创建](../development/REQ-0216_DEVELOPMENT.md) | — |
+| [SKILL_MD_EDITOR_PLAN](../plan/SKILL_MD_EDITOR_PLAN.md) | [REQ-0217 Skill 编辑器增强（全文 bug 修复 + 接入 @uiw/react-md-editor）](../requirement/REQ-0217_SKILL_MD_EDITOR_INTEGRATION.md) | [待创建](../development/REQ-0217_DEVELOPMENT.md) | — |
 | — | — | — | [2026-07-09-agent-skill-injection-truncation](../fix/2026-07-09-agent-skill-injection-truncation.md) |
