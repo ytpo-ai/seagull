@@ -10,7 +10,7 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | — |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-10 |
 | 最后更新 | 2026-12-10 |
 
@@ -63,7 +63,7 @@ REQ-0216（Skill 编辑体验重构）落地后反馈两点不足：
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0217_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0217_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

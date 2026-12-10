@@ -156,5 +156,5 @@
 | [SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN](../plan/SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN.md) | [REQ-0096 Skill 页 UI 规范化](../requirement/REQ-0096_SKILL_UI_COMPLIANCE.md) | [待创建](../development/REQ-0096_DEVELOPMENT.md) | — |
 | [SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN](../plan/SKILL_MANAGEMENT_UI_COMPLIANCE_PLAN.md) | [REQ-0097 Skill 生命周期 UI](../requirement/REQ-0097_SKILL_LIFECYCLE_UI.md) | [待创建](../development/REQ-0097_DEVELOPMENT.md) | — |
 | [SKILL_MD_EDITOR_PLAN](../plan/SKILL_MD_EDITOR_PLAN.md) | [REQ-0216 Skill 编辑体验重构](../requirement/REQ-0216_SKILL_MD_EDITOR.md) | [待创建](../development/REQ-0216_DEVELOPMENT.md) | — |
-| [SKILL_MD_EDITOR_PLAN](../plan/SKILL_MD_EDITOR_PLAN.md) | [REQ-0217 Skill 编辑器增强（全文 bug 修复 + 接入 @uiw/react-md-editor）](../requirement/REQ-0217_SKILL_MD_EDITOR_INTEGRATION.md) | [待创建](../development/REQ-0217_DEVELOPMENT.md) | — |
+| [SKILL_MD_EDITOR_PLAN](../plan/SKILL_MD_EDITOR_PLAN.md) | [REQ-0217 Skill 编辑器增强（全文 bug 修复 + 接入 @uiw/react-md-editor）](../requirement/REQ-0217_SKILL_MD_EDITOR_INTEGRATION.md) | [开发记录](../development/REQ-0217_DEVELOPMENT.md) | — |
 | — | — | — | [2026-07-09-agent-skill-injection-truncation](../fix/2026-07-09-agent-skill-injection-truncation.md) |
