@@ -60,12 +60,24 @@ export class ConnectorGatewayService {
       }
 
       const agentBotId = session.agentId;
-      // REQ-003 认领校验：事件对应的 agent bot 确由该员工认领（转发路径强制，403 中止）。
-      await this.seatClaimService.assertClaimedBy(agentBotId, identity.employeeId);
+      // REQ-003 认领校验：事件对应的 agent bot 确由该事件声明的员工认领。
+      // 逐条用事件自身的 employeeId 校验；失败只拒本条、不 403 整批，
+      // 避免缓冲里一条旧身份事件毒化整批上报（新事件照常送达）。
+      const employeeId = event.employeeId ?? identity.employeeId;
+      try {
+        await this.seatClaimService.assertClaimedBy(agentBotId, employeeId);
+      } catch (error) {
+        if (error instanceof ForbiddenException) {
+          result.rejected += 1;
+          this.logger.warn(`Report event rejected: ${error.message}`);
+          continue;
+        }
+        throw error;
+      }
 
       const sub = await this.connectorEventService.ingest(agentBotId, event.sessionId, [event], {
-        employeeId: identity.employeeId,
-        connectorClientId: identity.connectorClientId,
+        employeeId,
+        connectorClientId: event.connectorClientId,
         relayed: true,
       });
 
