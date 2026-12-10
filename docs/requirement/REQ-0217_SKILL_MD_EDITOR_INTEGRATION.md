@@ -29,6 +29,7 @@ REQ-0216（Skill 编辑体验重构）落地后反馈两点不足：
 2. 正文模式接入专业 Markdown 编辑器 `@uiw/react-md-editor`（纯编辑 `preview="edit"`，带工具栏）；全文模式保持等宽 textarea（含 YAML frontmatter，非 markdown）。
 3. 引入 `@uiw/react-md-editor` 依赖与全局样式；为后续「任务描述编辑」复用留出轻量受控组件接口（本次不改 WorkQueue.tsx）。
 4. 模式切换双向全量同步：正文↔全文切换时 name/description/普通标签/metadata/content 保持一致，避免切换模式丢改动。
+5. 激活标签并入「开发者属性」编辑区，并展示说明文案（同「全员 bot 默认内置」的说明样式）。
 
 ### 2.3 验收条件
 
@@ -36,6 +37,7 @@ REQ-0216（Skill 编辑体验重构）落地后反馈两点不足：
 - [ ] 正文模式显示 `@uiw/react-md-editor`（工具栏可用，纯编辑无预览）；全文模式仍为等宽 textarea。
 - [ ] 正文/全文保存逻辑不回归（正文模式仍走 buildSkillMarkdown 重序列化、全文模式仍走 parseSkillDoc）。
 - [ ] 模式切换双向同步：正文改 name 后切到全文，frontmatter 反映该 name；全文改 frontmatter 后切到正文，结构化字段反映该改动。
+- [ ] 激活标签在「开发者属性」区内显示，且说明文案可见；编辑抽屉与新建向导一致。
 - [ ] 前端 `npx tsc --noEmit` 与 `npm run build` 通过；编辑器样式正常加载。
 
 ## 3. 技术方案摘要
@@ -45,6 +47,7 @@ REQ-0216（Skill 编辑体验重构）落地后反馈两点不足：
 - 正文模式：`<MDEditor preview="edit" value={form.content} onChange={(v)=>setForm({...form,content:v||''})} data-color-mode="dark" height={300} />`（`onChange` 需包 `v || ''`）。
 - 全文模式 bug 修复：初始化 `fullMd` 时 `metadata.rawMd` 缺失则 `buildSkillMarkdown({name,description,tags,metadata,content})` 重建。
 - 模式切换同步：正文→全文 `buildSkillMarkdown` 重建；全文→正文解析 frontmatter 回填 form（复用 `/skills/parse` 或前端轻量 frontmatter 解析器）。
+- 激活标签并入开发者属性区：`DeveloperFlagsEditor` 增 `activationTags`/`onActivationTagsChange`，展示 `activationTagTip` 说明文案；`ActivationTagsEditor` 移除自带标题。
 - 详细逐文件改动见 [SKILL_MD_EDITOR_PLAN §10](../plan/SKILL_MD_EDITOR_PLAN.md)。
 
 ### 影响范围
