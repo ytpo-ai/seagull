@@ -9,7 +9,7 @@
 | 所属项目 | Seagull + Rock |
 | Agent Name | 产品技术Leader（bot-b0005） |
 | Agent Session | |
-| 状态 | draft |
+| 状态 | done |
 | 优先级 | medium |
 | 创建日期 | 2026-12-09 |
 
@@ -31,9 +31,9 @@ Seagull 个人中心与 Rock 工作台的 key（Connector Key / Project Key）�
 
 ## 4. 执行步骤
 
-1. [ ] 需求一：个人中心 Connector Key 创建改为弹窗交互（参考 Project key 弹窗）。
-2. [ ] 需求二：Seagull 端 Project Key / Connector Key 展示格式改为 `sk-{category}-{后四位}`。
-3. [ ] 需求三：Rock 设置-连接器编辑页 key 展示格式改为 `sk-connector-{后四位}`。
+1. [x] 需求一：个人中心 Connector Key 创建改为弹窗交互（参考 Project key 弹窗）。
+2. [x] 需求二：Seagull 端 Project Key / Connector Key 展示格式改为 `sk-{category}-{后四位}`。
+3. [x] 需求三：Rock 设置-连接器编辑页 key 展示格式改为 `sk-connector-{后四位}`。
 
 ## 5. 文件级实施指导
 
