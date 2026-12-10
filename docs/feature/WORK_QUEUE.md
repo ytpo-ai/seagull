@@ -30,8 +30,8 @@
 | [WORK_QUEUE_LIST_BOARD_REFINEMENT_PLAN](../plan/WORK_QUEUE_LIST_BOARD_REFINEMENT_PLAN.md) | [REQ-0106 工作队列列表/看板界面收敛](../requirement/REQ-0106_WORK_QUEUE_LIST_BOARD_REFINEMENT.md) | — | — |
 | [ROCK_WORK_QUEUE_UI_REPLICA_PLAN](../plan/ROCK_WORK_QUEUE_UI_REPLICA_PLAN.md) | [REQ-0107 Rock 工作队列 UI 复刻](../requirement/REQ-0107_ROCK_WORK_QUEUE_UI_REPLICA.md) | — | — |
 | [SKILL_MD_EDITOR_PLAN](../plan/SKILL_MD_EDITOR_PLAN.md) | [REQ-0218 任务描述编辑 Markdown 化](../requirement/REQ-0218_TASK_DESCRIPTION_MD_EDITOR.md) | [开发记录](../development/REQ-0218_DEVELOPMENT.md) | — |
-| [NUMBER_RESERVE_TOOL_PLAN](../plan/NUMBER_RESERVE_TOOL_PLAN.md) | [REQ-0222 编号计数器 + number.reserve 工具](../requirement/REQ-0222_NUMBER_RESERVE_TOOL.md) | — | — |
-| | [REQ-0223 规则文档回退协议更新](../requirement/REQ-0223_NUMBERING_FALLBACK_RULES.md) | — | — |
+| [NUMBER_RESERVE_TOOL_PLAN](../plan/NUMBER_RESERVE_TOOL_PLAN.md) | [REQ-0222 编号计数器 + number.reserve 工具](../requirement/REQ-0222_NUMBER_RESERVE_TOOL.md) | [开发记录](../development/REQ-0222_DEVELOPMENT.md) | — |
+| | [REQ-0223 规则文档回退协议更新](../requirement/REQ-0223_NUMBERING_FALLBACK_RULES.md) | [开发记录](../development/REQ-0223_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

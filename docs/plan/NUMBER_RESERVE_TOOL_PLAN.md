@@ -82,8 +82,8 @@ per-plan 分支改造（PLAN-0288）只给 plan 编号加了「在 `main` 上 re
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0222 | 编号计数器（projects 集合 planSeq/reqSeq）+ `builtin.work.number.reserve` 工具（root 端点 + handler + MCP 暴露 + 绑定项目鉴权限制） | [链接](../requirement/REQ-0222_NUMBER_RESERVE_TOOL.md) | draft |
-| REQ-0223 | 规则文档回退协议更新（REQUIREMENT.md / PLAN.md / GIT_WORKFLOW.MD / INDEX.md + 两个 `_INDEX.md` 头部） | [链接](../requirement/REQ-0223_NUMBERING_FALLBACK_RULES.md) | draft |
+| REQ-0222 | 编号计数器（projects 集合 planSeq/reqSeq）+ `builtin.work.number.reserve` 工具（root 端点 + handler + MCP 暴露 + 绑定项目鉴权限制） | [链接](../requirement/REQ-0222_NUMBER_RESERVE_TOOL.md) | done |
+| REQ-0223 | 规则文档回退协议更新（REQUIREMENT.md / PLAN.md / GIT_WORKFLOW.MD / 根 AGENTS.md / 两个 `_INDEX.md` 头部 / seagull-bot-rd-worker skill） | [链接](../requirement/REQ-0223_NUMBERING_FALLBACK_RULES.md) | done |
 
 ## 7. 关键影响点
 

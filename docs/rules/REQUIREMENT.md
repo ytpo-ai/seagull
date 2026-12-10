@@ -49,7 +49,8 @@ plan 拆分决策树：
 ## 全局编号规则
 
 - 所有 requirement 使用**全局唯一编号** `REQ-<NNNN>`（四位、全局单调递增），**不再**按模块或 plan 内部自增。
-- 新建 requirement 前，必须先从 `docs/requirement/_INDEX.md` 读取**当前最大全局编号**，取下一个可用编号（如 `REQ-0072`）并在该文件中登记。
+- 编号分配**优先走 seagull 编号工具** `builtin.work.number.reserve`（`{ kind: 'requirement', count?, init? }`，按调用方绑定项目原子分配，跨 workspace 唯一）。
+- **无 seagull 工具时回退**：从 `docs/requirement/_INDEX.md` 读取**当前最大全局编号**，取下一个可用编号（如 `REQ-0222`）并在该文件中登记（best-effort，可能撞号，merge / review 时兜底去重）。
 - 文件命名：requirement 为 `REQ-<NNNN>_<BRIEF>.md`，development 为 `REQ-<NNNN>_DEVELOPMENT.md`。
 - 严禁复用已占用编号或产生重复编号；编号一经分配即视为全局占用。
 

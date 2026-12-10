@@ -5,7 +5,8 @@
 ## 1. 全局编号规则
 
 - 所有 plan 使用**全局唯一编号** `PLAN-<NNNN>`（四位、按创建时间单调递增），**不再**用「文件名即标识」。
-- 新建 plan 前，在 `main` 分支读取 `docs/plan/_INDEX.md` **当前最大全局编号**，取下一个可用编号（如 `PLAN-0266`），**立即登记一行（状态 draft）并 commit 到 main**（reservation，防并行撞号）；随后从含该 reservation 的最新 main 切出 plan 分支。
+- 编号分配**优先走 seagull 编号工具** `builtin.work.number.reserve`（`{ kind: 'plan', count?, init? }`，按调用方绑定项目原子分配，跨 workspace 唯一）。
+- **无 seagull 工具时回退**：在 `main` 分支读取 `docs/plan/_INDEX.md` **当前最大全局编号**，取下一个可用编号（如 `PLAN-0294`），**立即登记一行（状态 draft）并 commit 到 main**（reservation，best-effort 防并行撞号）；随后从含该 reservation 的最新 main 切出 plan 分支。
 - 编号作为 plan 的「内部编号」，登记在 `docs/plan/_INDEX.md` 与文档「基本信息」的「内部编号」字段；**文件命名保持不变**（`<PLAN_NAME>_PLAN.md`）。
 - 严禁复用已占用编号或产生重复编号；编号一经分配即视为全局占用。
 
@@ -27,7 +28,7 @@ seagull 任务由 rock 分发 agent 执行，`plan → requirement → developme
 
 **开始前**：
 1. 读取 `docs/rules/INDEX.md`，确认文档维护规则
-2. 在 `main` 上 reservation 编号（见 §1），再切到 `PLAN-<NNNN>/...` plan 分支（见 `GIT_WORKFLOW.MD`）
+2. 分配 plan 编号（见 §1：优先 `number.reserve`；无工具回退 main 上 reservation），再切到 `PLAN-<NNNN>/...` plan 分支（见 `GIT_WORKFLOW.MD`）
 3. 查阅 `docs/guide/`、`docs/technical/` 获取技术上下文
 4. 定位对应 `docs/feature/` 2 级功能文档，判断本次是**新功能**（以 2级功能为标准）还是**旧功能优化**
 5. 输出 plan（3-7 步 + 文件级指导说明），标注关键影响点与风险
@@ -35,7 +36,7 @@ seagull 任务由 rock 分发 agent 执行，`plan → requirement → developme
 
 **执行中**：
 7. 更新 `docs/plan/` 文档（登记全局编号 `PLAN-<NNNN>`）
-8. 拆解 requirement（1~3 个），创建 `docs/requirement/` 文档（`REQ-<NNNN>`）
+8. 拆解 requirement（1~3 个）：优先 `number.reserve` 分配 `REQ-<NNNN>`，无工具回退 `_INDEX.md` max+1；创建 `docs/requirement/` 文档（`REQ-<NNNN>`）
 9. 产品文档维护：
    - **新功能**：产出产品文档（`docs/product/`，描述如何设计到前端页面），并**询问是否生成 UI 文档**（`docs/product/ui/`）
    - **旧功能优化**：检查是否需要重新整理产品文档

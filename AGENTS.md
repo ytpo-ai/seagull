@@ -97,6 +97,11 @@ Agent 必须维护一套**从 idea 到落地全程可追溯**的文档系统，�
 - `plan` / `requirement` 环节：在 `PLAN-<NNNN>/...` plan 分支上输出文档并 commit。
 - `development` 与 `fix` 环节：触发标准 Git workflow（plan 分支 + worktree 隔离 + commit + 收尾）。
 
+**编号分配**（`PLAN-<NNNN>` / `REQ-<NNNN>`）：
+- 优先用 seagull 编号工具 `builtin.work.number.reserve`（按绑定项目原子分配，跨 workspace 唯一）。
+- 无该工具时回退文件登记（`docs/*/_INDEX.md` max+1，best-effort，merge 时兜底去重）。
+- 细节见 `docs/rules/GIT_WORKFLOW.MD` §1.2。
+
 **分支红线**（防「任务从 main 起手找不到 plan / requirement 文档」）：
 - **未完成的 plan 分支禁止 merge 回 main**：只有 development 完成、验收（测试）通过后才收尾 merge（`_INDEX.md` 状态 → done）。
 - **development / fix 必须基于 Plan 分支**：执行 agent 从 task description 写明的 Plan 分支起手（worktree 该分支），从该分支读 plan / requirement 文档；**禁止从 main 起手找文档**（merge 前 main 上没有该 plan 的文档正文）。

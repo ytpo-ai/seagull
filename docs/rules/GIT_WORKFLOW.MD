@@ -17,7 +17,9 @@ Commit Message 格式和提交前检查清单见 `AGENTS.md` 的 Git Commit 协�
 ### 1.2 Plan 分支（per-plan）
 
 - 每个 plan 一条独立分支 `PLAN-<NNNN>/<type>/<module>-<brief>`：plan 文档 + requirement + 代码同支，一次 merge 进 main。
-- **编号 reservation**：在 `main` 读 `docs/plan/_INDEX.md` 取 `max+1` 分配 `PLAN-<NNNN>`，**立即登记一行（状态 draft）并 commit 到 main**（`docs(plan): reserve PLAN-<NNNN> <title>`），防并行撞号。该 commit 属「纯文档编号登记」，豁免「禁止在 main 上直接开发」红线。
+- **编号分配**（plan 与 requirement）分两条路径：
+  - **优先**：seagull 编号工具 `builtin.work.number.reserve`（`{ kind: 'plan'|'requirement', count?, init? }`，按调用方绑定项目原子分配，跨 workspace 唯一）。
+  - **回退**（无 seagull 工具时）：plan 在 `main` 读 `docs/plan/_INDEX.md` 取 `max+1`，**立即登记一行（状态 draft）并 commit 到 main**（`docs(plan): reserve PLAN-<NNNN> <title>`）；requirement 读 `docs/requirement/_INDEX.md` 取 `max+1` 在 plan 分支本地登记。回退路径 best-effort，可能撞号，merge / review 时兜底去重。回退的 reservation commit 属「纯文档编号登记」，豁免「禁止在 main 上直接开发」红线。
 - plan / requirement 阶段：切到 `PLAN-<NNNN>/...` 分支工作，输出 plan + requirement 文档，commit 到该分支。
 - development 阶段：主工作目录 checkout 回 `main`（释放 plan 分支），再对 plan 分支 `git worktree add`，在 worktree 中开发。
 - 收尾：plan 分支一次 merge 回 `main`（同时带入文档 + 代码），更新 `_INDEX.md` 状态与 feature 追溯表。
@@ -213,13 +215,15 @@ git branch -D PLAN-0288/feat/agent-skill-batch-import
 ### 5.1 完整周期
 
 ```
-编号分配 (main 分支)
-  │  读 _INDEX.md max+1 → PLAN-<NNNN>；登记一行（draft）→ commit 到 main
+编号分配
+  │  优先：number.reserve({kind:'plan'}) → PLAN-<NNNN>
+  │  回退：main 读 _INDEX.md max+1 → 登记一行（draft）→ commit 到 main
   ▼
 建 plan 分支 (主工作目录)
   │  git checkout -b PLAN-<NNNN>/<type>/<module>-<brief>（从含 reservation 的 main）
   ▼
 Plan Session (主工作目录, plan 分支)
+  │  拆 requirement：优先 number.reserve({kind:'requirement'})，回退 _INDEX.md max+1
   │  输出 plan + requirement，commit 到 plan 分支；_INDEX.md 状态 draft → approved
   ▼
 Develop Session (worktree 中, 同一 plan 分支)

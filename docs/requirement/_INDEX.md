@@ -1,7 +1,7 @@
 # Requirement 索引（全局唯一编号）
 
-> 本文件是 requirement 的**唯一编号分配器（source of truth）**。新建 requirement 时，必须先读取下方**当前最大全局编号**，
-> 取下一个可用编号（`REQ-<NNNN>`，四位、全局递增）并在下方登记。**严禁**按模块或 plan 内部自增、产生重复编号。
+> 本文件是 requirement 的**编号可追溯镜像**。新建 requirement 时优先用 seagull 编号工具 `builtin.work.number.reserve` 分配；
+> 无工具时读取下方**当前最大全局编号**，取下一个可用编号（`REQ-<NNNN>`，四位、全局递增）并在下方登记（best-effort）。**严禁**按模块或 plan 内部自增、产生重复编号。
 
 ## 状态图例
 
@@ -241,8 +241,8 @@
 | REQ-0219 | CONNECTOR | [Connector Key 创建弹窗两步流程](./REQ-0219_CONNECTOR_KEY_CREATE_MODAL.md) | done | [REQ-0219_DEVELOPMENT](../development/REQ-0219_DEVELOPMENT.md) | [CONNECTOR_KEY_UX_OPTIMIZATION_PLAN](../plan/CONNECTOR_KEY_UX_OPTIMIZATION_PLAN.md) |
 | REQ-0220 | CONNECTOR | [Key 展示格式 sk-{category}-{后四位}（Seagull）](./REQ-0220_KEY_DISPLAY_LAST4.md) | done | [REQ-0220_DEVELOPMENT](../development/REQ-0220_DEVELOPMENT.md) | [CONNECTOR_KEY_UX_OPTIMIZATION_PLAN](../plan/CONNECTOR_KEY_UX_OPTIMIZATION_PLAN.md) |
 | REQ-0221 | CONNECTOR | [Rock 连接器编辑页 key 展示格式](./REQ-0221_ROCK_KEY_DISPLAY_LAST4.md) | done | [REQ-0221_DEVELOPMENT](../development/REQ-0221_DEVELOPMENT.md) | [CONNECTOR_KEY_UX_OPTIMIZATION_PLAN](../plan/CONNECTOR_KEY_UX_OPTIMIZATION_PLAN.md) |
-| REQ-0222 | WORK_QUEUE | [编号计数器 + number.reserve 工具](./REQ-0222_NUMBER_RESERVE_TOOL.md) | draft | — | [NUMBER_RESERVE_TOOL_PLAN](../plan/NUMBER_RESERVE_TOOL_PLAN.md) |
-| REQ-0223 | WORK_QUEUE | [规则文档回退协议更新](./REQ-0223_NUMBERING_FALLBACK_RULES.md) | draft | — | [NUMBER_RESERVE_TOOL_PLAN](../plan/NUMBER_RESERVE_TOOL_PLAN.md) |
+| REQ-0222 | WORK_QUEUE | [编号计数器 + number.reserve 工具](./REQ-0222_NUMBER_RESERVE_TOOL.md) | done | [REQ-0222_DEVELOPMENT](../development/REQ-0222_DEVELOPMENT.md) | [NUMBER_RESERVE_TOOL_PLAN](../plan/NUMBER_RESERVE_TOOL_PLAN.md) |
+| REQ-0223 | WORK_QUEUE | [规则文档回退协议更新](./REQ-0223_NUMBERING_FALLBACK_RULES.md) | done | [REQ-0223_DEVELOPMENT](../development/REQ-0223_DEVELOPMENT.md) | [NUMBER_RESERVE_TOOL_PLAN](../plan/NUMBER_RESERVE_TOOL_PLAN.md) |
 
 **合计**：223 条 requirement（REQ-0001 ~ REQ-0223）。下一个可用编号：`REQ-0224`。
 
