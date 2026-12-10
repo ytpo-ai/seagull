@@ -89,6 +89,7 @@ Skill 本身是一份 Markdown 文档（frontmatter + 正文）。当前编辑�
 |------|----------|------|------|
 | REQ-0216 | Skill 编辑体验重构（双模式 + 系统属性分离 + 激活标签独立） | [链接](../requirement/REQ-0216_SKILL_MD_EDITOR.md) | done |
 | REQ-0217 | Skill 编辑器增强（全文 bug 修复 + 接入 @uiw/react-md-editor） | [链接](../requirement/REQ-0217_SKILL_MD_EDITOR_INTEGRATION.md) | done |
+| REQ-0218 | 任务描述编辑 Markdown 化（编辑/新建弹窗 + 详情渲染） | [链接](../requirement/REQ-0218_TASK_DESCRIPTION_MD_EDITOR.md) | done |
 
 ## 7. 关键影响点
 
@@ -131,3 +132,21 @@ REQ-0216 落地后反馈两点改进，本次以 enhance 方式在原有 PLAN-02
 | （可选）`app/frontend/src/components/ui/MarkdownEditor.tsx` | 抽轻量受控组件（默认 `preview="edit"`，预留 `preview`/`readOnly` props 供任务描述后续复用） | 组件可被 Skills 引用、后续可被 WorkQueue 复用 |
 
 > 类型注意：`MDEditor` 的 `onChange` 签名为 `(value?: string) => void`，需包一层 `v || ''`；深色模式用 `data-color-mode="dark"` 跟随应用主题。
+
+## 11. Enhance 修订（2026-12-11，REQ-0218）
+
+任务描述编辑 Markdown 化（§9 预留项）。用户要求把任务管理「任务/需求描述」从纯文本 `textarea` 改为 Markdown 编辑 + 展示，复用 REQ-0217 沉淀的 `MarkdownEditor` 组件与 `@uiw` 依赖。范围（已与用户确认）：
+
+1. **编辑**：`EditTaskModal` 与 `CreateTaskModal` 的「描述」由 `<Textarea>` 改为 `MarkdownEditor`（带工具栏纯编辑）。
+2. **展示**：`TaskDetailModal` 的描述由纯文本 `<p>` 改为 `MarkdownPreview`（Markdown 渲染）；列表行保持纯文本 `line-clamp-2`（不渲染，避免标题/列表/代码块被截断难看）。
+3. 不改后端 / 数据库 / API：`description` 仍为字符串字段，`create`/`update` payload 仍走 `description.trim()`；存量纯文本描述在 Markdown 渲染下向后兼容（渲染为普通段落）。
+
+### 文件级指导（development 唯一上下文）
+
+| 文件（新增/修改） | 改动要点 | 验收点 |
+|---|---|---|
+| `app/frontend/src/components/ui/MarkdownPreview.tsx`（新增） | 可复用 Markdown 预览组件，包装 `@uiw/react-markdown-preview`：受控 `source: string`、外层 `data-color-mode="light"`、空源返回 `null`、透传 `className`/`style` | 组件可 import；空/非空渲染正常 |
+| `app/frontend/src/components/ui/index.ts` | `export * from './MarkdownPreview'` | 可从 `../components/ui` 统一 import |
+| `app/frontend/src/pages/WorkQueue.tsx` | ① import 增 `MarkdownEditor`、`MarkdownPreview`（`Textarea` 保留，L2232/L2279 验收/阻塞备注仍用）；② `EditTaskModal` 描述（约 L1391-1396）`<Textarea>` → `<MarkdownEditor value={description} onChange={setDescription} height={300} />`；③ `CreateTaskModal` 描述（约 L1768-1774）同样替换；④ `TaskDetailModal` 描述（约 L1133）`<p>{item.description}</p>` → `<MarkdownPreview source={item.description} />`；⑤ 列表行（约 L1058）保持纯文本不变 | 编辑/新建描述为带工具栏 Markdown 编辑器；详情描述 Markdown 渲染；列表行仍纯文本；`npx tsc --noEmit` + `npm run build` 通过 |
+
+> 主题约定：编辑器与预览均用 `data-color-mode="light"`（与 `MarkdownEditor` 现状一致）。`MarkdownEditor` 的 `onChange` 已是 `(value: string) => void`（组件内已包 `?? ''`），无需再包。

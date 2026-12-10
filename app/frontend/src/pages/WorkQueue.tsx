@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from 'react-query';
 import { ChevronDownIcon, ChevronRightIcon, EllipsisHorizontalIcon } from '@heroicons/react/24/outline';
-import { Badge, Button, ConfirmDialog, Input, Select, Sheet, Textarea } from '../components/ui';
+import { Badge, Button, ConfirmDialog, Input, MarkdownEditor, MarkdownPreview, Select, Sheet, Textarea } from '../components/ui';
 import {
   workQueueService,
   WorkItem,
@@ -1130,7 +1130,7 @@ const TaskDetailModal: React.FC<{
         )}
       </div>
 
-        {item.description && <p className="text-sm text-muted-foreground mb-3">{item.description}</p>}
+        {item.description && <MarkdownPreview source={item.description} className="mb-3" />}
 
         {item.skills && item.skills.length > 0 && (
           <div className="mb-3">
@@ -1388,12 +1388,7 @@ const EditTaskModal: React.FC<{
 
           <div>
             <label className="block text-sm font-medium text-foreground mb-1">描述</label>
-            <Textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="w-full"
-              rows={3}
-            />
+            <MarkdownEditor value={description} onChange={setDescription} height={300} />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -1765,13 +1760,7 @@ const CreateTaskModal: React.FC<{
 
             <div>
               <label className="block text-sm font-medium text-foreground mb-1">描述</label>
-              <Textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                className="w-full"
-                rows={3}
-                placeholder="任务的详细描述（可选）"
-              />
+              <MarkdownEditor value={description} onChange={setDescription} height={300} />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
