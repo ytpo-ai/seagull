@@ -1432,6 +1432,7 @@ const SkillCreateWizard: React.FC<{
   });
   const [rawMd, setRawMd] = useState('');
   const [docMode, setDocMode] = useState<'full' | 'body'>('full');
+  const [submitting, setSubmitting] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -1573,47 +1574,53 @@ const SkillCreateWizard: React.FC<{
     setDocMode(mode);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    setParseError('');
     const bookkeeping = importedFrom
       ? { importedFrom: { ...importedFrom, sourceHash, importedAt: new Date().toISOString() } }
       : {};
-    let payload: SkillFormPayload & { name: string; description: string };
     if (docMode === 'full') {
       if (!rawMd.trim()) { setParseError('全文内容不能为空'); return; }
-      const { body } = splitMd(rawMd);
-      const name = form.name.trim() || 'untitled';
-      const description = form.description.trim() || name;
-      payload = {
-        ...form,
-        name,
-        description,
-        projectId: form.projectId || undefined,
-        tags: form.tags,
-        activationTags: form.activationTags,
-        content: body,
-        metadata: { ...stripMetadataBookkeeping(form.metadata), rawMd, ...bookkeeping },
-      };
-    } else {
-      if (!form.name.trim() || !form.description.trim()) { setParseError('名称和描述必填'); return; }
-      const finalRawMd = buildSkillMarkdown({
-        name: form.name.trim(),
-        description: form.description.trim(),
-        tags: form.tags,
-        metadata: form.metadata || {},
-        content: form.content || '',
-      });
-      payload = {
-        ...form,
-        name: form.name.trim(),
-        description: form.description.trim(),
-        projectId: form.projectId || undefined,
-        tags: form.tags,
-        activationTags: form.activationTags,
-        content: form.content || '',
-        metadata: { ...stripMetadataBookkeeping(form.metadata), rawMd: finalRawMd, ...bookkeeping },
-      };
+      setSubmitting(true);
+      try {
+        const parsed = await skillService.parseSkillDoc({ content: rawMd });
+        const name = (parsed.name || '').trim() || 'untitled';
+        const description = (parsed.description || '').trim() || name;
+        onSubmit({
+          ...form,
+          name,
+          description,
+          projectId: form.projectId || undefined,
+          tags: parsed.tags || [],
+          activationTags: form.activationTags,
+          content: parsed.content || '',
+          metadata: { ...(parsed.metadata || {}), rawMd, ...bookkeeping },
+        });
+      } catch (e) {
+        setParseError((e as any)?.response?.data?.message || (e as Error).message || '解析失败');
+      } finally {
+        setSubmitting(false);
+      }
+      return;
     }
-    onSubmit(payload);
+    if (!form.name.trim() || !form.description.trim()) { setParseError('名称和描述必填'); return; }
+    const finalRawMd = buildSkillMarkdown({
+      name: form.name.trim(),
+      description: form.description.trim(),
+      tags: form.tags,
+      metadata: form.metadata || {},
+      content: form.content || '',
+    });
+    onSubmit({
+      ...form,
+      name: form.name.trim(),
+      description: form.description.trim(),
+      projectId: form.projectId || undefined,
+      tags: form.tags,
+      activationTags: form.activationTags,
+      content: form.content || '',
+      metadata: { ...stripMetadataBookkeeping(form.metadata), rawMd: finalRawMd, ...bookkeeping },
+    });
   };
 
   return (
@@ -1775,7 +1782,7 @@ const SkillCreateWizard: React.FC<{
           {step === 1 ? (
             <Button variant="primary" disabled={!canProceed} loading={parsing} onClick={handleNext}>下一步</Button>
           ) : (
-            <Button variant="primary" loading={loading} onClick={handleSubmit}>创建 Skill</Button>
+            <Button variant="primary" loading={loading || submitting} onClick={handleSubmit}>创建 Skill</Button>
           )}
         </div>
       </div>
