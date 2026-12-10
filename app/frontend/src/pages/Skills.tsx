@@ -20,6 +20,7 @@ import { Project, Skill } from '../types';
 import { Button } from '../components/ui/Button';
 import { Badge, BadgeVariant } from '../components/ui/Badge';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { MarkdownEditor } from '../components/ui/MarkdownEditor';
 import Toast from '../components/Toast';
 import { useToast } from '../hooks/useToast';
 
@@ -1096,7 +1097,18 @@ const SkillDetailDrawer: React.FC<{
       builtinForAllBots: skill.builtinForAllBots === true,
       deployToExecutor: skill.deployToExecutor === true,
     });
-    setFullMd(String((skill.metadata as any)?.rawMd || skill.content || ''));
+    const rawMd = (skill.metadata as any)?.rawMd;
+    setFullMd(
+      rawMd
+        ? String(rawMd)
+        : buildSkillMarkdown({
+            name: skill.name,
+            description: skill.description,
+            tags: skill.tags || [],
+            metadata: skill.metadata || {},
+            content: skill.content || '',
+          }),
+    );
     setDocMode('full');
     setSaveError('');
   }, [skill?.id, skill]);
@@ -1205,11 +1217,10 @@ const SkillDetailDrawer: React.FC<{
                   />
                 ) : (
                   <div className="flex flex-col space-y-3">
-                    <textarea
+                    <MarkdownEditor
                       value={form.content}
-                      onChange={(e) => setForm({ ...form, content: e.target.value })}
-                      className="min-h-[220px] w-full rounded-md border border-border bg-card p-3 font-mono text-sm text-foreground"
-                      placeholder="正文（不含 frontmatter）"
+                      onChange={(content) => setForm({ ...form, content })}
+                      height={320}
                     />
                     <div className="space-y-3 rounded-md border border-border bg-muted/30 p-3">
                       <div>
@@ -1666,11 +1677,10 @@ const SkillCreateWizard: React.FC<{
                   />
                 ) : (
                   <div className="flex flex-col space-y-3">
-                    <textarea
+                    <MarkdownEditor
                       value={form.content}
-                      onChange={(e) => setForm({ ...form, content: e.target.value })}
-                      className="min-h-[30vh] w-full rounded-md border border-border bg-card p-3 font-mono text-sm text-foreground"
-                      placeholder="正文（不含 frontmatter）"
+                      onChange={(content) => setForm({ ...form, content })}
+                      height={360}
                     />
                     <div className="space-y-3 rounded-md border border-border bg-muted/30 p-3">
                       <div>
