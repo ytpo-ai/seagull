@@ -290,5 +290,6 @@
 | PLAN-0291 | [CONNECTOR_KEY_UX_OPTIMIZATION_PLAN.md](./CONNECTOR_KEY_UX_OPTIMIZATION_PLAN.md) | Connector/Project Key 交互与显示格式统一优化 | done |
 | PLAN-0292 | [SEED_UPGRADE_NOTICE_PLAN.md](./SEED_UPGRADE_NOTICE_PLAN.md) | 非阻断式 seed 升级提示（导航条提示 + changelog 变化详情 + 建议级别） | done |
 | PLAN-0293 | [SKILL_MD_EDITOR_PLAN.md](./SKILL_MD_EDITOR_PLAN.md) | Skill 编辑体验重构（Markdown 全文/正文双模式 + 系统属性彻底分离 + 激活标签独立） | done |
+| PLAN-0294 | [NUMBER_RESERVE_TOOL_PLAN.md](./NUMBER_RESERVE_TOOL_PLAN.md) | seagull 集中编号登记工具（number.reserve）+ 文件回退协议 | draft |
 
-**合计**： 269 个计划文档。
+**合计**： 270 个计划文档。
