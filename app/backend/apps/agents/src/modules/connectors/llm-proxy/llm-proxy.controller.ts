@@ -305,6 +305,8 @@ export class LlmProxyController {
     const toolSessionId = String(headers['x-session-id'] ?? headers['x-conversation-id'] ?? '').trim();
     if (rockSessionId) provenance.rockSessionId = rockSessionId;
     if (toolSessionId) provenance.toolSessionId = toolSessionId;
+    const relaySource = String(headers['x-rock-llm-source'] ?? '').trim();
+    if (relaySource === 'llm-adapter' || relaySource === 'llm-relay') provenance.relaySource = relaySource;
     return provenance;
   }
 

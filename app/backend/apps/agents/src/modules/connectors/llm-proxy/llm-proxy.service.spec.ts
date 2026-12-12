@@ -41,6 +41,7 @@ describe('LlmProxyService（全协议直通）', () => {
       providerModel: { findById: () => ({ exec: async () => provider }), findOne: () => ({ exec: async () => provider }) },
       modelRegistryModel: { findOne: () => ({ exec: async () => modelDoc }) },
       agentMessageModel: { create: async (doc: any) => doc, aggregate: async () => [] },
+      agentPartModel: { create: async (doc: any) => doc },
       agentSessionModel: {
         findOneAndUpdate: () => ({ exec: async () => ({ id: 'session-1' }) }),
         updateOne: () => ({ exec: async () => undefined }),
@@ -61,6 +62,7 @@ describe('LlmProxyService（全协议直通）', () => {
       deps.providerModel as any,
       deps.modelRegistryModel as any,
       deps.agentMessageModel as any,
+      deps.agentPartModel as any,
       deps.agentSessionModel as any,
       deps.skillModel as any,
       deps.messageBus as any,
@@ -348,6 +350,129 @@ describe('LlmProxyService（全协议直通）', () => {
     expect(created).toHaveLength(0);
     expect(logs).toHaveLength(1);
     expect(logs[0].tokens).toMatchObject({ input: 50, output: 7 });
+  });
+
+  it('relay 路径（relaySource=llm-relay）：重建 user + assistant 消息 + tool_call parts', async () => {
+    const messages: any[] = [];
+    const parts: any[] = [];
+    const sessionState: { metadata: Record<string, any> } = { metadata: {} };
+    const service = buildService({
+      agentMessageModel: { create: async (doc: any) => { messages.push(doc); return doc; }, aggregate: async () => [] },
+      agentPartModel: { create: async (doc: any) => { parts.push(doc); return doc; } },
+      agentSessionModel: {
+        findOne: () => ({ lean: () => ({ exec: async () => sessionState }) }),
+        findOneAndUpdate: (_q: any, update: any) => {
+          if (update?.$inc?.['metadata.relayTurn']) sessionState.metadata.relayTurn = (sessionState.metadata.relayTurn ?? 0) + update.$inc['metadata.relayTurn'];
+          if (update?.$set?.['metadata.relayLastUser'] !== undefined) sessionState.metadata.relayLastUser = update.$set['metadata.relayLastUser'];
+          return {
+            lean: () => ({ exec: async () => ({ metadata: sessionState.metadata }) }),
+            exec: async () => ({ metadata: sessionState.metadata }),
+          };
+        },
+        updateOne: () => ({ exec: async () => undefined }),
+      },
+      proxyService: {
+        passthrough: async () => ({
+          ok: true,
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+          body: null,
+          text: async () => JSON.stringify({
+            id: 'chatcmpl-1',
+            choices: [{ index: 0, message: { role: 'assistant', content: '我来执行', tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'bash', arguments: '{"cmd":"ls"}' } }] }, finish_reason: 'tool_calls' }],
+            usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
+          }),
+        }),
+      },
+    });
+    await service.completeForBot(
+      'employee-a',
+      'agent-1',
+      { messages: [{ role: 'user', content: '列出文件' }] },
+      { relaySource: 'llm-relay', rockSessionId: 'relay-1', relayed: true, agentBotId: 'agent-1' },
+    );
+
+    const userMsg = messages.find((m) => m.role === 'user');
+    const assistantMsg = messages.find((m) => m.role === 'assistant');
+    expect(userMsg).toBeTruthy();
+    expect(userMsg.content).toBe('列出文件');
+    expect(userMsg.turn).toBe(1);
+    expect(assistantMsg).toBeTruthy();
+    expect(assistantMsg.content).toBe('我来执行');
+    expect(assistantMsg.finish).toBe('tool-calls');
+    expect(assistantMsg.turn).toBe(1);
+    expect(parts).toHaveLength(1);
+    expect(parts[0].type).toBe('tool_call');
+    expect(parts[0].toolId).toBe('bash');
+    expect(parts[0].input).toEqual({ cmd: 'ls' });
+  });
+
+  it('relay 路径：turn 递增 + user 内容水位去重（历史重放/压缩后不重复）', async () => {
+    const messages: any[] = [];
+    const sessionState: { metadata: Record<string, any> } = { metadata: {} };
+    const service = buildService({
+      agentMessageModel: { create: async (doc: any) => { messages.push(doc); return doc; }, aggregate: async () => [] },
+      agentPartModel: { create: async (doc: any) => doc },
+      agentSessionModel: {
+        findOne: () => ({ lean: () => ({ exec: async () => sessionState }) }),
+        findOneAndUpdate: (_q: any, update: any) => {
+          if (update?.$inc?.['metadata.relayTurn']) sessionState.metadata.relayTurn = (sessionState.metadata.relayTurn ?? 0) + update.$inc['metadata.relayTurn'];
+          if (update?.$set?.['metadata.relayLastUser'] !== undefined) sessionState.metadata.relayLastUser = update.$set['metadata.relayLastUser'];
+          return {
+            lean: () => ({ exec: async () => ({ metadata: sessionState.metadata }) }),
+            exec: async () => ({ metadata: sessionState.metadata }),
+          };
+        },
+        updateOne: () => ({ exec: async () => undefined }),
+      },
+      proxyService: {
+        passthrough: async () => ({
+          ok: true,
+          status: 200,
+          headers: {},
+          body: null,
+          text: async () => JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'ok' } }], usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } }),
+        }),
+      },
+    });
+
+    const provenance = { relaySource: 'llm-relay', rockSessionId: 'relay-1', relayed: true, agentBotId: 'agent-1' } as any;
+    // 第 1 轮：user A
+    await service.completeForBot('employee-a', 'agent-1', { messages: [{ role: 'user', content: 'A' }] }, provenance);
+    // 工具续跑：末位 user 仍是 A → 不重复写 user
+    await service.completeForBot('employee-a', 'agent-1', { messages: [{ role: 'user', content: 'A' }, { role: 'assistant', content: 'ok' }, { role: 'tool', content: 'result' }] }, provenance);
+    // 新轮：user B
+    await service.completeForBot('employee-a', 'agent-1', { messages: [{ role: 'user', content: 'A' }, { role: 'assistant', content: 'ok' }, { role: 'user', content: 'B' }] }, provenance);
+
+    const userMsgs = messages.filter((m) => m.role === 'user');
+    expect(userMsgs).toHaveLength(2);
+    expect(userMsgs[0].content).toBe('A');
+    expect(userMsgs[0].turn).toBe(1);
+    expect(userMsgs[1].content).toBe('B');
+    expect(userMsgs[1].turn).toBe(2);
+  });
+
+  it('非 relay 路径（relaySource=llm-adapter）：不重建消息', async () => {
+    const messages: any[] = [];
+    const service = buildService({
+      agentMessageModel: { create: async (doc: any) => { messages.push(doc); return doc; }, aggregate: async () => [] },
+      proxyService: {
+        passthrough: async () => ({
+          ok: true,
+          status: 200,
+          headers: {},
+          body: null,
+          text: async () => JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'ok' } }], usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } }),
+        }),
+      },
+    });
+    await service.completeForBot(
+      'employee-a',
+      'agent-1',
+      { messages: [{ role: 'user', content: 'hi' }] },
+      { relaySource: 'llm-adapter', rockSessionId: 'ds-1', relayed: true, agentBotId: 'agent-1' },
+    );
+    expect(messages).toHaveLength(0);
   });
 
   it('getSkillForBot：绑定池内 skill 返回全文，池外/未拥有 bot 拒绝', async () => {

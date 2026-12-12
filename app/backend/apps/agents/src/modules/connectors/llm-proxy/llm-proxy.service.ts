@@ -7,6 +7,7 @@ import { AgentRole, AgentRoleDocument } from '../../../schemas/agent-role.schema
 import { Provider, ProviderDocument } from '../../../schemas/provider.schema';
 import { ModelRegistry, ModelRegistryDocument } from '../../../schemas/model-registry.schema';
 import { AgentMessage, AgentMessageDocument } from '../../../schemas/agent-message.schema';
+import { AgentPart, AgentPartDocument } from '../../../schemas/agent-part.schema';
 import { AgentSession, AgentSessionDocument } from '../../../schemas/agent-session.schema';
 import { Skill, SkillDocument } from '../../../schemas/agent-skill.schema';
 import { AgentApiKeyService } from '../../agent-api-keys/agent-api-key.service';
@@ -115,6 +116,13 @@ export interface PassthroughStreamResult {
   rawErrorText: string;
 }
 
+/** 一次直通请求解析出的会话/轮上下文（relay 路径带 turn，供 user/assistant 轨迹重建）。 */
+interface PassthroughTurnContext {
+  sessionId: string;
+  /** relay 路径（`relaySource==='llm-relay'`）时为本轮 user-turn 号；其余路径为 undefined。 */
+  turn?: number;
+}
+
 /** 成功路径 llm_log 埋点所需的端点级元数据。 */
 interface LlmLogMeta {
   startedAt: string;
@@ -143,6 +151,7 @@ export class LlmProxyService {
     @InjectModel(Provider.name) private readonly providerModel: Model<ProviderDocument>,
     @InjectModel(ModelRegistry.name) private readonly modelRegistryModel: Model<ModelRegistryDocument>,
     @InjectModel(AgentMessage.name) private readonly agentMessageModel: Model<AgentMessageDocument>,
+    @InjectModel(AgentPart.name) private readonly agentPartModel: Model<AgentPartDocument>,
     @InjectModel(AgentSession.name) private readonly agentSessionModel: Model<AgentSessionDocument>,
     @InjectModel(Skill.name) private readonly skillModel: Model<SkillDocument>,
     @Inject(MESSAGE_BUS) private readonly messageBus: MessageBus,
@@ -222,13 +231,13 @@ export class LlmProxyService {
     requestModel?: string,
   ): Promise<PassthroughCompleteResult> {
     const startedAt = Date.now();
-    const sessionId = await this.beginPassthroughTurn(ctx, ctx.protocol, body);
+    const turn = await this.beginPassthroughTurn(ctx, ctx.protocol, body);
     const result = await this.proxyService.passthrough(ctx.provider, ctx.protocol, body);
     if (!result.ok) {
       return { ok: false, status: result.status, rawBody: await result.text().catch(() => '') };
     }
     const rawBody = await result.text();
-    await this.recordPassthroughResult(ctx, ctx.protocol, sessionId, startedAt, rawBody, pathSuffix, requestModel);
+    await this.recordPassthroughResult(ctx, ctx.protocol, turn, startedAt, rawBody, pathSuffix, requestModel);
     return { ok: true, status: result.status, rawBody };
   }
 
@@ -241,7 +250,7 @@ export class LlmProxyService {
     onChunk: ((chunk: Uint8Array) => void) | undefined,
   ): Promise<PassthroughStreamResult> {
     const startedAt = Date.now();
-    const sessionId = await this.beginPassthroughTurn(ctx, ctx.protocol, body);
+    const turn = await this.beginPassthroughTurn(ctx, ctx.protocol, body);
     const result = await this.proxyService.passthrough(ctx.provider, ctx.protocol, body, signal);
     if (!result.ok) {
       return { ok: false, status: result.status, rawErrorText: await result.text().catch(() => '') };
@@ -254,7 +263,7 @@ export class LlmProxyService {
         onChunk?.(chunk as Uint8Array);
       }
     }
-    await this.recordPassthroughResult(ctx, ctx.protocol, sessionId, startedAt, buffered, pathSuffix, requestModel);
+    await this.recordPassthroughResult(ctx, ctx.protocol, turn, startedAt, buffered, pathSuffix, requestModel);
     return { ok: true, status: result.status, rawErrorText: '' };
   }
 
@@ -326,16 +335,20 @@ export class LlmProxyService {
     };
   }
 
-  /** 直通路径的会话确保（REQ-0111/0128）。REQ-0225：user/assistant 消息改由 connector-event 全量重建，此处不再落 user。 */
+  /** 直通路径的会话确保（REQ-0111/0128）。REQ-0228：`relaySource==='llm-relay'` 时重建 user 轨迹并返回本轮 turn；其余路径消息由 connector-event 重建，不在此落。 */
   private async beginPassthroughTurn(
     ctx: PassthroughPipeline,
     protocol: WireProtocol,
     body: Record<string, unknown>,
-  ): Promise<string> {
+  ): Promise<PassthroughTurnContext> {
     const sessionId = this.resolvePassthroughSessionId(body, ctx.provenance);
     const userContent = passthroughUserContent(protocol, body);
     await this.ensureProxySession(sessionId, ctx.agentId, this.deriveSessionTitle(userContent));
-    return sessionId;
+    if (ctx.provenance?.relaySource !== 'llm-relay') {
+      return { sessionId };
+    }
+    const turn = await this.rebuildRelayTurn(ctx, sessionId, protocol, body);
+    return { sessionId, turn };
   }
 
   private resolvePassthroughSessionId(body: Record<string, unknown>, provenance?: ConnectorProvenance): string {
@@ -348,11 +361,11 @@ export class LlmProxyService {
     return requested || `bot-${randomUUID()}`;
   }
 
-  /** 直通路径的 usage/cost 回收（REQ-0128）：只回 llm_logs + 会话级聚合，不再落 assistant 消息（REQ-0225 由 connector-event 重建）。 */
+  /** 直通路径的 usage/cost 回收（REQ-0128）：回 llm_logs + 会话级聚合；REQ-0228：`relaySource==='llm-relay'` 时补落 assistant 轨迹。 */
   private async recordPassthroughResult(
     ctx: PassthroughPipeline,
     protocol: WireProtocol,
-    sessionId: string,
+    turn: PassthroughTurnContext,
     startedAt: number,
     rawText: string,
     pathSuffix: string,
@@ -363,7 +376,12 @@ export class LlmProxyService {
     const tokens = usage ? recordedTokensOf(usage) : undefined;
 
     // 会话级 token/cost 聚合（不再经 assistant 消息落库）。
-    await this.recordSessionUsage(sessionId, tokens, cost);
+    await this.recordSessionUsage(turn.sessionId, tokens, cost);
+
+    // relay 路径：无 connector-event 上报，从直通响应补落 assistant 轨迹。
+    if (ctx.provenance?.relaySource === 'llm-relay' && turn.turn !== undefined) {
+      await this.recordRelayAssistant(ctx, turn, rawText, protocol, tokens, cost);
+    }
 
     this.logger.log(
       `[llm.routed] agent=${ctx.agentId} requested=${ctx.modelKey} routed=${ctx.model.model} reason=${ctx.routingReason}`,
@@ -419,6 +437,111 @@ export class LlmProxyService {
     await this.agentSessionModel
       .updateOne({ id: sessionId }, { $inc: inc, $set: { lastActiveAt: new Date() } })
       .exec();
+  }
+
+  /**
+   * relay 路径（`relaySource==='llm-relay'`）的 user 轨迹重建（REQ-0228）。
+   * 压缩安全：不重放历史，仅当「末位 user 内容」相对上一条已写 user 变化时才落新 user 并自增 turn；
+   * 会话压缩只删历史、不删「当前轮新 user 输入」，故不依赖消息数水位。
+   */
+  private async rebuildRelayTurn(
+    ctx: PassthroughPipeline,
+    sessionId: string,
+    protocol: WireProtocol,
+    body: Record<string, unknown>,
+  ): Promise<number> {
+    const newUser = relayNewUserContent(protocol, body);
+    const session = await this.agentSessionModel.findOne({ id: sessionId }, { metadata: 1 }).lean().exec();
+    const meta = (session?.metadata ?? {}) as Record<string, unknown>;
+    const currentTurn = toNum(meta.relayTurn);
+
+    if (!newUser || String(meta.relayLastUser ?? '') === newUser) {
+      return currentTurn > 0 ? currentTurn : 1;
+    }
+
+    const updated = await this.agentSessionModel
+      .findOneAndUpdate(
+        { id: sessionId },
+        { $inc: { 'metadata.relayTurn': 1 }, $set: { 'metadata.relayLastUser': newUser, lastActiveAt: new Date() } },
+        { new: true },
+      )
+      .lean()
+      .exec();
+    const turn = toNum((updated?.metadata as Record<string, unknown> | undefined)?.relayTurn);
+
+    const messageId = randomUUID();
+    await this.agentMessageModel.create({
+      id: messageId,
+      runId: `relay-${sessionId}`,
+      agentId: ctx.agentId,
+      sessionId,
+      role: 'user',
+      sequence: turn * 1_000_000 + 1,
+      content: newUser,
+      status: 'completed',
+      turn,
+      stepIndex: 0,
+      metadata: { source: 'llm-proxy', type: 'user.message', relayed: true },
+      timestamp: new Date(),
+    } as unknown as AgentMessage);
+    await this.appendMessageId(sessionId, messageId);
+    return turn;
+  }
+
+  /** relay 路径（`relaySource==='llm-relay'`）的 assistant 轨迹重建：正文 + 工具调用 parts。 */
+  private async recordRelayAssistant(
+    ctx: PassthroughPipeline,
+    turn: PassthroughTurnContext,
+    rawText: string,
+    protocol: WireProtocol,
+    tokens: { input: number; output: number; total: number; cacheRead?: number; cacheWrite?: number } | undefined,
+    cost: number | undefined,
+  ): Promise<void> {
+    const { text, toolCalls } = relayAssistantFromRawText(protocol, rawText);
+    if (!text.trim() && toolCalls.length === 0) return;
+
+    const messageId = randomUUID();
+    const turnNo = turn.turn ?? 0;
+    await this.agentMessageModel.create({
+      id: messageId,
+      runId: `relay-${turn.sessionId}`,
+      agentId: ctx.agentId,
+      sessionId: turn.sessionId,
+      role: 'assistant',
+      sequence: turnNo * 1_000_000 + 2,
+      content: buildRelayAssistantContent(text, toolCalls),
+      status: 'completed',
+      turn: turnNo,
+      stepIndex: 0,
+      tokens,
+      ...(typeof cost === 'number' && Number.isFinite(cost) ? { cost } : {}),
+      finish: toolCalls.length > 0 ? 'tool-calls' : 'stop',
+      metadata: {
+        source: 'llm-proxy',
+        type: 'assistant.message',
+        relayed: true,
+        ...(toolCalls.length > 0 ? { toolCalls } : {}),
+      },
+      timestamp: new Date(),
+    } as unknown as AgentMessage);
+    await this.appendMessageId(turn.sessionId, messageId);
+
+    for (const [index, call] of toolCalls.entries()) {
+      await this.agentPartModel.create({
+        id: randomUUID(),
+        runId: `relay-${turn.sessionId}`,
+        messageId,
+        sequence: index,
+        type: 'tool_call',
+        status: 'completed',
+        toolId: call.name,
+        ...(call.id ? { toolCallId: call.id } : {}),
+        input: parseRelayArguments(call.arguments),
+        turn: turnNo,
+        metadata: { source: 'llm-proxy', type: 'assistant.message' },
+        timestamp: new Date(),
+      } as unknown as AgentPart);
+    }
   }
 
   private async computePassthroughCost(model: ModelRegistryDocument, usage?: ProxyChatUsage): Promise<number | undefined> {
@@ -1788,4 +1911,190 @@ function passthroughUserContent(protocol: WireProtocol, body: Record<string, unk
     }
   }
   return '';
+}
+
+// ===== relay 轨迹重建 helper（REQ-0228）=====
+
+/** relay 响应解析出的工具调用。 */
+interface RelayToolCall {
+  id: string;
+  name: string;
+  arguments: string;
+}
+
+/** 从 content 值（string 或 content block 数组）提取可见文本。 */
+function relayContentText(content: unknown): string {
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => {
+        if (!part || typeof part !== 'object') return '';
+        const p = part as Record<string, unknown>;
+        if (typeof p.text === 'string') return p.text;
+        if (typeof p.content === 'string') return p.content;
+        return '';
+      })
+      .filter(Boolean)
+      .join('\n');
+  }
+  return '';
+}
+
+/** 按协议从原始请求体提取「末位 user」文本（本轮新增输入）。 */
+function relayNewUserContent(protocol: WireProtocol, body: Record<string, unknown>): string {
+  if (protocol === 'openai-responses') {
+    const input = (body.input as unknown[] | undefined) ?? [];
+    for (let i = input.length - 1; i >= 0; i -= 1) {
+      const record = input[i] as Record<string, unknown>;
+      if (record?.type === 'message' && record.role === 'user') return relayContentText(record.content);
+    }
+    return '';
+  }
+  const messages = (body.messages as unknown[] | undefined) ?? [];
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const message = messages[i] as Record<string, unknown>;
+    if (message?.role === 'user') return relayContentText(message.content);
+  }
+  return '';
+}
+
+/** 按协议从原始响应文本提取 assistant 正文 + 工具调用。 */
+function relayAssistantFromRawText(protocol: WireProtocol, raw: string): { text: string; toolCalls: RelayToolCall[] } {
+  const objs = scanJsonObjects(raw);
+  switch (protocol) {
+    case 'openai-responses': return relayResponsesAssistant(objs);
+    case 'anthropic-messages': return relayAnthropicAssistant(objs);
+    default: return relayChatAssistant(objs);
+  }
+}
+
+/** chat-completions：非流式 `choices[].message` / 流式 `choices[].delta` 累积。 */
+function relayChatAssistant(objs: Array<Record<string, unknown>>): { text: string; toolCalls: RelayToolCall[] } {
+  let text = '';
+  const toolCalls: RelayToolCall[] = [];
+  for (const obj of objs) {
+    const choice = (obj.choices as unknown[] | undefined)?.[0] as Record<string, unknown> | undefined;
+    const message = (choice?.message ?? choice?.delta) as Record<string, unknown> | undefined;
+    if (message === undefined) continue;
+    if (typeof message.content === 'string') text += message.content;
+    for (const raw of (message.tool_calls as unknown[] | undefined) ?? []) {
+      const call = raw as Record<string, unknown>;
+      const fn = call.function as Record<string, unknown> | undefined;
+      const id = typeof call.id === 'string' ? call.id : '';
+      const name = typeof fn?.name === 'string' ? fn.name : '';
+      const args = typeof fn?.arguments === 'string' ? fn.arguments : '';
+      const index = toNum(call.index);
+      if (Number.isFinite(Number(call.index))) {
+        mergeRelayToolCall(toolCalls, index, id, name, args);
+      } else if (name || id) {
+        toolCalls.push({ id, name, arguments: args });
+      }
+    }
+  }
+  return { text: text.trim(), toolCalls: compactRelayToolCalls(toolCalls) };
+}
+
+/** openai-responses：非流式 `output` 数组 / 流式 `output_text.delta` + `output_item.added` + `function_call_arguments.done`。 */
+function relayResponsesAssistant(objs: Array<Record<string, unknown>>): { text: string; toolCalls: RelayToolCall[] } {
+  let text = '';
+  const toolCalls: RelayToolCall[] = [];
+  for (const obj of objs) {
+    if (Array.isArray(obj.output)) {
+      for (const raw of obj.output as unknown[]) {
+        const item = raw as Record<string, unknown>;
+        if (item.type === 'message') text += relayContentText(item.content);
+        else if (item.type === 'function_call') {
+          toolCalls.push({
+            id: typeof item.call_id === 'string' ? item.call_id : (typeof item.id === 'string' ? item.id : ''),
+            name: typeof item.name === 'string' ? item.name : '',
+            arguments: typeof item.arguments === 'string' ? item.arguments : '',
+          });
+        }
+      }
+    }
+    if (typeof obj.delta === 'string') text += obj.delta;
+    const item = obj.item as Record<string, unknown> | undefined;
+    if (obj.type === 'response.output_item.added' && item?.type === 'function_call') {
+      const index = toNum(obj.output_index);
+      const id = typeof item.call_id === 'string' ? item.call_id : (typeof item.id === 'string' ? item.id : '');
+      mergeRelayToolCall(toolCalls, index, id, typeof item.name === 'string' ? item.name : '', '');
+    }
+    if (obj.type === 'response.function_call_arguments.done' && typeof obj.arguments === 'string') {
+      mergeRelayToolCall(toolCalls, toNum(obj.output_index), '', '', obj.arguments);
+    }
+  }
+  return { text: text.trim(), toolCalls: compactRelayToolCalls(toolCalls) };
+}
+
+/** anthropic-messages：非流式 `content` 数组 / 流式 `content_block_start` + `content_block_delta`。 */
+function relayAnthropicAssistant(objs: Array<Record<string, unknown>>): { text: string; toolCalls: RelayToolCall[] } {
+  let text = '';
+  const toolCalls: RelayToolCall[] = [];
+  for (const obj of objs) {
+    if (Array.isArray(obj.content)) {
+      for (const raw of obj.content as unknown[]) {
+        const block = raw as Record<string, unknown>;
+        if (block.type === 'text' && typeof block.text === 'string') text += block.text;
+        else if (block.type === 'tool_use') {
+          const input = block.input;
+          toolCalls.push({
+            id: typeof block.id === 'string' ? block.id : '',
+            name: typeof block.name === 'string' ? block.name : '',
+            arguments: input === undefined ? '' : JSON.stringify(input),
+          });
+        }
+      }
+    }
+    const delta = obj.delta as Record<string, unknown> | undefined;
+    if (delta?.type === 'text_delta' && typeof delta.text === 'string') text += delta.text;
+    const block = obj.content_block as Record<string, unknown> | undefined;
+    if (obj.type === 'content_block_start' && block?.type === 'tool_use') {
+      mergeRelayToolCall(toolCalls, toNum(obj.index), typeof block.id === 'string' ? block.id : '', typeof block.name === 'string' ? block.name : '', '');
+    }
+    if (delta?.type === 'input_json_delta' && typeof delta.partial_json === 'string') {
+      mergeRelayToolCall(toolCalls, toNum(obj.index), '', '', delta.partial_json);
+    }
+  }
+  return { text: text.trim(), toolCalls: compactRelayToolCalls(toolCalls) };
+}
+
+/** 流式工具调用按 index 合并；首帧带 id/name，后续帧累积 arguments 片段。 */
+function mergeRelayToolCall(calls: RelayToolCall[], index: number, id: string, name: string, argsDelta: string): void {
+  let call = calls[index];
+  if (call === undefined) {
+    call = { id, name, arguments: '' };
+    calls[index] = call;
+  }
+  if (call.id === '' && id !== '') call.id = id;
+  if (call.name === '' && name !== '') call.name = name;
+  call.arguments += argsDelta;
+}
+
+/** 去掉稀疏数组的空洞（流式工具调用可能非连续 index）。 */
+function compactRelayToolCalls(calls: RelayToolCall[]): RelayToolCall[] {
+  return calls.filter((call): call is RelayToolCall => call !== undefined);
+}
+
+/** assistant 落库正文：优先正文，无正文回退展示工具调用，避免落空。 */
+function buildRelayAssistantContent(text: string, toolCalls: RelayToolCall[]): string {
+  const trimmed = text.trim();
+  if (trimmed) return trimmed;
+  const calls = toolCalls
+    .map((call) => {
+      const name = call.name.trim();
+      if (!name) return '';
+      return call.arguments ? `${name}\n${call.arguments}` : name;
+    })
+    .filter(Boolean);
+  return calls.length ? `[工具调用]\n${calls.join('\n')}` : '';
+}
+
+/** 解析工具参数 JSON 字符串；非 JSON 回退原始值。 */
+function parseRelayArguments(raw: unknown): unknown {
+  if (typeof raw !== 'string' || raw.trim() === '') return raw;
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    return raw;
+  }
 }

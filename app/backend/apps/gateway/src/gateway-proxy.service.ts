@@ -17,6 +17,7 @@ const LLM_PROVENANCE_HEADERS = [
   'x-seagull-agent-bot-id',
   'x-seagull-employee-id',
   'x-seagull-connector-client-id',
+  'x-rock-llm-source',
 ] as const;
 
 @Injectable()
