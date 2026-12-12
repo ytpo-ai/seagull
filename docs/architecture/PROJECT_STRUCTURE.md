@@ -2,22 +2,24 @@
 
 > ⚠️ 现状快照：本页复述当前目录/包结构，可能滞后于实际代码，**以代码为准**。
 
+> 🔀 **Rock 迁移说明（2026-12-12）**：Rock 仓库已从 `workspace/rock` **迁移到根目录 `rock/`**（与 `app/`、`docs/` 同级）。历史文档 / 任务记录中出现的 `workspace/rock`（含绝对路径 `seagull/workspace/rock`）请一律按 `seagull/rock`（即根目录 `rock/`）理解。`workspace/.rock` 与 `workspace/projects` 仍保留在 `workspace/` 下（onboarding 设定的工作区根）；其锚定方式正在重构：将由工作区根推导 `.rock`/`projects`、`workspace` 指针移入 `~/.rock`（见 REQ-0224）。
+
 ## 0. 基本信息
 
 | 字段 | 值 |
 |------|-----|
 | 内部编号 | PROJECT_STRUCTURE（文件名即标识） |
-| 所属项目 | Seagull（含 `workspace/rock` 孵化子项目） |
+| 所属项目 | Seagull（含根目录 `rock/` 孵化子项目，原 `workspace/rock`） |
 | Agent Name | dsh |
 | Agent Session | session-67804ed4-af5b-471e-9ff7-0d2af41c76d4 |
 | 创建日期 | 2026-12-06 |
-| 最后更新 | 2026-12-06 |
+| 最后更新 | 2026-12-12 |
 
 ## 1. 定位
 
 本文是 Seagull 系统的**项目结构速查**，供每个会话开发前先建立「代码在哪里」的心智模型。总架构与「云 + 端」关系见 [`ARCHITECTURE.md`](ARCHITECTURE.md)。
 
-一句话：**根目录 `seagull/` 是云端仓库；`workspace/rock/` 是本地执行工作台（DSH fork，独立 git 仓库）；`workspace/.rock/` 是 Rock 运行时数据；`workspace/projects/` 是项目工作区（执行目录）。**
+一句话：**根目录 `seagull/` 是云端仓库；根目录 `rock/` 是本地执行工作台（DSH fork，独立 git 仓库，原 `workspace/rock`）；`workspace/.rock/` 是 Rock 运行时数据；`workspace/projects/` 是项目工作区（执行目录）。**
 
 ## 2. 顶层结构
 
@@ -25,6 +27,7 @@
 seagull/                          # 根仓库（云端）
 ├── app/                          # 应用代码（前端 + 后端 Nest Monorepo + seed）
 ├── docs/                         # 文档体系（architecture/product/technical/guide/...）
+├── rock/                         # Rock（本地执行工作台，DSH fork，独立 git 仓库，原 workspace/rock）
 ├── workspace/                    # 子项目工作区（见 §5）
 ├── deploy/                       # 部署相关
 ├── docker-compose.yml            # MongoDB + Redis
@@ -84,27 +87,27 @@ app/
 | `guide/` | 决策对比 + 稳定项目知识 + 规范/指南 |
 | `feature/` · `plan/` · `requirement/` · `development/` · `issue/` | 功能 / 计划 / 需求 / 开发记录 / 修复记录 |
 
-## 5. workspace/ —— 子项目工作区
+## 5. rock/ 与 workspace/ —— 子项目工作区
 
 ```text
+rock/                             # Rock（本地执行工作台，DSH fork，独立 git 仓库；原 workspace/rock，现已上移为根目录）
+├── packages/
+│   ├── rock/                     # Rock 专属插件（见 §5.1）
+│   ├── subagent/                 # 外部执行器委托器（见 §5.2）
+│   └── ...                       # DSH 本体包（core/llm/session/agent-loop/...）
+├── apps/                         # cli / desktop / desktop-host / web
+└── AGENTS.md                     # Rock 子项目协议（优先级高于根 AGENTS.md）
+
 workspace/
-├── rock/                         # Rock（本地执行工作台，DSH fork，独立 git 仓库）
-│   ├── packages/
-│   │   ├── rock/                 # Rock 专属插件（见 §5.1）
-│   │   ├── subagent/             # 外部执行器委托器（见 §5.2）
-│   │   └── ...                   # DSH 本体包（core/llm/session/agent-loop/...）
-│   ├── apps/                     # cli / desktop / desktop-host / web
-│   └── AGENTS.md                 # Rock 子项目协议（优先级高于根 AGENTS.md）
 ├── .rock/                        # Rock 运行时数据（日志/状态/密钥）
-├── .rock-bat/                    # 另一个 Rock 实例的运行时数据
-├── .tasks/                       # 任务数据
-└── projects/                     # 项目工作区（执行目录）
-    ├── news/                     # 新闻项目
-    ├── onboarding/               # 入职引导
-    └── seagull/                  # seagull 自身项目
+├── projects/                     # 项目工作区（执行目录）
+│   ├── news/                     # 新闻项目
+│   ├── onboarding/               # 入职引导
+│   └── seagull/                  # seagull 自身项目
+└── rock.zip                      # Rock 仓库备份压缩包（未随迁移移动）
 ```
 
-### 5.1 `workspace/rock/packages/rock/`（Rock 专属插件）
+### 5.1 `rock/packages/rock/`（Rock 专属插件）
 
 | 包 | 职责 |
 |---|---|
@@ -116,7 +119,7 @@ workspace/
 | `rock-observability` | 本地 session 轮/步/token 观测 |
 | `rock-tasks` · `rock-project-manager` · `rock-tool-inventory` · `rock-heartbeat` · `rock-log-store` · `rock-console` · `rock-onboarding` · `rock-skill-get` · `rock-preset` · `rock-workspace` | 任务面板 / 项目同步 / 工具探测 / 心跳 / 日志 / 控制台 / 入职引导 / skill 拉取 / preset / 工作区 |
 
-### 5.2 `workspace/rock/packages/subagent/`（外部执行器委托器）
+### 5.2 `rock/packages/subagent/`（外部执行器委托器）
 
 | 包 | 执行器 |
 |---|---|

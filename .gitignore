@@ -30,6 +30,9 @@ app/data/*
 workspace/
 workspace/*
 
+# Rock 独立仓库（原 workspace/rock 上移到根目录），不入 seagull 仓库
+rock/
+
 # 任务执行运行日志（DSH/OpenCode 运行时产物，不入库）
 tasks/
 .tasks/
