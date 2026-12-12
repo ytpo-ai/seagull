@@ -244,6 +244,7 @@
 | REQ-0222 | WORK_QUEUE | [编号计数器 + number.reserve 工具](./REQ-0222_NUMBER_RESERVE_TOOL.md) | done | [REQ-0222_DEVELOPMENT](../development/REQ-0222_DEVELOPMENT.md) | [NUMBER_RESERVE_TOOL_PLAN](../plan/NUMBER_RESERVE_TOOL_PLAN.md) |
 | REQ-0223 | WORK_QUEUE | [规则文档回退协议更新](./REQ-0223_NUMBERING_FALLBACK_RULES.md) | done | [REQ-0223_DEVELOPMENT](../development/REQ-0223_DEVELOPMENT.md) | [NUMBER_RESERVE_TOOL_PLAN](../plan/NUMBER_RESERVE_TOOL_PLAN.md) |
 | REQ-0225 | AGENT_RUNTIME | [Agent Session 轨迹一步到位入库](./REQ-0225_SESSION_TRACE_INGESTION.md) | draft | — | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) |
+| REQ-0226 | CONNECTOR | [cloud-llm-adapter 调用侧 sessionId 透传验证（确认无需兜底）](./REQ-0226_CLOUD_LLM_ADAPTER_SESSION_ID.md) | draft | — | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) |
 
-**合计**：224 条 requirement（REQ-0001 ~ REQ-0225）。下一个可用编号：`REQ-0226`。
+**合计**：225 条 requirement（REQ-0001 ~ REQ-0226）。下一个可用编号：`REQ-0227`。
 
