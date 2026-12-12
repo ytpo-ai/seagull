@@ -206,4 +206,80 @@ describe('GatewayProxyService', () => {
 
     await expect(service.forward(req, res)).rejects.toBeInstanceOf(BadGatewayException);
   });
+
+  it('forwards Rock LLM provenance/session headers on LLM proxy paths', async () => {
+    const service = createService();
+    const requestSpy = jest.spyOn(axios, 'request').mockResolvedValue({
+      status: 200,
+      headers: {},
+      data: { ok: true },
+    } as any);
+
+    const req: any = {
+      method: 'POST',
+      originalUrl: '/v1/bots/bot-1/chat/completions',
+      url: '/v1/bots/bot-1/chat/completions',
+      headers: {
+        'content-type': 'application/json',
+        'x-rock-session-id': 'rock-sess-1',
+        'x-session-id': 'tool-sess-1',
+        'x-conversation-id': 'conv-1',
+        'x-seagull-relayed': 'true',
+        'x-seagull-agent-bot-id': 'bot-1',
+        'x-seagull-employee-id': 'emp-1',
+        'x-seagull-connector-client-id': 'client-1',
+      },
+      query: {},
+      body: { stream: true },
+    };
+    const res = createRes();
+
+    await service.forward(req, res);
+
+    expect(requestSpy).toHaveBeenCalledWith(expect.objectContaining({
+      headers: expect.objectContaining({
+        'x-rock-session-id': 'rock-sess-1',
+        'x-session-id': 'tool-sess-1',
+        'x-conversation-id': 'conv-1',
+        'x-seagull-relayed': 'true',
+        'x-seagull-agent-bot-id': 'bot-1',
+        'x-seagull-employee-id': 'emp-1',
+        'x-seagull-connector-client-id': 'client-1',
+      }),
+    }));
+  });
+
+  it('does not forward LLM provenance headers on non-LLM proxy paths', async () => {
+    const service = createService();
+    const requestSpy = jest.spyOn(axios, 'request').mockResolvedValue({
+      status: 200,
+      headers: {},
+      data: { ok: true },
+    } as any);
+
+    const req: any = {
+      method: 'POST',
+      originalUrl: '/v1/connectors/report',
+      url: '/v1/connectors/report',
+      headers: {
+        'content-type': 'application/json',
+        'x-rock-session-id': 'rock-sess-1',
+        'x-session-id': 'tool-sess-1',
+        'x-seagull-relayed': 'true',
+      },
+      query: {},
+      body: {},
+    };
+    const res = createRes();
+
+    await service.forward(req, res);
+
+    expect(requestSpy).toHaveBeenCalledWith(expect.objectContaining({
+      headers: expect.not.objectContaining({
+        'x-rock-session-id': 'rock-sess-1',
+        'x-session-id': 'tool-sess-1',
+        'x-seagull-relayed': 'true',
+      }),
+    }));
+  });
 });

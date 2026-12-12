@@ -8,6 +8,17 @@ import { Model } from 'mongoose';
 import { OperationLog, OperationLogDocument } from '../../../src/shared/schemas/operation-log.schema';
 import { Employee, EmployeeDocument, EmployeeType } from '../../../src/shared/schemas/employee.schema';
 
+/** Rock LLM 溯源/session 头：由 `cloud-llm-adapter` / `rock-llm-relay` 注入，gateway 需透传到 agents 的 `LlmProxyController`。 */
+const LLM_PROVENANCE_HEADERS = [
+  'x-rock-session-id',
+  'x-session-id',
+  'x-conversation-id',
+  'x-seagull-relayed',
+  'x-seagull-agent-bot-id',
+  'x-seagull-employee-id',
+  'x-seagull-connector-client-id',
+] as const;
+
 @Injectable()
 export class GatewayProxyService {
   private readonly logger = new Logger(GatewayProxyService.name);
@@ -245,6 +256,13 @@ export class GatewayProxyService {
     };
   }
 
+  /** 是否为 LLM Proxy 路径（`/v1/chat/completions`、`/v1/responses`、`/v1/bots/{agentBotId}/{…}`）。 */
+  private isLlmProxyPath(path: string): boolean {
+    return path === '/v1/chat/completions'
+      || path === '/v1/responses'
+      || /^\/v1\/bots\/[^/]+\/(chat\/completions|responses|messages)$/.test(path);
+  }
+
   async forward(req: any, res: any): Promise<void> {
     const start = Date.now();
     const requestId = (req.headers['x-request-id'] as string) || randomUUID();
@@ -283,6 +301,17 @@ export class GatewayProxyService {
       headers['x-agent-api-key-context'] = Buffer.from(
         JSON.stringify(req.agentApiKeyContext),
       ).toString('base64url');
+    }
+
+    // 透传 Rock LLM 溯源/session 头（REQ-0136/0147/0148）：这些头只在 LLM Proxy 路径上有意义，
+    // gateway 若丢弃，llm_logs 的 rockSessionId / toolSessionId / relayed 等会缺失。
+    if (this.isLlmProxyPath(pathOnly)) {
+      for (const name of LLM_PROVENANCE_HEADERS) {
+        const value = req.headers?.[name];
+        if (typeof value === 'string' && value.trim() !== '') {
+          headers[name] = value.trim();
+        }
+      }
     }
 
     const timeoutMs = this.resolveTimeoutMs(pathOnly);
