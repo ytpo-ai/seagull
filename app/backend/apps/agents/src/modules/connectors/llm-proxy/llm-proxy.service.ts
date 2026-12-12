@@ -1756,7 +1756,7 @@ function lastNonZero(usages: Array<Record<string, unknown>>, key: string): numbe
   return 0;
 }
 
-/** 按协议从原始请求体提取最后一条 user 文本（用于 session title / user 消息落库）。 */
+/** 按协议从原始请求体提取第一条 user 文本（真实任务；末位的 runtime-context 快照 `<system-reminder>` 不参与 title）。 */
 function passthroughUserContent(protocol: WireProtocol, body: Record<string, unknown>): string {
   const contentOf = (c: unknown): string => {
     if (typeof c === 'string') return c;
@@ -1771,20 +1771,20 @@ function passthroughUserContent(protocol: WireProtocol, body: Record<string, unk
 
   if (protocol === 'openai-responses') {
     const input = (body.input as unknown[] | undefined) ?? [];
-    for (let i = input.length - 1; i >= 0; i -= 1) {
-      const item = input[i] as Record<string, unknown>;
-      if (item?.type === 'message' && item.role === 'user') {
-        return contentOf(item.content);
+    for (const item of input) {
+      const record = item as Record<string, unknown>;
+      if (record?.type === 'message' && record.role === 'user') {
+        return contentOf(record.content);
       }
     }
     return '';
   }
 
   const messages = (body.messages as unknown[] | undefined) ?? [];
-  for (let i = messages.length - 1; i >= 0; i -= 1) {
-    const m = messages[i] as Record<string, unknown>;
-    if (m?.role === 'user') {
-      return contentOf(m.content);
+  for (const m of messages) {
+    const message = m as Record<string, unknown>;
+    if (message?.role === 'user') {
+      return contentOf(message.content);
     }
   }
   return '';

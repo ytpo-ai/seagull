@@ -66,10 +66,12 @@ PLAN-0296 已用 connector-event 全量重建 gateway-reporter（DSH `session/ev
 | Seagull | `connectors/seat-claim/seat-claim.service.ts` | 新增 `assertOwnedBy`（认领 ∪ 专属助理 ∪ aiProxy 均可上报），供 report() 归属校验 |
 | Seagull | `connectors/gateway/connector-gateway.service.ts` | `report()` 改走 `assertOwnedBy`；`ensureSessionForReport` bot 解析优先级补「agent_sessions.ownerId 反查」（旧缓冲事件缺 agentBotId 时也能恢复归属） |
 | Seagull | `connectors/gateway/connector-gateway.service.spec.ts` + `seat-claim.service.spec.ts` | 新增专属助理归属 / sessionId→botId 反查 / assertOwnedBy 用例 |
+| Seagull | `connectors/llm-proxy/llm-proxy.service.ts` | `passthroughUserContent` 改取**第一条** user 消息（真实任务），不再取末位 runtime-context 快照，修正会话 title |
+| Seagull | `connectors/connector-event.service.ts` | 第一条真实 user 消息（`source=user`）补写会话 title（覆盖 `Chat 会话`/历史 `<system-reminder>`），runtime-context 快照与后续轮次不覆盖 |
 
 > 专属助理（`exclusiveAssistantAgentId`）不在 `seat_claims`，原 `assertClaimedBy` 只认 seat_claims → 专属助理会话即便补上 agentBotId 仍会 403。故 report() 归属校验改用 `assertOwnedBy`（对齐 `registerSession`/`runTask` 已有的 `listEmployeeBotIds` 语义）。
 
 ### 5.3 验证
 
 - Rock：`pnpm exec vitest run packages/rock/gateway-reporter` → 3 files / 17 tests 通过；`tsc -p packages/rock/gateway-reporter/tsconfig.json --noEmit` 通过。
-- Seagull：`jest seat-claim.service.spec.ts connector-gateway.service.spec.ts connector-event.service.spec.ts` → 3 suites / 46 tests 通过（含「一条完整 DSH 事件流回放 → messages/parts 与事件一一对应」）；`tsc -p apps/agents/tsconfig.app.json --noEmit` 通过。
+- Seagull：`jest llm-proxy.service.spec.ts connector-event.service.spec.ts connector-gateway.service.spec.ts seat-claim.service.spec.ts` → 4 suites / 61 tests 通过（含「一条完整 DSH 事件流回放 → messages/parts 与事件一一对应」）；`tsc -p apps/agents/tsconfig.app.json --noEmit` 通过；eslint（改动文件）通过。

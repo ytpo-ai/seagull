@@ -33,6 +33,7 @@ describe('ConnectorEventService', () => {
     };
     const sessionModel = overrides.sessionModel || {
       findOneAndUpdate: () => ({ exec: async () => undefined }),
+      updateOne: () => ({ exec: async () => undefined }),
     };
     return new ConnectorEventService(
       sessionService,
@@ -240,5 +241,24 @@ describe('ConnectorEventService', () => {
     expect(createdMessages[0].content).toContain('let me think');
     expect(createdMessages[0].content).toContain('[工具调用]');
     expect(createdMessages[0].content).toContain('bash');
+  });
+
+  it('第一条真实 user 消息补写会话 title（runtime-context 快照不覆盖）', async () => {
+    const titleUpdates: Array<{ query: any; update: any }> = [];
+    const service = buildService({
+      sessionModel: {
+        findOneAndUpdate: () => ({ exec: async () => undefined }),
+        updateOne: (query: any, update: any) => { titleUpdates.push({ query, update }); return { exec: async () => undefined }; },
+      },
+    });
+    await service.ingest('agent-1', 's1', [
+      { eventId: 'e-u1', type: 'user.message', timestamp: 't1', payload: { text: '执行器检测\n\n请检测执行器', source: 'user' } },
+      { eventId: 'e-u2', type: 'user.message', timestamp: 't2', payload: { text: '<system-reminder>\n...', source: 'runtime-context', form: 'snapshot' } },
+      { eventId: 'e-u3', type: 'user.message', timestamp: 't3', payload: { text: '第二轮任务', source: 'user' } },
+    ]);
+    // 只有首个真实 user 消息（source=user）写 title；runtime-context 与后续轮次都不覆盖
+    expect(titleUpdates).toHaveLength(1);
+    expect(titleUpdates[0].query).toEqual({ id: 's1' });
+    expect(titleUpdates[0].update.$set.title).toBe('执行器检测');
   });
 });

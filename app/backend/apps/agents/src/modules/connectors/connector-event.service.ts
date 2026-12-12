@@ -34,6 +34,7 @@ export class ConnectorEventService {
   private readonly logger = new Logger(ConnectorEventService.name);
   private readonly pendingRuns = new Map<string, PendingRunFlush>();
   private readonly currentTurn = new Map<string, number>();
+  private readonly titledSessions = new Set<string>();
 
   constructor(
     private readonly connectorSessionService: ConnectorSessionService,
@@ -212,6 +213,10 @@ export class ConnectorEventService {
       timestamp: new Date(),
     } as unknown as AgentMessage);
     await this.appendMessageId(agentId, sessionId, eventId);
+    // 用第一条真实 user 消息补写会话 title（runtime-context 快照不参与）。
+    if (payload.source === 'user') {
+      await this.ensureSessionTitle(sessionId, content);
+    }
   }
 
   private async routeAssistantMessage(
@@ -481,6 +486,17 @@ export class ConnectorEventService {
       .exec();
   }
 
+  /** 用第一条真实 user 消息覆盖会话 title（仅首个真实 user 消息生效，避免后续轮次覆盖）。 */
+  private async ensureSessionTitle(sessionId: string, content: string): Promise<void> {
+    if (this.titledSessions.has(sessionId)) return;
+    const title = sessionTitleOf(content);
+    if (title === '') return;
+    this.titledSessions.add(sessionId);
+    await this.agentSessionModel
+      .updateOne({ id: sessionId }, { $set: { title, lastActiveAt: new Date() } })
+      .exec();
+  }
+
   // ---- helpers ----
 
   private isDuplicateKey(error: unknown): boolean {
@@ -495,6 +511,15 @@ export class ConnectorEventService {
   private errMsg(error: unknown): string {
     return error instanceof Error ? error.message : String(error || 'unknown');
   }
+}
+
+/** 从 user 消息正文推导会话 title：取首个非空行，截断到 60 字符。 */
+function sessionTitleOf(content: string): string {
+  const firstLine = content
+    .split('\n')
+    .map((line) => line.trim())
+    .find((line) => line.length > 0);
+  return firstLine ? firstLine.slice(0, 60) : '';
 }
 
 /** 助手消息落库 content：优先正文；无正文时回退展示思考 / 工具调用，避免落空。 */

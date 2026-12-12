@@ -233,6 +233,25 @@ describe('LlmProxyService（全协议直通）', () => {
     expect(sessionCalls[1].id).toBe('rock-1');
   });
 
+  it('会话 title 取第一条 user 消息（跳过 runtime-context 快照）', async () => {
+    const sessionUpdates: any[] = [];
+    const service = buildService({
+      agentSessionModel: {
+        findOneAndUpdate: (_query: any, update: any) => { sessionUpdates.push(update); return { exec: async () => ({ id: 'session-1' }) }; },
+        updateOne: () => ({ exec: async () => undefined }),
+      },
+    });
+    await service.completeForBotAnthropic('employee-a', 'agent-1', {
+      system: 'sys',
+      messages: [
+        { role: 'user', content: '执行器检测\n\n你是员工工作台的专属助理。' },
+        { role: 'user', content: '<system-reminder>\nThe following information describes your current session...' },
+      ],
+      max_tokens: 64,
+    });
+    expect(sessionUpdates[0].$setOnInsert.title).toBe('执行器检测');
+  });
+
   it('responses 直通：从原始响应回收 input_tokens/output_tokens 进 llm_log', async () => {
     const created: any[] = [];
     const logs: any[] = [];
