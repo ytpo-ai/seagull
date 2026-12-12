@@ -1,9 +1,12 @@
 import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
 import { SeatClaimService, SeatClaimInfo } from '../seat-claim/seat-claim.service';
 import { ConnectorSessionService } from '../connector-session.service';
 import { ConnectorEventService } from '../connector-event.service';
 import { WorkQueueService } from '../../work-queue/work-queue.service';
 import { InternalApiClient } from '../../tools/internal-api-client.service';
+import { AgentSession, AgentSessionDocument } from '../../../schemas/agent-session.schema';
 import type { IngestResult } from '../contracts/connector-event.types';
 
 /** Rock 出站上报的事件信封（gateway-reporter 冻结契约）。 */
@@ -28,7 +31,7 @@ export interface RockIdentity {
 
 /**
  * ConnectorGateway 云端网关（REQ-002）：
- * - 接收上报：Rock 出站事件（relayed=true）→ 认领校验 → 复用 ConnectorEventService 路由。
+ * - 接收上报：Rock 出站事件（relayed=true）→ 归属校验 → 复用 ConnectorEventService 路由。
  * - 下发认领关系：syncClaims 返回 { claims }（与 Rock seagull-identity 契约一致）。
  * - 反向推送任务：pollTasks 把归属员工的任务（含终态历史）下发；runTask 分配 bot 并进入 in-progress。
  */
@@ -42,9 +45,10 @@ export class ConnectorGatewayService {
     private readonly connectorEventService: ConnectorEventService,
     private readonly workQueueService: WorkQueueService,
     private readonly internalApiClient: InternalApiClient,
+    @InjectModel(AgentSession.name) private readonly agentSessionModel: Model<AgentSessionDocument>,
   ) {}
 
-  /** 接收 Rock 出站上报：逐事件解析 bot → 认领校验 → 路由入库（eventId 幂等）。 */
+  /** 接收 Rock 出站上报：逐事件解析 bot → 归属校验 → 路由入库（eventId 幂等）。 */
   async report(events: RockReportEvent[], identity: RockIdentity): Promise<IngestResult> {
     const result: IngestResult = { accepted: 0, duplicates: 0, rejected: 0, eventIds: [] };
 
@@ -58,8 +62,8 @@ export class ConnectorGatewayService {
       const agentBotId = session
         ? session.agentId
         : await this.ensureSessionForReport(event, identity);
-      // REQ-003 认领校验：事件对应的 agent bot 确由该员工认领（转发路径强制，403 中止）。
-      await this.seatClaimService.assertClaimedBy(agentBotId, identity.employeeId);
+      // REQ-003/REQ-0226 归属校验：事件对应的 agent bot 确由该员工「认领 / 专属助理 / aiProxy」持有（转发路径强制，403 中止）。
+      await this.seatClaimService.assertOwnedBy(agentBotId, identity.employeeId);
 
       const sub = await this.connectorEventService.ingest(agentBotId, event.sessionId, [event], {
         employeeId: identity.employeeId,
@@ -77,15 +81,19 @@ export class ConnectorGatewayService {
   }
 
   /**
-   * report() 兜底（REQ-0225）：未预注册的 chat / 专属助理直连会话按 sessionId 幂等建
+   * report() 兜底（REQ-0225/REQ-0226）：未预注册的 chat / 专属助理直连会话按 sessionId 幂等建
    * connector_session，避免 gateway-reporter 事件因 session 缺失被整批拒收。
-   * agentBotId 优先取事件自带字段，缺省回退 sessionId（chat 场景 DSH 会话 id 即 bot id）。
+   * agentBotId 解析优先级：事件自带 agentBotId → 已入库 agent_sessions.ownerId（llm-proxy 直通
+   * 已归属）→ sessionId 兜底（chat 场景 DSH 会话 id 即 bot id 的历史约定）。
    */
   private async ensureSessionForReport(
     event: RockReportEvent,
     identity: RockIdentity,
   ): Promise<string> {
-    const agentBotId = String(event.agentBotId || event.sessionId).trim();
+    const explicit = String(event.agentBotId || '').trim();
+    const agentBotId = explicit
+      || await this.resolveBotIdBySessionId(event.sessionId)
+      || String(event.sessionId).trim();
     await this.connectorSessionService.ensureSession(agentBotId, event.sessionId, {
       employeeId: identity.employeeId,
       connectorClientId: identity.connectorClientId,
@@ -93,6 +101,16 @@ export class ConnectorGatewayService {
     });
     this.logger.log(`ensureSessionForReport session=${event.sessionId} bot=${agentBotId}`);
     return agentBotId;
+  }
+
+  /** 由已入库的 agent_sessions 反查 bot id（llm-proxy 直通时已按 ownerId 归属会话）。 */
+  private async resolveBotIdBySessionId(sessionId: string): Promise<string> {
+    const session = await this.agentSessionModel
+      .findOne({ id: sessionId })
+      .select({ ownerId: 1 })
+      .lean<Pick<AgentSession, 'ownerId'>>()
+      .exec();
+    return String(session?.ownerId || '').trim();
   }
 
   /** 下发认领关系：员工认领的 bot 列表（Rock seagull-identity 拉取）。 */

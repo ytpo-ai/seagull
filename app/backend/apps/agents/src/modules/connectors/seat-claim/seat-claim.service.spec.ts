@@ -170,6 +170,20 @@ describe('SeatClaimService', () => {
     await expect(service.assertClaimedBy('bot-missing', 'emp-a')).rejects.toBeInstanceOf(ForbiddenException);
   });
 
+  it('assertOwnedBy：认领 bot / 专属助理 / aiProxy 均可上报，其余 403（REQ-0226）', async () => {
+    const { service, employees } = buildService();
+    await service.claim('bot-1', 'emp-a');
+    employees.set('emp-a', {
+      id: 'emp-a',
+      exclusiveAssistantAgentId: 'assistant-1',
+      aiProxyAgentId: 'proxy-1',
+    });
+    await expect(service.assertOwnedBy('bot-1', 'emp-a')).resolves.toBeUndefined();
+    await expect(service.assertOwnedBy('assistant-1', 'emp-a')).resolves.toBeUndefined();
+    await expect(service.assertOwnedBy('proxy-1', 'emp-a')).resolves.toBeUndefined();
+    await expect(service.assertOwnedBy('bot-2', 'emp-a')).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
   it('listByEmployee：返回员工认领的 bot 列表，并附带名称与角色', async () => {
     const { service, agents, roles } = buildService();
     agents.set('bot-1', { id: 'bot-1', name: '前端开发助手', roleId: 'role-frontend' });

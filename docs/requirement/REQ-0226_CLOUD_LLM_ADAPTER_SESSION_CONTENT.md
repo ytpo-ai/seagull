@@ -63,11 +63,13 @@ PLAN-0296 已用 connector-event 全量重建 gateway-reporter（DSH `session/ev
 | Rock | `packages/rock/gateway-reporter/src/types.ts` | `RockReportEvent` 新增 `agentBotId?: string` |
 | Rock | `packages/rock/gateway-reporter/src/index.ts` | 上报时从 live agent（`ctx.agents.get(session.id).options.agentId`）解析 bot id 并 stamp 到信封；新增 `resolveAgentBotId` helper + `toReportEvent` 补参 |
 | Rock | `packages/rock/gateway-reporter/tests/index.spec.ts` | 新增 `resolveAgentBotId` / `toReportEvent` 用例（含 path① stamp agentBotId） |
-| Seagull | `app/backend/apps/agents/src/modules/connectors/gateway/connector-gateway.service.spec.ts` | 新增用例：事件带 `agentBotId` 时 `ensureSessionForReport` 按 `agentBotId` 归属（非 sessionId） |
+| Seagull | `connectors/seat-claim/seat-claim.service.ts` | 新增 `assertOwnedBy`（认领 ∪ 专属助理 ∪ aiProxy 均可上报），供 report() 归属校验 |
+| Seagull | `connectors/gateway/connector-gateway.service.ts` | `report()` 改走 `assertOwnedBy`；`ensureSessionForReport` bot 解析优先级补「agent_sessions.ownerId 反查」（旧缓冲事件缺 agentBotId 时也能恢复归属） |
+| Seagull | `connectors/gateway/connector-gateway.service.spec.ts` + `seat-claim.service.spec.ts` | 新增专属助理归属 / sessionId→botId 反查 / assertOwnedBy 用例 |
 
-云端 `connector-gateway.report()` / `connector-event.service` 重建逻辑无需改动：`agentBotId` 字段已预留，本次仅打通 Rock 侧填充。
+> 专属助理（`exclusiveAssistantAgentId`）不在 `seat_claims`，原 `assertClaimedBy` 只认 seat_claims → 专属助理会话即便补上 agentBotId 仍会 403。故 report() 归属校验改用 `assertOwnedBy`（对齐 `registerSession`/`runTask` 已有的 `listEmployeeBotIds` 语义）。
 
 ### 5.3 验证
 
 - Rock：`pnpm exec vitest run packages/rock/gateway-reporter` → 3 files / 17 tests 通过；`tsc -p packages/rock/gateway-reporter/tsconfig.json --noEmit` 通过。
-- Seagull：`jest connector-gateway.service.spec.ts connector-event.service.spec.ts` → 2 suites / 24 tests 通过（含「一条完整 DSH 事件流回放 → messages/parts 与事件一一对应」）；`tsc -p apps/agents/tsconfig.app.json --noEmit` 通过。
+- Seagull：`jest seat-claim.service.spec.ts connector-gateway.service.spec.ts connector-event.service.spec.ts` → 3 suites / 46 tests 通过（含「一条完整 DSH 事件流回放 → messages/parts 与事件一一对应」）；`tsc -p apps/agents/tsconfig.app.json --noEmit` 通过。

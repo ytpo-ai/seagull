@@ -274,6 +274,14 @@ export class SeatClaimService {
     }
   }
 
+  /** 归属校验（REQ-0226，report 专用）：员工可上报的 bot = 认领 bot ∪ 专属助理 ∪ aiProxy。 */
+  async assertOwnedBy(agentBotId: string, employeeId: string): Promise<void> {
+    const botIds = await this.listEmployeeBotIds(employeeId);
+    if (!botIds.includes(agentBotId)) {
+      throw new ForbiddenException(`Bot '${agentBotId}' is not owned by employee '${employeeId}'`);
+    }
+  }
+
   // ---- helpers ----
 
   /**

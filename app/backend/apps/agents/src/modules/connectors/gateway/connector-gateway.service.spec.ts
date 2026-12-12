@@ -8,9 +8,10 @@ describe('ConnectorGatewayService', () => {
     eventService?: any;
     workQueueService?: any;
     internalApiClient?: any;
+    agentSessionModel?: any;
   } = {}) {
     const seatClaimService = overrides.seatClaimService || {
-      assertClaimedBy: async () => undefined,
+      assertOwnedBy: async () => undefined,
       listByEmployee: async () => [{ agentBotId: 'bot-1', employeeId: 'emp-a', claimedAt: '2026-11-14T00:00:00Z' }],
       listEmployeeBotIds: async () => ['bot-1'],
     };
@@ -29,7 +30,17 @@ describe('ConnectorGatewayService', () => {
     const internalApiClient = overrides.internalApiClient || {
       listProjects: async () => [],
     };
-    return new ConnectorGatewayService(seatClaimService, sessionService, eventService, workQueueService, internalApiClient);
+    const agentSessionModel = overrides.agentSessionModel || {
+      findOne: () => ({ select: () => ({ lean: () => ({ exec: async () => null }) }) }),
+    };
+    return new ConnectorGatewayService(
+      seatClaimService,
+      sessionService,
+      eventService,
+      workQueueService,
+      internalApiClient,
+      agentSessionModel,
+    );
   }
 
   function makeEvent(overrides: Partial<RockReportEvent> = {}): RockReportEvent {
@@ -60,10 +71,10 @@ describe('ConnectorGatewayService', () => {
     expect(ingested[0].provenance).toEqual({ employeeId: 'emp-a', connectorClientId: 'client-1', relayed: true });
   });
 
-  it('认领校验失败抛 403（转发路径强制）', async () => {
+  it('归属校验失败抛 403（转发路径强制）', async () => {
     const service = buildService({
       seatClaimService: {
-        assertClaimedBy: async () => {
+        assertOwnedBy: async () => {
           throw new ForbiddenException("Bot 'bot-1' is claimed by 'emp-a', not 'emp-b'");
         },
         listByEmployee: async () => [],
@@ -110,6 +121,24 @@ describe('ConnectorGatewayService', () => {
     expect(result.rejected).toBe(0);
     expect(ensured).toEqual([{ agentId: 'bot-1', sessionId: 'dshtest-123' }]);
     expect(ingested[0].agentBotId).toBe('bot-1');
+  });
+
+  it('session 不存在且事件无 agentBotId → 按已入库 agent_sessions.ownerId 归属（专属助理会话恢复）', async () => {
+    const ensured: Array<{ agentId: string; sessionId: string }> = [];
+    const service = buildService({
+      sessionService: {
+        findSession: async () => null,
+        ensureSession: async (agentId: string, sessionId: string) => { ensured.push({ agentId, sessionId }); },
+      },
+      agentSessionModel: {
+        findOne: () => ({ select: () => ({ lean: () => ({ exec: async () => ({ ownerId: 'assistant-1' }) }) }) }),
+      },
+    });
+    // 旧版 gateway-reporter 缓冲事件缺 agentBotId：从 llm-proxy 已建 agent_sessions.ownerId 反查 bot
+    const event = makeEvent({ sessionId: 'runner-detect-123', agentBotId: undefined });
+    const result = await service.report([event], { employeeId: 'emp-a', connectorClientId: 'client-1' });
+    expect(result.rejected).toBe(0);
+    expect(ensured).toEqual([{ agentId: 'assistant-1', sessionId: 'runner-detect-123' }]);
   });
 
   it('下发认领关系：返回 { claims } 契约', async () => {
