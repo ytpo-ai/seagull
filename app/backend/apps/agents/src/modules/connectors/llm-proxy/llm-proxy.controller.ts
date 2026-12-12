@@ -348,7 +348,7 @@ export class LlmProxyController {
       relayed: meta.provenance?.relayed ?? false,
       wireProtocol: meta.wireProtocol,
       pathSuffix: meta.pathSuffix,
-      rockSessionId: meta.provenance?.rockSessionId ?? meta.body?.sessionId,
+      rockSessionId: meta.provenance?.rockSessionId,
       toolSessionId: meta.provenance?.toolSessionId,
       requestModel: meta.body?.model,
       status: meta.status,

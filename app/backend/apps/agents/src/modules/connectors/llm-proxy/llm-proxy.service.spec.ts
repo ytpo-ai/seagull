@@ -215,6 +215,24 @@ describe('LlmProxyService（全协议直通）', () => {
     expect(logs[0].tokens).toEqual({ input: 70, output: 20, total: 120, cacheRead: 30 });
   });
 
+  it('直通：会话 id 优先 x-rock-session-id，其次 x-session-id（toolSessionId）', async () => {
+    const sessionCalls: any[] = [];
+    const service = buildService({
+      agentSessionModel: {
+        findOneAndUpdate: (query: any) => { sessionCalls.push(query); return { exec: async () => ({ id: query.id }) }; },
+        updateOne: () => ({ exec: async () => undefined }),
+      },
+    });
+
+    // 无 x-rock-session-id 时，回退 toolSessionId（x-session-id）
+    await service.complete('sk-agent-good', { messages: [{ role: 'user', content: 'hi' }] }, { toolSessionId: 'tool-1', relayed: true });
+    expect(sessionCalls[0].id).toBe('tool-1');
+
+    // 有 x-rock-session-id 时，优先用 rockSessionId
+    await service.complete('sk-agent-good', { messages: [{ role: 'user', content: 'hi' }] }, { rockSessionId: 'rock-1', toolSessionId: 'tool-1', relayed: true });
+    expect(sessionCalls[1].id).toBe('rock-1');
+  });
+
   it('responses 直通：从原始响应回收 input_tokens/output_tokens 进 llm_log', async () => {
     const created: any[] = [];
     const logs: any[] = [];

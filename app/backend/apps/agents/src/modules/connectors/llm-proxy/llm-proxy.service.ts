@@ -339,8 +339,11 @@ export class LlmProxyService {
   }
 
   private resolvePassthroughSessionId(body: Record<string, unknown>, provenance?: ConnectorProvenance): string {
+    // 会话归并主键优先级：x-rock-session-id（Rock/父会话）→ x-session-id（工具会话）→ body.sessionId → 兜底随机。
     const rockSessionId = String(provenance?.rockSessionId ?? '').trim();
     if (rockSessionId) return rockSessionId;
+    const toolSessionId = String(provenance?.toolSessionId ?? '').trim();
+    if (toolSessionId) return toolSessionId;
     const requested = String(body.sessionId ?? '').trim();
     return requested || `bot-${randomUUID()}`;
   }
@@ -377,7 +380,7 @@ export class LlmProxyService {
       relayed: ctx.provenance?.relayed ?? false,
       wireProtocol: protocol,
       pathSuffix,
-      rockSessionId: ctx.provenance?.rockSessionId ?? sessionId,
+      rockSessionId: ctx.provenance?.rockSessionId,
       toolSessionId: ctx.provenance?.toolSessionId,
       requestModel,
       mappedModel: ctx.provenance?.relayed ? RELAY_PLACEHOLDER_MODEL : ctx.modelKey,
@@ -1147,7 +1150,7 @@ export class LlmProxyService {
         relayed: ctx.provenance?.relayed ?? false,
         wireProtocol: llmMeta.wireProtocol,
         pathSuffix: llmMeta.pathSuffix,
-        rockSessionId: ctx.provenance?.rockSessionId ?? sessionId,
+        rockSessionId: ctx.provenance?.rockSessionId,
         toolSessionId: ctx.provenance?.toolSessionId,
         requestModel: llmMeta.requestModel,
         mappedModel: ctx.provenance?.relayed ? RELAY_PLACEHOLDER_MODEL : ctx.modelKey,
@@ -1187,9 +1190,12 @@ export class LlmProxyService {
   }
 
   private resolveSessionId(body: ChatCompletionRequest, provenance?: ConnectorProvenance): string {
-    // 优先用 Rock 中转透传的 DSH 会话 id（`x-rock-session-id`），保证任务级调用归并到同一会话。
+    // 优先用 Rock 中转透传的 DSH 会话 id（`x-rock-session-id`），其次工具会话 id（`x-session-id`），
+    // 保证任务级调用归并到同一会话。
     const rockSessionId = String(provenance?.rockSessionId ?? '').trim();
     if (rockSessionId) return rockSessionId;
+    const toolSessionId = String(provenance?.toolSessionId ?? '').trim();
+    if (toolSessionId) return toolSessionId;
     const requested = String(body.sessionId ?? '').trim();
     return requested || `bot-${randomUUID()}`;
   }
