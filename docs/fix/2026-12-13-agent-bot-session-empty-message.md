@@ -10,7 +10,7 @@
 - 所属项目：Seagull + Rock
 - 内部编号：2026-12-13-agent-bot-session-empty-message（文件名即标识）
 - Agent Name：dsh
-- Agent Session：—
+- Agent Session：session-428fb11d-ec41-4d69-bc32-e6f9a4292181
 - 是否落盘（用户确认）：是
 
 ## 2. 问题现象

@@ -9,7 +9,7 @@
 | 所属 Plan | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md)（PLAN-0296） |
 | 所属项目 | Seagull + Rock |
 | Agent Name | dsh |
-| Agent Session | — |
+| Agent Session | session-428fb11d-ec41-4d69-bc32-e6f9a4292181 |
 | 状态 | draft |
 | 创建日期 | 2026-12-13 |
 | 最后更新 | 2026-12-13 |
