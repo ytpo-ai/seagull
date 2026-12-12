@@ -57,3 +57,12 @@
 - 已知风险：`routes issue-redirect-token` 既有失败用例未纳入本次修复（独立问题，需另议）。
 - 后续优化：可考虑把 gateway 的溯源/session 头透传收敛为统一白名单机制，避免与未来新增头脱节。
 - 是否需要补充功能文档/API文档：否
+
+## 7. 补充修复（2026-12-13）：执行器侧注入 session 头
+
+第 3 节定位的「gateway 丢头」只是链路中间环节；live relay 日志（`workspace/.rock/llm-relay-logs.jsonl`）显示 `toolType: dsh` 的入站请求**根本没有 session 头**，根因在执行器侧：
+
+- **DSH 执行器**（跑在 `/Users/van/Workspace/forks/deepseek-harness`，web profile）：`llm-pi-ai` 对 `/v1/bots/{agentBotId}` relay 路由，按 run 的 `request.sessionId` 注入 `x-rock-session-id` / `x-session-id`（`prepareHeaders` 钩子）。
+- **Codex**：部署 skill `rock-config-codex.md` 的 provider 增加 `env_http_headers = { "x-rock-session-id" = "DSH_PARENT_SESSION_ID", "x-session-id" = "DSH_PARENT_SESSION_ID" }`（`subagent-codex` 已按 run 注入该 env；stdio 生效，socket 常驻 daemon 需注意 env 固定）。
+
+修复后链路：执行器发 session 头 → relay 转发 → gateway 透传 → `llm_logs` 记录 `rockSessionId` / `toolSessionId`。生效条件：DSH 执行器（3080）重启加载新源码；codex 重跑部署 skill 写新 `config.toml`。
