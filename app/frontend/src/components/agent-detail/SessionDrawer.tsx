@@ -298,7 +298,7 @@ export const SessionDrawer: React.FC<SessionDrawerProps> = ({ state, agentName }
                     <div className="space-y-4">
                       {state.groupedSessionMessages.map((group) => (
                         <div key={group.key} className="rounded-xl border border-slate-200/60 bg-slate-50/40 p-3">
-                          <div className="mb-2 text-xs font-medium text-slate-500">消息组（{group.messages.length} 条）</div>
+                          <div className="mb-2 text-xs font-medium text-slate-500">第 {group.turn ?? 0} 轮（{group.messages.length} 条消息）</div>
                           <div className="space-y-3">
                             {group.messages.map((message, index) => {
                               const messageKey = getSessionMessageKey(message, index);
@@ -333,6 +333,9 @@ export const SessionDrawer: React.FC<SessionDrawerProps> = ({ state, agentName }
                                     <FinishStatusBadge message={message} />
                                     <TokenUsageBadge message={message} />
                                     <CostBadge message={message} />
+                                    {typeof message.turn === 'number' ? (
+                                      <span className="inline-flex rounded-full bg-violet-50 px-2 py-0.5 text-xs text-violet-700">turn: {message.turn}</span>
+                                    ) : null}
                                     {typeof message.stepIndex === 'number' ? (
                                       <span className="inline-flex rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-700">step: {message.stepIndex}</span>
                                     ) : null}

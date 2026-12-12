@@ -16,6 +16,7 @@ describe('ConnectorGatewayService', () => {
     };
     const sessionService = overrides.sessionService || {
       findSession: async () => ({ sessionId: 's1', agentId: 'bot-1' }),
+      ensureSession: async () => ({ sessionId: 's1', agentId: 'bot-1' }),
     };
     const eventService = overrides.eventService || {
       ingest: async () => ({ accepted: 1, duplicates: 0, rejected: 0, eventIds: ['e1'] }),
@@ -73,13 +74,19 @@ describe('ConnectorGatewayService', () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
-  it('session 不存在的事件计 rejected', async () => {
+  it('session 不存在 → 自动兜底建 session（不再 reject）', async () => {
+    const ensured: Array<{ agentId: string; sessionId: string }> = [];
     const service = buildService({
-      sessionService: { findSession: async () => null },
+      sessionService: {
+        findSession: async () => null,
+        ensureSession: async (agentId: string, sessionId: string) => { ensured.push({ agentId, sessionId }); },
+      },
     });
     const result = await service.report([makeEvent()], { employeeId: 'emp-a', connectorClientId: 'client-1' });
-    expect(result.rejected).toBe(1);
-    expect(result.accepted).toBe(0);
+    expect(result.rejected).toBe(0);
+    expect(result.accepted).toBe(1);
+    // chat 直连会话：sessionId 即 agent bot id（兜底解析）
+    expect(ensured).toEqual([{ agentId: 's1', sessionId: 's1' }]);
   });
 
   it('下发认领关系：返回 { claims } 契约', async () => {

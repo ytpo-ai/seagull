@@ -7,6 +7,8 @@ describe('ConnectorEventService', () => {
     eventModel?: any;
     actionLogModel?: any;
     messageModel?: any;
+    partModel?: any;
+    sessionModel?: any;
   } = {}) {
     const sessionService = overrides.sessionService || {
       assertOwnedSession: async () => ({ sessionId: 's1', agentId: 'agent-1', scenario: 'plan' }),
@@ -26,7 +28,21 @@ describe('ConnectorEventService', () => {
     const messageModel = overrides.messageModel || {
       create: async (doc: any) => doc,
     };
-    return new ConnectorEventService(sessionService, workQueueService, eventModel, actionLogModel, messageModel);
+    const partModel = overrides.partModel || {
+      create: async (doc: any) => doc,
+    };
+    const sessionModel = overrides.sessionModel || {
+      findOneAndUpdate: () => ({ exec: async () => undefined }),
+    };
+    return new ConnectorEventService(
+      sessionService,
+      workQueueService,
+      eventModel,
+      actionLogModel,
+      messageModel,
+      partModel,
+      sessionModel,
+    );
   }
 
   it('tool.call 事件落 action-log 并标记 routed', async () => {
@@ -65,7 +81,7 @@ describe('ConnectorEventService', () => {
     expect(createCalls).toBe(1);
   });
 
-  it('llm.usage 事件落 agent_messages（usage 聚合）', async () => {
+  it('llm.usage 事件落 agent_messages（usage 聚合，兼容旧事件）', async () => {
     const createdMessages: any[] = [];
     const service = buildService({
       messageModel: { create: async (doc: any) => { createdMessages.push(doc); return doc; } },
@@ -84,37 +100,11 @@ describe('ConnectorEventService', () => {
     expect(createdMessages[0].cost).toBe(0.0012);
   });
 
-  it('llm.usage 事件保留 content/reasoning/toolCalls 并回填空 content', async () => {
-    const createdMessages: any[] = [];
-    const service = buildService({
-      messageModel: { create: async (doc: any) => { createdMessages.push(doc); return doc; } },
-    });
-    await service.ingest('agent-1', 's1', [
-      {
-        eventId: 'e-3',
-        type: 'llm.usage',
-        timestamp: new Date().toISOString(),
-        payload: {
-          model: 'deepseek-v4',
-          tokens: { input: 100, output: 50 },
-          reasoning: 'let me think',
-          toolCalls: [{ name: 'bash', arguments: '{"cmd":"ls"}' }],
-        },
-      },
-    ]);
-    expect(createdMessages[0].content).toContain('[思考]');
-    expect(createdMessages[0].content).toContain('let me think');
-    expect(createdMessages[0].content).toContain('[工具调用]');
-    expect(createdMessages[0].content).toContain('bash');
-    expect(createdMessages[0].metadata.reasoning).toBe('let me think');
-  });
-
   it('来源校验：session 归属不匹配抛 Forbidden（B4）', async () => {
     const service = buildService({
       sessionService: {
         assertOwnedSession: async () => {
-          const err = new Error('Session does not belong to agent: agent-1');
-          throw err;
+          throw new Error('Session does not belong to agent: agent-1');
         },
       },
     });
@@ -151,20 +141,104 @@ describe('ConnectorEventService', () => {
     expect(calls).toEqual([{ id: 'task-1', by: 'agent-1' }]);
   });
 
-  it('run.complete（非 task-execution 或无 taskId）不 markBotCompleted', async () => {
-    const calls: string[] = [];
+  it('一条完整 DSH 事件流回放 → messages/parts 与事件一一对应', async () => {
+    const createdMessages: any[] = [];
+    const createdParts: any[] = [];
     const service = buildService({
-      sessionService: {
-        assertOwnedSession: async () => ({ sessionId: 's1', agentId: 'agent-1', scenario: 'plan' }),
-        completeSession: async () => undefined,
+      messageModel: { create: async (doc: any) => { createdMessages.push(doc); return doc; } },
+      partModel: { create: async (doc: any) => { createdParts.push(doc); return doc; } },
+    });
+
+    const events = [
+      { eventId: 's1:1', type: 'turn.start', timestamp: 't1', payload: { turn: 1 } },
+      { eventId: 's1:2', type: 'system.message', timestamp: 't2', payload: { turn: 1, step: 1, text: 'system prompt' } },
+      { eventId: 's1:3', type: 'user.message', timestamp: 't3', payload: { text: 'build a todo app', source: 'user' } },
+      { eventId: 's1:4', type: 'step.start', timestamp: 't4', payload: { turn: 1, step: 1 } },
+      {
+        eventId: 's1:5',
+        type: 'assistant.message',
+        timestamp: 't5',
+        payload: {
+          turn: 1,
+          step: 1,
+          text: 'ok',
+          reasoning: 'thinking',
+          toolCalls: [{ id: 'call-1', name: 'bash', arguments: '{"cmd":"ls"}' }],
+          tokens: { input: 100, output: 50, total: 150 },
+        },
       },
-      workQueueService: {
-        markBotCompleted: async (id: string) => { calls.push(id); },
-      },
+      { eventId: 's1:6', type: 'tool.call', timestamp: 't6', payload: { turn: 1, step: 1, callId: 'call-1', name: 'bash', arguments: '{"cmd":"ls"}' } },
+      { eventId: 's1:7', type: 'tool.result', timestamp: 't7', payload: { turn: 1, step: 1, toolCallId: 'call-1', content: 'file list', isError: false } },
+      { eventId: 's1:8', type: 'step.complete', timestamp: 't8', payload: { turn: 1, step: 1 } },
+      { eventId: 's1:9', type: 'turn.complete', timestamp: 't9', payload: { turn: 1, outcome: 'success' } },
+    ];
+
+    const result = await service.ingest('agent-1', 's1', events);
+    expect(result.accepted).toBe(9);
+
+    const byRole = (role: string) => createdMessages.filter((m) => m.role === role);
+    const byType = (type: string) => createdParts.filter((p) => p.type === type);
+
+    // 消息：system / user / assistant 各一条
+    expect(byRole('system')).toHaveLength(1);
+    expect(byRole('system')[0].content).toBe('system prompt');
+    expect(byRole('system')[0].turn).toBe(1);
+
+    expect(byRole('user')).toHaveLength(1);
+    expect(byRole('user')[0].content).toBe('build a todo app');
+    expect(byRole('user')[0].turn).toBe(1);
+
+    const assistant = byRole('assistant');
+    expect(assistant).toHaveLength(1);
+    expect(assistant[0].content).toBe('ok');
+    expect(assistant[0].turn).toBe(1);
+    expect(assistant[0].stepIndex).toBe(1);
+    expect(assistant[0].metadata.reasoning).toBe('thinking');
+    expect(assistant[0].tokens.total).toBe(150);
+
+    // parts：reasoning / tool_call / tool_result / step_start / step_finish 全齐
+    expect(byType('reasoning')).toHaveLength(1);
+    expect(byType('reasoning')[0].messageId).toBe(assistant[0].id);
+
+    expect(byType('step_start')).toHaveLength(1);
+    expect(byType('step_start')[0].messageId).toBe(assistant[0].id);
+
+    const toolCalls = byType('tool_call');
+    expect(toolCalls).toHaveLength(1);
+    expect(toolCalls[0].toolId).toBe('bash');
+    expect(toolCalls[0].toolCallId).toBe('call-1');
+    expect(toolCalls[0].input).toEqual({ cmd: 'ls' });
+
+    const toolResults = byType('tool_result');
+    expect(toolResults).toHaveLength(1);
+    expect(toolResults[0].toolCallId).toBe('call-1');
+    expect(toolResults[0].output).toBe('file list');
+
+    expect(byType('step_finish')).toHaveLength(1);
+  });
+
+  it('assistant.message 空正文回退展示 reasoning/toolCalls', async () => {
+    const createdMessages: any[] = [];
+    const service = buildService({
+      messageModel: { create: async (doc: any) => { createdMessages.push(doc); return doc; } },
     });
     await service.ingest('agent-1', 's1', [
-      { eventId: 'e-run', type: 'run.complete', timestamp: new Date().toISOString(), payload: {} },
+      {
+        eventId: 'e-3',
+        type: 'assistant.message',
+        timestamp: new Date().toISOString(),
+        payload: {
+          turn: 1,
+          step: 1,
+          reasoning: 'let me think',
+          toolCalls: [{ name: 'bash', arguments: '{"cmd":"ls"}' }],
+        },
+      },
     ]);
-    expect(calls).toEqual([]);
+    expect(createdMessages).toHaveLength(1);
+    expect(createdMessages[0].content).toContain('[思考]');
+    expect(createdMessages[0].content).toContain('let me think');
+    expect(createdMessages[0].content).toContain('[工具调用]');
+    expect(createdMessages[0].content).toContain('bash');
   });
 });

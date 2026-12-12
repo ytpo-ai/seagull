@@ -16,6 +16,8 @@ export interface RockReportEvent {
   employeeId?: string;
   connectorClientId: string;
   relayed: true;
+  /** 可选：事件归属的 agent bot id；chat 直连会话缺省时按 sessionId（= DSH 会话 id）兜底解析。 */
+  agentBotId?: string;
 }
 
 /** Rock 上报时解析出的身份（员工级）。 */
@@ -53,13 +55,9 @@ export class ConnectorGatewayService {
       }
 
       const session = await this.connectorSessionService.findSession(event.sessionId);
-      if (!session) {
-        result.rejected += 1;
-        this.logger.warn(`Report event rejected: session not found ${event.sessionId}`);
-        continue;
-      }
-
-      const agentBotId = session.agentId;
+      const agentBotId = session
+        ? session.agentId
+        : await this.ensureSessionForReport(event, identity);
       // REQ-003 认领校验：事件对应的 agent bot 确由该员工认领（转发路径强制，403 中止）。
       await this.seatClaimService.assertClaimedBy(agentBotId, identity.employeeId);
 
@@ -76,6 +74,25 @@ export class ConnectorGatewayService {
     }
 
     return result;
+  }
+
+  /**
+   * report() 兜底（REQ-0225）：未预注册的 chat / 专属助理直连会话按 sessionId 幂等建
+   * connector_session，避免 gateway-reporter 事件因 session 缺失被整批拒收。
+   * agentBotId 优先取事件自带字段，缺省回退 sessionId（chat 场景 DSH 会话 id 即 bot id）。
+   */
+  private async ensureSessionForReport(
+    event: RockReportEvent,
+    identity: RockIdentity,
+  ): Promise<string> {
+    const agentBotId = String(event.agentBotId || event.sessionId).trim();
+    await this.connectorSessionService.ensureSession(agentBotId, event.sessionId, {
+      employeeId: identity.employeeId,
+      connectorClientId: identity.connectorClientId,
+      scenario: 'chat',
+    });
+    this.logger.log(`ensureSessionForReport session=${event.sessionId} bot=${agentBotId}`);
+    return agentBotId;
   }
 
   /** 下发认领关系：员工认领的 bot 列表（Rock seagull-identity 拉取）。 */

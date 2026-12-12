@@ -84,6 +84,38 @@ export class ConnectorSessionService {
     return this.toSessionInfo(doc);
   }
 
+  /**
+   * 幂等确保连接会话存在（report() 兜底）：chat / 专属助理直连会话未预注册时，
+   * 按上报的 sessionId 建一条 connector_session，避免 gateway-reporter 事件被整批拒收。
+   * 已存在（无论 agentId 是否一致）不覆盖，归属校验由后续 assertOwnedSession 兜底。
+   */
+  async ensureSession(
+    agentId: string,
+    sessionId: string,
+    options?: { taskId?: string; connectorClientId?: string; employeeId?: string; scenario?: string },
+  ): Promise<SessionInfo> {
+    const doc = await this.connectorSessionModel
+      .findOneAndUpdate(
+        { sessionId },
+        {
+          $setOnInsert: {
+            sessionId,
+            agentId,
+            connectorType: 'rock',
+            scenario: options?.scenario ?? 'chat',
+            contextLayers: [],
+            status: 'active',
+            ...(options?.taskId ? { taskId: options.taskId } : {}),
+            ...(options?.connectorClientId ? { connectorClientId: options.connectorClientId } : {}),
+            ...(options?.employeeId ? { employeeId: options.employeeId } : {}),
+          },
+        },
+        { upsert: true, new: true },
+      )
+      .exec();
+    return this.toSessionInfo(doc);
+  }
+
   async getContext(agentId: string, sessionId: string): Promise<RoleContext> {
     const session = await this.assertOwnedSession(agentId, sessionId);
 

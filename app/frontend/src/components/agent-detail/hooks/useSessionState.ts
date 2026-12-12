@@ -59,6 +59,12 @@ export const useSessionState = (agentId: string) => {
     };
 
     const compareMessageOrder = (a: AgentRuntimeSessionMessage, b: AgentRuntimeSessionMessage): number => {
+      const turnDelta = (a.turn ?? 0) - (b.turn ?? 0);
+      if (turnDelta !== 0) return turnDelta;
+
+      const stepDelta = (a.stepIndex ?? 0) - (b.stepIndex ?? 0);
+      if (stepDelta !== 0) return stepDelta;
+
       const sequenceDelta = (a.sequence ?? 0) - (b.sequence ?? 0);
       if (sequenceDelta !== 0) return sequenceDelta;
 
@@ -68,24 +74,20 @@ export const useSessionState = (agentId: string) => {
       if (Number.isFinite(at) && !Number.isFinite(bt)) return -1;
       if (!Number.isFinite(at) && Number.isFinite(bt)) return 1;
 
-      return (a.stepIndex ?? 0) - (b.stepIndex ?? 0);
+      return 0;
     };
 
     rows.forEach((message) => {
-      const key = message.parentMessageId || message.id || 'ungrouped';
+      const turn = message.turn ?? 0;
+      const key = `turn-${turn}`;
       const list = groups.get(key) || [];
       list.push(message);
       groups.set(key, list);
     });
 
     return Array.from(groups.entries())
-      .map(([key, messages]) => ({ key, messages: [...messages].sort(compareMessageOrder) }))
-      .sort((a, b) => {
-        const aFirst = a.messages[0];
-        const bFirst = b.messages[0];
-        if (!aFirst || !bFirst) return 0;
-        return compareMessageOrder(aFirst, bFirst);
-      });
+      .map(([key, messages]) => ({ key, turn: messages[0]?.turn ?? 0, messages: [...messages].sort(compareMessageOrder) }))
+      .sort((a, b) => a.turn - b.turn);
   }, [sessionDetailQuery.data?.messages]);
 
   const copyText = async (text: string): Promise<boolean> => {

@@ -5,6 +5,7 @@ import { AgentRole, AgentRoleSchema } from '../../schemas/agent-role.schema';
 import { Provider, ProviderSchema } from '../../schemas/provider.schema';
 import { ModelRegistry, ModelRegistrySchema } from '../../schemas/model-registry.schema';
 import { AgentMessage, AgentMessageSchema } from '../../schemas/agent-message.schema';
+import { AgentPart, AgentPartSchema } from '../../schemas/agent-part.schema';
 import { AgentSession, AgentSessionSchema } from '../../schemas/agent-session.schema';
 import { AgentActionLog, AgentActionLogSchema } from '../../schemas/agent-action-log.schema';
 import { ConnectorSession, ConnectorSessionSchema } from '../../schemas/connector-session.schema';
@@ -44,6 +45,7 @@ import { LlmLogModule } from '../llm-logs/llm-log.module';
       { name: Provider.name, schema: ProviderSchema },
       { name: ModelRegistry.name, schema: ModelRegistrySchema },
       { name: AgentMessage.name, schema: AgentMessageSchema },
+      { name: AgentPart.name, schema: AgentPartSchema },
       { name: AgentSession.name, schema: AgentSessionSchema },
       { name: AgentActionLog.name, schema: AgentActionLogSchema },
       { name: ConnectorSession.name, schema: ConnectorSessionSchema },

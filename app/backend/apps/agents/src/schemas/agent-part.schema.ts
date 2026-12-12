@@ -57,6 +57,10 @@ export class AgentPart {
 
   @Prop({ type: Date })
   endedAt?: Date;
+
+  /** 会话内第几轮（DSH turn），与所属 message 对齐，供前端按 turn/step 分组。 */
+  @Prop({ type: Number })
+  turn?: number;
 }
 
 export const AgentPartSchema = SchemaFactory.createForClass(AgentPart);

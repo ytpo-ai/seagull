@@ -86,6 +86,10 @@ export class AgentMessage {
 
   @Prop({ type: Number })
   stepIndex?: number;
+
+  /** 会话内第几轮（DSH turn），供前端按 turn/step 分组轨迹。 */
+  @Prop({ type: Number })
+  turn?: number;
 }
 
 export const AgentMessageSchema = SchemaFactory.createForClass(AgentMessage);
@@ -102,3 +106,4 @@ AgentMessageSchema.index({ sessionId: 1, sequence: 1 });
 AgentMessageSchema.index({ taskId: 1, sequence: 1 });
 AgentMessageSchema.index({ runId: 1, stepIndex: 1 });
 AgentMessageSchema.index({ parentMessageId: 1 });
+AgentMessageSchema.index({ sessionId: 1, turn: 1, stepIndex: 1 });

@@ -17,7 +17,7 @@ import { buildSystemContextKey, normalizeSystemContent } from '../agents/context
 
 type SessionPartView = Pick<
   AgentPart,
-  'id' | 'runId' | 'messageId' | 'sequence' | 'type' | 'status' | 'toolId' | 'toolCallId' | 'input' | 'output' | 'content' | 'error' | 'startedAt' | 'endedAt'
+  'id' | 'runId' | 'messageId' | 'sequence' | 'type' | 'status' | 'toolId' | 'toolCallId' | 'input' | 'output' | 'content' | 'error' | 'startedAt' | 'endedAt' | 'turn'
 > & {
   taskId?: string;
   timestamp: Date;
@@ -40,6 +40,7 @@ type SessionMessageView = Pick<
   | 'tokens'
   | 'cost'
   | 'stepIndex'
+  | 'turn'
 > & {
   timestamp: Date;
 };
@@ -878,10 +879,15 @@ export class RuntimePersistenceService {
         : undefined,
       cost: this.normalizeTokenValue(message.cost),
       stepIndex: this.normalizeTokenValue(message.stepIndex),
+      turn: this.normalizeTokenValue(message.turn),
       timestamp: message.updatedAt || message.createdAt || new Date(),
     }));
 
     projectedMessages.sort((a, b) => {
+      const turnDelta = (a.turn ?? 0) - (b.turn ?? 0);
+      if (turnDelta !== 0) return turnDelta;
+      const stepDelta = (a.stepIndex ?? 0) - (b.stepIndex ?? 0);
+      if (stepDelta !== 0) return stepDelta;
       const seqDelta = (a.sequence ?? 0) - (b.sequence ?? 0);
       if (seqDelta !== 0) return seqDelta;
       const at = (a.timestamp || new Date(0)).getTime();
@@ -915,6 +921,7 @@ export class RuntimePersistenceService {
       error: part.error,
       startedAt: part.startedAt,
       endedAt: part.endedAt,
+      turn: part.turn,
       timestamp: part.updatedAt || part.endedAt || part.startedAt || part.createdAt || new Date(),
     }));
 

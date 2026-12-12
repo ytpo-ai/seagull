@@ -110,6 +110,7 @@ export interface AgentRuntimeSessionMessage {
   };
   cost?: number;
   stepIndex?: number;
+  turn?: number;
   timestamp: string;
 }
 
@@ -129,6 +130,7 @@ export interface AgentRuntimeSessionPart {
   error?: string;
   startedAt?: string;
   endedAt?: string;
+  turn?: number;
   timestamp: string;
 }
 

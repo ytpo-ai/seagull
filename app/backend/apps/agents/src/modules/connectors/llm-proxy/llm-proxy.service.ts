@@ -326,7 +326,7 @@ export class LlmProxyService {
     };
   }
 
-  /** 直通路径的会话确保 + user 消息落库（REQ-0111/0128）。 */
+  /** 直通路径的会话确保（REQ-0111/0128）。REQ-0225：user/assistant 消息改由 connector-event 全量重建，此处不再落 user。 */
   private async beginPassthroughTurn(
     ctx: PassthroughPipeline,
     protocol: WireProtocol,
@@ -335,22 +335,6 @@ export class LlmProxyService {
     const sessionId = this.resolvePassthroughSessionId(body, ctx.provenance);
     const userContent = passthroughUserContent(protocol, body);
     await this.ensureProxySession(sessionId, ctx.agentId, this.deriveSessionTitle(userContent));
-    if (userContent) {
-      const messageId = randomUUID();
-      await this.agentMessageModel.create({
-        id: messageId,
-        runId: `proxy-${randomUUID()}`,
-        agentId: ctx.agentId,
-        sessionId,
-        role: 'user',
-        sequence: 0,
-        content: userContent,
-        status: 'completed',
-        metadata: { source: 'llm-proxy' },
-        timestamp: new Date(),
-      } as unknown as AgentMessage);
-      await this.appendMessageId(sessionId, messageId);
-    }
     return sessionId;
   }
 
@@ -361,7 +345,7 @@ export class LlmProxyService {
     return requested || `bot-${randomUUID()}`;
   }
 
-  /** 直通路径的 assistant 消息 + usage + cost + llm_log 落库（REQ-0128）。 */
+  /** 直通路径的 usage/cost 回收（REQ-0128）：只回 llm_logs + 会话级聚合，不再落 assistant 消息（REQ-0225 由 connector-event 重建）。 */
   private async recordPassthroughResult(
     ctx: PassthroughPipeline,
     protocol: WireProtocol,
@@ -372,34 +356,11 @@ export class LlmProxyService {
     requestModel?: string,
   ): Promise<void> {
     const usage = usageFromRawText(protocol, rawText);
-    const extracted = assistantTextFromRaw(protocol, rawText);
-    const content = buildAssistantMessageContent(extracted);
     const cost = await this.computePassthroughCost(ctx.model, usage);
+    const tokens = usage ? recordedTokensOf(usage) : undefined;
 
-    const messageId = randomUUID();
-    await this.agentMessageModel.create({
-      id: messageId,
-      runId: `proxy-${randomUUID()}`,
-      agentId: ctx.agentId,
-      sessionId,
-      role: 'assistant',
-      sequence: 0,
-      content,
-      status: 'completed',
-      modelID: ctx.model.id,
-      providerID: String(ctx.provider._id),
-      tokens: usage ? recordedTokensOf(usage) : undefined,
-      cost,
-      metadata: {
-        source: 'llm-proxy',
-        routingReason: ctx.routingReason,
-        ...(extracted.thinking ? { reasoning: extracted.thinking } : {}),
-        ...(extracted.toolCalls?.length ? { toolCalls: extracted.toolCalls } : {}),
-        ...ctx.provenance?.relayed ? { provenance: ctx.provenance } : {},
-      },
-      timestamp: new Date(),
-    } as unknown as AgentMessage);
-    await this.appendMessageId(sessionId, messageId);
+    // 会话级 token/cost 聚合（不再经 assistant 消息落库）。
+    await this.recordSessionUsage(sessionId, tokens, cost);
 
     this.logger.log(
       `[llm.routed] agent=${ctx.agentId} requested=${ctx.modelKey} routed=${ctx.model.model} reason=${ctx.routingReason}`,
@@ -423,11 +384,38 @@ export class LlmProxyService {
       boundModel: ctx.modelKey,
       status: 200,
       success: true,
-      tokens: usage ? recordedTokensOf(usage) : undefined,
+      tokens,
       cost,
       routingReason: ctx.routingReason,
       memoryDegraded: false,
     });
+  }
+
+  /** 会话级 token/cost 增量聚合（REQ-0225：llm-proxy 不再写 assistant 消息，cost 经此维护供会话视图展示）。 */
+  private async recordSessionUsage(
+    sessionId: string,
+    tokens?: {
+      input: number;
+      output: number;
+      total: number;
+      cacheRead?: number;
+      cacheWrite?: number;
+    },
+    cost?: number,
+  ): Promise<void> {
+    const inc: Record<string, number> = {};
+    if (typeof cost === 'number' && Number.isFinite(cost)) inc.totalCost = cost;
+    if (tokens) {
+      if (Number.isFinite(tokens.input)) inc['totalTokens.input'] = tokens.input;
+      if (Number.isFinite(tokens.output)) inc['totalTokens.output'] = tokens.output;
+      if (Number.isFinite(tokens.total)) inc['totalTokens.total'] = tokens.total;
+      if (typeof tokens.cacheRead === 'number' && Number.isFinite(tokens.cacheRead)) inc['totalTokens.cacheRead'] = tokens.cacheRead;
+      if (typeof tokens.cacheWrite === 'number' && Number.isFinite(tokens.cacheWrite)) inc['totalTokens.cacheWrite'] = tokens.cacheWrite;
+    }
+    if (Object.keys(inc).length === 0) return;
+    await this.agentSessionModel
+      .updateOne({ id: sessionId }, { $inc: inc, $set: { lastActiveAt: new Date() } })
+      .exec();
   }
 
   private async computePassthroughCost(model: ModelRegistryDocument, usage?: ProxyChatUsage): Promise<number | undefined> {
@@ -1760,107 +1748,6 @@ function lastNonZero(usages: Array<Record<string, unknown>>, key: string): numbe
     if (value > 0) return value;
   }
   return 0;
-}
-
-/** 从原始响应提取的助手内容（正文 + 思考 + 工具调用）。 */
-interface AssistantTextExtraction {
-  text: string;
-  thinking?: string;
-  toolCalls?: Array<{ id?: string; name: string; arguments?: string }>;
-}
-
-/** 按协议从原始响应文本提取助手内容（正文/思考/工具调用，供落库）。 */
-function assistantTextFromRaw(protocol: WireProtocol, raw: string): AssistantTextExtraction {
-  const objs = scanJsonObjects(raw);
-  let text = '';
-  let thinking = '';
-  const toolCalls: Array<{ id?: string; name: string; arguments?: string }> = [];
-  // Anthropic 流式：tool_use 按 content block index 累积 input_json_delta。
-  const streamingToolCalls = new Map<number, { id?: string; name: string; arguments: string }>();
-
-  for (const o of objs) {
-    if (protocol === 'chat-completions') {
-      const choice = (o.choices as unknown[] | undefined)?.[0] as Record<string, unknown> | undefined;
-      const delta = (choice?.delta as Record<string, unknown> | undefined)?.content
-        ?? (choice?.message as Record<string, unknown> | undefined)?.content;
-      if (typeof delta === 'string') text += delta;
-    } else if (protocol === 'openai-responses') {
-      if (typeof o.delta === 'string') text += o.delta;
-      for (const item of (o.output as unknown[] | undefined) ?? []) {
-        const it = item as Record<string, unknown>;
-        if (it.type !== 'message') continue;
-        for (const part of (it.content as unknown[] | undefined) ?? []) {
-          const p = part as Record<string, unknown>;
-          if ((p.type === 'output_text' || p.type === 'text') && typeof p.text === 'string') text += p.text;
-        }
-      }
-    } else {
-      const delta = (o.delta as Record<string, unknown> | undefined);
-      if (delta?.type === 'text_delta' && typeof delta.text === 'string') text += delta.text;
-      if (delta?.type === 'thinking_delta' && typeof delta.thinking === 'string') thinking += delta.thinking;
-      if (delta?.type === 'input_json_delta' && typeof delta.partial_json === 'string') {
-        const current = streamingToolCalls.get(toNum(o.index));
-        if (current) current.arguments += delta.partial_json;
-      }
-
-      const block = o.content_block as Record<string, unknown> | undefined;
-      if (block?.type === 'text' && typeof block.text === 'string') text += block.text;
-      if (block?.type === 'thinking' && typeof block.thinking === 'string') thinking += block.thinking;
-      if (block?.type === 'tool_use') {
-        streamingToolCalls.set(toNum(o.index), {
-          id: typeof block.id === 'string' ? block.id : undefined,
-          name: String(block.name ?? ''),
-          arguments: '',
-        });
-      }
-
-      for (const b of (o.content as unknown[] | undefined) ?? []) {
-        const blockItem = b as Record<string, unknown>;
-        if (blockItem.type === 'text' && typeof blockItem.text === 'string') text += blockItem.text;
-        if (blockItem.type === 'thinking' && typeof blockItem.thinking === 'string') thinking += blockItem.thinking;
-        if (blockItem.type === 'tool_use') {
-          const input = blockItem.input;
-          toolCalls.push({
-            id: typeof blockItem.id === 'string' ? blockItem.id : undefined,
-            name: String(blockItem.name ?? ''),
-            arguments: input === undefined || input === null ? undefined : JSON.stringify(input),
-          });
-        }
-      }
-    }
-  }
-
-  for (const call of streamingToolCalls.values()) {
-    if (!call.name) continue;
-    toolCalls.push({
-      id: call.id || undefined,
-      name: call.name,
-      ...(call.arguments ? { arguments: call.arguments } : {}),
-    });
-  }
-
-  return {
-    text,
-    ...(thinking.trim() ? { thinking: thinking.trim() } : {}),
-    ...(toolCalls.length ? { toolCalls } : {}),
-  };
-}
-
-/** 助手消息落库 content：优先正文；无正文时回退展示思考 / 工具调用，避免落空。 */
-function buildAssistantMessageContent(extracted: AssistantTextExtraction): string {
-  const text = extracted.text.trim();
-  if (text) return text;
-  const parts: string[] = [];
-  const thinking = (extracted.thinking ?? '').trim();
-  if (thinking) parts.push(`[思考]\n${thinking}`);
-  if (extracted.toolCalls?.length) {
-    parts.push(
-      `[工具调用]\n${extracted.toolCalls
-        .map((call) => (call.arguments ? `${call.name}\n${call.arguments}` : call.name))
-        .join('\n')}`,
-    );
-  }
-  return parts.join('\n\n');
 }
 
 /** 按协议从原始请求体提取最后一条 user 文本（用于 session title / user 消息落库）。 */

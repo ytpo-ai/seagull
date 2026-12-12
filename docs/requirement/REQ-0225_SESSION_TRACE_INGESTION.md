@@ -10,7 +10,7 @@
 | 所属项目 | Seagull + Rock |
 | Agent Name | dsh |
 | Agent Session | session-428fb11d-ec41-4d69-bc32-e6f9a4292181 |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-13 |
 | 最后更新 | 2026-12-13 |
 
@@ -26,13 +26,13 @@ agent bot 的 Session 消息轨迹严重失真：工具调用/工具结果、系
 
 ### 2.3 验收条件
 
-- [ ] Rock `gateway-reporter/m3.ts` 映射出 `system.message`/`user.message`/`assistant.message`/`tool.call`/`tool.result`/`step.*`/`turn.*`，payload 带 `turn`/`step` 与正文/思考/工具调用。
-- [ ] 云端 `connector-gateway.report()` 对未注册的 chat 会话不再 reject（自动兜底建 session）。
-- [ ] 云端 `connector-event.routeEvent` 把上述事件全量重建成 `agent_messages` + `agent_parts`（tool_call/tool_result/step_start/step_finish），不再只落 action-logs。
-- [ ] 一条完整 DSH 事件流回放后，`agent_sessions`/`agent_messages`/`agent_parts` 与事件一一对应（系统/用户/assistant/工具/step 全齐）。
-- [ ] LLM Proxy 直通不再重复落 user/assistant 消息（或按 eventId 幂等去重）。
-- [ ] `agent_messages` 带 `turn` + `stepIndex`，`agent_parts` 带 `type`，前端 Session 抽屉按 turn/step/tool 分组展示。
-- [ ] 后端 Jest（connector-event 重建、llm-proxy 去重）、rock vitest（m3 映射）、前端 tsc/build 全通过。
+- [x] Rock `gateway-reporter/m3.ts` 映射出 `system.message`/`user.message`/`assistant.message`/`tool.call`/`tool.result`/`step.*`/`turn.*`，payload 带 `turn`/`step` 与正文/思考/工具调用。
+- [x] 云端 `connector-gateway.report()` 对未注册的 chat 会话不再 reject（自动兜底建 session）。
+- [x] 云端 `connector-event.routeEvent` 把上述事件全量重建成 `agent_messages` + `agent_parts`（tool_call/tool_result/step_start/step_finish），不再只落 action-logs。
+- [x] 一条完整 DSH 事件流回放后，`agent_sessions`/`agent_messages`/`agent_parts` 与事件一一对应（系统/用户/assistant/工具/step 全齐）。
+- [x] LLM Proxy 直通不再重复落 user/assistant 消息（只回 usage/cost/llm_logs）。
+- [x] `agent_messages` 带 `turn` + `stepIndex`，`agent_parts` 带 `type`，前端 Session 抽屉按 turn/step/tool 分组展示。
+- [x] 后端 Jest（connector-event 重建、llm-proxy 去重）、rock vitest（m3 映射）、前端 tsc/build 全通过。
 
 ## 3. 技术方案摘要
 

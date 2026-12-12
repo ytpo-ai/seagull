@@ -180,7 +180,7 @@ session（= agent_sessions 一条）
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0225 | Agent Session 轨迹一步到位入库（connector-event 全量重建 + LLM Proxy 去重 + chat 会话注册 + turn/step 字段 + 前端轨迹视图） | [链接](../requirement/REQ-0225_SESSION_TRACE_INGESTION.md) | draft |
+| REQ-0225 | Agent Session 轨迹一步到位入库（connector-event 全量重建 + LLM Proxy 去重 + chat 会话注册 + turn/step 字段 + 前端轨迹视图） | [链接](../requirement/REQ-0225_SESSION_TRACE_INGESTION.md) | done |
 
 ## 7. 关键影响点
 

@@ -187,10 +187,12 @@ describe('LlmProxyService（全协议直通）', () => {
     expect(routedModel).toBe('deepseek-flash');
   });
 
-  it('直通：从原始响应回收 usage 并落 user + assistant 消息（rockSessionId 归并）', async () => {
+  it('直通：不再落 user/assistant 消息，usage 进 llm_log（rockSessionId 归并）', async () => {
     const created: any[] = [];
+    const logs: any[] = [];
     const service = buildService({
       agentMessageModel: { create: async (doc: any) => { created.push(doc); return doc; }, aggregate: async () => [] },
+      llmLogService: { record: async (doc: any) => { logs.push(doc); return undefined; } },
       proxyService: {
         passthrough: async () => ({
           ok: true,
@@ -207,18 +209,18 @@ describe('LlmProxyService（全协议直通）', () => {
     });
     await service.complete('sk-agent-good', { messages: [{ role: 'user', content: 'hi' }] }, { rockSessionId: 'rock-1', relayed: true });
 
-    const userMsg = created.find((m: any) => m.role === 'user');
-    const assistantMsg = created.find((m: any) => m.role === 'assistant');
-    expect(userMsg.sessionId).toBe('rock-1');
-    expect(assistantMsg.sessionId).toBe('rock-1');
-    expect(assistantMsg.content).toBe('你好');
-    expect(assistantMsg.tokens).toEqual({ input: 70, output: 20, total: 120, cacheRead: 30 });
+    expect(created).toHaveLength(0);
+    expect(logs).toHaveLength(1);
+    expect(logs[0].rockSessionId).toBe('rock-1');
+    expect(logs[0].tokens).toEqual({ input: 70, output: 20, total: 120, cacheRead: 30 });
   });
 
-  it('responses 直通：从原始响应回收 input_tokens/output_tokens', async () => {
+  it('responses 直通：从原始响应回收 input_tokens/output_tokens 进 llm_log', async () => {
     const created: any[] = [];
+    const logs: any[] = [];
     const service = buildService({
       agentMessageModel: { create: async (doc: any) => { created.push(doc); return doc; }, aggregate: async () => [] },
+      llmLogService: { record: async (doc: any) => { logs.push(doc); return undefined; } },
       proxyService: {
         passthrough: async () => ({
           ok: true,
@@ -237,15 +239,17 @@ describe('LlmProxyService（全协议直通）', () => {
       input: [{ type: 'message', role: 'user', content: [{ type: 'input_text', text: 'hi' }] }],
     });
 
-    const assistantMsg = created.find((m: any) => m.role === 'assistant');
-    expect(assistantMsg.content).toBe('hi');
-    expect(assistantMsg.tokens).toEqual({ input: 50, output: 10, total: 60 });
+    expect(created).toHaveLength(0);
+    expect(logs).toHaveLength(1);
+    expect(logs[0].tokens).toEqual({ input: 50, output: 10, total: 60 });
   });
 
-  it('anthropic 直通流式：output 取 message_delta，思考/工具调用回填 content', async () => {
+  it('anthropic 直通流式：output 取 message_delta，usage 进 llm_log（不再落消息）', async () => {
     const created: any[] = [];
+    const logs: any[] = [];
     const service = buildService({
       agentMessageModel: { create: async (doc: any) => { created.push(doc); return doc; }, aggregate: async () => [] },
+      llmLogService: { record: async (doc: any) => { logs.push(doc); return undefined; } },
       proxyService: {
         passthrough: async () => ({
           ok: true,
@@ -271,20 +275,17 @@ describe('LlmProxyService（全协议直通）', () => {
       max_tokens: 64,
     });
 
-    const assistantMsg = created.find((m: any) => m.role === 'assistant');
-    expect(assistantMsg.tokens).toMatchObject({ input: 100, output: 25 });
-    expect(assistantMsg.content).toContain('[思考]');
-    expect(assistantMsg.content).toContain('let me think');
-    expect(assistantMsg.content).toContain('[工具调用]');
-    expect(assistantMsg.content).toContain('bash');
-    expect(assistantMsg.metadata.reasoning).toBe('let me think');
-    expect(assistantMsg.metadata.toolCalls).toEqual([{ id: 'toolu_1', name: 'bash', arguments: '{"cmd":"ls"}' }]);
+    expect(created).toHaveLength(0);
+    expect(logs).toHaveLength(1);
+    expect(logs[0].tokens).toMatchObject({ input: 100, output: 25 });
   });
 
-  it('anthropic 直通流式：text_delta 正文落 content，output 取 message_delta', async () => {
+  it('anthropic 直通流式：text_delta 正文不再落 content，usage 进 llm_log', async () => {
     const created: any[] = [];
+    const logs: any[] = [];
     const service = buildService({
       agentMessageModel: { create: async (doc: any) => { created.push(doc); return doc; }, aggregate: async () => [] },
+      llmLogService: { record: async (doc: any) => { logs.push(doc); return undefined; } },
       proxyService: {
         passthrough: async () => ({
           ok: true,
@@ -307,9 +308,9 @@ describe('LlmProxyService（全协议直通）', () => {
       max_tokens: 64,
     });
 
-    const assistantMsg = created.find((m: any) => m.role === 'assistant');
-    expect(assistantMsg.content).toBe('hello');
-    expect(assistantMsg.tokens).toMatchObject({ input: 50, output: 7 });
+    expect(created).toHaveLength(0);
+    expect(logs).toHaveLength(1);
+    expect(logs[0].tokens).toMatchObject({ input: 50, output: 7 });
   });
 
   it('getSkillForBot：绑定池内 skill 返回全文，池外/未拥有 bot 拒绝', async () => {
