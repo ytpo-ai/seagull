@@ -216,7 +216,9 @@ export class ConnectorGatewayController {
   private writeError(res: Response, error: unknown): void {
     const message = error instanceof Error ? error.message : String(error || 'unknown error');
     let status = 500;
-    if (message.includes('not claimed') || message.includes('claimed by')) status = 403;
+    if (message.includes('not claimed') || message.includes('claimed by') || message.includes('not owned') || message.includes('not visible')) {
+      status = 403;
+    }
     this.writeStatus(res, status, message);
   }
 

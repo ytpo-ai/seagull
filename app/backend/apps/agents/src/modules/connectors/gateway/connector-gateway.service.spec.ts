@@ -71,7 +71,7 @@ describe('ConnectorGatewayService', () => {
     expect(ingested[0].provenance).toEqual({ employeeId: 'emp-a', connectorClientId: 'client-1', relayed: true });
   });
 
-  it('归属校验失败抛 403（转发路径强制）', async () => {
+  it('归属校验失败：单事件被拒绝，不阻断整批', async () => {
     const service = buildService({
       seatClaimService: {
         assertOwnedBy: async () => {
@@ -80,9 +80,38 @@ describe('ConnectorGatewayService', () => {
         listByEmployee: async () => [],
       },
     });
-    await expect(
-      service.report([makeEvent()], { employeeId: 'emp-b', connectorClientId: 'client-1' }),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    const result = await service.report([makeEvent()], { employeeId: 'emp-b', connectorClientId: 'client-1' });
+    expect(result.accepted).toBe(0);
+    expect(result.rejected).toBe(1);
+  });
+
+  it('批量上报：单条归属失败仅拒绝该条，其余正常入库', async () => {
+    const ingested: string[] = [];
+    const service = buildService({
+      seatClaimService: {
+        assertOwnedBy: async (agentBotId: string) => {
+          if (agentBotId === 'bad-bot') throw new ForbiddenException(`Bot 'bad-bot' is not owned`);
+        },
+        listByEmployee: async () => [],
+      },
+      sessionService: {
+        findSession: async (sessionId: string) => (sessionId === 'bad-sess' ? { sessionId, agentId: 'bad-bot' } : { sessionId, agentId: 'bot-1' }),
+        ensureSession: async () => ({ sessionId: 's1', agentId: 'bot-1' }),
+      },
+      eventService: {
+        ingest: async (agentBotId: string, _sessionId: string, events: any[]) => {
+          ingested.push(events[0].eventId);
+          return { accepted: 1, duplicates: 0, rejected: 0, eventIds: [events[0].eventId] };
+        },
+      },
+    });
+    const result = await service.report(
+      [makeEvent({ eventId: 'good', sessionId: 'good-sess' }), makeEvent({ eventId: 'bad', sessionId: 'bad-sess' })],
+      { employeeId: 'emp-a', connectorClientId: 'client-1' },
+    );
+    expect(result.accepted).toBe(1);
+    expect(result.rejected).toBe(1);
+    expect(ingested).toEqual(['good']);
   });
 
   it('session 不存在 → 自动兜底建 session（不再 reject）', async () => {

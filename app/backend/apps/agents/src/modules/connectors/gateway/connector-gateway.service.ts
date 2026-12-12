@@ -48,7 +48,7 @@ export class ConnectorGatewayService {
     @InjectModel(AgentSession.name) private readonly agentSessionModel: Model<AgentSessionDocument>,
   ) {}
 
-  /** 接收 Rock 出站上报：逐事件解析 bot → 归属校验 → 路由入库（eventId 幂等）。 */
+  /** 接收 Rock 出站上报：逐事件解析 bot → 归属校验 → 路由入库（eventId 幂等；单事件失败不阻断整批）。 */
   async report(events: RockReportEvent[], identity: RockIdentity): Promise<IngestResult> {
     const result: IngestResult = { accepted: 0, duplicates: 0, rejected: 0, eventIds: [] };
 
@@ -58,23 +58,31 @@ export class ConnectorGatewayService {
         continue;
       }
 
-      const session = await this.connectorSessionService.findSession(event.sessionId);
-      const agentBotId = session
-        ? session.agentId
-        : await this.ensureSessionForReport(event, identity);
-      // REQ-003/REQ-0226 归属校验：事件对应的 agent bot 确由该员工「认领 / 专属助理 / aiProxy」持有（转发路径强制，403 中止）。
-      await this.seatClaimService.assertOwnedBy(agentBotId, identity.employeeId);
+      try {
+        const session = await this.connectorSessionService.findSession(event.sessionId);
+        const agentBotId = session
+          ? session.agentId
+          : await this.ensureSessionForReport(event, identity);
+        // REQ-003/REQ-0226 归属校验：事件对应的 agent bot 确由该员工「认领 / 专属助理 / aiProxy」持有（转发路径强制）。
+        await this.seatClaimService.assertOwnedBy(agentBotId, identity.employeeId);
 
-      const sub = await this.connectorEventService.ingest(agentBotId, event.sessionId, [event], {
-        employeeId: identity.employeeId,
-        connectorClientId: identity.connectorClientId,
-        relayed: true,
-      });
+        const sub = await this.connectorEventService.ingest(agentBotId, event.sessionId, [event], {
+          employeeId: identity.employeeId,
+          connectorClientId: identity.connectorClientId,
+          relayed: true,
+        });
 
-      result.accepted += sub.accepted;
-      result.duplicates += sub.duplicates;
-      result.rejected += sub.rejected;
-      result.eventIds.push(...sub.eventIds);
+        result.accepted += sub.accepted;
+        result.duplicates += sub.duplicates;
+        result.rejected += sub.rejected;
+        result.eventIds.push(...sub.eventIds);
+      } catch (error) {
+        // 单事件归属/入库失败仅拒绝该条，不阻断 gateway-reporter 整批（否则一条坏事件会永久卡住队列）。
+        this.logger.warn(
+          `report event rejected: sessionId=${event.sessionId} eventId=${event.eventId} reason=${this.errMsg(error)}`,
+        );
+        result.rejected += 1;
+      }
     }
 
     return result;
@@ -282,5 +290,9 @@ export class ConnectorGatewayService {
       ...(skills.length > 0 ? { skills } : {}),
       ...(item.createdAt ? { createdAt: new Date(item.createdAt).toISOString() } : {}),
     };
+  }
+
+  private errMsg(error: unknown): string {
+    return error instanceof Error ? error.message : String(error || 'unknown');
   }
 }
