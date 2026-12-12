@@ -181,6 +181,7 @@ session（= agent_sessions 一条）
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
 | REQ-0225 | Agent Session 轨迹一步到位入库（connector-event 全量重建 + LLM Proxy 去重 + chat 会话注册 + turn/step 字段 + 前端轨迹视图） | [链接](../requirement/REQ-0225_SESSION_TRACE_INGESTION.md) | done |
+| REQ-0226 | cloud-llm-adapter 调用侧 sessionId 透传确认（无需兜底，含 x-rock-session-id 单测） | [链接](../requirement/REQ-0226_CLOUD_LLM_ADAPTER_SESSION_ID.md) | done |
 
 ## 7. 关键影响点
 
