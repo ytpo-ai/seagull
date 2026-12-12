@@ -55,10 +55,12 @@ name = "Rock/{no}"
 base_url = "{baseUrl}"
 experimental_bearer_token = "{apiKey}"
 wire_api = "{wireApi}"
+env_http_headers = { "x-rock-session-id" = "DSH_PARENT_SESSION_ID", "x-session-id" = "DSH_PARENT_SESSION_ID" }
 ```
 
 - `apiKey` = checklist.apiKey（relay key），**直写 `experimental_bearer_token`**，不依赖环境变量。
 - **`wire_api` 由 `checklist.wireProtocol` 映射**：`openai-responses` → `responses`；`chat-completions` → `chat`；`anthropic-messages` → codex 不支持，停下报错并提示用户改选 `responses`。
+- **会话溯源头**：`env_http_headers` 把 `x-rock-session-id` / `x-session-id` 映射到 `subagent-codex` 按 run 注入的 `DSH_PARENT_SESSION_ID` 环境变量，使 relay → 云端的 `llm_logs` 能按会话归并（`stdio` transport 下按 run 生效；`socket` 常驻 daemon 的 env 在启动时固定，需 daemon 以该 env 启动或重启后才刷新）。
 - 统一命名：provider `name` = `Rock/{no}`。
 
 ## 2b. 写 MCP server 配置（仅 deployMcp=true）
