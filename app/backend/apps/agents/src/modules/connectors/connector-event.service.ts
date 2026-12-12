@@ -475,7 +475,6 @@ export class ConnectorEventService {
             status: 'active',
             runIds: [],
             memoIds: [],
-            messageIds: [],
             metadata: { source: 'connector-event' },
           },
           $addToSet: { messageIds: messageId },
