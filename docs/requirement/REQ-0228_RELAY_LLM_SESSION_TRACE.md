@@ -10,7 +10,7 @@
 | 所属项目 | Seagull + Rock |
 | Agent Name | lead |
 | Agent Session | （root agent） |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-13 |
 | 最后更新 | 2026-12-13 |
 
@@ -65,7 +65,7 @@ PLAN-0296 已让「执行器检测」（路径①：`cloud-llm-adapter` + `gatew
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0228_DEVELOPMENT.md) | 待补充 |
+| [开发记录](../development/REQ-0228_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

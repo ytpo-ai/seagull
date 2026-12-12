@@ -246,7 +246,7 @@
 | REQ-0225 | AGENT_RUNTIME | [Agent Session 轨迹一步到位入库](./REQ-0225_SESSION_TRACE_INGESTION.md) | done | [REQ-0225_DEVELOPMENT](../development/REQ-0225_DEVELOPMENT.md) | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) |
 | REQ-0226 | CONNECTOR | [cloud-llm-adapter 会话内容完整收集（让路径①会话内容落库 seagull）](./REQ-0226_CLOUD_LLM_ADAPTER_SESSION_CONTENT.md) | done | [REQ-0226_DEVELOPMENT](../development/REQ-0226_DEVELOPMENT.md) | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) |
 | REQ-0227 | CONNECTOR | [执行器 sessionId 缺失时 relay 指纹补全（首条消息 hash + 首条回复 hash + 水位判定，id 形如 rock-relay-{UUID}）](./REQ-0227_RELAY_SESSION_FINGERPRINT.md) | done | [REQ-0227_DEVELOPMENT](../development/REQ-0227_DEVELOPMENT.md) | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) |
-| REQ-0228 | CONNECTOR | [relay 路径会话轨迹重建（外部执行器 LLM 调用在 seagull 后端重建 user/assistant 消息轨迹）](./REQ-0228_RELAY_LLM_SESSION_TRACE.md) | draft | — | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) |
+| REQ-0228 | CONNECTOR | [relay 路径会话轨迹重建（外部执行器 LLM 调用在 seagull 后端重建 user/assistant 消息轨迹）](./REQ-0228_RELAY_LLM_SESSION_TRACE.md) | done | [REQ-0228_DEVELOPMENT](../development/REQ-0228_DEVELOPMENT.md) | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) |
 
 **合计**：227 条 requirement（REQ-0001 ~ REQ-0228）。下一个可用编号：`REQ-0229`。
 
