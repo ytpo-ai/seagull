@@ -183,6 +183,7 @@ session（= agent_sessions 一条）
 | REQ-0225 | Agent Session 轨迹一步到位入库（connector-event 全量重建 + LLM Proxy 去重 + chat 会话注册 + turn/step 字段 + 前端轨迹视图） | [链接](../requirement/REQ-0225_SESSION_TRACE_INGESTION.md) | done |
 | REQ-0226 | cloud-llm-adapter 会话内容完整收集（gateway-reporter 上报 agentBotId，路径①事件归属正确、不再整批拒收） | [链接](../requirement/REQ-0226_CLOUD_LLM_ADAPTER_SESSION_CONTENT.md) | done |
 | REQ-0227 | 执行器 sessionId 缺失时 relay 指纹补全（首条消息 hash + 首条回复 hash + 水位判定，id `rock-relay-{UUID}`） | [链接](../requirement/REQ-0227_RELAY_SESSION_FINGERPRINT.md) | done |
+| REQ-0228 | relay 路径会话轨迹重建（外部执行器 LLM 调用在 seagull 后端重建 user/assistant 消息轨迹） | [链接](../requirement/REQ-0228_RELAY_LLM_SESSION_TRACE.md) | draft |
 
 ## 7. 关键影响点
 
@@ -205,3 +206,39 @@ session（= agent_sessions 一条）
 - [架构 ARCHITECTURE](../architecture/ARCHITECTURE.md)
 - [AGENT_CONNECTOR_PROTOCOL](../technical/AGENT_CONNECTOR_PROTOCOL.MD)
 - [Rock bot 功能地图](../guide/ROCK_BOT_FEATURE_MAP.MD)
+
+## 10. REQ-0228 文件级实施指导（relay 路径会话轨迹重建）
+
+> 背景：路径②（外部执行器 → `rock-llm-relay` → 云端 llm-proxy）无 gateway-reporter 事件，REQ-0225 又移除了 llm-proxy 直通的消息落库，导致 relay 会话 `agent_session` 建了、`llm_logs` 记了，但 `agent_messages` 轨迹为空。本 REQ 在 seagull 后端 llm-proxy 直通路径补回消息重建，**仅对 relay 路径生效**。
+
+### 10.1 门控：区分 cloud-llm-adapter vs rock-llm-relay
+
+- 不再用 `relayed` 判别（rock → Seagull LLM 语义上都应 `relayed=true`）。新增溯源头 `x-rock-llm-source`，值 `llm-adapter` | `llm-relay`。
+- 重建门控 = `relaySource === 'llm-relay'`（只有 relay 路径补消息；路径① 继续由 connector-event 重建，不双写）。
+
+### 10.2 逐文件改动点
+
+| 文件（新增/修改） | 改动要点 | 关键接口契约 |
+|---|---|---|
+| `rock/packages/rock/rock-llm-relay/src/types.ts` | `PROVENANCE_HEADERS` 加 `llmSource: 'x-rock-llm-source'` | header 名常量 |
+| `rock/packages/rock/rock-llm-relay/src/relay.ts` | `forward()` 注入 `x-rock-llm-source: 'llm-relay'` | 每次转发带上 `llm-relay` |
+| `rock/packages/rock/cloud-llm-adapter/src/adapter.ts` | relay 路由（`route.relay===true`）注入 `x-rock-llm-source: 'llm-adapter'` | 常量 `ROCK_LLM_SOURCE_HEADER='x-rock-llm-source'`，值 `'llm-adapter'` |
+| `app/backend/apps/gateway/src/gateway-proxy.service.ts` | `LLM_PROVENANCE_HEADERS` 加 `'x-rock-llm-source'` | gateway 对 `/v1/*` LLM 路径透传 |
+| `app/backend/apps/agents/src/modules/connectors/llm-proxy/llm-proxy.types.ts` | `ConnectorProvenance` 加 `relaySource?: 'llm-adapter' \| 'llm-relay'` | 溯源字段 |
+| `app/backend/apps/agents/src/modules/connectors/llm-proxy/llm-proxy.controller.ts` | `extractProvenance` 解析 `x-rock-llm-source` → `provenance.relaySource` | 与现有 `x-seagull-*` 解析并列 |
+| `app/backend/apps/agents/src/modules/connectors/llm-proxy/llm-proxy.service.ts` | ① `beginPassthroughTurn`：`relaySource==='llm-relay'` 时写 user（末位 user 内容）+ `$inc` per-session turn；② `recordPassthroughResult`：同条件写 assistant（正文 + tool_calls→parts）；③ 新增 helper `relayConversationMessages(protocol, body)`（messages/input → 统一消息）、`relayAssistantFromRawText(protocol, raw)`（复用 `scanJsonObjects` 解析三协议响应正文/tool_calls）、`relayTurnOf(sessionId)`/`relayUserWatermark` | user 去重用 `agent_session.metadata` 的「上一条 user 内容」水位；assistant 消息带 `turn`/`sequence`；parts 用 `type=tool_call` + `toolId`/`input` |
+| `app/backend/apps/agents/src/modules/connectors/llm-proxy/llm-proxy.service.spec.ts` | 单测：relaySource 门控（llm-relay 建 / llm-adapter 与 undefined 不建）、三协议解析、turn 递增、压缩后（历史变短）不重复 | — |
+
+### 10.3 压缩安全的水位策略
+
+- **不重放完整历史**（请求体每次带全量历史，重放会重复，且压缩会打乱前缀）。
+- 每个 relayed 请求 = 一轮：写 1 条 user（末位 user 内容）+ 1 条 assistant（响应）。
+- `turn`：`agent_session` 上原子 `$inc`（与历史是否压缩无关，单调）。
+- user 去重：与 `agent_session.metadata` 存的「上一条 user 内容」比对，相同则跳过（压缩只删历史、不删当前轮新输入，故可靠）。
+- `system` / `tool.result` 本轮不重建（在被压缩的历史里，跨轮不可靠）。
+
+### 10.4 验收点
+
+- 外部执行器经 relay 跑一轮真实任务后，前端 Agent 详情 Session 能查到对应 `relay-*`/`rock-relay-*` 会话，且消息轨迹非空（user 提问 + assistant 回复 + 工具调用）。
+- 路径①（执行器检测）不受影响、消息不重复。
+- `jest llm-proxy.service.spec.ts` 通过；rock `tsc/vitest`（改动文件）通过。
