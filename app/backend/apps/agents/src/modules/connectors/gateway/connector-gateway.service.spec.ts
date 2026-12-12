@@ -89,6 +89,29 @@ describe('ConnectorGatewayService', () => {
     expect(ensured).toEqual([{ agentId: 's1', sessionId: 's1' }]);
   });
 
+  it('session 不存在但事件带 agentBotId（cloud-llm-adapter 路径）→ 按 agentBotId 归属', async () => {
+    const ensured: Array<{ agentId: string; sessionId: string }> = [];
+    const ingested: any[] = [];
+    const service = buildService({
+      sessionService: {
+        findSession: async () => null,
+        ensureSession: async (agentId: string, sessionId: string) => { ensured.push({ agentId, sessionId }); },
+      },
+      eventService: {
+        ingest: async (agentBotId: string, sessionId: string, events: any[], provenance: any) => {
+          ingested.push({ agentBotId, sessionId, events, provenance });
+          return { accepted: 1, duplicates: 0, rejected: 0, eventIds: [events[0].eventId] };
+        },
+      },
+    });
+    // DSH 会话 id 与 agent-bot id 不同（path① 委托器会话）：事件携带 agentBotId 时优先用它
+    const event = makeEvent({ sessionId: 'dshtest-123', agentBotId: 'bot-1' });
+    const result = await service.report([event], { employeeId: 'emp-a', connectorClientId: 'client-1' });
+    expect(result.rejected).toBe(0);
+    expect(ensured).toEqual([{ agentId: 'bot-1', sessionId: 'dshtest-123' }]);
+    expect(ingested[0].agentBotId).toBe('bot-1');
+  });
+
   it('下发认领关系：返回 { claims } 契约', async () => {
     const service = buildService();
     const result = await service.syncClaims('emp-a');
