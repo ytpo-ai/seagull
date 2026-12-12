@@ -102,3 +102,47 @@ Rock 当前的任务记录是**单文件** `.rock/task-work-records.jsonl`（只
 - **项目目录 slug**：用 projectId 作为目录名，避免项目 name 特殊字符；projectId → name 映射随 projects 端点下发。
 - **历史任务索引性能**：任务量大时全量扫描需缓存索引（初版全量扫 + 内存索引，够用）。
 - **并发写同一任务文件**：多次执行追加同一文件，用 `run.start`/`run.end` 分节区分；回执行以最后一次合法写入为准。
+
+## 8. Enhance：工作区/数据目录锚点重构（2026-12-12，REQ-0224）
+
+> 对 §2/§4 工作空间设计的增强：把 `.rock`/`projects` 真正锚定到 onboarding 设定的 workspace 根，破除 `workspace.json` 自引用。详见 [REQ-0224](../requirement/REQ-0224_ROCK_WORKSPACE_ANCHOR.md)。
+
+### 8.1 背景
+
+现状 9 个插件把状态路径硬编码为 `../.rock/*`（相对 rock 仓库，非 workspace）；workspace 根定义 `workspace.json` 又存放在 `workspace/.rock/` 内形成自引用。rock 仓库移动即 `.rock` 失联，不同开发者无法各自设定独立 workspace。
+
+### 8.2 设计（两层解耦）
+
+```
+读 ~/.rock/.../workspace.json  →  rootPath
+   ├─ 身份（connector-key / relay-key）→ ~/.rock/...（per-user）
+   ├─ .rock      = <rootPath>/.rock/          # bindings/deployments/bots/claims/日志
+   ├─ projects   = <rootPath>/projects/
+   └─ .tasks     = <rootPath>/.tasks/
+```
+
+- **引导层**：`workspace.json` + `connector-key.json` + `relay-key.json` 放 DSH 家目录（`@deepseek-ai/dsh-home-paths` 的 `dshHomePath`/`dshPath`，建议 `~/.rock/storages/rock/`）。
+- **数据层**：其余 `.rock/*` 文件随 workspace 根走。
+
+### 8.3 文件级指导说明
+
+| 包 / 文件 | 改动 |
+|---|---|
+| `rock-workspace/src/index.ts` + `service.ts` | `DEFAULT_WORKSPACE_PATH` 由 `'../.rock/workspace.json'` → `dshHomePath('storages/rock/workspace.json')`；新增 `rockDataDir()`（`<rootPath>/.rock`）；`projects.json`/`project-dirs.json` 随之落在 `<root>/.rock/`；构造时幂等迁移旧 `../.rock/workspace.json`；`initialize(rootPath)` 建 `<root>/.rock/` + `<root>/projects/` |
+| `rock-workspace/tests/` | 新增迁移幂等 + `rockDataDir()` 路径推导用例 |
+| `rock-onboarding/src/{index,service}.ts` | `DEFAULT_KEY_PATH` → 家目录稳定路径（身份归家目录）；设 workspace 经 `ctx.rockWorkspace.initialize(path)` 写家目录指针 + 建目录 |
+| `rock-tasks` | `indexPath` → `<root>/.rock/archive-index.json` |
+| `cloud-llm-adapter` / `rock-llm-relay` / `rock-bot-manager` / `rock-tool-inventory` / `gateway-reporter` / `seagull-identity` | 各 `DEFAULT_*_PATH` 从 `'../.rock/*'` 改为由 `ctx.rockWorkspace.rootPath()`（或 `rockDataDir()`）推导；`relay-key.json` 归家目录 |
+| 依赖/启动顺序 | 统一 `inject(['rockWorkspace'])` 或 `ctx.get('rockWorkspace')`；`rock-workspace` 先于其它插件加载 |
+
+### 8.4 验收点
+
+- 移动 rock 仓库到任意路径后，`.rock`/`projects` 仍落在 onboarding 设定的 workspace 下，`../.rock` 不再被依赖。
+- 新开发者首次 onboarding → 写 `~/.rock/.../workspace.json` → 建 `<root>/.rock/` + `<root>/projects/`。
+- 迁移后 connector-key/relay-key/bindings/deployments/bots/claims 不丢；`rock-workspace` 单测绿。
+
+### 8.5 风险与依赖
+
+- **启动顺序**：`rock-workspace` 必须先于消费 `rootPath()` 的插件加载。
+- **迁移幂等**：只在新位置缺失时读旧写新，禁止覆盖。
+- **身份密钥与 workspace 解耦**：换 workspace 时身份不迁移（选型 A 预期行为）。

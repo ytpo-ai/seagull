@@ -6,7 +6,7 @@
 |------|-----|
 | 需求编号 | REQ-0224 |
 | 所属 Feature | [CONNECTOR](../feature/CONNECTOR.md) |
-| 所属 Plan | [ROCK_WORKSPACE_ANCHOR_PLAN](../plan/ROCK_WORKSPACE_ANCHOR_PLAN.md) |
+| 所属 Plan | [ROCK_TASK_ARCHIVE_PLAN](../plan/ROCK_TASK_ARCHIVE_PLAN.md) |
 | 所属项目 | Rock |
 | Agent Name | dsh |
 | Agent Session |  |
@@ -41,7 +41,7 @@ Rock 的 9 个插件把状态路径硬编码为 `../.rock/*`（**相对 rock 仓
 
 ## 3. 技术方案摘要
 
-详见 [ROCK_WORKSPACE_ANCHOR_PLAN](../plan/ROCK_WORKSPACE_ANCHOR_PLAN.md)（含文件级指导说明）。
+详见 [ROCK_TASK_ARCHIVE_PLAN](../plan/ROCK_TASK_ARCHIVE_PLAN.md) §8（含文件级指导说明）。
 
 ### 影响范围
 
