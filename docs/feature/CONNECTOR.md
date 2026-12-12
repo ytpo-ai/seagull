@@ -103,6 +103,7 @@
 | [CONNECTOR_KEY_UX_OPTIMIZATION_PLAN](../plan/CONNECTOR_KEY_UX_OPTIMIZATION_PLAN.md) | [REQ-0219 Connector Key 创建弹窗两步流程](../requirement/REQ-0219_CONNECTOR_KEY_CREATE_MODAL.md)（done） | [开发记录](../development/REQ-0219_DEVELOPMENT.md) | — |
 | | [REQ-0220 Key 展示格式 sk-{category}-{后四位}（Seagull）](../requirement/REQ-0220_KEY_DISPLAY_LAST4.md)（done） | [开发记录](../development/REQ-0220_DEVELOPMENT.md) | — |
 | | [REQ-0221 Rock 连接器编辑页 key 展示格式](../requirement/REQ-0221_ROCK_KEY_DISPLAY_LAST4.md)（done） | [开发记录](../development/REQ-0221_DEVELOPMENT.md) | — |
+| [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) | [REQ-0227 执行器 sessionId 缺失时 relay 指纹补全（首条消息 hash + 首条回复 hash + 水位判定，id rock-relay-{UUID}）](../requirement/REQ-0227_RELAY_SESSION_FINGERPRINT.md)（done） | [开发记录](../development/REQ-0227_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

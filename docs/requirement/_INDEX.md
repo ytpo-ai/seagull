@@ -245,6 +245,7 @@
 | REQ-0223 | WORK_QUEUE | [规则文档回退协议更新](./REQ-0223_NUMBERING_FALLBACK_RULES.md) | done | [REQ-0223_DEVELOPMENT](../development/REQ-0223_DEVELOPMENT.md) | [NUMBER_RESERVE_TOOL_PLAN](../plan/NUMBER_RESERVE_TOOL_PLAN.md) |
 | REQ-0225 | AGENT_RUNTIME | [Agent Session 轨迹一步到位入库](./REQ-0225_SESSION_TRACE_INGESTION.md) | draft | — | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) |
 | REQ-0226 | CONNECTOR | [cloud-llm-adapter 会话内容完整收集（让路径①会话内容落库 seagull）](./REQ-0226_CLOUD_LLM_ADAPTER_SESSION_CONTENT.md) | done | — | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) |
+| REQ-0227 | CONNECTOR | [执行器 sessionId 缺失时 relay 指纹补全（首条消息 hash + 首条回复 hash + 水位判定，id 形如 rock-relay-{UUID}）](./REQ-0227_RELAY_SESSION_FINGERPRINT.md) | done | [REQ-0227_DEVELOPMENT](../development/REQ-0227_DEVELOPMENT.md) | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) |
 
-**合计**：225 条 requirement（REQ-0001 ~ REQ-0226）。下一个可用编号：`REQ-0227`。
+**合计**：226 条 requirement（REQ-0001 ~ REQ-0227）。下一个可用编号：`REQ-0228`。
 

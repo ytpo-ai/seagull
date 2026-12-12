@@ -182,6 +182,7 @@ session（= agent_sessions 一条）
 |------|----------|------|------|
 | REQ-0225 | Agent Session 轨迹一步到位入库（connector-event 全量重建 + LLM Proxy 去重 + chat 会话注册 + turn/step 字段 + 前端轨迹视图） | [链接](../requirement/REQ-0225_SESSION_TRACE_INGESTION.md) | done |
 | REQ-0226 | cloud-llm-adapter 会话内容完整收集（gateway-reporter 上报 agentBotId，路径①事件归属正确、不再整批拒收） | [链接](../requirement/REQ-0226_CLOUD_LLM_ADAPTER_SESSION_CONTENT.md) | done |
+| REQ-0227 | 执行器 sessionId 缺失时 relay 指纹补全（首条消息 hash + 首条回复 hash + 水位判定，id `rock-relay-{UUID}`） | [链接](../requirement/REQ-0227_RELAY_SESSION_FINGERPRINT.md) | done |
 
 ## 7. 关键影响点
 
