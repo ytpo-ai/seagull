@@ -372,7 +372,8 @@ export class LlmProxyService {
     requestModel?: string,
   ): Promise<void> {
     const usage = usageFromRawText(protocol, rawText);
-    const content = assistantTextFromRaw(protocol, rawText);
+    const extracted = assistantTextFromRaw(protocol, rawText);
+    const content = buildAssistantMessageContent(extracted);
     const cost = await this.computePassthroughCost(ctx.model, usage);
 
     const messageId = randomUUID();
@@ -392,6 +393,8 @@ export class LlmProxyService {
       metadata: {
         source: 'llm-proxy',
         routingReason: ctx.routingReason,
+        ...(extracted.thinking ? { reasoning: extracted.thinking } : {}),
+        ...(extracted.toolCalls?.length ? { toolCalls: extracted.toolCalls } : {}),
         ...ctx.provenance?.relayed ? { provenance: ctx.provenance } : {},
       },
       timestamp: new Date(),
@@ -1696,14 +1699,15 @@ function scanJsonObjects(raw: string): Array<Record<string, unknown>> {
 /** 按协议从原始响应文本提取归一化 usage（REQ-0128）。 */
 function usageFromRawText(protocol: WireProtocol, raw: string): ProxyChatUsage | undefined {
   const objs = scanJsonObjects(raw);
-  const usage = objs
+  const usages = objs
     .map((o) => (o.usage as Record<string, unknown> | undefined)
       ?? ((o.response as Record<string, unknown> | undefined)?.usage as Record<string, unknown> | undefined)
       ?? ((o.message as Record<string, unknown> | undefined)?.usage as Record<string, unknown> | undefined))
-    .find((u): u is Record<string, unknown> => Boolean(u));
-  if (!usage) return undefined;
+    .filter((u): u is Record<string, unknown> => Boolean(u));
+  if (!usages.length) return undefined;
 
   if (protocol === 'openai-responses') {
+    const usage = usages[0];
     const prompt = toNum(usage.input_tokens);
     const completion = toNum(usage.output_tokens);
     const cached = usage.input_tokens_details
@@ -1718,10 +1722,13 @@ function usageFromRawText(protocol: WireProtocol, raw: string): ProxyChatUsage |
   }
 
   if (protocol === 'anthropic-messages') {
-    const completion = toNum(usage.output_tokens);
-    const cacheRead = toNum(usage.cache_read_input_tokens);
-    const cacheWrite = toNum(usage.cache_creation_input_tokens);
-    const prompt = toNum(usage.input_tokens) + cacheRead + cacheWrite;
+    // Anthropic 流式把 usage 拆成两段：message_start 带 input/cache（output_tokens 恒为 0），
+    // 真实的 output 在最后一条 message_delta。合并口径：input/cache 取首条、output 取末条非 0。
+    const first = usages[0];
+    const completion = lastNonZero(usages, 'output_tokens');
+    const cacheRead = toNum(first.cache_read_input_tokens);
+    const cacheWrite = toNum(first.cache_creation_input_tokens);
+    const prompt = toNum(first.input_tokens) + cacheRead + cacheWrite;
     return {
       promptTokens: prompt,
       completionTokens: completion,
@@ -1732,6 +1739,7 @@ function usageFromRawText(protocol: WireProtocol, raw: string): ProxyChatUsage |
   }
 
   // chat-completions
+  const usage = usages[0];
   const prompt = toNum(usage.prompt_tokens);
   const completion = toNum(usage.completion_tokens);
   const cached = usage.prompt_tokens_details
@@ -1745,10 +1753,31 @@ function usageFromRawText(protocol: WireProtocol, raw: string): ProxyChatUsage |
   };
 }
 
-/** 按协议从原始响应文本提取助手文本（用于落库 content）。 */
-function assistantTextFromRaw(protocol: WireProtocol, raw: string): string {
+/** 从多条 usage 中取最后一个非 0 的字段值（Anthropic 流式：output 在 message_delta 才到位）。 */
+function lastNonZero(usages: Array<Record<string, unknown>>, key: string): number {
+  for (let i = usages.length - 1; i >= 0; i -= 1) {
+    const value = toNum(usages[i][key]);
+    if (value > 0) return value;
+  }
+  return 0;
+}
+
+/** 从原始响应提取的助手内容（正文 + 思考 + 工具调用）。 */
+interface AssistantTextExtraction {
+  text: string;
+  thinking?: string;
+  toolCalls?: Array<{ id?: string; name: string; arguments?: string }>;
+}
+
+/** 按协议从原始响应文本提取助手内容（正文/思考/工具调用，供落库）。 */
+function assistantTextFromRaw(protocol: WireProtocol, raw: string): AssistantTextExtraction {
   const objs = scanJsonObjects(raw);
   let text = '';
+  let thinking = '';
+  const toolCalls: Array<{ id?: string; name: string; arguments?: string }> = [];
+  // Anthropic 流式：tool_use 按 content block index 累积 input_json_delta。
+  const streamingToolCalls = new Map<number, { id?: string; name: string; arguments: string }>();
+
   for (const o of objs) {
     if (protocol === 'chat-completions') {
       const choice = (o.choices as unknown[] | undefined)?.[0] as Record<string, unknown> | undefined;
@@ -1768,13 +1797,70 @@ function assistantTextFromRaw(protocol: WireProtocol, raw: string): string {
     } else {
       const delta = (o.delta as Record<string, unknown> | undefined);
       if (delta?.type === 'text_delta' && typeof delta.text === 'string') text += delta.text;
-      for (const block of (o.content as unknown[] | undefined) ?? []) {
-        const b = block as Record<string, unknown>;
-        if (b.type === 'text' && typeof b.text === 'string') text += b.text;
+      if (delta?.type === 'thinking_delta' && typeof delta.thinking === 'string') thinking += delta.thinking;
+      if (delta?.type === 'input_json_delta' && typeof delta.partial_json === 'string') {
+        const current = streamingToolCalls.get(toNum(o.index));
+        if (current) current.arguments += delta.partial_json;
+      }
+
+      const block = o.content_block as Record<string, unknown> | undefined;
+      if (block?.type === 'text' && typeof block.text === 'string') text += block.text;
+      if (block?.type === 'thinking' && typeof block.thinking === 'string') thinking += block.thinking;
+      if (block?.type === 'tool_use') {
+        streamingToolCalls.set(toNum(o.index), {
+          id: typeof block.id === 'string' ? block.id : undefined,
+          name: String(block.name ?? ''),
+          arguments: '',
+        });
+      }
+
+      for (const b of (o.content as unknown[] | undefined) ?? []) {
+        const blockItem = b as Record<string, unknown>;
+        if (blockItem.type === 'text' && typeof blockItem.text === 'string') text += blockItem.text;
+        if (blockItem.type === 'thinking' && typeof blockItem.thinking === 'string') thinking += blockItem.thinking;
+        if (blockItem.type === 'tool_use') {
+          const input = blockItem.input;
+          toolCalls.push({
+            id: typeof blockItem.id === 'string' ? blockItem.id : undefined,
+            name: String(blockItem.name ?? ''),
+            arguments: input === undefined || input === null ? undefined : JSON.stringify(input),
+          });
+        }
       }
     }
   }
-  return text;
+
+  for (const call of streamingToolCalls.values()) {
+    if (!call.name) continue;
+    toolCalls.push({
+      id: call.id || undefined,
+      name: call.name,
+      ...(call.arguments ? { arguments: call.arguments } : {}),
+    });
+  }
+
+  return {
+    text,
+    ...(thinking.trim() ? { thinking: thinking.trim() } : {}),
+    ...(toolCalls.length ? { toolCalls } : {}),
+  };
+}
+
+/** 助手消息落库 content：优先正文；无正文时回退展示思考 / 工具调用，避免落空。 */
+function buildAssistantMessageContent(extracted: AssistantTextExtraction): string {
+  const text = extracted.text.trim();
+  if (text) return text;
+  const parts: string[] = [];
+  const thinking = (extracted.thinking ?? '').trim();
+  if (thinking) parts.push(`[思考]\n${thinking}`);
+  if (extracted.toolCalls?.length) {
+    parts.push(
+      `[工具调用]\n${extracted.toolCalls
+        .map((call) => (call.arguments ? `${call.name}\n${call.arguments}` : call.name))
+        .join('\n')}`,
+    );
+  }
+  return parts.join('\n\n');
 }
 
 /** 按协议从原始请求体提取最后一条 user 文本（用于 session title / user 消息落库）。 */

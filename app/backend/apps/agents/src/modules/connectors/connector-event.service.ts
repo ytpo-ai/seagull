@@ -166,6 +166,8 @@ export class ConnectorEventService {
       cacheWrite?: number;
     };
     const cost = Number(payload.cost);
+    const reasoning = typeof payload.reasoning === 'string' ? payload.reasoning : undefined;
+    const toolCalls = Array.isArray(payload.toolCalls) ? payload.toolCalls : undefined;
 
     await this.agentMessageModel.create({
       id: eventId,
@@ -174,7 +176,7 @@ export class ConnectorEventService {
       sessionId,
       role: 'assistant',
       sequence: 0,
-      content: '',
+      content: buildConnectorAssistantContent(String(payload.content ?? ''), reasoning, toolCalls),
       status: 'completed',
       tokens: {
         input: Number(tokens.input || 0),
@@ -185,7 +187,14 @@ export class ConnectorEventService {
         total: Number(tokens.input || 0) + Number(tokens.output || 0),
       },
       cost: Number.isFinite(cost) ? cost : undefined,
-      metadata: { source: 'connector-event', type: 'llm.usage', model: payload.model, providerId: payload.providerId },
+      metadata: {
+        source: 'connector-event',
+        type: 'llm.usage',
+        model: payload.model,
+        providerId: payload.providerId,
+        ...(reasoning ? { reasoning } : {}),
+        ...(toolCalls?.length ? { toolCalls } : {}),
+      },
       timestamp: new Date(),
     } as unknown as AgentMessage);
     await this.connectorEventModel.updateOne({ eventId }, { $set: { status: 'routed' } }).exec();
@@ -248,4 +257,27 @@ export class ConnectorEventService {
   private errMsg(error: unknown): string {
     return error instanceof Error ? error.message : String(error || 'unknown');
   }
+}
+
+/** 组装 connector 事件落库的助手 content：优先正文，无正文时回退思考 / 工具调用。 */
+function buildConnectorAssistantContent(
+  content: string,
+  reasoning?: string,
+  toolCalls?: unknown[],
+): string {
+  const text = content.trim();
+  if (text) return text;
+  const parts: string[] = [];
+  if (reasoning?.trim()) parts.push(`[思考]\n${reasoning.trim()}`);
+  const calls = (toolCalls ?? [])
+    .map((call) => {
+      const c = call as Record<string, unknown>;
+      const name = String(c.name ?? '').trim();
+      if (!name) return '';
+      const args = c.arguments !== undefined && c.arguments !== null ? String(c.arguments).trim() : '';
+      return args ? `${name}\n${args}` : name;
+    })
+    .filter(Boolean);
+  if (calls.length) parts.push(`[工具调用]\n${calls.join('\n')}`);
+  return parts.join('\n\n');
 }

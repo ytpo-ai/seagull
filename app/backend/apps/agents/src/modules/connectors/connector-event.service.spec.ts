@@ -84,6 +84,31 @@ describe('ConnectorEventService', () => {
     expect(createdMessages[0].cost).toBe(0.0012);
   });
 
+  it('llm.usage 事件保留 content/reasoning/toolCalls 并回填空 content', async () => {
+    const createdMessages: any[] = [];
+    const service = buildService({
+      messageModel: { create: async (doc: any) => { createdMessages.push(doc); return doc; } },
+    });
+    await service.ingest('agent-1', 's1', [
+      {
+        eventId: 'e-3',
+        type: 'llm.usage',
+        timestamp: new Date().toISOString(),
+        payload: {
+          model: 'deepseek-v4',
+          tokens: { input: 100, output: 50 },
+          reasoning: 'let me think',
+          toolCalls: [{ name: 'bash', arguments: '{"cmd":"ls"}' }],
+        },
+      },
+    ]);
+    expect(createdMessages[0].content).toContain('[思考]');
+    expect(createdMessages[0].content).toContain('let me think');
+    expect(createdMessages[0].content).toContain('[工具调用]');
+    expect(createdMessages[0].content).toContain('bash');
+    expect(createdMessages[0].metadata.reasoning).toBe('let me think');
+  });
+
   it('来源校验：session 归属不匹配抛 Forbidden（B4）', async () => {
     const service = buildService({
       sessionService: {

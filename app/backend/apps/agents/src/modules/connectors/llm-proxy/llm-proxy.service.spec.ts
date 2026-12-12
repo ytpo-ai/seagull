@@ -242,6 +242,76 @@ describe('LlmProxyService（全协议直通）', () => {
     expect(assistantMsg.tokens).toEqual({ input: 50, output: 10, total: 60 });
   });
 
+  it('anthropic 直通流式：output 取 message_delta，思考/工具调用回填 content', async () => {
+    const created: any[] = [];
+    const service = buildService({
+      agentMessageModel: { create: async (doc: any) => { created.push(doc); return doc; }, aggregate: async () => [] },
+      proxyService: {
+        passthrough: async () => ({
+          ok: true,
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' },
+          body: null,
+          text: async () => [
+            'data: {"type":"message_start","message":{"usage":{"input_tokens":100,"output_tokens":0,"cache_read_input_tokens":30}}}',
+            'data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":""}}',
+            'data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"let me think"}}',
+            'data: {"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"toolu_1","name":"bash","input":{}}}',
+            'data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"{\\"cmd\\":"}}',
+            'data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"\\"ls\\"}"}}',
+            'data: {"type":"message_delta","delta":{"stop_reason":"tool_use"},"usage":{"output_tokens":25}}',
+            'data: {"type":"message_stop"}',
+          ].join('\n'),
+        }),
+      },
+    });
+    await service.completeForBotAnthropic('employee-a', 'agent-1', {
+      system: 'sys',
+      messages: [{ role: 'user', content: 'hi' }],
+      max_tokens: 64,
+    });
+
+    const assistantMsg = created.find((m: any) => m.role === 'assistant');
+    expect(assistantMsg.tokens).toMatchObject({ input: 100, output: 25 });
+    expect(assistantMsg.content).toContain('[思考]');
+    expect(assistantMsg.content).toContain('let me think');
+    expect(assistantMsg.content).toContain('[工具调用]');
+    expect(assistantMsg.content).toContain('bash');
+    expect(assistantMsg.metadata.reasoning).toBe('let me think');
+    expect(assistantMsg.metadata.toolCalls).toEqual([{ id: 'toolu_1', name: 'bash', arguments: '{"cmd":"ls"}' }]);
+  });
+
+  it('anthropic 直通流式：text_delta 正文落 content，output 取 message_delta', async () => {
+    const created: any[] = [];
+    const service = buildService({
+      agentMessageModel: { create: async (doc: any) => { created.push(doc); return doc; }, aggregate: async () => [] },
+      proxyService: {
+        passthrough: async () => ({
+          ok: true,
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' },
+          body: null,
+          text: async () => [
+            'data: {"type":"message_start","message":{"usage":{"input_tokens":50,"output_tokens":0}}}',
+            'data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}',
+            'data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"hello"}}',
+            'data: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":7}}',
+            'data: {"type":"message_stop"}',
+          ].join('\n'),
+        }),
+      },
+    });
+    await service.completeForBotAnthropic('employee-a', 'agent-1', {
+      system: 'sys',
+      messages: [{ role: 'user', content: 'hi' }],
+      max_tokens: 64,
+    });
+
+    const assistantMsg = created.find((m: any) => m.role === 'assistant');
+    expect(assistantMsg.content).toBe('hello');
+    expect(assistantMsg.tokens).toMatchObject({ input: 50, output: 7 });
+  });
+
   it('getSkillForBot：绑定池内 skill 返回全文，池外/未拥有 bot 拒绝', async () => {
     const assistant = { ...agent, skills: ['skill-1'] };
     const service = buildService({
