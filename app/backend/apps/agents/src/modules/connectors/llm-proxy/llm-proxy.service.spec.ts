@@ -569,6 +569,53 @@ describe('LlmProxyService（全协议直通）', () => {
     expect(resultParts[0].messageId).toBeTruthy();
   });
 
+  it('anthropic relay：thinking 块落 reasoning part', async () => {
+    const messages: any[] = [];
+    const parts: any[] = [];
+    const sessionState: { metadata: Record<string, any> } = { metadata: {} };
+    const service = buildService({
+      agentMessageModel: { create: async (doc: any) => { messages.push(doc); return doc; }, aggregate: async () => [] },
+      agentPartModel: { create: async (doc: any) => { parts.push(doc); return doc; }, findOne: () => ({ lean: () => ({ exec: async () => null }) }) },
+      agentSessionModel: {
+        findOne: () => ({ lean: () => ({ exec: async () => sessionState }) }),
+        findOneAndUpdate: (_q: any, update: any) => {
+          if (update?.$inc?.['metadata.relayTurn']) sessionState.metadata.relayTurn = (sessionState.metadata.relayTurn ?? 0) + update.$inc['metadata.relayTurn'];
+          if (update?.$set?.['metadata.relayLastUser'] !== undefined) sessionState.metadata.relayLastUser = update.$set['metadata.relayLastUser'];
+          return { lean: () => ({ exec: async () => ({ metadata: sessionState.metadata }) }), exec: async () => ({ metadata: sessionState.metadata }) };
+        },
+        updateOne: () => ({ exec: async () => undefined }),
+      },
+      proxyService: {
+        passthrough: async () => ({
+          ok: true,
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+          body: null,
+          text: async () => JSON.stringify({
+            type: 'message',
+            role: 'assistant',
+            content: [
+              { type: 'thinking', thinking: 'The user is greeting me, respond warmly.' },
+              { type: 'text', text: '你好！' },
+            ],
+          }),
+        }),
+      },
+    });
+
+    await service.completeForBotAnthropic(
+      'employee-a',
+      'agent-1',
+      { messages: [{ role: 'user', content: '你好' }], max_tokens: 64 },
+      { relaySource: 'llm-relay', rockSessionId: 'relay-anthropic-3', relayed: true, agentBotId: 'agent-1' },
+    );
+
+    const reasoningParts = parts.filter((p) => p.type === 'reasoning');
+    expect(reasoningParts).toHaveLength(1);
+    expect(reasoningParts[0].content).toBe('The user is greeting me, respond warmly.');
+  });
+
+
 
   it('非 relay 路径（relaySource=llm-adapter）：不重建消息', async () => {
     const messages: any[] = [];

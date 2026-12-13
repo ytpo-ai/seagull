@@ -504,8 +504,8 @@ export class LlmProxyService {
     tokens: { input: number; output: number; total: number; cacheRead?: number; cacheWrite?: number } | undefined,
     cost: number | undefined,
   ): Promise<void> {
-    const { text, toolCalls } = relayAssistantFromRawText(protocol, rawText);
-    if (!text.trim() && toolCalls.length === 0) return;
+    const { text, toolCalls, reasoning } = relayAssistantFromRawText(protocol, rawText);
+    if (!text.trim() && toolCalls.length === 0 && !reasoning.trim()) return;
 
     const messageId = randomUUID();
     const turnNo = turn.turn ?? 0;
@@ -532,6 +532,22 @@ export class LlmProxyService {
       timestamp: new Date(),
     } as unknown as AgentMessage);
     await this.appendMessageId(turn.sessionId, messageId);
+
+    // 模型思考（reasoning/thinking）：落 reasoning part，供前端轨迹视图展示（REQ-0229）。
+    if (reasoning.trim()) {
+      await this.agentPartModel.create({
+        id: randomUUID(),
+        runId: `relay-${turn.sessionId}`,
+        messageId,
+        sequence: -1,
+        type: 'reasoning',
+        status: 'completed',
+        content: reasoning.trim(),
+        turn: turnNo,
+        metadata: { source: 'llm-proxy', type: 'assistant.reasoning' },
+        timestamp: new Date(),
+      } as unknown as AgentPart);
+    }
 
     for (const [index, call] of toolCalls.entries()) {
       await this.agentPartModel.create({
@@ -2096,8 +2112,15 @@ function relayNewUserContent(protocol: WireProtocol, body: Record<string, unknow
   return '';
 }
 
-/** 按协议从原始响应文本提取 assistant 正文 + 工具调用。 */
-function relayAssistantFromRawText(protocol: WireProtocol, raw: string): { text: string; toolCalls: RelayToolCall[] } {
+/** relay 响应解析出的 assistant 正文 + 工具调用 + 思考（reasoning/thinking）。 */
+interface RelayAssistant {
+  text: string;
+  toolCalls: RelayToolCall[];
+  reasoning: string;
+}
+
+/** 按协议从原始响应文本提取 assistant 正文 + 工具调用 + 思考。 */
+function relayAssistantFromRawText(protocol: WireProtocol, raw: string): RelayAssistant {
   const objs = scanJsonObjects(raw);
   switch (protocol) {
     case 'openai-responses': return relayResponsesAssistant(objs);
@@ -2106,15 +2129,17 @@ function relayAssistantFromRawText(protocol: WireProtocol, raw: string): { text:
   }
 }
 
-/** chat-completions：非流式 `choices[].message` / 流式 `choices[].delta` 累积。 */
-function relayChatAssistant(objs: Array<Record<string, unknown>>): { text: string; toolCalls: RelayToolCall[] } {
+/** chat-completions：非流式 `choices[].message` / 流式 `choices[].delta` 累积（正文 + `reasoning_content` + 工具调用）。 */
+function relayChatAssistant(objs: Array<Record<string, unknown>>): RelayAssistant {
   let text = '';
+  let reasoning = '';
   const toolCalls: RelayToolCall[] = [];
   for (const obj of objs) {
     const choice = (obj.choices as unknown[] | undefined)?.[0] as Record<string, unknown> | undefined;
     const message = (choice?.message ?? choice?.delta) as Record<string, unknown> | undefined;
     if (message === undefined) continue;
     if (typeof message.content === 'string') text += message.content;
+    if (typeof message.reasoning_content === 'string') reasoning += message.reasoning_content;
     for (const raw of (message.tool_calls as unknown[] | undefined) ?? []) {
       const call = raw as Record<string, unknown>;
       const fn = call.function as Record<string, unknown> | undefined;
@@ -2129,18 +2154,20 @@ function relayChatAssistant(objs: Array<Record<string, unknown>>): { text: strin
       }
     }
   }
-  return { text: text.trim(), toolCalls: compactRelayToolCalls(toolCalls) };
+  return { text: text.trim(), toolCalls: compactRelayToolCalls(toolCalls), reasoning: reasoning.trim() };
 }
 
-/** openai-responses：非流式 `output` 数组 / 流式 `output_text.delta` + `output_item.added` + `function_call_arguments.done`。 */
-function relayResponsesAssistant(objs: Array<Record<string, unknown>>): { text: string; toolCalls: RelayToolCall[] } {
+/** openai-responses：非流式 `output` 数组（message/reasoning/function_call）/ 流式 `output_text.delta` + `output_item.added` + `function_call_arguments.done`。 */
+function relayResponsesAssistant(objs: Array<Record<string, unknown>>): RelayAssistant {
   let text = '';
+  let reasoning = '';
   const toolCalls: RelayToolCall[] = [];
   for (const obj of objs) {
     if (Array.isArray(obj.output)) {
       for (const raw of obj.output as unknown[]) {
         const item = raw as Record<string, unknown>;
         if (item.type === 'message') text += relayContentText(item.content);
+        else if (item.type === 'reasoning') reasoning += relayContentText(item.content ?? item.summary);
         else if (item.type === 'function_call') {
           toolCalls.push({
             id: typeof item.call_id === 'string' ? item.call_id : (typeof item.id === 'string' ? item.id : ''),
@@ -2161,18 +2188,20 @@ function relayResponsesAssistant(objs: Array<Record<string, unknown>>): { text: 
       mergeRelayToolCall(toolCalls, toNum(obj.output_index), '', '', obj.arguments);
     }
   }
-  return { text: text.trim(), toolCalls: compactRelayToolCalls(toolCalls) };
+  return { text: text.trim(), toolCalls: compactRelayToolCalls(toolCalls), reasoning: reasoning.trim() };
 }
 
-/** anthropic-messages：非流式 `content` 数组 / 流式 `content_block_start` + `content_block_delta`。 */
-function relayAnthropicAssistant(objs: Array<Record<string, unknown>>): { text: string; toolCalls: RelayToolCall[] } {
+/** anthropic-messages：非流式 `content` 数组 / 流式 `content_block_start` + `content_block_delta`（正文 + thinking + 工具调用）。 */
+function relayAnthropicAssistant(objs: Array<Record<string, unknown>>): RelayAssistant {
   let text = '';
+  let reasoning = '';
   const toolCalls: RelayToolCall[] = [];
   for (const obj of objs) {
     if (Array.isArray(obj.content)) {
       for (const raw of obj.content as unknown[]) {
         const block = raw as Record<string, unknown>;
         if (block.type === 'text' && typeof block.text === 'string') text += block.text;
+        else if (block.type === 'thinking' && typeof block.thinking === 'string') reasoning += block.thinking;
         else if (block.type === 'tool_use') {
           const input = block.input;
           toolCalls.push({
@@ -2185,6 +2214,7 @@ function relayAnthropicAssistant(objs: Array<Record<string, unknown>>): { text: 
     }
     const delta = obj.delta as Record<string, unknown> | undefined;
     if (delta?.type === 'text_delta' && typeof delta.text === 'string') text += delta.text;
+    if (delta?.type === 'thinking_delta' && typeof delta.thinking === 'string') reasoning += delta.thinking;
     const block = obj.content_block as Record<string, unknown> | undefined;
     if (obj.type === 'content_block_start' && block?.type === 'tool_use') {
       mergeRelayToolCall(toolCalls, toNum(obj.index), typeof block.id === 'string' ? block.id : '', typeof block.name === 'string' ? block.name : '', '');
@@ -2193,7 +2223,7 @@ function relayAnthropicAssistant(objs: Array<Record<string, unknown>>): { text: 
       mergeRelayToolCall(toolCalls, toNum(obj.index), '', '', delta.partial_json);
     }
   }
-  return { text: text.trim(), toolCalls: compactRelayToolCalls(toolCalls) };
+  return { text: text.trim(), toolCalls: compactRelayToolCalls(toolCalls), reasoning: reasoning.trim() };
 }
 
 /** 流式工具调用按 index 合并；首帧带 id/name，后续帧累积 arguments 片段。 */
