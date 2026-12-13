@@ -85,6 +85,38 @@ describe('ConnectorGatewayService', () => {
     expect(result.rejected).toBe(1);
   });
 
+  it('混批上报：旧身份事件被拒、正确身份事件照常入库', async () => {
+    const ingested: any[] = [];
+    const service = buildService({
+      seatClaimService: {
+        assertOwnedBy: async (_agentBotId: string, employeeId: string) => {
+          if (employeeId === 'emp-b') {
+            throw new ForbiddenException("Bot 'bot-1' is claimed by 'emp-a', not 'emp-b'");
+          }
+        },
+        listByEmployee: async () => [],
+      },
+      eventService: {
+        ingest: async (agentBotId: string, sessionId: string, events: any[], provenance: any) => {
+          ingested.push({ agentBotId, sessionId, events, provenance });
+          return { accepted: 1, duplicates: 0, rejected: 0, eventIds: [events[0].eventId] };
+        },
+      },
+    });
+    const result = await service.report(
+      [
+        makeEvent({ eventId: 'e1', employeeId: 'emp-b' }),
+        makeEvent({ eventId: 'e2', employeeId: 'emp-a' }),
+      ],
+      { employeeId: 'emp-a', connectorClientId: 'client-1' },
+    );
+    expect(result.rejected).toBe(1);
+    expect(result.accepted).toBe(1);
+    expect(ingested).toHaveLength(1);
+    expect(ingested[0].events[0].eventId).toBe('e2');
+    expect(ingested[0].provenance.employeeId).toBe('emp-a');
+  });
+
   it('批量上报：单条归属失败仅拒绝该条，其余正常入库', async () => {
     const ingested: string[] = [];
     const service = buildService({
