@@ -19,9 +19,9 @@ Commit Message 格式和提交前检查清单见 `AGENTS.md` 的 Git Commit 协�
 - 每个 plan 一条独立分支 `PLAN-<NNNN>/<type>/<module>-<brief>`：plan 文档 + requirement + 代码同支，一次 merge 进 main。
 - **编号分配**（plan 与 requirement）分两条路径：
   - **优先**：seagull 编号工具 `builtin.work.number.reserve`（`{ kind: 'plan'|'requirement', count?, init? }`，按调用方绑定项目原子分配，跨 workspace 唯一）。
-    - **每次调用都带 `init`**：先读对应 `_INDEX.md` 当前 max，再 `reserve({ kind, init: <max> })`。`init` 只在计数器还是初始态（字段缺失/为 0）时生效——把计数器回填到 max、从 `max+1` 起分配；计数器已写入非零值时忽略 `init`（幂等安全，不误重置）。
-    - **不要先不带 `init` 调一次**：一旦不带 `init` 调过，计数器就从缺失/0 变 1，之后再补 `init` 也不会生效，计数器与 `_INDEX.md` 永久脱节，只能人工回填 DB。
-    - **检测到脱节**（返回编号明显小于 `_INDEX.md` max，如返回 `PLAN-0001` 而 `_INDEX.md` 已到 `PLAN-0294`）：本次回退 `_INDEX.md` max+1 分配，并在 plan/requirement 文档标注「编号计数器需人工回填（`planSeq`/`reqSeq` = <max>）」，不要采用脱节的 reserve 结果。
+    - **每次调用都带 `init`**：`init` = 当前可用值（下一个要分配的编号）= 对应 `_INDEX.md` 当前 max + 1。传 `init` 从 `init` 起分配（如 `init: 222` → 返回 `PLAN-0222`）。
+    - **自动回填/追赶**：`init` 大于计数器已用最大值时，直接把计数器抬到 `init`（自愈，无需人工回填 DB）；小于等于时按计数器正常自增。幂等安全、不倒退。
+    - **检测到脱节**（返回编号小于 `_INDEX.md` 下一个可用编号）：说明本次 `init` 传小了，用 `_INDEX.md` 下一个可用编号（max + 1）重发即可。
   - **回退**（无 seagull 工具时）：plan 在 `main` 读 `docs/plan/_INDEX.md` 取 `max+1`，**立即登记一行（状态 draft）并 commit 到 main**（`docs(plan): reserve PLAN-<NNNN> <title>`）；requirement 读 `docs/requirement/_INDEX.md` 取 `max+1` 在 plan 分支本地登记。回退路径 best-effort，可能撞号，merge / review 时兜底去重。回退的 reservation commit 属「纯文档编号登记」，豁免「禁止在 main 上直接开发」红线。
 - plan / requirement 阶段：切到 `PLAN-<NNNN>/...` 分支工作，输出 plan + requirement 文档，commit 到该分支。
 - development 阶段：主工作目录 checkout 回 `main`（释放 plan 分支），再对 plan 分支 `git worktree add`，在 worktree 中开发。
@@ -219,14 +219,14 @@ git branch -D PLAN-0288/feat/agent-skill-batch-import
 
 ```
 编号分配
-  │  优先：number.reserve({kind:'plan', init:<_INDEX max>}) → PLAN-<NNNN>
+  │  优先：number.reserve({kind:'plan', init:<_INDEX 下一个可用编号>}) → PLAN-<NNNN>
   │  回退：main 读 _INDEX.md max+1 → 登记一行（draft）→ commit 到 main
   ▼
 建 plan 分支 (主工作目录)
   │  git checkout -b PLAN-<NNNN>/<type>/<module>-<brief>（从含 reservation 的 main）
   ▼
 Plan Session (主工作目录, plan 分支)
-  │  拆 requirement：优先 number.reserve({kind:'requirement', init:<_INDEX max>})，回退 _INDEX.md max+1
+  │  拆 requirement：优先 number.reserve({kind:'requirement', init:<_INDEX 下一个可用编号>})，回退 _INDEX.md max+1
   │  输出 plan + requirement，commit 到 plan 分支；_INDEX.md 状态 draft → approved
   ▼
 Develop Session (worktree 中, 同一 plan 分支)

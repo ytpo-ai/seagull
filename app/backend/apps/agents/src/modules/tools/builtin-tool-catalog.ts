@@ -613,7 +613,7 @@ export const BUILTIN_TOOLS = [
             properties: {
               kind: { type: 'string', enum: ['plan', 'requirement'], description: '编号类型' },
               count: { type: 'number', description: '分配个数，默认 1，上限 100' },
-              init: { type: 'number', description: '可选：初始化已用最大编号（仅字段为 0 时生效，返回 init+1 起）' },
+              init: { type: 'number', description: '可选：当前可用值（下一个要分配的编号）。init 大于已用最大编号时以 init 为起点（回填/追赶），否则从已用最大编号 +1 继续；缺省从 0001 起' },
               projectId: { type: 'string', description: '可选：目标项目，缺省用调用方绑定项目；与绑定项目不一致则拒绝' },
             },
           },

@@ -529,9 +529,10 @@ export class ProjectsService {
   }
 
   /**
-   * 分配 plan / requirement 全局编号（PLAN-<NNNN> / REQ-<NNNN>）——PLAN-0294 / REQ-0222。
+   * 分配 plan / requirement 全局编号（PLAN-<NNNN> / REQ-<NNNN>）。
    * 原子自增 `projects` 集合的 `planSeq` / `reqSeq` 字段（pipeline update），跨 workspace 唯一单调。
-   * - `init` 仅在字段为 0/不存在时生效（$ifNull 兜底），已存在则忽略（幂等，不误重置）。
+   * - `init` = 当前可用值（下一个要分配的编号）：`init` 大于已用最大编号时以 `init` 为起点（回填/追赶），
+   *   否则从已用最大编号 +1 继续（幂等安全，不倒退）。缺省从 0001 起。
    * - `count` 缺省 1、上限 100。
    */
   async reserveNumber(
@@ -544,13 +545,18 @@ export class ProjectsService {
     const n = Math.max(1, Math.min(100, Math.floor(Number(count) || 1)));
     const initValue = typeof init === 'number' && Number.isFinite(init) ? init : 0;
 
+    // 起始编号 = max(已用最大编号 + 1, init)；init（当前可用值）更大时回填/追赶，否则正常自增。
+    // 计数器字段存「已用最大编号」，故写入值 = 起始编号 + count - 1。
     const project = await this.projectModel.findOneAndUpdate(
       { _id: projectId },
       [
         {
           $set: {
             [field]: {
-              $add: [{ $ifNull: [`$${field}`, initValue] }, n],
+              $add: [
+                { $max: [{ $add: [{ $ifNull: [`$${field}`, 0] }, 1] }, initValue] },
+                n - 1,
+              ],
             },
           },
         },

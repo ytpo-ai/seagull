@@ -64,7 +64,7 @@ metadata:
 
 一个 plan 通常对应**一个开发 task**；只有「可独立验收」的多个子交付物才拆成多个 task。task 数量超过 3 个说明 plan 粒度过大，先拆 plan。
 
-> 文档登记（若在 seagull 仓库内工作）：plan 登记全局编号 `PLAN-<NNNN>`、requirement 文档登记 `REQ-<NNNN>`。**优先调 `builtin.work.number.reserve`（`{ kind: 'plan'|'requirement', count?, init? }`，按自己绑定项目原子分配），且每次调用必须带 `init` = 对应 `_INDEX.md` 当前 max**——否则计数器会从 `0001` 起并永久脱节（`init` 只在计数器尚未写入时生效，脱节后补 `init` 无效）；无该工具时回退从对应 `_INDEX.md` 取下一个编号。**文档层面的 requirement 仍按 `docs/rules/REQUIREMENT.md` 维护**——这只影响 `docs/requirement/` 里的文档，与 work queue 数据无关（见 §4：work queue 只建 task）。
+> 文档登记（若在 seagull 仓库内工作）：plan 登记全局编号 `PLAN-<NNNN>`、requirement 文档登记 `REQ-<NNNN>`。**优先调 `builtin.work.number.reserve`（`{ kind: 'plan'|'requirement', count?, init? }`，按自己绑定项目原子分配），且每次调用必须带 `init` = 对应 `_INDEX.md` 下一个可用编号（当前 max + 1）**——传 `init` 返回 `init`，`init` 大于计数器已用最大值时自动回填（自愈）；无该工具时回退从对应 `_INDEX.md` 取下一个编号。**文档层面的 requirement 仍按 `docs/rules/REQUIREMENT.md` 维护**——这只影响 `docs/requirement/` 里的文档，与 work queue 数据无关（见 §4：work queue 只建 task）。
 
 ### 3.1 文档落盘约定（sessionid + commit 必记录）
 
@@ -126,7 +126,7 @@ metadata:
 
 | 工具 | 用途 |
 |---|---|
-| `builtin.work.number.reserve` | 按项目原子分配 plan/requirement 编号（`{ kind, count?, init? }`，仅自己绑定项目；**调用带 `init` = `_INDEX.md` 当前 max**） |
+| `builtin.work.number.reserve` | 按项目原子分配 plan/requirement 编号（`{ kind, count?, init? }`，仅自己绑定项目；**调用带 `init` = `_INDEX.md` 下一个可用编号（max+1）**） |
 | `builtin.work.task.create` | 创建 task（传 `type=task`） |
 | `builtin.work.task.list` | 按项目/状态/类型/执行者/负责人过滤 |
 | `builtin.work.task.show` | 单条详情 |

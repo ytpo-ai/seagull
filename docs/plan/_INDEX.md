@@ -1,7 +1,7 @@
 # Plan 索引（计划方案状态）
 
 > 本文件罗列 `docs/plan/` 下所有计划文档及其当前状态。
-> `PLAN-<NNNN>` 为 plan 的**全局唯一编号**（四位、按创建时间单调递增）；编号优先由 seagull 编号工具 `builtin.work.number.reserve` 分配（**调用带 `init` = 本文件当前 max**），本文件是编号分配的**可追溯镜像**（回退时在此登记）。
+> `PLAN-<NNNN>` 为 plan 的**全局唯一编号**（四位、按创建时间单调递增）；编号优先由 seagull 编号工具 `builtin.work.number.reserve` 分配（**调用带 `init` = 本文件下一个可用编号（当前 max + 1）**），本文件是编号分配的**可追溯镜像**（回退时在此登记）。
 
 ## 状态图例
 

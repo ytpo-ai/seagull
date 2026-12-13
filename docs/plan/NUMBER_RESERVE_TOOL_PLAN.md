@@ -27,7 +27,7 @@ per-plan 分支改造（PLAN-0288）只给 plan 编号加了「在 `main` 上 re
 ## 3. 目标
 
 1. seagull 提供 `builtin.work.number.reserve` 工具，**按项目（projectId）原子分配** plan / requirement 编号，计数器落在 `projects` 集合（MongoDB 原子自增），保证跨 workspace、跨并发唯一单调；**agent bot 只能对自己绑定项目 reserve**。
-2. 编号按项目隔离，数据落在项目数据上；支持可选 `init` 初始化计数器（`init` = 已用最大编号，返回 `init+1` 起）。
+2. 编号按项目隔离，数据落在项目数据上；支持可选 `init`（当前可用值：`init` 大于已用最大编号时回填到 `init`、从 `init` 起分配）。
 3. agent **无 seagull 编号工具**时回退文件登记（`_INDEX.md` max+1，best-effort）；merge / review 时兜底去重。
 4. 规则文档口径统一：集中编号优先 + 文件回退，并更新 `REQUIREMENT.md` / `PLAN.md` / `GIT_WORKFLOW.MD` / `INDEX.md`、根 `AGENTS.md`、两个 `_INDEX.md` 头部，以及 `seagull-bot-rd-worker` skill。
 
@@ -47,7 +47,7 @@ per-plan 分支改造（PLAN-0288）只给 plan 编号加了「在 `main` 上 re
 | 文件（新增/修改） | 改动要点 | 关键数据结构/接口契约 | 验收点 |
 |---|---|---|---|
 | `app/backend/src/shared/schemas/project.schema.ts`（修改） | `projects` 集合加计数字段 | 加 `@Prop({ default: 0 }) planSeq: number;`、`@Prop({ default: 0 }) reqSeq: number;` | 项目文档含 `planSeq`/`reqSeq`，缺省 0 |
-| `app/backend/src/modules/projects/projects.service.ts`（修改） | 新增 `reserveNumber`（root backend 拥有 `projects` 集合，原子性在此保证） | `reserveNumber(projectId, kind, count, init)`：`field = kind==='plan' ? 'planSeq' : 'reqSeq'`；`findOneAndUpdate({_id: projectId}, [{ $set: { [field]: { $add: [{ $ifNull: ['$'+field, init ?? 0] }, count] } } }], { new: true })`；返回 `{ projectId, kind, startSeq, endSeq, numbers }` | 首次 `init=221,count=1` → `reqSeq=222` 返回 `REQ-0222`；并发不重复 |
+| `app/backend/src/modules/projects/projects.service.ts`（修改） | 新增 `reserveNumber`（root backend 拥有 `projects` 集合，原子性在此保证） | `reserveNumber(projectId, kind, count, init)`：`field = kind==='plan' ? 'planSeq' : 'reqSeq'`；`findOneAndUpdate({_id: projectId}, [{ $set: { [field]: { $add: [{ $max: [{ $add: [{ $ifNull: ['$'+field, 0] }, 1] }, init ?? 0] }, count - 1] } } }], { new: true })`；返回 `{ projectId, kind, startSeq, endSeq, numbers }` | 首次 `init=222,count=1` → 返回 `REQ-0222`；`init` 大于已用最大值时回填、否则自增；并发不重复 |
 | `app/backend/src/modules/projects/projects.controller.ts`（修改） | 新增内部端点 | `POST /api/projects/:id/reserve-number`，body `{ kind, count?, init? }`，内部鉴权（签名上下文，null 视为内部） | 内部调用可分配编号 |
 | `app/backend/apps/agents/src/modules/tools/internal-api-client.service.ts`（修改） | 加 `reserveNumber` 封装 | `reserveNumber(projectId, { kind, count?, init? })` → `callApi({ method:'POST', url: \`${backendBaseUrl}/projects/${projectId}/reserve-number\`, body, context: { actorId } })` | 调通 root 端点 |
 | `app/backend/apps/agents/src/modules/tools/builtin-tool-definitions.ts`（修改） | 加工具 ID 常量 | `export const TOOL_ID__NUMBER_RESERVE = 'builtin.work.number.reserve';` | 编译通过 |
@@ -61,7 +61,7 @@ per-plan 分支改造（PLAN-0288）只给 plan 编号加了「在 `main` 上 re
 
 - **存储**：计数器落在 `projects` 集合两个字段 `planSeq` / `reqSeq`（缺省 0），按项目隔离，数据落在项目数据上（不再用独立 `number_counters` 集合）。
 - **鉴权限制**：调用方项目 = project key 的 `auth.projectId`，或 bot key 的 `agent.projectId`（未绑定项目 → 拒绝）；`projectId` 参数可选，若传且与调用方项目不一致 → 拒绝。
-- **`init`**（可选，number）：仅在对应计数字段为 0/不存在时生效（`$ifNull` 兜底）；已存在则忽略 `init`（幂等安全，不误重置）。缺省 0（从 0001 起），建议首次显式传 `init` = 当前 `_INDEX.md` max。
+- **`init`**（可选，number）：当前可用值（下一个要分配的编号）。`init` 大于已用最大编号时以 `init` 为起点（回填/追赶），否则从已用最大编号 +1 继续（幂等安全，不倒退）。缺省 0（从 0001 起），建议每次传 `init` = `_INDEX.md` 下一个可用编号（max + 1）。
 - **`count`**（可选，number）：默认 1，上限 100。
 - **编号格式**：`kind='plan'` → `PLAN-{seq}`；`kind='requirement'` → `REQ-{seq}`；`seq` 补零 4 位（超 9999 自然进位）。
 - **返回**：`{ projectId, kind, startSeq, endSeq, numbers: [...] }`。
@@ -95,7 +95,7 @@ per-plan 分支改造（PLAN-0288）只给 plan 编号加了「在 `main` 上 re
 
 ## 8. 风险与依赖
 
-- **计数器误初始化**：`init` 一旦给错会从错误编号起（如 `init=1` 会撞已占用号）。缓解：首次调用必须显式对齐 `_INDEX.md` 当前 max；已存在计数器忽略 `init`，不会误重置。
+- **计数器误初始化**：`init` 传小（小于计数器已用最大值）会被忽略、按自增继续，不会撞号；`init` 传大则会从该值起分配（可能跳号）。缓解：传 `_INDEX.md` 下一个可用编号（max + 1）。
 - **回退路径仍会撞号**：无工具时文件登记是 best-effort，merge 时需兜底去重（人工 review 或后续加 `_INDEX.md` 撞号校验脚本）。
 - **projectId 校验**：项目由鉴权上下文解析（bot 的 `agent.projectId` / project key 的 `auth.projectId`），reserve 端点按 `_id` 更新项目文档，天然保证项目存在；未绑定项目的 bot 直接拒绝。
 - **计数器与 `_INDEX.md` 可能短暂不一致**：工具先分配、`_INDEX.md` 后登记并 commit；若分配后未登记，`_INDEX.md` 会滞后。缓解：拿到编号后立即登记并 commit（规则里强调）。
@@ -103,5 +103,6 @@ per-plan 分支改造（PLAN-0288）只给 plan 编号加了「在 `main` 上 re
 ## 9. 备注
 
 - 编号工具只服务 **docs 的 plan/requirement 编号**（`PLAN-<NNNN>` / `REQ-<NNNN>`），与工作队列 DB 条目的 `id`（`randomUUID`）是两套 ID，本 plan 不做打通。
-- seagull 项目首次引导：`number.reserve({ kind: 'plan', init: 293 })` / `{ kind: 'requirement', init: 221 }`（projectId 由调用方绑定项目自动解析，无需显式传）。
+- seagull 项目首次引导：`number.reserve({ kind: 'plan', init: 294 })` / `{ kind: 'requirement', init: 222 }`（= 当时 `_INDEX.md` 下一个可用编号；projectId 由调用方绑定项目自动解析，无需显式传）。
 - 本项目自身（PLAN-0294 / REQ-0222 / REQ-0223）按**现有文件登记**规则完成（工具尚未实现）。
+- **语义变更（2026-12）**：`init` 由「已用最大编号（返回 init+1）」改为「当前可用值（返回 init，且 init 大于已用最大值时回填/追赶）」，使脱节计数器可自愈；对应实现见 `projects.service.ts` 的 `reserveNumber`。
