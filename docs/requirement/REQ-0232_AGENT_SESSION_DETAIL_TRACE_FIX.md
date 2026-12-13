@@ -61,7 +61,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0232_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0232_DEVELOPMENT.md) | 后端完成（commit `1032c839`）/ 前端 derive.ts 待 PLAN-0297 跟进 |
 
 ### 4.2 Fix 记录
 
@@ -73,3 +73,4 @@
 
 - ③（概览图缺思考/输入）依赖 relay 记录真实事件时间戳，属 PLAN-0296 遗留的计时缺口；若上游无事件时间，至少用接收顺序时间戳兜底，先保证「有块可画」。
 - 本次修复不改 `agent_messages`/`agent_parts` schema，只改 relay 路径写入逻辑与前端派生。
+- 后端（`llm-proxy.service.ts`）已在 `PLAN-0296/fix/relay-trace-alignment` 分支落地（commit `1032c839`）；前端 `derive.ts` 防御（`buildStep.reply` 过滤回退正文 / `buildTurn` stepIndex 全 0 重排 / `deriveTrajectory` user 标记 + 时长块门控）位于 `PLAN-0297/feat/agent-session-detail-redesign` 分支（未合并），需在 PLAN-0297 跟进或待其合并后补。
