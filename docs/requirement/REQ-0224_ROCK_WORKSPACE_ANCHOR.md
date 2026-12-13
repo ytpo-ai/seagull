@@ -9,10 +9,11 @@
 | 所属 Plan | [ROCK_TASK_ARCHIVE_PLAN](../plan/ROCK_TASK_ARCHIVE_PLAN.md) |
 | 所属项目 | Rock |
 | Agent Name | dsh |
-| Agent Session |  |
-| 状态 | draft |
+| Agent Session | session-662c31a5-472f-4d6d-a52f-04eddebf6eb5 |
+| 状态 | in-review |
 | 创建日期 | 2026-12-12 |
-| 最后更新 | 2026-12-12 |
+| 最后更新 | 2026-12-13 |
+| 关联 Commit | `e6f74226` docs(plan): REQ-0224 归为 PLAN-0224 增强（工作区/数据目录锚点重构） |
 
 ## 2. 需求描述
 
@@ -34,10 +35,10 @@ Rock 的 9 个插件把状态路径硬编码为 `../.rock/*`（**相对 rock 仓
 
 ### 2.3 验收条件
 
-- [ ] 移动 rock 仓库到任意路径后，`.rock` / `projects` 仍落在 onboarding 设置的 workspace 下，`../.rock` 不再被依赖
-- [ ] 新开发者首次 onboarding → 写 `~/.rock/.../workspace.json` → 建 `<root>/.rock/` + `<root>/projects/`
-- [ ] 迁移后 connector-key / relay-key / bindings / deployments / bots / claims 不丢
-- [ ] `rock-workspace` 单测覆盖迁移幂等 + 路径推导；相关既有单测不回归
+- [x] 移动 rock 仓库到任意路径后，`.rock` / `projects` 仍落在 onboarding 设置的 workspace 下，`../.rock` 不再被依赖
+- [x] 新开发者首次 onboarding → 写 `~/.rock/.../workspace.json` → 建 `<root>/.rock/` + `<root>/projects/`
+- [x] 迁移后 connector-key / relay-key / bindings / deployments / bots / claims 不丢
+- [x] `rock-workspace` 单测覆盖迁移幂等 + 路径推导；相关既有单测不回归
 
 ## 3. 技术方案摘要
 
@@ -56,7 +57,7 @@ Rock 的 9 个插件把状态路径硬编码为 `../.rock/*`（**相对 rock 仓
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0224_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0224_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

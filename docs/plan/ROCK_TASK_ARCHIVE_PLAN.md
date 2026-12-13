@@ -146,3 +146,10 @@ Rock 当前的任务记录是**单文件** `.rock/task-work-records.jsonl`（只
 - **启动顺序**：`rock-workspace` 必须先于消费 `rootPath()` 的插件加载。
 - **迁移幂等**：只在新位置缺失时读旧写新，禁止覆盖。
 - **身份密钥与 workspace 解耦**：换 workspace 时身份不迁移（选型 A 预期行为）。
+
+### 8.6 Development 结果（2026-12-13）
+
+- 代码提交：rock 仓库 `9e0ed10345` `refactor(rock): 工作区/数据目录锚点重构（两层解耦）`（分支 `rock/workspace-anchor`，已合入 rock `main`）。
+- 验证：`rock-workspace` 单测 13/13；其余 8 包 31 文件 252/252；9 包 `tsc -b` exit 0。
+- 开发记录：[REQ-0224_DEVELOPMENT](../development/REQ-0224_DEVELOPMENT.md)。
+- 遗留：真实启动冒烟未做；onboarding 前 `rockDataDir()` 回退旧 `../.rock`（未彻底去 `../` 依赖）。
