@@ -6,7 +6,7 @@
 |------|-----|
 | 需求编号 | REQ-0232 |
 | 所属 Feature | [AGENT_RUNTIME](../feature/AGENT_RUNTIME.md) |
-| 所属 Plan | [AGENT_SESSION_DETAIL_REDESIGN_PLAN](../plan/AGENT_SESSION_DETAIL_REDESIGN_PLAN.md) |
+| 所属 Plan | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) |
 | 所属项目 | Seagull |
 | Agent Name | B0005（lead） |
 | Agent Session | （待 agent-session-recording 记录） |
