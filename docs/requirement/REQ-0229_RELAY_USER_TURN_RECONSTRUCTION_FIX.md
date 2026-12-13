@@ -42,7 +42,8 @@ REQ-0228 在 relay 路径用「末位 user 内容」重建 user 轨迹。但实�
 - [ ] 工具结果不再以 `role=user` 落库；`metadata.relayTurn` == 真实用户轮数。
 - [ ] `tool_result` 在 `agent_parts`（type `tool_result`）可见，挂到对应 assistant 消息。
 - [ ] `metadata.relayLastUser` 只记录真实 user 文本。
-- [ ] 单测覆盖：anthropic-messages 协议下「真实 user + system-reminder + tool_result」混合请求体 → 只识别真实 user；tool_result 不触发 turn 自增。
+- [ ] 模型思考（reasoning/thinking）落到 `agent_parts`（type `reasoning`），前端轨迹视图可见。
+- [ ] 单测覆盖：anthropic-messages 协议下「真实 user + system-reminder + tool_result」混合请求体 → 只识别真实 user；tool_result 不触发 turn 自增；thinking 块落 reasoning part。
 
 ## 3. 技术方案摘要
 

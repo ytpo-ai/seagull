@@ -273,6 +273,7 @@ session（= agent_sessions 一条）
 | `app/backend/apps/agents/src/modules/connectors/llm-proxy/llm-proxy.service.ts`（`relayNewUserContent`） | 从末位向前扫描时跳过 ① `<system-reminder>` 开头的 runtime-context 快照、② `Time sampled` 行、③ `tool_result` 块，只返回**真实 user 文本**；`tool_result` 单独返回给调用方，不当作 user | turn1 正文=`/bot-b0005 你好吗`；不再有工具结果被记成 user 轮 |
 | 同上（`rebuildRelayTurn` / `recordRelayAssistant`） | `tool_result` 落 `agent_parts`（type `tool_result`，挂到对应 assistant 消息，不 `$inc` turn）；`relayLastUser` 只记真实 user 文本 | `relayTurn` == 真实用户轮数；工具结果在 parts 可见 |
 | `app/backend/apps/agents/src/modules/connectors/llm-proxy/llm-proxy.service.spec.ts` | 单测：anthropic-messages 协议下「真实 user + system-reminder + tool_result」混合请求体 → 只识别真实 user；tool_result 不触发 turn 自增 | jest 通过 |
+| 同上（`relayAssistantFromRawText` + `recordRelayAssistant`） | 三协议解析器补 `reasoning` 提取（chat `reasoning_content` / responses `reasoning` / anthropic `thinking`+`thinking_delta`）；`recordRelayAssistant` 落 `reasoning` part | 模型思考在 parts 可见（type=reasoning） |
 
 ### 11.4 硬约束：消息轨迹页不可丢
 
