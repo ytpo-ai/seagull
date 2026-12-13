@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronDownIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import { MarkdownPreview } from '../../ui';
+import { ReasoningRow } from './ReasoningRow';
 import { ToolCallRow } from './ToolCallRow';
 import type { SessionToolCall, SessionTurn } from './derive';
 import { formatDuration } from './format';
@@ -60,9 +61,11 @@ export const ConversationView: React.FC<ConversationViewProps> = ({ turns }) => 
 
             {turn.trigger ? (
               <div className="flex justify-end">
-                <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-blue-600 px-4 py-2.5 text-sm leading-relaxed text-white shadow-sm">
-                  <p className="mb-0.5 text-[11px] font-medium text-blue-100">用户</p>
-                  <p className="whitespace-pre-wrap break-words">{turn.trigger}</p>
+                <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-blue-50 px-4 py-2.5 text-sm leading-relaxed text-blue-900 ring-1 ring-blue-200/60">
+                  <p className="mb-0.5 text-[11px] font-medium text-blue-400">用户</p>
+                  <div className="max-h-40 overflow-y-auto">
+                    <p className="whitespace-pre-wrap break-words">{turn.trigger}</p>
+                  </div>
                 </div>
               </div>
             ) : (
@@ -85,10 +88,7 @@ export const ConversationView: React.FC<ConversationViewProps> = ({ turns }) => 
                 {isOpen ? (
                   <div className="space-y-2 pl-2">
                     {reasoningTexts.map((text, index) => (
-                      <div key={index} className="rounded-lg border-l-2 border-slate-300 bg-slate-50 px-3 py-2">
-                        <p className="mb-1 text-[11px] font-medium text-slate-400">思考</p>
-                        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-600">{text}</p>
-                      </div>
+                      <ReasoningRow key={index} text={text} />
                     ))}
                     {toolCalls.map((toolCall) => (
                       <ToolCallRow key={toolCall.toolCallId} toolCall={toolCall} />
@@ -99,13 +99,11 @@ export const ConversationView: React.FC<ConversationViewProps> = ({ turns }) => 
             ) : null}
 
             <div className="flex justify-start">
-              <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-slate-100 px-4 py-3 text-sm leading-relaxed text-slate-800 shadow-sm">
-                {turn.reply ? (
-                  <MarkdownPreview source={turn.reply} />
-                ) : (
-                  <p className="text-slate-400">{turn.status === 'running' ? '…' : '（无回复）'}</p>
-                )}
-              </div>
+              {turn.reply ? (
+                <MarkdownPreview source={turn.reply} />
+              ) : (
+                <p className="text-slate-400">{turn.status === 'running' ? '…' : '（无回复）'}</p>
+              )}
             </div>
           </div>
         );

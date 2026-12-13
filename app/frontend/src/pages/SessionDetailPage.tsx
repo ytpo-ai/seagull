@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { ArrowLeftIcon, ArrowPathIcon, ClipboardDocumentIcon } from '@heroicons/react/24/outline';
+import { ArrowLeftIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useSessionState } from '../components/agent-detail/hooks/useSessionState';
 import { useAgentDetail } from '../components/agent-detail/hooks/useAgentDetail';
@@ -19,10 +19,6 @@ export const SessionDetailPage: React.FC = () => {
     setSelectedSessionId(sid);
   }, [sessionId, setSelectedSessionId]);
 
-  const sessionDetail = state.sessionDetailQuery.data;
-  const displaySessionId = (sessionDetail?.id || sessionId || '').trim();
-  const displaySessionIdTail = displaySessionId.length > 18 ? `...${displaySessionId.slice(-18)}` : displaySessionId;
-
   return (
     <div className="space-y-4">
       <button
@@ -35,25 +31,7 @@ export const SessionDetailPage: React.FC = () => {
 
       <div className="rounded-xl border border-slate-200/60 bg-white p-5 shadow-sm">
         <div className="flex items-center justify-between gap-4">
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-lg font-semibold text-slate-900">{agent?.name || 'Session 详情'}</h1>
-            <div className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500">
-              <span className="text-slate-400">Session ID</span>
-              <span className="max-w-[280px] truncate font-mono text-slate-700" title={displaySessionId || '-'}>
-                {displaySessionIdTail || '-'}
-              </span>
-              {displaySessionId ? (
-                <button
-                  onClick={() => state.copyText(displaySessionId)}
-                  className="rounded p-0.5 text-slate-400 transition-colors hover:bg-slate-200/70 hover:text-slate-600"
-                  title="复制 Session ID"
-                  aria-label="复制 Session ID"
-                >
-                  <ClipboardDocumentIcon className="h-3.5 w-3.5" />
-                </button>
-              ) : null}
-            </div>
-          </div>
+          <h1 className="min-w-0 flex-1 truncate text-lg font-semibold text-slate-900">{agent?.name || '会话详情'}</h1>
           <button
             onClick={() => state.sessionDetailQuery.refetch()}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50"

@@ -21,7 +21,6 @@ export const SessionDrawer: React.FC<SessionDrawerProps> = ({ state, agentId, ag
 
   const sessionDetail = state.sessionDetailQuery.data;
   const displaySessionId = (sessionDetail?.id || state.selectedSessionId || '').trim();
-  const displaySessionIdTail = displaySessionId.length > 18 ? `...${displaySessionId.slice(-18)}` : displaySessionId;
   const canOpenFullscreen = !!agentId && !!displaySessionId;
 
   return (
@@ -29,30 +28,14 @@ export const SessionDrawer: React.FC<SessionDrawerProps> = ({ state, agentId, ag
       <button
         className="absolute inset-0 bg-slate-900/20 backdrop-blur-sm"
         onClick={() => state.setIsSessionDrawerOpen(false)}
-        aria-label="关闭 Session 详情抽屉"
+        aria-label="关闭会话详情抽屉"
       />
-      <aside className="absolute right-0 top-0 h-full w-[96vw] max-w-4xl bg-white shadow-2xl ring-1 ring-slate-200/50">
+      <aside className="absolute right-0 top-0 h-full w-2/3 bg-white shadow-2xl ring-1 ring-slate-200/50">
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between border-b border-slate-200/60 px-6 py-4">
             <div className="min-w-0 flex-1 pr-4">
-              <p className="text-lg font-semibold text-slate-900">Session 详情</p>
+              <p className="text-lg font-semibold text-slate-900">会话详情</p>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1">
-                  <span className="text-slate-400">Session ID</span>
-                  <span className="max-w-[180px] truncate font-mono text-slate-700" title={displaySessionId || '-'}>
-                    {displaySessionIdTail || '-'}
-                  </span>
-                  {displaySessionId ? (
-                    <button
-                      onClick={() => state.copyText(displaySessionId)}
-                      className="rounded p-0.5 text-slate-400 transition-colors hover:bg-slate-200/70 hover:text-slate-600"
-                      title="复制 Session ID"
-                      aria-label="复制 Session ID"
-                    >
-                      <ClipboardDocumentIcon className="h-3.5 w-3.5" />
-                    </button>
-                  ) : null}
-                </span>
                 <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1">
                   <span className="mr-1 text-slate-400">Agent</span>
                   <span className="max-w-[180px] truncate text-slate-700" title={agentName || '-'}>
@@ -83,8 +66,8 @@ export const SessionDrawer: React.FC<SessionDrawerProps> = ({ state, agentId, ag
                   state.sessionListQuery.refetch();
                 }}
                 className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
-                aria-label="刷新 Session 内容"
-                title="刷新 Session 内容"
+                aria-label="刷新会话内容"
+                title="刷新会话内容"
               >
                 <ArrowPathIcon className={`h-5 w-5 ${state.sessionDetailQuery.isFetching ? 'animate-spin' : ''}`} />
               </button>

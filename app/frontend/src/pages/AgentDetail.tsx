@@ -31,7 +31,7 @@ type TabKey = 'basic' | 'session' | 'log' | 'memo';
 
 const TAB_LABEL: Record<TabKey, string> = {
   basic: '基础信息',
-  session: 'Session',
+  session: '会话',
   log: '日志',
   memo: '备忘录',
 };

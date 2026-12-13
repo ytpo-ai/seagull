@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ReasoningRow } from './ReasoningRow';
 import { ToolCallRow } from './ToolCallRow';
 import type { TrajectoryKind, TrajectoryRecord } from './derive';
 import { formatDuration } from './format';
@@ -135,6 +136,27 @@ export const TrajectoryView: React.FC<TrajectoryViewProps> = ({ trajectory }) =>
                             </span>
                           </div>
                           <ToolCallRow toolCall={record.toolCall} />
+                        </div>
+                      );
+                    }
+
+                    if (record.kind === 'reasoning') {
+                      return (
+                        <div
+                          key={record.id}
+                          id={`ledger-${record.id}`}
+                          className={isFocused ? 'rounded-lg ring-2 ring-primary-300' : 'rounded-lg'}
+                        >
+                          <div className="mb-1 flex items-center gap-2 px-1 text-[11px] text-slate-400">
+                            <span className={`h-2 w-2 rounded-full ${meta.dotClass}`} />
+                            <span>
+                              第 {record.turn} 轮{record.stepIndex !== null ? ` · 步骤 ${record.stepIndex}` : ''}
+                            </span>
+                            <span className="ml-auto shrink-0 text-xs tabular-nums text-slate-500">
+                              {formatDuration(record.durationMs)}
+                            </span>
+                          </div>
+                          <ReasoningRow text={record.label} />
                         </div>
                       );
                     }

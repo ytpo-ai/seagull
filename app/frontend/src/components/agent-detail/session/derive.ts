@@ -79,6 +79,7 @@ export interface SessionSummary {
   toolCalls: number;
   inputTokens: number;
   outputTokens: number;
+  reasoningTokens: number;
   totalTokens: number;
   cacheRead: number;
   cacheWrite: number;
@@ -441,6 +442,7 @@ export const deriveSessionSummary = (
     toolCalls: turns.reduce((acc, turn) => acc + turn.toolCallCount, 0),
     inputTokens,
     outputTokens,
+    reasoningTokens,
     totalTokens,
     cacheRead,
     cacheWrite,
