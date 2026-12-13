@@ -54,7 +54,7 @@ Agent 详情页 Session 详情当前是「消息卡片堆叠」（`SessionDrawer
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0230_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0230_DEVELOPMENT.md) | 已创建 |
 
 ### 4.2 Fix 记录
 
