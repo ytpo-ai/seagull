@@ -9,11 +9,11 @@
 | 所属 Plan | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) |
 | 所属项目 | Seagull |
 | Agent Name | B0005（lead） |
-| Agent Session | （待 agent-session-recording 记录） |
-| 关联 Commit | `f15c5d2e docs(plan): REQ-0232 Session 详情轨迹数据修复（relay step号/回复/计时）` |
+| Agent Session | session-5216f945-a6b7-47d8-8aee-f6a6ffea167c |
+| 关联 Commit | `f15c5d2e docs(plan): REQ-0232 Session 详情轨迹数据修复（relay step号/回复/计时）`；`b13ef3bd fix(frontend): derive.ts 防御（回复过滤/stepIndex 重排/轨迹瞬时标记，REQ-0232）` |
 | 状态 | draft |
 | 创建日期 | 2026-12-13 |
-| 最后更新 | 2026-12-13 |
+| 最后更新 | 2026-12-14 |
 
 ## 2. 需求描述
 
@@ -61,7 +61,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0232_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0232_DEVELOPMENT.md) | 后端已完成（PLAN-0296/fix，commit `1032c839`）/ 前端 derive.ts 防御已完成（PLAN-0297，commit `b13ef3bd`） |
 
 ### 4.2 Fix 记录
 
@@ -73,3 +73,4 @@
 
 - ③（概览图缺思考/输入）依赖 relay 记录真实事件时间戳，属 PLAN-0296 遗留的计时缺口；若上游无事件时间，至少用接收顺序时间戳兜底，先保证「有块可画」。
 - 本次修复不改 `agent_messages`/`agent_parts` schema，只改 relay 路径写入逻辑与前端派生。
+- 前端 `derive.ts` 防御（3 处）已在 `PLAN-0297/feat/agent-session-detail-redesign` 分支落地（commit `b13ef3bd`）：`buildStep.reply` 过滤回退正文、`buildTurn` stepIndex 全 0 重排、`deriveTrajectory` user 瞬时标记 + 时长块门控。
