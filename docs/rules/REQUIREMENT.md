@@ -87,9 +87,10 @@ REQ-0024_ROCK_LOCAL_LOOP.md
 - **development 文档**：指向 `docs/development/REQ-<NNNN>_DEVELOPMENT.md`
 - **fix 文档列表**：指向 `docs/fix/` 下的修复记录
 
-### 4.3 Session 关联
+### 4.3 Session 与 Commit 关联
 
-- **Agent Session**（可选）：记录产出该需求的 Agent 会话标识，便于回溯讨论上下文；写入方式见 `docs/skill/agent-session-recording.md`
+- **Agent Session**（必填）：记录产出该需求的 Agent 会话标识，便于回溯讨论上下文；用 `agent-session-recording` skill 获取 session id
+- **关联 Commit**（必填）：记录 requirement 创建提交的 `<hash> <subject>`（见 `docs/rules/GIT_WORKFLOW.MD` §5.3）
 
 ## 5. 文档内容要求
 
@@ -127,3 +128,4 @@ REQ-0024_ROCK_LOCAL_LOOP.md
 - [ ] 新建 requirement 时，是否已在对应 plan 文档中关联？
 - [ ] development 完成后，是否已更新 requirement 状态？
 - [ ] fix 完成后，是否已在 requirement 的 fix 列表中追加？
+- [ ] requirement 文档是否已回填「关联 Commit」（`<hash> <subject>`）？

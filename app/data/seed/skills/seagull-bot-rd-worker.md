@@ -10,7 +10,7 @@ tags:
   - default-active
 metadata:
   author: opencode
-  version: "0.1.0"
+  version: "0.2.0"
   language: zh-CN
   applies_to:
     - connector
@@ -65,6 +65,11 @@ metadata:
 一个 plan 通常对应**一个开发 task**；只有「可独立验收」的多个子交付物才拆成多个 task。task 数量超过 3 个说明 plan 粒度过大，先拆 plan。
 
 > 文档登记（若在 seagull 仓库内工作）：plan 登记全局编号 `PLAN-<NNNN>`、requirement 文档登记 `REQ-<NNNN>`。**优先调 `builtin.work.number.reserve`（`{ kind: 'plan'|'requirement', count?, init? }`，按自己绑定项目原子分配）；无该工具时回退从对应 `_INDEX.md` 取下一个编号。**文档层面的 requirement 仍按 `docs/rules/REQUIREMENT.md` 维护**——这只影响 `docs/requirement/` 里的文档，与 work queue 数据无关（见 §4：work queue 只建 task）。
+
+### 3.1 文档落盘约定（sessionid + commit 必记录）
+
+- **Agent Session 必填**：创建/更新 plan、requirement 等文档时，用 `agent-session-recording` skill 获取当前会话标识（`Agent Name` + `Agent Session`），写入「基本信息」；session id 取不到时注明原因，不臆造。
+- **commit 关联到文档**：plan / requirement 文档 commit 后，用 `git log -1 --oneline` 取 `<hash> <subject>` 回填到文档「基本信息」的「关联 Commit」字段；development / fix 文档需记录对应代码提交清单（见 `docs/rules/GIT_WORKFLOW.MD`）。
 
 ## 4. 步骤三：create task（关键）
 

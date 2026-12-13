@@ -9,16 +9,22 @@
 | 所属 Feature | [<FEATURE_NAME>](../feature/<MODULE>.md) |
 | 所属 Plan | [<PLAN_NAME>](../plan/<PLAN_FILE>.md) |
 | 所属项目 | <!-- 可填多个项目，用 + 分隔（如 Seagull + Rock），可选 --> |
-| Agent Name | <!-- 当前 Agent 工具标识，写入方式见 docs/skill/agent-session-recording.md --> |
-| Agent Session | <!-- 执行开发的 会话标识（session id），写入方式见 docs/skill/agent-session-recording.md，可选 --> |
+| Agent Name | <!-- 当前 Agent 工具标识，用 agent-session-recording skill 获取 --> |
+| Agent Session | <!-- 执行开发的 会话标识（session id），用 agent-session-recording skill 获取，必填 --> |
 | 开发日期 | YYYY-MM-DD |
 | 状态 | 进行中 / 已完成 |
 
-## 2. 实现摘要
+## 2. Commit 记录
+
+| Commit | 说明 |
+|--------|------|
+| `<hash>` | <!-- 代码提交说明（subject），按提交顺序列全 --> |
+
+## 3. 实现摘要
 
 <!-- 概括本次开发做了什么，核心思路 -->
 
-## 3. 代码改动点
+## 4. 代码改动点
 
 ### 后端
 
@@ -38,18 +44,18 @@
 |------|------|
 | <!-- collection/field --> | <!-- 说明 --> |
 
-## 4. 验证结果
+## 5. 验证结果
 
 - [ ] 单元测试通过
 - [ ] Lint / TypeCheck 通过
 - [ ] 功能验证通过
 - 验证说明：
 
-## 5. 踩坑记录
+## 6. 踩坑记录
 
 <!-- 开发过程中遇到的问题和解决方式，供后续参考 -->
 
-## 6. 关联 Fix
+## 7. 关联 Fix
 
 <!-- 开发完成后产生的修复记录 -->
 

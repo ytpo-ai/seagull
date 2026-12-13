@@ -249,6 +249,19 @@ Review Session (主工作目录, main 分支)
 | 紧急 hotfix | 可选，视复杂度 |
 | 多个 plan 并行 | 每个 plan 一个 worktree |
 
+### 5.3 commit 关联到文档（追溯）
+
+每个环节的 commit 必须回填到对应文档，保证「文档 ↔ commit」双向可追溯：
+
+| 环节 | 记录到哪 | 记录内容 |
+|---|---|---|
+| plan / requirement 创建提交 | plan / requirement 文档「基本信息」的「关联 Commit」字段 | `<hash> <subject>` |
+| development 代码提交 | development 文档「Commit 记录」表 | 每个代码 commit 的 `<hash> <subject>` + 一句话说明 |
+| fix 提交 | fix 文档「基本信息」的「关联 Commit」字段 | `<hash> <subject>` |
+
+- commit 后回填：`git log -1 --oneline`（或 `git rev-parse --short HEAD`）取 `<hash> <subject>`。
+- 一个 requirement 可能有多个代码 commit，development 文档按提交顺序列全。
+
 ---
 
 ## 6. .gitattributes 规范

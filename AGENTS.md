@@ -85,7 +85,8 @@ Agent 必须维护一套**从 idea 到落地全程可追溯**的文档系统，�
 
 - 全部文档维护规则统一见 `docs/rules/INDEX.md`。**开始任何工作前，必须先阅读并按其约束执行**（规则文档索引、Session ID 记录、项目知识缓存、文档体系全景、开发前阅读功能文档、Daily Log 要求等）。
 - 文档中心导航见 `docs/README.md`；Endpoint 优先级提示见 `docs/TIP.MD`。
-- 新建文档以对应目录 `_TEMPLATE.md` 为骨架；「基本信息」维护「内部编号 + Agent Name + Agent Session」。
+- 新建文档以对应目录 `_TEMPLATE.md` 为骨架；「基本信息」维护「内部编号 + Agent Name + Agent Session」（`Agent Session` **必填**，用 `agent-session-recording` skill 获取 session id）。
+- 各环节文档必须记录**关联 commit**：plan / requirement 创建提交、development 代码提交、fix 提交的 `<hash> <subject>` 都要回填到对应文档（见 `docs/rules/GIT_WORKFLOW.MD`）。
 - 生成/修改代码后，检查并更新相关文档（README、功能文档、API 文档、数据模型文档、dailylog、fix 文档等）；优先级：API/配置/部署 > 功能/用法 > 内部重构。
 - **plan 阶段产品文档维护**：新功能（以 2级功能为标准）→ 产出产品文档（`docs/product/`，描述如何设计到前端页面）并询问是否生成 UI 文档（`docs/product/ui/`）；旧功能优化 → 检查是否需要重新整理产品文档（详见 `docs/rules/PLAN.md`）。
 
@@ -120,6 +121,10 @@ Agent 必须维护一套**从 idea 到落地全程可追溯**的文档系统，�
 - [ ] 运行测试与质量检查（见职责五）
 - [ ] 不提交敏感信息（`.env`、API Keys、密码、私钥等）
 - [ ] 优先 `git add <具体文件>`，避免误提交
+
+提交后：
+
+- [ ] 把 commit 的 `<hash> <subject>` 回填到相关文档（plan / requirement / development / fix）的「关联 Commit」字段（见 `docs/rules/GIT_WORKFLOW.MD` §5）
 
 ## 职责四：项目设计规则约束
 

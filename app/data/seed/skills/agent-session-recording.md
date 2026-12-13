@@ -1,9 +1,15 @@
 ---
 name: agent-session-recording
 description: 文档 Session ID 记录技能。创建/更新文档时，将当前 Agent 会话标识（Agent Name + Agent Session）写入「基本信息」，跨 Agent 工具通用（DSH / OpenCode / 未来其他工具）。
+tags:
+  - session-id
+  - agent-name
+  - doc-metadata
+  - cross-agent
+  - traceability
 metadata:
   author: dsh
-  version: "1.0.0"
+  version: "1.1.0"
   language: zh-CN
   applies_to:
     - requirement
@@ -15,13 +21,8 @@ metadata:
     - feature
     - fix
     - dailylog
-  tags:
-    - session-id
-    - agent-name
-    - doc-metadata
-    - cross-agent
-    - traceability
   risk_level: low
+  builtinForAllBots: true
 ---
 
 # Agent Session Recording（文档 Session ID 记录）
@@ -40,7 +41,7 @@ metadata:
 1. Agent 的 **session id 不会注入模型上下文**，只能通过 shell 工具读取环境变量获取。
 2. 「基本信息」统一维护两个字段，且 `Agent Name` 写在 `Agent Session` **之前**：
    - **Agent Name**：当前 harness / Agent 工具标识（如 `dsh`、`opencode`、未来新增工具名）。
-   - **Agent Session**：当前会话标识（session id）；取不到时留空，不臆造。
+   - **Agent Session**：当前会话标识（session id）；**必填**，优先用 shell 读环境变量获取；确实取不到时才留空并说明原因，不臆造。
 3. 各文档类型的「基本信息」规则不同，但都遵循统一结构：`内部编号/文档标识 + Agent Name + Agent Session`。
 4. 文档模板统一命名为 `_TEMPLATE.md`；新建文档以对应目录 `_TEMPLATE.md` 为骨架。
 
@@ -72,6 +73,6 @@ metadata:
 
 ## 5. 异常与幂等
 
-- 取不到 session id：`Agent Session` 留空，仅记录 `Agent Name`。
+- 取不到 session id：`Agent Session` 留空，仅记录 `Agent Name`，并在文档注明「未获取到 session id」。
 - 未知 harness：`Agent Name` 记 `unknown`，在 §3 补充该工具映射后重新执行。
 - 同一文档多次写入以最新一次为准，不重复追加。

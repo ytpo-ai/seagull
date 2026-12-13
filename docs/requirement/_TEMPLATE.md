@@ -8,8 +8,9 @@
 | 所属 Feature | [<FEATURE_NAME>](../feature/<MODULE>.md) |
 | 所属 Plan | [<PLAN_NAME>](../plan/<PLAN_FILE>.md) |
 | 所属项目 | <!-- 可填多个项目，用 + 分隔（如 Seagull + Rock），可选 --> |
-| Agent Name | <!-- 当前 Agent 工具标识，写入方式见 docs/skill/agent-session-recording.md --> |
-| Agent Session | <!-- 产出该需求的 会话标识（session id），写入方式见 docs/skill/agent-session-recording.md，可选 --> |
+| Agent Name | <!-- 当前 Agent 工具标识，用 agent-session-recording skill 获取 --> |
+| Agent Session | <!-- 产出该需求的 会话标识（session id），用 agent-session-recording skill 获取，必填 --> |
+| 关联 Commit | <!-- requirement 创建提交 `<hash> <subject>`，必填（commit 后回填） --> |
 | 状态 | draft / in-progress / in-review / done / blocked |
 | 创建日期 | YYYY-MM-DD |
 | 最后更新 | YYYY-MM-DD |

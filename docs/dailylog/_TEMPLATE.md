@@ -8,8 +8,8 @@
 |------|-----|
 | 内部编号 | `YYYY-MM-DD`（日期即标识） |
 | 所属项目 | <!-- 可填多个项目，用 + 分隔（如 Seagull + Rock），可选 --> |
-| Agent Name | <!-- 当前 Agent 工具标识，写入方式见 docs/skill/agent-session-recording.md --> |
-| Agent Session | <!-- 当日 会话标识（session id），写入方式见 docs/skill/agent-session-recording.md，可选 --> |
+| Agent Name | <!-- 当前 Agent 工具标识，用 agent-session-recording skill 获取 --> |
+| Agent Session | <!-- 当日 会话标识（session id），用 agent-session-recording skill 获取，必填 --> |
 
 **完成事项**
 

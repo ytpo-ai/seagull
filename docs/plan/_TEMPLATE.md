@@ -7,8 +7,9 @@
 | 内部编号 | PLAN-<NNNN>（全局唯一编号，从 `docs/plan/_INDEX.md` 读取下一个） |
 | 所属 Feature | [<FEATURE_NAME>](../feature/<MODULE>.md) |
 | 所属项目 | <!-- 可填多个项目，用 + 分隔（如 Seagull + Rock），可选 --> |
-| Agent Name | <!-- 当前 Agent 工具标识，写入方式见 docs/skill/agent-session-recording.md --> |
-| Agent Session | <!-- 产出该 plan 的 会话标识（session id），写入方式见 docs/skill/agent-session-recording.md，可选 --> |
+| Agent Name | <!-- 当前 Agent 工具标识，用 agent-session-recording skill 获取 --> |
+| Agent Session | <!-- 产出该 plan 的 会话标识（session id），用 agent-session-recording skill 获取，必填 --> |
+| 关联 Commit | <!-- plan / requirement 创建提交 `<hash> <subject>`，必填（commit 后回填） --> |
 | 状态 | draft / approved / in-progress / done |
 | 优先级 | low / medium / high / critical |
 | 创建日期 | YYYY-MM-DD |

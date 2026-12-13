@@ -7,8 +7,8 @@
 | 内部编号 | `<1级>_<2级>`（文件名即标识，如 `agent_skill`） |
 | 所属 1 级模块 | `<module>` |
 | 所属项目 | <!-- 可填多个项目，用 + 分隔（如 Seagull + Rock），可选 --> |
-| Agent Name | <!-- 当前 Agent 工具标识，写入方式见 docs/skill/agent-session-recording.md --> |
-| Agent Session | <!-- 产出/更新本文档的 会话标识（session id），写入方式见 docs/skill/agent-session-recording.md，可选 --> |
+| Agent Name | <!-- 当前 Agent 工具标识，用 agent-session-recording skill 获取 --> |
+| Agent Session | <!-- 产出/更新本文档的 会话标识（session id），用 agent-session-recording skill 获取，必填 --> |
 | 状态 | draft / in-progress / done |
 | 创建日期 | YYYY-MM-DD |
 | 最后更新 | YYYY-MM-DD |
