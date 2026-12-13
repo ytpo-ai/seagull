@@ -6,6 +6,7 @@ export * from './LogTab';
 export * from './SessionTab';
 export * from './HandoverTab';
 export * from './SessionDrawer';
+export * from './session/SessionDetailPanel';
 export * from './MemoDetailModal';
 export * from './MemoEditorModal';
 export * from './hooks/useAgentDetail';

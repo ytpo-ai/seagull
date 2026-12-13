@@ -227,7 +227,7 @@ export const SessionTab: React.FC<SessionTabProps> = ({ agentId, agentName, exte
         )}
       </div>
 
-      <SessionDrawer state={state} agentName={agentName} />
+      <SessionDrawer state={state} agentId={agentId} agentName={agentName} />
     </>
   );
 };

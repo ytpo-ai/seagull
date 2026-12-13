@@ -1,9 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from 'react-query';
 import { AGENT_DETAIL_QUERY_KEYS, DEFAULT_SESSION_PAGE_SIZE } from '../constants';
-import { agentService, AgentRuntimeSession, AgentRuntimeSessionMessage } from '../../../services/agentService';
+import { agentService, AgentRuntimeSession } from '../../../services/agentService';
+import { deriveSessionSummary, deriveSessionTurns, deriveTrajectory } from '../session/derive';
 
-export const useSessionState = (agentId: string) => {
+interface UseSessionStateOptions {
+  /** 是否启用会话列表查询（独立全屏页可关闭，仅查详情）。默认 true。 */
+  list?: boolean;
+}
+
+export const useSessionState = (agentId: string, options?: UseSessionStateOptions) => {
+  const withList = options?.list !== false;
+
   const [sessionKeyword, setSessionKeyword] = useState('');
   const [sessionSource, setSessionSource] = useState('');
   const [sessionIdInput, setSessionIdInput] = useState('');
@@ -11,10 +19,6 @@ export const useSessionState = (agentId: string) => {
   const [selectedSessionId, setSelectedSessionId] = useState('');
   const [isSessionDrawerOpen, setIsSessionDrawerOpen] = useState(false);
   const [sessionCopyNotice, setSessionCopyNotice] = useState('');
-  const [expandedSessionMessageIds, setExpandedSessionMessageIds] = useState<Record<string, boolean>>({});
-  const [expandedSessionRawInfoIds, setExpandedSessionRawInfoIds] = useState<Record<string, boolean>>({});
-  const [expandedSessionPartsIds, setExpandedSessionPartsIds] = useState<Record<string, boolean>>({});
-  const [expandedSessionPartContentIds, setExpandedSessionPartContentIds] = useState<Record<string, boolean>>({});
 
   const sessionListQuery = useQuery(
     AGENT_DETAIL_QUERY_KEYS.sessions(agentId, sessionKeyword, sessionPage, sessionSource),
@@ -27,7 +31,7 @@ export const useSessionState = (agentId: string) => {
         page: sessionPage,
         pageSize: DEFAULT_SESSION_PAGE_SIZE,
       }),
-    { enabled: !!agentId, keepPreviousData: true },
+    { enabled: !!agentId && withList, keepPreviousData: true },
   );
 
   const sessionDetailQuery = useQuery(
@@ -48,47 +52,14 @@ export const useSessionState = (agentId: string) => {
     setSelectedSessionId(sessions[0].id);
   }, [sessions, selectedSessionId]);
 
-  const groupedSessionMessages = useMemo(() => {
-    const rows = sessionDetailQuery.data?.messages || [];
-    const groups = new Map<string, AgentRuntimeSessionMessage[]>();
+  const turns = useMemo(
+    () => deriveSessionTurns(sessionDetailQuery.data?.messages, sessionDetailQuery.data?.parts),
+    [sessionDetailQuery.data],
+  );
 
-    const toTimestamp = (message: AgentRuntimeSessionMessage): number => {
-      if (!message.timestamp) return Number.NaN;
-      const parsed = new Date(message.timestamp).getTime();
-      return Number.isNaN(parsed) ? Number.NaN : parsed;
-    };
+  const summary = useMemo(() => deriveSessionSummary(turns, sessionDetailQuery.data), [turns, sessionDetailQuery.data]);
 
-    const compareMessageOrder = (a: AgentRuntimeSessionMessage, b: AgentRuntimeSessionMessage): number => {
-      const turnDelta = (a.turn ?? 0) - (b.turn ?? 0);
-      if (turnDelta !== 0) return turnDelta;
-
-      const stepDelta = (a.stepIndex ?? 0) - (b.stepIndex ?? 0);
-      if (stepDelta !== 0) return stepDelta;
-
-      const sequenceDelta = (a.sequence ?? 0) - (b.sequence ?? 0);
-      if (sequenceDelta !== 0) return sequenceDelta;
-
-      const at = toTimestamp(a);
-      const bt = toTimestamp(b);
-      if (Number.isFinite(at) && Number.isFinite(bt) && at !== bt) return at - bt;
-      if (Number.isFinite(at) && !Number.isFinite(bt)) return -1;
-      if (!Number.isFinite(at) && Number.isFinite(bt)) return 1;
-
-      return 0;
-    };
-
-    rows.forEach((message) => {
-      const turn = message.turn ?? 0;
-      const key = `turn-${turn}`;
-      const list = groups.get(key) || [];
-      list.push(message);
-      groups.set(key, list);
-    });
-
-    return Array.from(groups.entries())
-      .map(([key, messages]) => ({ key, turn: messages[0]?.turn ?? 0, messages: [...messages].sort(compareMessageOrder) }))
-      .sort((a, b) => a.turn - b.turn);
-  }, [sessionDetailQuery.data?.messages]);
+  const trajectory = useMemo(() => deriveTrajectory(turns), [turns]);
 
   const copyText = async (text: string): Promise<boolean> => {
     if (!text) return false;
@@ -170,19 +141,13 @@ export const useSessionState = (agentId: string) => {
     setIsSessionDrawerOpen,
     sessionCopyNotice,
     setSessionCopyNotice,
-    expandedSessionMessageIds,
-    setExpandedSessionMessageIds,
-    expandedSessionRawInfoIds,
-    setExpandedSessionRawInfoIds,
-    expandedSessionPartsIds,
-    setExpandedSessionPartsIds,
-    expandedSessionPartContentIds,
-    setExpandedSessionPartContentIds,
     sessionListQuery,
     sessionDetailQuery,
     sessions,
     totalSessionPages,
-    groupedSessionMessages,
+    turns,
+    summary,
+    trajectory,
     copyText,
     buildSessionClipboardText,
     handleCopySessionContent,
