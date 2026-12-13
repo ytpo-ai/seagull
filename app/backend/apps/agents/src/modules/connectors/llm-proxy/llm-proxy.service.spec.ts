@@ -617,6 +617,61 @@ describe('LlmProxyService（全协议直通）', () => {
 
 
 
+  it('relay 路径：assistant stepIndex 按轮递增且换轮重置，无正文不回退 [工具调用]，part 带计时', async () => {
+    const messages: any[] = [];
+    const parts: any[] = [];
+    const sessionState: { metadata: Record<string, any> } = { metadata: {} };
+    const service = buildService({
+      agentMessageModel: { create: async (doc: any) => { messages.push(doc); return doc; }, aggregate: async () => [] },
+      agentPartModel: { create: async (doc: any) => { parts.push(doc); return doc; }, findOne: () => ({ lean: () => ({ exec: async () => null }) }) },
+      agentSessionModel: {
+        findOne: () => ({ lean: () => ({ exec: async () => sessionState }) }),
+        findOneAndUpdate: (_q: any, update: any) => {
+          if (update?.$inc?.['metadata.relayTurn']) sessionState.metadata.relayTurn = (sessionState.metadata.relayTurn ?? 0) + update.$inc['metadata.relayTurn'];
+          if (update?.$inc?.['metadata.relayStep']) sessionState.metadata.relayStep = (sessionState.metadata.relayStep ?? 0) + update.$inc['metadata.relayStep'];
+          if (update?.$set?.['metadata.relayLastUser'] !== undefined) sessionState.metadata.relayLastUser = update.$set['metadata.relayLastUser'];
+          if (update?.$set?.['metadata.relayStep'] !== undefined) sessionState.metadata.relayStep = update.$set['metadata.relayStep'];
+          return { lean: () => ({ exec: async () => ({ metadata: sessionState.metadata }) }), exec: async () => ({ metadata: sessionState.metadata }) };
+        },
+        updateOne: () => ({ exec: async () => undefined }),
+      },
+      proxyService: {
+        passthrough: async () => ({
+          ok: true,
+          status: 200,
+          headers: {},
+          body: null,
+          text: async () => JSON.stringify({
+            id: 'chatcmpl-1',
+            choices: [{ index: 0, message: { role: 'assistant', content: '', tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'bash', arguments: '{"cmd":"ls"}' } }] }, finish_reason: 'tool_calls' }],
+            usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+          }),
+        }),
+      },
+    });
+
+    const provenance = { relaySource: 'llm-relay', rockSessionId: 'relay-step-1', relayed: true, agentBotId: 'agent-1' } as any;
+    // 第 1 轮两次 assistant 调用（首次提问 + 工具续跑）
+    await service.completeForBot('employee-a', 'agent-1', { messages: [{ role: 'user', content: 'A' }] }, provenance);
+    await service.completeForBot('employee-a', 'agent-1', { messages: [{ role: 'user', content: 'A' }, { role: 'assistant', content: '' }, { role: 'tool', content: 'r' }] }, provenance);
+    // 第 2 轮一次 assistant 调用
+    await service.completeForBot('employee-a', 'agent-1', { messages: [{ role: 'user', content: 'A' }, { role: 'assistant', content: '' }, { role: 'user', content: 'B' }] }, provenance);
+
+    const assistantMsgs = messages.filter((m) => m.role === 'assistant');
+    expect(assistantMsgs).toHaveLength(3);
+    expect(assistantMsgs.map((m) => m.stepIndex)).toEqual([1, 2, 1]);
+    // 无正文不回退 [工具调用]
+    expect(assistantMsgs[0].content).toBe('');
+    expect(assistantMsgs[0].finish).toBe('tool-calls');
+
+    const callParts = parts.filter((p) => p.type === 'tool_call');
+    expect(callParts).toHaveLength(3);
+    expect(callParts[0].messageId).toBe(assistantMsgs[0].id);
+    expect(callParts[0].startedAt).toBeInstanceOf(Date);
+    expect(callParts[0].endedAt).toBeInstanceOf(Date);
+    expect(callParts[0].endedAt.getTime()).toBeGreaterThanOrEqual(callParts[0].startedAt.getTime());
+  });
+
   it('非 relay 路径（relaySource=llm-adapter）：不重建消息', async () => {
     const messages: any[] = [];
     const service = buildService({

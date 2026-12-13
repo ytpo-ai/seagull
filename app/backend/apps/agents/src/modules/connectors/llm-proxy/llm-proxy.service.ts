@@ -380,7 +380,7 @@ export class LlmProxyService {
 
     // relay 路径：无 connector-event 上报，从直通响应补落 assistant 轨迹。
     if (ctx.provenance?.relaySource === 'llm-relay' && turn.turn !== undefined) {
-      await this.recordRelayAssistant(ctx, turn, rawText, protocol, tokens, cost);
+      await this.recordRelayAssistant(ctx, turn, rawText, protocol, tokens, cost, startedAt, Date.now());
     }
 
     this.logger.log(
@@ -469,7 +469,7 @@ export class LlmProxyService {
     const updated = await this.agentSessionModel
       .findOneAndUpdate(
         { id: sessionId },
-        { $inc: { 'metadata.relayTurn': 1 }, $set: { 'metadata.relayLastUser': newUser, lastActiveAt: new Date() } },
+        { $inc: { 'metadata.relayTurn': 1 }, $set: { 'metadata.relayLastUser': newUser, 'metadata.relayStep': 0, lastActiveAt: new Date() } },
         { new: true },
       )
       .lean()
@@ -495,7 +495,7 @@ export class LlmProxyService {
     return turn;
   }
 
-  /** relay 路径（`relaySource==='llm-relay'`）的 assistant 轨迹重建：正文 + 工具调用 parts。 */
+  /** relay 路径（`relaySource==='llm-relay'`）的 assistant 轨迹重建：正文 + 工具调用 parts（step 号递增、part 计时）。 */
   private async recordRelayAssistant(
     ctx: PassthroughPipeline,
     turn: PassthroughTurnContext,
@@ -503,12 +503,15 @@ export class LlmProxyService {
     protocol: WireProtocol,
     tokens: { input: number; output: number; total: number; cacheRead?: number; cacheWrite?: number } | undefined,
     cost: number | undefined,
+    startedAt: number,
+    endedAt: number,
   ): Promise<void> {
     const { text, toolCalls, reasoning } = relayAssistantFromRawText(protocol, rawText);
     if (!text.trim() && toolCalls.length === 0 && !reasoning.trim()) return;
 
-    const messageId = randomUUID();
     const turnNo = turn.turn ?? 0;
+    const stepIndex = await this.nextRelayStep(turn.sessionId);
+    const messageId = randomUUID();
     await this.agentMessageModel.create({
       id: messageId,
       runId: `relay-${turn.sessionId}`,
@@ -516,10 +519,10 @@ export class LlmProxyService {
       sessionId: turn.sessionId,
       role: 'assistant',
       sequence: turnNo * 1_000_000 + 2,
-      content: buildRelayAssistantContent(text, toolCalls),
+      content: buildRelayAssistantContent(text),
       status: 'completed',
       turn: turnNo,
-      stepIndex: 0,
+      stepIndex,
       tokens,
       ...(typeof cost === 'number' && Number.isFinite(cost) ? { cost } : {}),
       finish: toolCalls.length > 0 ? 'tool-calls' : 'stop',
@@ -533,7 +536,7 @@ export class LlmProxyService {
     } as unknown as AgentMessage);
     await this.appendMessageId(turn.sessionId, messageId);
 
-    // 模型思考（reasoning/thinking）：落 reasoning part，供前端轨迹视图展示（REQ-0229）。
+    // 模型思考（reasoning/thinking）：落 reasoning part，供前端轨迹视图展示（REQ-0229）；带计时（REQ-0232）。
     if (reasoning.trim()) {
       await this.agentPartModel.create({
         id: randomUUID(),
@@ -544,6 +547,8 @@ export class LlmProxyService {
         status: 'completed',
         content: reasoning.trim(),
         turn: turnNo,
+        startedAt: new Date(startedAt),
+        endedAt: new Date(endedAt),
         metadata: { source: 'llm-proxy', type: 'assistant.reasoning' },
         timestamp: new Date(),
       } as unknown as AgentPart);
@@ -561,10 +566,26 @@ export class LlmProxyService {
         ...(call.id ? { toolCallId: call.id } : {}),
         input: parseRelayArguments(call.arguments),
         turn: turnNo,
+        startedAt: new Date(startedAt),
+        endedAt: new Date(endedAt),
         metadata: { source: 'llm-proxy', type: 'assistant.message' },
         timestamp: new Date(),
       } as unknown as AgentPart);
     }
+  }
+
+  /** relay 路径 step 计数：session 上原子自增 `metadata.relayStep`，返回本轮第几步（1-based，换轮时由 `rebuildRelayTurn` 重置）。 */
+  private async nextRelayStep(sessionId: string): Promise<number> {
+    const updated = await this.agentSessionModel
+      .findOneAndUpdate(
+        { id: sessionId },
+        { $inc: { 'metadata.relayStep': 1 } },
+        { new: true },
+      )
+      .lean()
+      .exec();
+    const step = toNum((updated?.metadata as Record<string, unknown> | undefined)?.relayStep);
+    return step > 0 ? step : 1;
   }
 
   /** relay 路径（`relaySource==='llm-relay'`）的工具结果重建（REQ-0229）：挂到对应 assistant 消息的 tool_call part。 */
@@ -599,6 +620,9 @@ export class LlmProxyService {
         toolCallId: result.toolUseId,
         ...(result.isError ? { error: result.content } : { content: result.content }),
         ...(typeof callPart?.turn === 'number' ? { turn: callPart.turn } : { turn }),
+        // 往返计时：从对应 tool_call 结束到本次工具结果到达（REQ-0232）；旧 tool_call 无 endedAt 时回退当前时间。
+        startedAt: callPart?.endedAt ?? new Date(),
+        endedAt: new Date(),
         metadata: { source: 'llm-proxy', type: 'tool.result', relayed: true },
         timestamp: new Date(),
       } as unknown as AgentPart);
@@ -2243,18 +2267,9 @@ function compactRelayToolCalls(calls: RelayToolCall[]): RelayToolCall[] {
   return calls.filter((call): call is RelayToolCall => call !== undefined);
 }
 
-/** assistant 落库正文：优先正文，无正文回退展示工具调用，避免落空。 */
-function buildRelayAssistantContent(text: string, toolCalls: RelayToolCall[]): string {
-  const trimmed = text.trim();
-  if (trimmed) return trimmed;
-  const calls = toolCalls
-    .map((call) => {
-      const name = call.name.trim();
-      if (!name) return '';
-      return call.arguments ? `${name}\n${call.arguments}` : name;
-    })
-    .filter(Boolean);
-  return calls.length ? `[工具调用]\n${calls.join('\n')}` : '';
+/** assistant 落库正文：只保留正文；无正文返回空串（工具调用已在 `tool_call` parts，不再回退 `[工具调用]` 占位，REQ-0232）。 */
+function buildRelayAssistantContent(text: string): string {
+  return text.trim();
 }
 
 /** 解析工具参数 JSON 字符串；非 JSON 回退原始值。 */
