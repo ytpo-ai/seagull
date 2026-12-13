@@ -452,6 +452,124 @@ describe('LlmProxyService（全协议直通）', () => {
     expect(userMsgs[1].turn).toBe(2);
   });
 
+  it('anthropic relay：末位扫描跳过 runtime-context 快照，识别真实 user 输入', async () => {
+    const messages: any[] = [];
+    const sessionState: { metadata: Record<string, any> } = { metadata: {} };
+    const service = buildService({
+      agentMessageModel: { create: async (doc: any) => { messages.push(doc); return doc; }, aggregate: async () => [] },
+      agentPartModel: { create: async (doc: any) => doc, findOne: () => ({ lean: () => ({ exec: async () => null }) }) },
+      agentSessionModel: {
+        findOne: () => ({ lean: () => ({ exec: async () => sessionState }) }),
+        findOneAndUpdate: (_q: any, update: any) => {
+          if (update?.$inc?.['metadata.relayTurn']) sessionState.metadata.relayTurn = (sessionState.metadata.relayTurn ?? 0) + update.$inc['metadata.relayTurn'];
+          if (update?.$set?.['metadata.relayLastUser'] !== undefined) sessionState.metadata.relayLastUser = update.$set['metadata.relayLastUser'];
+          return { lean: () => ({ exec: async () => ({ metadata: sessionState.metadata }) }), exec: async () => ({ metadata: sessionState.metadata }) };
+        },
+        updateOne: () => ({ exec: async () => undefined }),
+      },
+      proxyService: {
+        passthrough: async () => ({
+          ok: true,
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+          body: null,
+          text: async () => JSON.stringify({ type: 'message', role: 'assistant', content: [{ type: 'text', text: '你好！' }] }),
+        }),
+      },
+    });
+
+    await service.completeForBotAnthropic(
+      'employee-a',
+      'agent-1',
+      {
+        messages: [
+          { role: 'user', content: '/bot-b0005 你好吗' },
+          { role: 'user', content: [{ type: 'text', text: '<system-reminder>\n会话信息快照...</system-reminder>' }] },
+          { role: 'user', content: [{ type: 'text', text: '<skill_content name="bot-b0005">身份与工作入口...</skill_content>' }] },
+          { role: 'user', content: [{ type: 'text', text: 'Time sampled while preparing turn 1, step 1: 2026-12-13T07:57:25+08:00' }] },
+        ],
+        max_tokens: 64,
+      },
+      { relaySource: 'llm-relay', rockSessionId: 'relay-anthropic-1', relayed: true, agentBotId: 'agent-1' },
+    );
+
+    const userMsg = messages.find((m) => m.role === 'user');
+    expect(userMsg).toBeTruthy();
+    expect(userMsg.content).toBe('/bot-b0005 你好吗');
+    expect(userMsg.turn).toBe(1);
+  });
+
+  it('anthropic relay：tool_result 落 part、不当作 user 轮、不自增 turn', async () => {
+    const messages: any[] = [];
+    const partStore: any[] = [];
+    const sessionState: { metadata: Record<string, any> } = { metadata: {} };
+    const service = buildService({
+      agentMessageModel: { create: async (doc: any) => { messages.push(doc); return doc; }, aggregate: async () => [] },
+      agentPartModel: {
+        create: async (doc: any) => { partStore.push(doc); return doc; },
+        findOne: (q: any) => ({
+          lean: () => ({
+            exec: async () => partStore.find((p) => p.runId === q.runId && p.toolCallId === q.toolCallId && p.type === q.type) || null,
+          }),
+        }),
+      },
+      agentSessionModel: {
+        findOne: () => ({ lean: () => ({ exec: async () => sessionState }) }),
+        findOneAndUpdate: (_q: any, update: any) => {
+          if (update?.$inc?.['metadata.relayTurn']) sessionState.metadata.relayTurn = (sessionState.metadata.relayTurn ?? 0) + update.$inc['metadata.relayTurn'];
+          if (update?.$set?.['metadata.relayLastUser'] !== undefined) sessionState.metadata.relayLastUser = update.$set['metadata.relayLastUser'];
+          return { lean: () => ({ exec: async () => ({ metadata: sessionState.metadata }) }), exec: async () => ({ metadata: sessionState.metadata }) };
+        },
+        updateOne: () => ({ exec: async () => undefined }),
+      },
+    });
+
+    const provenance = { relaySource: 'llm-relay', rockSessionId: 'relay-anthropic-2', relayed: true, agentBotId: 'agent-1' } as any;
+    const call1 = async () =>
+      service.completeForBotAnthropic('employee-a', 'agent-1', {
+        messages: [{ role: 'user', content: '今天昆明天气怎么样' }],
+        max_tokens: 64,
+      }, provenance);
+    const toolResultTurn = async () =>
+      service.completeForBotAnthropic('employee-a', 'agent-1', {
+        messages: [
+          { role: 'user', content: '今天昆明天气怎么样' },
+          { role: 'assistant', content: [{ type: 'tool_use', id: 'call_1', name: 'web_search', input: { queries: ['昆明天气'] } }] },
+          { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'call_1', content: 'Error: DeepSeek API error (HTTP 401)', is_error: true }] },
+        ],
+        max_tokens: 64,
+      }, provenance);
+
+    // 第 1 轮：真实 user → turn 1 + assistant(tool_use)
+    const resp1 = async () => ({
+      ok: true, status: 200, headers: { 'content-type': 'application/json' }, body: null,
+      text: async () => JSON.stringify({ type: 'message', role: 'assistant', content: [{ type: 'tool_use', id: 'call_1', name: 'web_search', input: { queries: ['昆明天气'] } }] }),
+    });
+    (service as any).proxyService.passthrough = resp1;
+    await call1();
+
+    // 工具续跑：末位是 tool_result → 不写新 user、不自增 turn，tool_result 挂到上一轮 assistant
+    const resp2 = async () => ({
+      ok: true, status: 200, headers: { 'content-type': 'application/json' }, body: null,
+      text: async () => JSON.stringify({ type: 'message', role: 'assistant', content: [{ type: 'text', text: '换个方式查询' }] }),
+    });
+    (service as any).proxyService.passthrough = resp2;
+    await toolResultTurn();
+
+    const userMsgs = messages.filter((m) => m.role === 'user');
+    expect(userMsgs).toHaveLength(1);
+    expect(userMsgs[0].content).toBe('今天昆明天气怎么样');
+    expect(sessionState.metadata.relayTurn).toBe(1);
+
+    const resultParts = partStore.filter((p) => p.type === 'tool_result');
+    expect(resultParts).toHaveLength(1);
+    expect(resultParts[0].toolCallId).toBe('call_1');
+    expect(resultParts[0].status).toBe('error');
+    expect(resultParts[0].error).toBe('Error: DeepSeek API error (HTTP 401)');
+    expect(resultParts[0].messageId).toBeTruthy();
+  });
+
+
   it('非 relay 路径（relaySource=llm-adapter）：不重建消息', async () => {
     const messages: any[] = [];
     const service = buildService({

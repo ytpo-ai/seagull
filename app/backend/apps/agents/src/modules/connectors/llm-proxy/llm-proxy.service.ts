@@ -440,9 +440,10 @@ export class LlmProxyService {
   }
 
   /**
-   * relay 路径（`relaySource==='llm-relay'`）的 user 轨迹重建（REQ-0228）。
-   * 压缩安全：不重放历史，仅当「末位 user 内容」相对上一条已写 user 变化时才落新 user 并自增 turn；
+   * relay 路径（`relaySource==='llm-relay'`）的 user 轨迹重建（REQ-0228 / REQ-0229）。
+   * 压缩安全：不重放历史，仅当「末位真实 user 内容」相对上一条已写 user 变化时才落新 user 并自增 turn；
    * 会话压缩只删历史、不删「当前轮新 user 输入」，故不依赖消息数水位。
+   * REQ-0229：末位扫描跳过 runtime-context 快照与 tool_result；tool_result 挂到上一轮 assistant 消息，不当作新 user、不自增 turn。
    */
   private async rebuildRelayTurn(
     ctx: PassthroughPipeline,
@@ -451,9 +452,15 @@ export class LlmProxyService {
     body: Record<string, unknown>,
   ): Promise<number> {
     const newUser = relayNewUserContent(protocol, body);
+    const toolResults = relayToolResults(protocol, body);
     const session = await this.agentSessionModel.findOne({ id: sessionId }, { metadata: 1 }).lean().exec();
     const meta = (session?.metadata ?? {}) as Record<string, unknown>;
     const currentTurn = toNum(meta.relayTurn);
+
+    // 工具结果：挂到对应 assistant 消息的 tool_call part，不当作新 user、不自增 turn。
+    if (toolResults.length > 0) {
+      await this.recordRelayToolResults(sessionId, currentTurn, toolResults);
+    }
 
     if (!newUser || String(meta.relayLastUser ?? '') === newUser) {
       return currentTurn > 0 ? currentTurn : 1;
@@ -539,6 +546,44 @@ export class LlmProxyService {
         input: parseRelayArguments(call.arguments),
         turn: turnNo,
         metadata: { source: 'llm-proxy', type: 'assistant.message' },
+        timestamp: new Date(),
+      } as unknown as AgentPart);
+    }
+  }
+
+  /** relay 路径（`relaySource==='llm-relay'`）的工具结果重建（REQ-0229）：挂到对应 assistant 消息的 tool_call part。 */
+  private async recordRelayToolResults(
+    sessionId: string,
+    turn: number,
+    toolResults: RelayToolResult[],
+  ): Promise<void> {
+    const runId = `relay-${sessionId}`;
+    for (const result of toolResults) {
+      if (!result.toolUseId) continue;
+      // 请求体带全量历史，已落过的 tool_result 幂等跳过。
+      const existing = await this.agentPartModel
+        .findOne({ runId, toolCallId: result.toolUseId, type: 'tool_result' })
+        .lean()
+        .exec();
+      if (existing) continue;
+      const callPart = await this.agentPartModel
+        .findOne({ runId, toolCallId: result.toolUseId, type: 'tool_call' })
+        .lean()
+        .exec();
+      const messageId = String(callPart?.messageId ?? '');
+      if (!messageId) continue;
+      await this.agentPartModel.create({
+        id: randomUUID(),
+        runId,
+        messageId,
+        sequence: toNum(callPart?.sequence) + 1,
+        type: 'tool_result',
+        status: result.isError ? 'error' : 'completed',
+        ...(typeof callPart?.toolId === 'string' ? { toolId: callPart.toolId } : {}),
+        toolCallId: result.toolUseId,
+        ...(result.isError ? { error: result.content } : { content: result.content }),
+        ...(typeof callPart?.turn === 'number' ? { turn: callPart.turn } : { turn }),
+        metadata: { source: 'llm-proxy', type: 'tool.result', relayed: true },
         timestamp: new Date(),
       } as unknown as AgentPart);
     }
@@ -1940,20 +1985,113 @@ function relayContentText(content: unknown): string {
   return '';
 }
 
-/** 按协议从原始请求体提取「末位 user」文本（本轮新增输入）。 */
+/** relay 请求体解析出的工具结果（anthropic `tool_result` 块 / responses `function_call_output`）。 */
+interface RelayToolResult {
+  toolUseId: string;
+  content: string;
+  isError: boolean;
+}
+
+/** DSH 注入的 runtime-context 快照前缀（这些不是真实用户输入）。 */
+const RUNTIME_CONTEXT_PREFIXES = ['<system-reminder', '<skill_content', '<available_skills', 'Time sampled while preparing'] as const;
+
+/** 判断文本块是否为 DSH 注入的 runtime-context 快照（system-reminder / skill_content / Time sampled 头）。 */
+function isRuntimeContextSnapshot(text: string): boolean {
+  const head = text.trimStart();
+  return RUNTIME_CONTEXT_PREFIXES.some((prefix) => head.startsWith(prefix));
+}
+
+/** 从 user 消息 content 提取「真实用户文本」：跳过 tool_result 块与 runtime-context 快照。 */
+function relayRealUserText(content: unknown): string {
+  if (typeof content === 'string') return isRuntimeContextSnapshot(content) ? '' : content;
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => {
+        if (!part || typeof part !== 'object') return '';
+        const p = part as Record<string, unknown>;
+        if (p.type === 'tool_result') return '';
+        if (typeof p.text === 'string') return isRuntimeContextSnapshot(p.text) ? '' : p.text;
+        return '';
+      })
+      .filter(Boolean)
+      .join('\n');
+  }
+  return '';
+}
+
+/** 工具结果正文提取：string 或 block 数组。 */
+function relayResultText(content: unknown): string {
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => {
+        if (!part || typeof part !== 'object') return '';
+        const p = part as Record<string, unknown>;
+        if (typeof p.text === 'string') return p.text;
+        if (typeof p.content === 'string') return p.content;
+        return '';
+      })
+      .filter(Boolean)
+      .join('\n');
+  }
+  return content === undefined || content === null ? '' : String(content);
+}
+
+/** 从请求体提取本轮携带的工具结果（anthropic 的 user `tool_result` 块 / responses 的 `function_call_output`）。 */
+function relayToolResults(protocol: WireProtocol, body: Record<string, unknown>): RelayToolResult[] {
+  const results: RelayToolResult[] = [];
+  if (protocol === 'openai-responses') {
+    const input = (body.input as unknown[] | undefined) ?? [];
+    for (const item of input) {
+      const record = item as Record<string, unknown>;
+      if (record?.type === 'function_call_output') {
+        results.push({
+          toolUseId: typeof record.call_id === 'string' ? record.call_id : '',
+          content: relayResultText(record.output),
+          isError: false,
+        });
+      }
+    }
+    return results;
+  }
+  const messages = (body.messages as unknown[] | undefined) ?? [];
+  for (const message of messages) {
+    const m = message as Record<string, unknown>;
+    if (m?.role !== 'user') continue;
+    if (!Array.isArray(m.content)) continue;
+    for (const part of m.content) {
+      const p = part as Record<string, unknown>;
+      if (p?.type !== 'tool_result') continue;
+      results.push({
+        toolUseId: typeof p.tool_use_id === 'string' ? p.tool_use_id : '',
+        content: relayResultText(p.content),
+        isError: p.is_error === true,
+      });
+    }
+  }
+  return results;
+}
+
+/** 按协议从原始请求体提取「末位真实 user」文本（本轮新增输入；跳过 runtime-context 快照与 tool_result）。 */
 function relayNewUserContent(protocol: WireProtocol, body: Record<string, unknown>): string {
   if (protocol === 'openai-responses') {
     const input = (body.input as unknown[] | undefined) ?? [];
     for (let i = input.length - 1; i >= 0; i -= 1) {
       const record = input[i] as Record<string, unknown>;
-      if (record?.type === 'message' && record.role === 'user') return relayContentText(record.content);
+      if (record?.type === 'message' && record.role === 'user') {
+        const text = relayRealUserText(record.content);
+        if (text) return text;
+      }
     }
     return '';
   }
   const messages = (body.messages as unknown[] | undefined) ?? [];
   for (let i = messages.length - 1; i >= 0; i -= 1) {
     const message = messages[i] as Record<string, unknown>;
-    if (message?.role === 'user') return relayContentText(message.content);
+    if (message?.role === 'user') {
+      const text = relayRealUserText(message.content);
+      if (text) return text;
+    }
   }
   return '';
 }
