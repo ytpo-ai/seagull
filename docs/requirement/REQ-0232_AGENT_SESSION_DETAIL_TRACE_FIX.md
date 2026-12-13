@@ -10,7 +10,7 @@
 | 所属项目 | Seagull |
 | Agent Name | B0005（lead） |
 | Agent Session | （待 agent-session-recording 记录） |
-| 关联 Commit | （commit 后回填） |
+| 关联 Commit | `f15c5d2e docs(plan): REQ-0232 Session 详情轨迹数据修复（relay step号/回复/计时）` |
 | 状态 | draft |
 | 创建日期 | 2026-12-13 |
 | 最后更新 | 2026-12-13 |
