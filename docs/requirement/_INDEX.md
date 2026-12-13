@@ -249,7 +249,8 @@
 | REQ-0227 | CONNECTOR | [执行器 sessionId 缺失时 relay 指纹补全（首条消息 hash + 首条回复 hash + 水位判定，id 形如 rock-relay-{UUID}）](./REQ-0227_RELAY_SESSION_FINGERPRINT.md) | done | [REQ-0227_DEVELOPMENT](../development/REQ-0227_DEVELOPMENT.md) | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) |
 | REQ-0228 | CONNECTOR | [relay 路径会话轨迹重建（外部执行器 LLM 调用在 seagull 后端重建 user/assistant 消息轨迹）](./REQ-0228_RELAY_LLM_SESSION_TRACE.md) | done | [REQ-0228_DEVELOPMENT](../development/REQ-0228_DEVELOPMENT.md) | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) |
 | REQ-0229 | CONNECTOR | [relay 路径 user 轨迹重建缺陷修复（跳过 runtime-context 快照/tool_result，只识别真实 user；tool_result 落 agent_parts）](./REQ-0229_RELAY_USER_TURN_RECONSTRUCTION_FIX.md) | done | [REQ-0229_DEVELOPMENT](../development/REQ-0229_DEVELOPMENT.md) | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) |
-| REQ-0230 | AGENT_RUNTIME | [Agent Session 详情三 Tab 重构（对话/轨迹/统计 + 汇总条 + 抽屉/独立页）](./REQ-0230_AGENT_SESSION_DETAIL_REDESIGN.md) | draft | — | [AGENT_SESSION_DETAIL_REDESIGN_PLAN](../plan/AGENT_SESSION_DETAIL_REDESIGN_PLAN.md) |
+| REQ-0230 | AGENT_RUNTIME | [Agent Session 详情三 Tab 重构（对话/轨迹/统计 + 汇总条 + 抽屉/独立页）](./REQ-0230_AGENT_SESSION_DETAIL_REDESIGN.md) | done | [REQ-0230_DEVELOPMENT](../development/REQ-0230_DEVELOPMENT.md) | [AGENT_SESSION_DETAIL_REDESIGN_PLAN](../plan/AGENT_SESSION_DETAIL_REDESIGN_PLAN.md) |
+| REQ-0231 | AGENT_RUNTIME | [Session 详情二轮 UI 优化（中文文案/会话ID/筛选/汇总条/折叠/抽屉宽度）](./REQ-0231_AGENT_SESSION_DETAIL_UI_POLISH.md) | draft | — | [AGENT_SESSION_DETAIL_REDESIGN_PLAN](../plan/AGENT_SESSION_DETAIL_REDESIGN_PLAN.md) |
 
-**合计**：230 条 requirement（REQ-0001 ~ REQ-0230）。下一个可用编号：`REQ-0231`。
+**合计**：231 条 requirement（REQ-0001 ~ REQ-0231）。下一个可用编号：`REQ-0232`。
 

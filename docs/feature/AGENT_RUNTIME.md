@@ -13,6 +13,7 @@
 | [SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN](../plan/SEAGULL_CP_M4_LAUNCH_TASK_ACQUISITION_PLAN.md) | [REQ-007 ConnectorHarness + ConnectorDaemon](../requirement/REQ-0019_CONNECTOR_HARNESS_DAEMON.md) | [开发记录](../development/REQ-0019_DEVELOPMENT.md) | — |
 | | [REQ-008 cli-headless spawn + 进程生命周期](../requirement/REQ-0020_CLI_LAUNCH_LIFECYCLE.md) | [开发记录](../development/REQ-0020_DEVELOPMENT.md) | — |
 | [AGENT_SESSION_DETAIL_REDESIGN_PLAN](../plan/AGENT_SESSION_DETAIL_REDESIGN_PLAN.md) | [REQ-0230 Agent Session 详情三 Tab 重构](../requirement/REQ-0230_AGENT_SESSION_DETAIL_REDESIGN.md) | [开发记录](../development/REQ-0230_DEVELOPMENT.md) | — |
+| | [REQ-0231 Session 详情二轮 UI 优化](../requirement/REQ-0231_AGENT_SESSION_DETAIL_UI_POLISH.md) | [开发记录](../development/REQ-0231_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

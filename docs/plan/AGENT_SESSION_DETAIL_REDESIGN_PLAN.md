@@ -58,7 +58,8 @@ Agent 详情页 Session 详情当前是「消息卡片堆叠」（`SessionDrawer
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0230 | Agent Session 详情三 Tab 重构（对话/轨迹/统计 + 汇总条 + 抽屉/独立页） | [REQ-0230_AGENT_SESSION_DETAIL_REDESIGN](../requirement/REQ-0230_AGENT_SESSION_DETAIL_REDESIGN.md) | draft |
+| REQ-0230 | Agent Session 详情三 Tab 重构（对话/轨迹/统计 + 汇总条 + 抽屉/独立页） | [REQ-0230_AGENT_SESSION_DETAIL_REDESIGN](../requirement/REQ-0230_AGENT_SESSION_DETAIL_REDESIGN.md) | done |
+| REQ-0231 | Session 详情二轮 UI 优化（中文文案/会话ID/筛选/汇总条/折叠/抽屉宽度） | [REQ-0231_AGENT_SESSION_DETAIL_UI_POLISH](../requirement/REQ-0231_AGENT_SESSION_DETAIL_UI_POLISH.md) | draft |
 
 ## 7. 关键影响点
 
@@ -78,3 +79,19 @@ Agent 详情页 Session 详情当前是「消息卡片堆叠」（`SessionDrawer
 
 - UI 设计文档（用户持续优化中）：`docs/product/ui/AGENT_SESSION_DETAIL.md`。
 - 编号说明：`builtin.work.number.reserve` 计数器陈旧（返回已占用的 PLAN-0003/0004），本 plan 按回退协议取 `docs/plan/_INDEX.md` max+1 = PLAN-0297。
+
+## 10. 二轮 UI 优化（enhance）
+
+REQ-0230 开发完成后，用户反馈 UI 效果一般，新增 REQ-0231 做二轮优化。文件级改动：
+
+| 文件 | 改动要点 |
+|---|---|
+| `AgentDetail.tsx` / `SessionTab.tsx` / `SessionDrawer.tsx` / `SessionDetailPanel.tsx` / `SessionDetailPage.tsx`（及 `LogTab.tsx` 如涉及） | 用户可见 `Session` 文案统一改为「会话」（标题/placeholder/空态/错误态/aria-label）；代码标识符（组件名/hook/类型）不动 |
+| `SessionDrawer.tsx` + `SessionDetailPanel.tsx` | 抽屉 header 移除「详情 ID」pill；会话 ID 恢复为独立一行（全量 ID，mono 字体 + 复制按钮），放在汇总条上方 |
+| `SessionTab.tsx` | 筛选区保留「关键字搜索 / 会话 ID / 清除」；「仅看 LLM Proxy」toggle 按钮 → 「来源」`<select>` 下拉（全部来源 / LLM Proxy，绑定 `sessionSource`） |
+| `SessionDetailPanel.tsx` | 汇总条去「每项一个标签」：计数合并「X 轮 · Y 步 · Z 次工具」，用量合并「N Tok · X% 缓存命中」；token 使用细节（输入/输出/推理/缓存读/缓存写/合计）独立显示；总费用·最近活跃单独一行 |
+| `derive.ts` | `SessionSummary` 补充 `reasoningTokens: number`（`deriveSessionSummary` 已计算、未暴露） |
+| `ConversationView.tsx` | ① 用户气泡 `bg-blue-600 text-white` → 淡色（`bg-blue-50 text-blue-900 ring-1 ring-blue-200/60`）+ `max-h-40 overflow-y-auto`；② 思考块改 `ReasoningRow`（默认折叠）；③ assistant 回复去掉 `bg-slate-100 rounded-2xl shadow-sm` 气泡外壳，直接 `<MarkdownPreview>` 纯文本 |
+| `TrajectoryView.tsx` | reasoning 记录行（现 `truncate` 不展开）→ 可点击展开（`ReasoningRow`） |
+| 新增 `session/ReasoningRow.tsx` | 思考折叠行：默认折叠、点击展开、内容 `max-h-48 overflow-auto`（样式对齐 `ToolCallRow`，中性灰配色） |
+| `SessionDrawer.tsx` | 抽屉宽度 `w-[96vw] max-w-4xl` → `w-2/3`（去掉 max-w） |
