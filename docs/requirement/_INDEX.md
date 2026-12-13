@@ -1,6 +1,6 @@
 # Requirement 索引（全局唯一编号）
 
-> 本文件是 requirement 的**编号可追溯镜像**。新建 requirement 时优先用 seagull 编号工具 `builtin.work.number.reserve` 分配；
+> 本文件是 requirement 的**编号可追溯镜像**。新建 requirement 时优先用 seagull 编号工具 `builtin.work.number.reserve` 分配（**调用带 `init` = 本文件当前 max**）；
 > 无工具时读取下方**当前最大全局编号**，取下一个可用编号（`REQ-<NNNN>`，四位、全局递增）并在下方登记（best-effort）。**严禁**按模块或 plan 内部自增、产生重复编号。
 
 ## 状态图例
