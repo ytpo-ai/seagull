@@ -41,7 +41,7 @@ export const SessionTab: React.FC<SessionTabProps> = ({ agentId, agentName, exte
       <div className="space-y-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="text-lg font-bold tracking-tight text-slate-900">Session 查询</h2>
+            <h2 className="text-lg font-bold tracking-tight text-slate-900">会话查询</h2>
             <p className="mt-1 text-sm text-slate-500">查看该 Agent 的会话上下文、消息轨迹与运行关联信息</p>
           </div>
           <button
@@ -75,7 +75,7 @@ export const SessionTab: React.FC<SessionTabProps> = ({ agentId, agentName, exte
               value={state.sessionIdInput}
               onChange={(e) => state.setSessionIdInput(e.target.value)}
               className="rounded-lg border border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm transition-all focus:border-primary-300 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-100"
-              placeholder="精确查询 Session ID"
+              placeholder="精确查询会话 ID"
             />
             <button
               onClick={() => {
@@ -86,7 +86,7 @@ export const SessionTab: React.FC<SessionTabProps> = ({ agentId, agentName, exte
               }}
               className="inline-flex items-center justify-center rounded-lg border border-primary-200/60 bg-primary-50/50 px-4 py-2.5 text-sm font-medium text-primary-700 transition-all hover:border-primary-300 hover:bg-primary-100/50"
             >
-              按 Session ID 查询
+              按会话 ID 查询
             </button>
             <button
               onClick={state.clearSessionFilter}
@@ -94,19 +94,21 @@ export const SessionTab: React.FC<SessionTabProps> = ({ agentId, agentName, exte
             >
               清空筛选
             </button>
-            <button
-              onClick={() => {
-                state.setSessionSource((prev) => (prev === 'llm-proxy' ? '' : 'llm-proxy'));
-                state.setSessionPage(1);
-              }}
-              className={`inline-flex items-center justify-center rounded-lg border px-4 py-2.5 text-sm font-medium transition-all ${
-                state.sessionSource === 'llm-proxy'
-                  ? 'border-violet-300 bg-violet-50 text-violet-700'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
-              }`}
-            >
-              仅看 LLM Proxy
-            </button>
+            <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2">
+              <span className="shrink-0 text-xs text-slate-400">来源</span>
+              <select
+                value={state.sessionSource}
+                onChange={(e) => {
+                  state.setSessionSource(e.target.value);
+                  state.setSessionPage(1);
+                }}
+                className="w-full bg-transparent text-sm text-slate-700 focus:outline-none"
+                aria-label="来源筛选"
+              >
+                <option value="">全部来源</option>
+                <option value="llm-proxy">LLM Proxy</option>
+              </select>
+            </div>
           </div>
           <div className="mt-4 text-sm text-slate-500">
             当前共 <span className="font-semibold text-slate-700">{state.sessionListQuery.data?.total || 0}</span> 条，页码{' '}
@@ -124,12 +126,12 @@ export const SessionTab: React.FC<SessionTabProps> = ({ agentId, agentName, exte
           ) : state.sessionListQuery.error ? (
             <div className="flex flex-col items-center justify-center py-12 text-red-500">
               <div className="mb-2 text-4xl">⚠️</div>
-              <p className="text-sm">Session 列表加载失败，请稍后重试</p>
+              <p className="text-sm">会话列表加载失败，请稍后重试</p>
             </div>
           ) : state.sessions.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-slate-400">
               <div className="mb-2 text-4xl">💬</div>
-              <p className="text-sm">暂无 Session 数据</p>
+              <p className="text-sm">暂无会话数据</p>
             </div>
           ) : (
             <div className="max-h-[70vh] space-y-2 overflow-y-auto p-3">
@@ -227,7 +229,7 @@ export const SessionTab: React.FC<SessionTabProps> = ({ agentId, agentName, exte
         )}
       </div>
 
-      <SessionDrawer state={state} agentName={agentName} />
+      <SessionDrawer state={state} agentId={agentId} agentName={agentName} />
     </>
   );
 };

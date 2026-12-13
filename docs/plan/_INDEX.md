@@ -292,6 +292,6 @@
 | PLAN-0293 | [SKILL_MD_EDITOR_PLAN.md](./SKILL_MD_EDITOR_PLAN.md) | Skill 编辑体验重构（Markdown 全文/正文双模式 + 系统属性彻底分离 + 激活标签独立） | done |
 | PLAN-0294 | [NUMBER_RESERVE_TOOL_PLAN.md](./NUMBER_RESERVE_TOOL_PLAN.md) | seagull 集中编号登记工具（number.reserve）+ 文件回退协议 | done |
 | PLAN-0296 | [SESSION_TRACE_INGESTION_PLAN.md](./SESSION_TRACE_INGESTION_PLAN.md) | Agent Session 轨迹数据一步到位入库（connector-event 全量重建 + LLM Proxy 去重 + turn/step/tool 对齐） | done |
-| PLAN-0297 | [AGENT_SESSION_DETAIL_REDESIGN_PLAN.md](./AGENT_SESSION_DETAIL_REDESIGN_PLAN.md) | Agent Session 详情重构（对话/轨迹/统计 三 Tab + 汇总条 + 抽屉/独立页） | draft |
+| PLAN-0297 | [AGENT_SESSION_DETAIL_REDESIGN_PLAN.md](./AGENT_SESSION_DETAIL_REDESIGN_PLAN.md) | Agent Session 详情重构（对话/轨迹/统计 三 Tab + 汇总条 + 抽屉/独立页） | approved |
 
 **合计**： 272 个计划文档。

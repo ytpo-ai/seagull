@@ -293,7 +293,7 @@ export const LogTab: React.FC<LogTabProps> = ({ agentId, onViewSession }) => {
                               }}
                               className="mt-2 inline-flex items-center text-[11px] font-medium text-primary-600 transition-colors hover:text-primary-700"
                             >
-                              查看 Session -&gt;
+                              查看会话 -&gt;
                             </button>
                           )}
                         </div>

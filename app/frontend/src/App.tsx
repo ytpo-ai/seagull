@@ -7,6 +7,7 @@ import Models from './pages/Models';
 import Providers from './pages/Providers';
 import Agents from './pages/Agents';
 import AgentDetail from './pages/AgentDetail';
+import SessionDetailPage from './pages/SessionDetailPage';
 import Tools from './pages/Tools';
 import ApiKeys from './pages/ApiKeys';
 import EmployeeManagement from './pages/EmployeeManagement';
@@ -102,6 +103,7 @@ function App() {
             <Route path="/organization" element={<ProtectedRoute><Navigate to="/" replace /></ProtectedRoute>} />
             <Route path="/agents" element={<ProtectedRoute><Agents /></ProtectedRoute>} />
             <Route path="/agents/:agentId" element={<ProtectedRoute><AgentDetail /></ProtectedRoute>} />
+            <Route path="/agents/:agentId/sessions/:sessionId" element={<ProtectedRoute><SessionDetailPage /></ProtectedRoute>} />
             <Route path="/tools" element={<ProtectedRoute><Tools /></ProtectedRoute>} />
             <Route path="/api-keys" element={<ProtectedRoute><ApiKeys /></ProtectedRoute>} />
             <Route
