@@ -243,11 +243,12 @@
 | REQ-0221 | CONNECTOR | [Rock 连接器编辑页 key 展示格式](./REQ-0221_ROCK_KEY_DISPLAY_LAST4.md) | done | [REQ-0221_DEVELOPMENT](../development/REQ-0221_DEVELOPMENT.md) | [CONNECTOR_KEY_UX_OPTIMIZATION_PLAN](../plan/CONNECTOR_KEY_UX_OPTIMIZATION_PLAN.md) |
 | REQ-0222 | WORK_QUEUE | [编号计数器 + number.reserve 工具](./REQ-0222_NUMBER_RESERVE_TOOL.md) | done | [REQ-0222_DEVELOPMENT](../development/REQ-0222_DEVELOPMENT.md) | [NUMBER_RESERVE_TOOL_PLAN](../plan/NUMBER_RESERVE_TOOL_PLAN.md) |
 | REQ-0223 | WORK_QUEUE | [规则文档回退协议更新](./REQ-0223_NUMBERING_FALLBACK_RULES.md) | done | [REQ-0223_DEVELOPMENT](../development/REQ-0223_DEVELOPMENT.md) | [NUMBER_RESERVE_TOOL_PLAN](../plan/NUMBER_RESERVE_TOOL_PLAN.md) |
+| REQ-0224 | CONNECTOR | [Rock 工作区/数据目录锚点重构](./REQ-0224_ROCK_WORKSPACE_ANCHOR.md) | in-review | [REQ-0224_DEVELOPMENT](../development/REQ-0224_DEVELOPMENT.md) | [ROCK_TASK_ARCHIVE_PLAN](../plan/ROCK_TASK_ARCHIVE_PLAN.md) |
 | REQ-0225 | AGENT_RUNTIME | [Agent Session 轨迹一步到位入库](./REQ-0225_SESSION_TRACE_INGESTION.md) | done | [REQ-0225_DEVELOPMENT](../development/REQ-0225_DEVELOPMENT.md) | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) |
 | REQ-0226 | CONNECTOR | [cloud-llm-adapter 会话内容完整收集（让路径①会话内容落库 seagull）](./REQ-0226_CLOUD_LLM_ADAPTER_SESSION_CONTENT.md) | done | [REQ-0226_DEVELOPMENT](../development/REQ-0226_DEVELOPMENT.md) | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) |
 | REQ-0227 | CONNECTOR | [执行器 sessionId 缺失时 relay 指纹补全（首条消息 hash + 首条回复 hash + 水位判定，id 形如 rock-relay-{UUID}）](./REQ-0227_RELAY_SESSION_FINGERPRINT.md) | done | [REQ-0227_DEVELOPMENT](../development/REQ-0227_DEVELOPMENT.md) | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) |
 | REQ-0228 | CONNECTOR | [relay 路径会话轨迹重建（外部执行器 LLM 调用在 seagull 后端重建 user/assistant 消息轨迹）](./REQ-0228_RELAY_LLM_SESSION_TRACE.md) | done | [REQ-0228_DEVELOPMENT](../development/REQ-0228_DEVELOPMENT.md) | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) |
 | REQ-0229 | CONNECTOR | [relay 路径 user 轨迹重建缺陷修复（跳过 runtime-context 快照/tool_result，只识别真实 user；tool_result 落 agent_parts）](./REQ-0229_RELAY_USER_TURN_RECONSTRUCTION_FIX.md) | done | [REQ-0229_DEVELOPMENT](../development/REQ-0229_DEVELOPMENT.md) | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) |
 
-**合计**：228 条 requirement（REQ-0001 ~ REQ-0229）。下一个可用编号：`REQ-0230`。
+**合计**：229 条 requirement（REQ-0001 ~ REQ-0229）。下一个可用编号：`REQ-0230`。
 

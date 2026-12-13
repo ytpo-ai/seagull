@@ -40,6 +40,7 @@
 | | [REQ-0073 每任务 JSONL 归档 + 任务回执 skill](../requirement/REQ-0073_TASK_JSONL_ARCHIVE.md) | [开发记录](../development/REQ-0073_DEVELOPMENT.md) | — |
 | | [REQ-0074 当前/历史双 Tab + 历史本地渲染](../requirement/REQ-0074_TASK_HISTORY_UI.md) | [开发记录](../development/REQ-0074_DEVELOPMENT.md) | — |
 | | [REQ-0077 任务归档持久索引](../requirement/REQ-0077_ARCHIVE_INDEX.md) | — | — |
+| | [REQ-0224 工作区/数据目录锚点重构](../requirement/REQ-0224_ROCK_WORKSPACE_ANCHOR.md)（in-review） | [开发记录](../development/REQ-0224_DEVELOPMENT.md) | — |
 | [ROCK_MANAGEMENT_PLAN](../plan/ROCK_MANAGEMENT_PLAN.md) | [REQ-0078 Rock 心跳与在线状态](../requirement/REQ-0078_ROCK_HEARTBEAT.md)（in-progress） | — | — |
 | | [REQ-0079 Rock 管理（key name + 会话关联 + 卡片页）](../requirement/REQ-0079_ROCK_MANAGEMENT.md)（in-progress） | — | — |
 | [ROCK_ONBOARDING_WIZARD_PLAN](../plan/ROCK_ONBOARDING_WIZARD_PLAN.md) | [REQ-0075 Rock onboarding 分步向导收尾](../requirement/REQ-0075_ROCK_ONBOARDING_WIZARD.md) | [开发记录](../development/REQ-0075_DEVELOPMENT.md) | — |
