@@ -10,32 +10,29 @@ interface ConversationViewProps {
   turns: SessionTurn[];
 }
 
+type ProcessItem =
+  | { kind: 'reasoning'; key: string; text: string }
+  | { kind: 'tool'; key: string; toolCall: SessionToolCall };
+
 /** 对话 Tab：单列 turn 时间线，只读历史（无输入框）。 */
 export const ConversationView: React.FC<ConversationViewProps> = ({ turns }) => {
   const [manualOpen, setManualOpen] = useState<Record<number, boolean>>({});
 
-  const reasoningPartsByTurn = useMemo(() => {
-    const map = new Map<number, string[]>();
+  const processItemsByTurn = useMemo(() => {
+    const map = new Map<number, ProcessItem[]>();
     for (const turn of turns) {
-      const texts: string[] = [];
+      const items: ProcessItem[] = [];
+      // 按 step 顺序展开：每步内「思考 → 工具调用」，与轨迹 Tab 的台账顺序保持一致。
       for (const step of turn.steps) {
         for (const part of step.reasoningParts) {
           const text = (typeof part.content === 'string' ? part.content : '').trim();
-          if (text) texts.push(text);
+          if (text) items.push({ kind: 'reasoning', key: part.id, text });
+        }
+        for (const toolCall of step.toolCalls) {
+          items.push({ kind: 'tool', key: toolCall.toolCallId, toolCall });
         }
       }
-      map.set(turn.turn, texts);
-    }
-    return map;
-  }, [turns]);
-
-  const toolCallsByTurn = useMemo(() => {
-    const map = new Map<number, SessionToolCall[]>();
-    for (const turn of turns) {
-      map.set(
-        turn.turn,
-        turn.steps.flatMap((step) => step.toolCalls),
-      );
+      map.set(turn.turn, items);
     }
     return map;
   }, [turns]);
@@ -43,9 +40,8 @@ export const ConversationView: React.FC<ConversationViewProps> = ({ turns }) => 
   return (
     <div className="space-y-6">
       {turns.map((turn) => {
-        const reasoningTexts = reasoningPartsByTurn.get(turn.turn) || [];
-        const toolCalls = toolCallsByTurn.get(turn.turn) || [];
-        const hasProcess = reasoningTexts.length > 0 || toolCalls.length > 0;
+        const processItems = processItemsByTurn.get(turn.turn) || [];
+        const hasProcess = processItems.length > 0;
         const isOpen = manualOpen[turn.turn] ?? turn.status === 'running';
 
         return (
@@ -87,12 +83,13 @@ export const ConversationView: React.FC<ConversationViewProps> = ({ turns }) => 
                 </button>
                 {isOpen ? (
                   <div className="space-y-2 pl-2">
-                    {reasoningTexts.map((text, index) => (
-                      <ReasoningRow key={index} text={text} />
-                    ))}
-                    {toolCalls.map((toolCall) => (
-                      <ToolCallRow key={toolCall.toolCallId} toolCall={toolCall} />
-                    ))}
+                    {processItems.map((item) =>
+                      item.kind === 'reasoning' ? (
+                        <ReasoningRow key={item.key} text={item.text} />
+                      ) : (
+                        <ToolCallRow key={item.key} toolCall={item.toolCall} />
+                      ),
+                    )}
                   </div>
                 ) : null}
               </div>
