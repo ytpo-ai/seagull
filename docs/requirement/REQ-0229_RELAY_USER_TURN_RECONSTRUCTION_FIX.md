@@ -10,7 +10,7 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | session-1fee6edc-61ec-4641-bdb6-b6badae392c6 |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-13 |
 | 最后更新 | 2026-12-13 |
 
@@ -66,7 +66,7 @@ REQ-0228 在 relay 路径用「末位 user 内容」重建 user 轨迹。但实�
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0229_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0229_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
