@@ -99,6 +99,8 @@ export interface TrajectoryRecord {
   toolCallId?: string;
   toolCall?: SessionToolCall;
   error?: boolean;
+  /** 瞬时记录（如 user 输入）：无 duration，但概览图以 1px 标记展示。 */
+  instantaneous?: boolean;
   startedAt: number | null;
   endedAt: number | null;
   durationMs: number | null;
@@ -206,6 +208,12 @@ const isToolCallJson = (text: string): boolean => {
   return (trimmed.startsWith('[') || trimmed.startsWith('{')) && /"tool_call"|"name"\s*:/.test(trimmed);
 };
 
+/** 后端旧数据回退正文占位（`[思考]` / `[工具调用]`）：不应作为回复正文展示。 */
+const isPlaceholderText = (text: string): boolean => {
+  const trimmed = text.trim();
+  return trimmed.startsWith('[思考]') || trimmed.startsWith('[工具调用]');
+};
+
 const messageText = (message: AgentRuntimeSessionMessage): string => {
   const text = getSessionMessageText(message);
   return text && text !== '-' ? text : '';
@@ -293,7 +301,7 @@ const buildStep = (
   const fromMessages = messages
     .filter((message) => message.role === 'assistant')
     .map(messageText)
-    .filter((text) => text && !isToolCallJson(text))
+    .filter((text) => text && !isToolCallJson(text) && !isPlaceholderText(text))
     .join('\n')
     .trim();
 
@@ -325,6 +333,12 @@ const buildStep = (
   };
 };
 
+/** relay 旧数据兜底：按 sequence/时间顺序给 assistant 消息重排递增 stepIndex（1-based，对齐运行时/connector-event 约定）。 */
+const renumberAssistantSteps = (sorted: AgentRuntimeSessionMessage[]): AgentRuntimeSessionMessage[] => {
+  let next = 1;
+  return sorted.map((message) => (message.role === 'assistant' ? { ...message, stepIndex: next++ } : message));
+};
+
 const buildTurn = (
   turn: number,
   messages: AgentRuntimeSessionMessage[],
@@ -339,8 +353,15 @@ const buildTurn = (
     .join('\n')
     .trim();
 
+  // relay 旧数据兜底：非 user 消息 stepIndex 全 0 时，按 sequence/时间顺序给 assistant 消息重排递增 stepIndex（1-based，对齐运行时/connector-event 约定）。
+  const nonUserMessages = sorted.filter((message) => message.role !== 'user');
+  const allStepIndexZero =
+    nonUserMessages.length > 0 &&
+    nonUserMessages.every((message) => (typeof message.stepIndex === 'number' ? message.stepIndex : 0) === 0);
+  const sortedWithSteps = allStepIndexZero ? renumberAssistantSteps(sorted) : sorted;
+
   const stepMessagesByIndex = new Map<number, AgentRuntimeSessionMessage[]>();
-  for (const message of sorted) {
+  for (const message of sortedWithSteps) {
     if (message.role === 'user') continue;
     const stepIndex = typeof message.stepIndex === 'number' ? message.stepIndex : 0;
     const list = stepMessagesByIndex.get(stepIndex) || [];
@@ -368,7 +389,7 @@ const buildTurn = (
     trigger,
     triggerIsAuto: !trigger,
     reply,
-    messages: sorted,
+    messages: sortedWithSteps,
     steps,
     reasoningCount,
     toolCallCount,
@@ -484,6 +505,7 @@ export const deriveTrajectory = (turns: SessionTurn[]): TrajectoryRecord[] => {
         turn: turn.turn,
         stepIndex: null,
         label: turn.trigger,
+        instantaneous: true,
         startedAt: turn.startedAt,
         endedAt: null,
         durationMs: null,

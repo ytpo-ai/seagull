@@ -37,16 +37,20 @@ export const TrajectoryView: React.FC<TrajectoryViewProps> = ({ trajectory }) =>
   const [focusedId, setFocusedId] = useState<string | null>(null);
 
   const chart = useMemo(() => {
-    const timed = trajectory.filter(
-      (record) => record.startedAt !== null && record.durationMs !== null && record.durationMs > 0,
+    const plotted = trajectory.filter(
+      (record) =>
+        record.startedAt !== null &&
+        (record.instantaneous === true || (record.durationMs !== null && record.durationMs > 0)),
     );
-    if (timed.length === 0) return null;
+    if (plotted.length === 0) return null;
 
-    const minStart = Math.min(...timed.map((record) => record.startedAt as number));
-    const maxEnd = Math.max(...timed.map((record) => (record.endedAt ?? (record.startedAt as number) + (record.durationMs as number))));
+    const minStart = Math.min(...plotted.map((record) => record.startedAt as number));
+    const maxEnd = Math.max(
+      ...plotted.map((record) => (record.endedAt ?? (record.startedAt as number) + (record.durationMs ?? 0))),
+    );
     const total = Math.max(1, maxEnd - minStart);
 
-    return { timed, minStart, total };
+    return { plotted, minStart, total };
   }, [trajectory]);
 
   const turns = useMemo(() => {
@@ -79,19 +83,20 @@ export const TrajectoryView: React.FC<TrajectoryViewProps> = ({ trajectory }) =>
               <div key={lane.key} className="flex items-center gap-3 py-1">
                 <span className={`${LANE_LABEL_WIDTH} shrink-0 text-right text-xs text-slate-400`}>{lane.label}</span>
                 <div className="relative h-5 flex-1 rounded bg-slate-100">
-                  {chart.timed
+                  {chart.plotted
                     .filter((record) => laneOf(record) === lane.key)
                     .map((record) => {
                       const left = (((record.startedAt as number) - chart.minStart) / chart.total) * 100;
-                      const width = Math.max(0.6, ((record.durationMs as number) / chart.total) * 100);
+                      const isInstant = record.instantaneous === true;
+                      const width = isInstant ? 0 : Math.max(0.6, ((record.durationMs as number) / chart.total) * 100);
                       const meta = KIND_META[record.kind];
                       return (
                         <button
                           key={record.id}
                           onClick={() => focusRecord(record.id)}
-                          title={`${meta.label} · ${record.label} · ${formatDuration(record.durationMs)}`}
+                          title={`${meta.label} · ${record.label} · ${isInstant ? '瞬时' : formatDuration(record.durationMs)}`}
                           className={`absolute top-0 h-full rounded ${meta.barClass} opacity-80 transition-opacity hover:opacity-100`}
-                          style={{ left: `${left}%`, width: `${width}%` }}
+                          style={isInstant ? { left: `${left}%`, width: '2px', minWidth: '2px' } : { left: `${left}%`, width: `${width}%` }}
                         />
                       );
                     })}
