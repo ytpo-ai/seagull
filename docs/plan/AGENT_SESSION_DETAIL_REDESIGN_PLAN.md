@@ -60,6 +60,7 @@ Agent 详情页 Session 详情当前是「消息卡片堆叠」（`SessionDrawer
 |------|----------|------|------|
 | REQ-0230 | Agent Session 详情三 Tab 重构（对话/轨迹/统计 + 汇总条 + 抽屉/独立页） | [REQ-0230_AGENT_SESSION_DETAIL_REDESIGN](../requirement/REQ-0230_AGENT_SESSION_DETAIL_REDESIGN.md) | done |
 | REQ-0231 | Session 详情二轮 UI 优化（中文文案/会话ID/筛选/汇总条/折叠/抽屉宽度） | [REQ-0231_AGENT_SESSION_DETAIL_UI_POLISH](../requirement/REQ-0231_AGENT_SESSION_DETAIL_UI_POLISH.md) | done |
+| REQ-0232 | Session 详情轨迹数据修复（relay step号/回复/计时 + 前端派生防御） | [REQ-0232_AGENT_SESSION_DETAIL_TRACE_FIX](../requirement/REQ-0232_AGENT_SESSION_DETAIL_TRACE_FIX.md) | draft |
 
 ## 7. 关键影响点
 
