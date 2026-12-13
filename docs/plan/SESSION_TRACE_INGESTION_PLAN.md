@@ -185,6 +185,7 @@ session（= agent_sessions 一条）
 | REQ-0227 | 执行器 sessionId 缺失时 relay 指纹补全（首条消息 hash + 首条回复 hash + 水位判定，id `rock-relay-{UUID}`） | [链接](../requirement/REQ-0227_RELAY_SESSION_FINGERPRINT.md) | done |
 | REQ-0228 | relay 路径会话轨迹重建（外部执行器 LLM 调用在 seagull 后端重建 user/assistant 消息轨迹） | [链接](../requirement/REQ-0228_RELAY_LLM_SESSION_TRACE.md) | done |
 | REQ-0229 | relay 路径 user 轨迹重建缺陷修复（跳过 runtime-context 快照/tool_result，只识别真实 user；tool_result 落 agent_parts） | [链接](../requirement/REQ-0229_RELAY_USER_TURN_RECONSTRUCTION_FIX.md) | done |
+| REQ-0232 | relay 路径轨迹数据修复（step号递增/回复不回退/计时补全 + 前端派生防御） | [链接](../requirement/REQ-0232_AGENT_SESSION_DETAIL_TRACE_FIX.md) | draft |
 
 ## 7. 关键影响点
 
