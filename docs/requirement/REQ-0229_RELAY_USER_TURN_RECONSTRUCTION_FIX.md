@@ -76,6 +76,6 @@ REQ-0228 在 relay 路径用「末位 user 内容」重建 user 轨迹。但实�
 
 ## 5. 备注
 
-- **关联 Commit**：`06627de2` docs(requirement): REQ-0229 relay 路径 user 轨迹重建缺陷修复（PLAN-0296 §11）
+- **关联 Commit**：`06627de2` docs(requirement): REQ-0229 relay 路径 user 轨迹重建缺陷修复（PLAN-0296 §11）；`db4a10d8` fix(connector): relay 路径 user 轨迹重建修复（REQ-0229）
 - **依赖**：REQ-0228（relay 路径重建）、REQ-0227（relay 稳定会话 id）。
 - **边界**：仅修正 user / tool_result 识别；step 执行级轨迹与 system 提示词重建仍不在 relay 范围（需执行器侧上报，另开需求）。
