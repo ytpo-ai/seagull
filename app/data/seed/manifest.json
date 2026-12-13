@@ -1,5 +1,5 @@
 {
-  "version": 13,
+  "version": 14,
   "changelog": [
     {
       "version": 10,
@@ -39,6 +39,17 @@
       "changes": [
         "新增内置工具 builtin.work.number.reserve（按项目原子分配 PLAN-<NNNN>/REQ-<NNNN>，仅自己绑定项目）",
         "projects 集合新增 planSeq/reqSeq 计数字段"
+      ]
+    },
+    {
+      "version": 14,
+      "title": "agent-session-recording 移入 seed 并全员内置",
+      "severity": "strong-recommended",
+      "impact": "不升级：agent-session-recording 不会作为全员内置 skill 自动绑定到各 bot，文档 sessionid 漏记问题持续；seagull-bot-rd-worker 的 sessionid/commit 落盘约定不生效。不影响既有功能运行。",
+      "changes": [
+        "agent-session-recording 由 docs/skill 移入 seed skills，并 builtinForAllBots: true（全员内置 + 默认激活）",
+        "agent-session-recording：Agent Session 改必填、tags 上提顶层、metadata 增 builtinForAllBots",
+        "seagull-bot-rd-worker：新增 §3.1 文档落盘约定（sessionid + commit 必记录）"
       ]
     }
   ],
