@@ -93,7 +93,7 @@ agent bot 在 Seagull 详情页的 Session 视图里，消息轨迹严重失真�
 
 **B. LLM Proxy 直通链路（bot 经 Rock 中继的 LLM 调用，只写扁平文本）**
 
-- `beginPassthroughTurn`（llm-proxy）：`ensureProxySession` → `agent_sessions`（`sessionType=chat`, `metadata.source=llm-proxy`）；写一条 `user` 消息（`passthroughUserContent` 取**最后一条 user**）。
+- `beginPassthroughTurn`（llm-proxy）：`ensureProxySession` → `agent_sessions`（`sessionType=chat`, `metadata.source=llm-proxy`）；标题取**第一条** user（`passthroughUserContent`），正文在 relay 路径取**末条** user（`relayNewUserContent`，见 §11）。
 - `recordPassthroughResult`（llm-proxy）：每条 LLM 响应写一条 `assistant` 消息（`assistantTextFromRaw` 只取正文，`sequence` 恒 0）；写 `llm_logs`。
 - **不写** `agent_runs`、**不写** `agent_parts`、**不写** `stepIndex`、**不写** 工具调用/结果、**不写** 系统消息、user 抓错（取到 `<system-reminder>` runtime-context）。
 
@@ -110,7 +110,7 @@ agent bot 在 Seagull 详情页的 Session 视图里，消息轨迹严重失真�
 |---|---|
 | 22 工具调用 + 22 工具结果 | 链路 C 整批被拒（session 未注册 `connector_sessions`）；即使不被拒也只落 action-logs，不进 Session 消息视图 |
 | 系统消息 | 链路 B/C 都不落 system；只有 native runtime 落 |
-| 真实 user 任务 | 链路 B `passthroughUserContent` 取最后一条 user（= `<system-reminder>`） |
+| 真实 user 任务 | 链路 B 正文取末条 user（`relayNewUserContent`，取到 `<system-reminder>`/工具结果；标题取首条 `passthroughUserContent`），详见 §11 |
 | assistant 思考/工具调用块、空轮 | 链路 B `assistantTextFromRaw` 只取 `text_delta`（PLAN-0296 前的 fix 已部分回填，仍缺 tool_call/tool_result part） |
 | 第几轮/多少步 | 链路 B/C 不写 `turn`/`stepIndex`/`sequence`（恒 0） |
 
@@ -184,6 +184,7 @@ session（= agent_sessions 一条）
 | REQ-0226 | cloud-llm-adapter 会话内容完整收集（gateway-reporter 上报 agentBotId，路径①事件归属正确、不再整批拒收） | [链接](../requirement/REQ-0226_CLOUD_LLM_ADAPTER_SESSION_CONTENT.md) | done |
 | REQ-0227 | 执行器 sessionId 缺失时 relay 指纹补全（首条消息 hash + 首条回复 hash + 水位判定，id `rock-relay-{UUID}`） | [链接](../requirement/REQ-0227_RELAY_SESSION_FINGERPRINT.md) | done |
 | REQ-0228 | relay 路径会话轨迹重建（外部执行器 LLM 调用在 seagull 后端重建 user/assistant 消息轨迹） | [链接](../requirement/REQ-0228_RELAY_LLM_SESSION_TRACE.md) | done |
+| REQ-0229 | relay 路径 user 轨迹重建缺陷修复（跳过 runtime-context 快照/tool_result，只识别真实 user；tool_result 落 agent_parts） | [链接](../requirement/REQ-0229_RELAY_USER_TURN_RECONSTRUCTION_FIX.md) | draft |
 
 ## 7. 关键影响点
 
@@ -242,3 +243,39 @@ session（= agent_sessions 一条）
 - 外部执行器经 relay 跑一轮真实任务后，前端 Agent 详情 Session 能查到对应 `relay-*`/`rock-relay-*` 会话，且消息轨迹非空（user 提问 + assistant 回复 + 工具调用）。
 - 路径①（执行器检测）不受影响、消息不重复。
 - `jest llm-proxy.service.spec.ts` 通过；rock `tsc/vitest`（改动文件）通过。
+
+## 11. 补充：relay 路径 user 轨迹重建缺陷修复（REQ-0228 后续）
+
+> 发现于 2026-12-13 真实会话对比：DSH `session-8652e016-7304-4460-a5db-e93015e8ae6d` ↔ Seagull `rock-relay-314084d9-a8df-4f93-9908-6cfade9e831f`。REQ-0228 用「末位 user 内容」重建轨迹，但 wire 协议为 `anthropic-messages`，会把 runtime-context 快照与工具结果也打包成 `role:user`，导致识别仍失真。本节补充修复方案。
+
+### 11.1 现象（实测数据对照）
+
+| 维度 | DSH 会话 | Seagull 落库 |
+|---|---|---|
+| 标题 | `Bot问候` | `/bot-b0005 你好吗` |
+| 用户轮数 | 2 轮（`/bot-b0005 你好吗`、`今天昆明天气怎么样`） | 5 条 user 消息，`metadata.relayTurn=5` |
+| turn1 user 正文 | `/bot-b0005 你好吗` | `Time sampled while preparing turn 1, step 1…`（❌ 真输入丢失） |
+| turn2 user 正文 | `今天昆明天气怎么样` | 同左（✅） |
+| turn3/4/5 | 无（是工具结果） | 3 条 `role=user`：`Error: DeepSeek API error (401)`、`Error: web fetch failed`、`Fetched …open-meteo…{…}`（❌ 工具结果误标 user） |
+| `metadata.relayLastUser` | — | open-meteo JSON（❌ 应为末条真实输入） |
+
+### 11.2 根因
+
+- 标题用 `passthroughUserContent`（**第一条** user，`deriveSessionTitle` 消费）→ 标题对。
+- 正文用 `relayNewUserContent`（**最后一条** `role==='user'`，`rebuildRelayTurn` 消费）→ 正文错。
+- 实测 wire 协议为 `anthropic-messages`（`llm_logs.wireProtocol`），该协议把三类内容都放进 `role:user` 消息：① 真实用户输入（靠前）② `<system-reminder>` / `Time sampled …` runtime-context 快照（靠后）③ `tool_result` 块（工具循环中追加）。
+- 于是「末位 user」先取到 runtime-context 快照（turn1），再取到 tool_result（turn3/4/5）：真输入丢失 + 工具结果被当新 user 轮 + `relayTurn` 膨胀 + `relayLastUser` 被污染。
+
+### 11.3 修复方向（文件级）
+
+| 文件 | 改动要点 | 验收点 |
+|---|---|---|
+| `app/backend/apps/agents/src/modules/connectors/llm-proxy/llm-proxy.service.ts`（`relayNewUserContent`） | 从末位向前扫描时跳过 ① `<system-reminder>` 开头的 runtime-context 快照、② `Time sampled` 行、③ `tool_result` 块，只返回**真实 user 文本**；`tool_result` 单独返回给调用方，不当作 user | turn1 正文=`/bot-b0005 你好吗`；不再有工具结果被记成 user 轮 |
+| 同上（`rebuildRelayTurn` / `recordRelayAssistant`） | `tool_result` 落 `agent_parts`（type `tool_result`，挂到对应 assistant 消息，不 `$inc` turn）；`relayLastUser` 只记真实 user 文本 | `relayTurn` == 真实用户轮数；工具结果在 parts 可见 |
+| `app/backend/apps/agents/src/modules/connectors/llm-proxy/llm-proxy.service.spec.ts` | 单测：anthropic-messages 协议下「真实 user + system-reminder + tool_result」混合请求体 → 只识别真实 user；tool_result 不触发 turn 自增 | jest 通过 |
+
+### 11.4 硬约束：消息轨迹页不可丢
+
+- Session 详情「消息轨迹」视图（`SessionDrawer.tsx` + `useSessionState.ts`）是用户可见面，**修复不得删除/清空既有消息，也不得移除 relay 路径的消息落库**（否则 relay 会话轨迹变空）。
+- 修复本质是「纠正识别逻辑」（区分真实 user / runtime-context / tool_result），不是「停写消息」。
+- 存量失真会话（如 `rock-relay-314084d9-…`）不回扫（可选另开迁移）；新会话按修正后逻辑落库。
