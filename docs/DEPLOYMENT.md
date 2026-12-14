@@ -20,11 +20,11 @@
 | 服务 | 端口 | 说明 |
 |------|------|------|
 | Frontend | 3000 | 前端界面 |
-| Legacy | 3001 | 主服务 |
+| Legacy | 3001 | 主服务（未拆分模块） |
 | Agents | 3002 | Agent管理服务 |
 | WS | 3003 | WebSocket服务 |
+| Channel | 3006 | 外部渠道网关（飞书等） |
 | Gateway | 3100 | API网关入口 |
-| Engineering Intelligence | 3004 | 研发智能服务 |
 | MongoDB | 27017 | 数据库 |
 | Redis | 6380 | 缓存 |
 
@@ -134,45 +134,44 @@ MEM0_TELEMETRY=false
 
 ---
 
-## 第三步：启动后端服务
+## 第三步：构建并启动后端服务
 
 ### 3.1 安装依赖
 
 ```bash
 cd app/backend
-npm run install:all
+pnpm install
 ```
 
-### 3.2 启动各个微服务
+### 3.2 构建
 
 ```bash
-# 方式一：使用启动脚本
-./start.sh development
-
-# 方式二：手动启动各个服务
 cd app/backend
-
-# Legacy (端口 3001)
-pnpm run start:legacy -- --watch &
-
-# Gateway (端口 3100)
-pnpm run start:gateway -- --watch &
-
-# Agents (端口 3002)
-pnpm run start:agents -- --watch &
-
-# WS (端口 3003)
-pnpm run start:ws -- --watch &
-
-# Engineering Intelligence (端口 3004)
-pnpm run start:ei -- --watch &
+pnpm run build
 ```
 
-### 3.3 验证后端服务
+> `pnpm run build` 会构建 legacy / gateway / agents / ws / channel 五个应用，产物输出到 `dist/apps/<app>/src/main.js`。
+
+### 3.3 启动各个微服务（生产）
+
+```bash
+export NVM_DIR="$HOME/.nvm"; [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+mkdir -p /tmp/seagull-logs
+cd app/backend
+
+# 生产：NODE_ENV=production，nohup 常驻，日志写入 /tmp/seagull-logs/
+nohup env NODE_ENV=production node dist/apps/legacy/src/main.js   > /tmp/seagull-logs/legacy.log   2>&1 &
+nohup env NODE_ENV=production node dist/apps/gateway/src/main.js  > /tmp/seagull-logs/gateway.log  2>&1 &
+nohup env NODE_ENV=production node dist/apps/agents/src/main.js   > /tmp/seagull-logs/agents.log   2>&1 &
+nohup env NODE_ENV=production node dist/apps/ws/src/main.js       > /tmp/seagull-logs/ws.log       2>&1 &
+nohup env NODE_ENV=production node dist/apps/channel/src/main.js  > /tmp/seagull-logs/channel.log  2>&1 &
+```
+
+### 3.4 验证后端服务
 
 ```bash
 # 检查端口监听
-ss -tlnp | grep -E "3001|3002|3003|3004|3100"
+ss -tlnp | grep -E "3001|3002|3003|3006|3100"
 
 # 测试 API
 curl http://localhost:3100
@@ -180,40 +179,27 @@ curl http://localhost:3100
 
 ---
 
-## 第四步：启动前端服务
+## 第四步：构建并部署前端
 
 ### 4.1 安装依赖
 
 ```bash
 cd app/frontend
-npm install
+pnpm install
 ```
 
-### 4.2 修改 Vite 配置
-
-编辑 `frontend/vite.config.ts`，添加允许的域名:
-
-```typescript
-export default defineConfig({
-  plugins: [react()],
-  server: {
-    port: 3000,
-    allowedHosts: ['<YOUR_DOMAIN>'],
-    proxy: {
-      '/api': {
-        target: 'http://localhost:3100',
-        changeOrigin: true
-      }
-    }
-  }
-})
-```
-
-### 4.3 启动前端
+### 4.2 构建
 
 ```bash
 cd app/frontend
-pnpm dev &
+pnpm run build
+```
+
+### 4.3 部署静态文件
+
+```bash
+# 前端产物部署到 nginx root 指向的目录（见 deploy/nginx/seagull.conf.template 的 root）
+sudo cp -R dist/. /var/www/html/seagull/
 ```
 
 ---
@@ -270,32 +256,29 @@ certbot renew --dry-run
 
 ---
 
-## 启动脚本
+## 生产启动脚本
 
-创建 `start.sh` 方便一键启动:
+以下 `start.sh` 用于一键启动基础设施与后端微服务（前端为静态部署，由 nginx 托管）：
 
 ```bash
 #!/bin/bash
+set -e
 
-# 启动 Docker 服务
+# 1. 基础设施（MongoDB / Redis / MinIO / Mem0 / pgvector）
 docker compose --env-file deploy/.env up -d
-
-# 等待数据库就绪
 sleep 5
 
-# 启动后端服务
+# 2. 后端微服务（生产：nohup 常驻）
+export NVM_DIR="$HOME/.nvm"; [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+mkdir -p /tmp/seagull-logs
 cd app/backend
-pnpm run start:legacy -- --watch &
-pnpm run start:gateway -- --watch &
-pnpm run start:agents -- --watch &
-pnpm run start:ws -- --watch &
-pnpm run start:ei -- --watch &
+nohup env NODE_ENV=production node dist/apps/legacy/src/main.js   > /tmp/seagull-logs/legacy.log   2>&1 &
+nohup env NODE_ENV=production node dist/apps/gateway/src/main.js  > /tmp/seagull-logs/gateway.log  2>&1 &
+nohup env NODE_ENV=production node dist/apps/agents/src/main.js   > /tmp/seagull-logs/agents.log   2>&1 &
+nohup env NODE_ENV=production node dist/apps/ws/src/main.js       > /tmp/seagull-logs/ws.log       2>&1 &
+nohup env NODE_ENV=production node dist/apps/channel/src/main.js  > /tmp/seagull-logs/channel.log  2>&1 &
 
-# 启动前端
-cd ../frontend
-pnpm dev &
-
-echo "所有服务已启动"
+echo "后端服务已启动（前端静态文件由 nginx 托管）"
 ```
 
 ---
@@ -316,7 +299,7 @@ echo "所有服务已启动"
 
 ```bash
 # 查看所有运行中的服务端口
-ss -tlnp | grep -E "3000|3001|3002|3003|3004|3100"
+ss -tlnp | grep -E "3000|3001|3002|3003|3006|3100"
 
 # 查看 Docker 容器状态
 docker compose ps
