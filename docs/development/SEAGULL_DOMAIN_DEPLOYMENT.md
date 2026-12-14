@@ -38,15 +38,15 @@
 
 | 文件 | 类型 | 说明 |
 |------|------|------|
-| `docker-compose.seagull.yml` | 新增 | 独立 MongoDB/Redis 基础设施 |
-| `.env.seagull` | 新增 | 基础设施密码（已加入 .gitignore） |
+| `docker-compose.yml` | 修改 | 合并为统一基础设施（seagull 命名 + Redis 6380） |
+| `deploy/.env` | 新增 | 基础设施密码（已加入 .gitignore） |
 | `app/backend/.env` | 新增 | 后端全量环境变量（已加入 .gitignore） |
 | `app/backend/pnpm-workspace.yaml` | 新增 | pnpm allowBuilds 审批（@nestjs/core 等） |
 | `app/frontend/pnpm-workspace.yaml` | 新增 | pnpm allowBuilds 审批（esbuild） |
 | `app/frontend/.env.production` | 新增 | VITE_API_URL=/api、VITE_WS_URL=wss://…/ws |
 | `app/frontend/vite.config.ts` | 修改 | allowedHosts 增加 seagull.designbyme.cn |
 | `deploy/nginx/seagull.designbyme.cn.conf` | 新增 | nginx 站点配置（静态 + /api + /ws） |
-| `.gitignore` | 修改 | 增加 .env.seagull |
+| `.gitignore` | 修改 | 增加 deploy/.env |
 
 ## 5. 验证结果
 
@@ -60,8 +60,8 @@
 
 ```bash
 # 基础设施（Docker）
-sudo docker compose -f docker-compose.seagull.yml --env-file .env.seagull up -d
-sudo docker compose -f docker-compose.seagull.yml ps
+sudo docker compose --env-file deploy/.env -f docker-compose.yml up -d
+sudo docker compose --env-file deploy/.env ps
 
 # 后端服务（需 source nvm）
 export NVM_DIR="$HOME/.nvm"; [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"

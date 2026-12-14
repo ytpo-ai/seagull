@@ -27,11 +27,11 @@
 
 life_script 管理台已支持管理员上传八字截图（`adminScreenshotUrl`），但"截图→YAML"环节仍依赖 opencode AI skill（`bazi-data-generator`）人工对话完成，且当前没有正式接口将生成的 YAML 写入 `submission.baziAnalysisYaml`（仅有一个 `seed-demo-yaml` 测试脚本，不属于正式流程）。
 
-目标：自动化这一步。管理员在管理台点击按钮 → life_script 后端通过 `AgentClientService` 调用 harbin Agent 服务 → Agent 执行 Vision LLM 分析截图 → 生成 YAML → 写入 submission。
+目标：自动化这一步。管理员在管理台点击按钮 → life_script 后端通过 `AgentClientService` 调用 seagull Agent 服务 → Agent 执行 Vision LLM 分析截图 → 生成 YAML → 写入 submission。
 
 **统一调用范式**：life_script 及后续孵化项目统一通过 `AgentClientService` 调用 Agent 服务，与会议/编排模块保持同一架构范式，不直接引用 `@libs/models` 创建 Provider 实例。
 
-实现前提：harbin LLM 层需要支持多模态消息（图片+文本）。当前 `ChatMessage.content` 为纯 `string`，不支持 `ContentPart[]`。
+实现前提：seagull LLM 层需要支持多模态消息（图片+文本）。当前 `ChatMessage.content` 为纯 `string`，不支持 `ContentPart[]`。
 
 ## §2 现状分析
 
@@ -155,11 +155,11 @@ V1 的 AnthropicProvider、GoogleAIProvider、OpenAIProvider **不动**。它们
 
 ### 步骤 5：注册八字分析 Agent + life_script 后端通过 AgentClientService 调用
 
-本步骤分为两部分：在 harbin Agent 系统中注册专用 Agent 实体，以及 life_script 后端通过统一的 `AgentClientService` 发起调用。
+本步骤分为两部分：在 seagull Agent 系统中注册专用 Agent 实体，以及 life_script 后端通过统一的 `AgentClientService` 发起调用。
 
 #### 5a：注册"八字分析 Agent"实体
 
-在 harbin Agent 系统中注册一个专用 Agent（通过 seed 脚本或管理界面），配置：
+在 seagull Agent 系统中注册一个专用 Agent（通过 seed 脚本或管理界面），配置：
 
 | 字段 | 值 | 说明 |
 |------|-----|------|
@@ -267,11 +267,11 @@ life_script 后端
 
 ### 孵化项目统一调用 Agent 服务
 
-本方案确立的架构范式：**所有孵化项目（包括 life_script 及后续项目）统一通过 `AgentClientService` 调用 harbin Agent 服务获取 AI 能力，不直接引用 `@libs/models` 创建 Provider 实例。**
+本方案确立的架构范式：**所有孵化项目（包括 life_script 及后续项目）统一通过 `AgentClientService` 调用 seagull Agent 服务获取 AI 能力，不直接引用 `@libs/models` 创建 Provider 实例。**
 
 ```
 孵化项目后端
-  → import { AgentClientModule } from harbin
+  → import { AgentClientModule } from seagull
   → AgentClientService.executeTask(agentId, task)
     → HTTP → agents app → Agent 执行器 → LLM Provider
 ```
@@ -305,7 +305,7 @@ task.messages (含 ContentPart[])
 
 原实现中，八字分析的 Agent ID 通过环境变量 `BAZI_ANALYSIS_AGENT_ID` 硬编码在 life_script 后端。这要求每次注册新 Agent 后手动更新 `.env`，无法在管理台中动态选择不同 Agent 进行分析。
 
-harbin Agent schema 已有 `projectId` 字段关联孵化项目，Agent API 已有 `GET /agents/active?projectId=xxx` 按项目筛选的能力。life_script 在孵化项目系统中已有对应记录。
+seagull Agent schema 已有 `projectId` 字段关联孵化项目，Agent API 已有 `GET /agents/active?projectId=xxx` 按项目筛选的能力。life_script 在孵化项目系统中已有对应记录。
 
 ### 目标
 
@@ -365,5 +365,5 @@ harbin Agent schema 已有 `projectId` 字段关联孵化项目，Agent API 已�
 |------|------|------|
 | life_script 后端 | **低** | 新增代理接口 + 修改已有接口签名，向后兼容 |
 | admin 前端 | **低** | 增量 UI 改动，`<n-select>` 下拉框 |
-| harbin Agent 服务 | **无** | 已有 `GET /agents/active?projectId=` 接口，无需改动 |
+| seagull Agent 服务 | **无** | 已有 `GET /agents/active?projectId=` 接口，无需改动 |
 | 环境变量 | **低** | 新增 `LIFE_SCRIPT_PROJECT_ID`，`BAZI_ANALYSIS_AGENT_ID` 降级为可选 |

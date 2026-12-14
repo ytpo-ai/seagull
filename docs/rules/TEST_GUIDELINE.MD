@@ -131,13 +131,13 @@ bash start.sh development -p 3002   # agents
 
 ### 教训
 
-首次发现 planner agent 返回自然语言时，只看 `/tmp/harbin-logs/` 日志文件，日志中只记录了 `responseLength` 但不含实际响应内容，无法判断 agent 究竟返回了什么。
+首次发现 planner agent 返回自然语言时，只看 `/tmp/seagull-logs/` 日志文件，日志中只记录了 `responseLength` 但不含实际响应内容，无法判断 agent 究竟返回了什么。
 
 ### 正确做法
 
 排查 agent 行为问题的标准路径：
 
-1. **日志文件** (`/tmp/harbin-logs/agents-app.log`) — 看 `responseLength`、`status`、`durationMs`
+1. **日志文件** (`/tmp/seagull-logs/agents-app.log`) — 看 `responseLength`、`status`、`durationMs`
 2. **MongoDB `agent_messages` 集合** — 看 agent 的实际输入输出内容：
    ```javascript
    db.collection('agent_messages').find({

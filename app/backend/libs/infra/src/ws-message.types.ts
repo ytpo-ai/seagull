@@ -1,4 +1,4 @@
-export const WS_PROTOCOL_VERSION = 'harbin.ws.v1';
+export const WS_PROTOCOL_VERSION = 'seagull.ws.v1';
 
 export type WsMessageLevel = 'system' | 'user' | 'feature';
 

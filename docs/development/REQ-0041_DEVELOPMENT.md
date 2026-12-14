@@ -13,7 +13,7 @@
 
 ## 2. 实现摘要
 
-完成 Gateway 侧与 LifeScript 后端联通的接口能力，包括路由识别、path rewrite、白名单放行和 CORS 扩展，并补齐 Harbin 前端侧边栏入口与跳转逻辑。
+完成 Gateway 侧与 LifeScript 后端联通的接口能力，包括路由识别、path rewrite、白名单放行和 CORS 扩展，并补齐 Seagull 前端侧边栏入口与跳转逻辑。
 
 ## 3. 代码改动点
 

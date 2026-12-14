@@ -34,11 +34,11 @@
 - 用户级：`ws:user:{userId}`
 - 功能级：`ws:feature:{feature}:{entityId}`
 
-### 2.3 消息协议（harbin.ws.v1）
+### 2.3 消息协议（seagull.ws.v1）
 
 ```json
 {
-  "protocol": "harbin.ws.v1",
+  "protocol": "seagull.ws.v1",
   "messageId": "uuid",
   "level": "user",
   "event": "engineering.statistics.completed",

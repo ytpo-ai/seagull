@@ -46,12 +46,16 @@ npm run install:all
 ```bash
 cp app/backend/.env.example app/backend/.env
 # 编辑 app/backend/.env，配置数据库密码和AI模型API密钥
+
+# 基础设施密码（docker-compose 变量插值：MongoDB/Redis/MinIO/Mem0）
+cp deploy/.env.example deploy/.env
+# 编辑 deploy/.env，配置基础设施密码
 ```
 
 4. **启动数据库服务**
 ```bash
 # 方式一：使用 Docker Compose（推荐）
-docker-compose up -d
+docker compose --env-file deploy/.env up -d
 
 # 方式二：手动启动
 mongod
@@ -98,8 +102,8 @@ pnpm dev  # frontend (3000)
 | WS | 3003 | WebSocket服务 | `cd app/backend && pnpm run start:ws -- --watch` |
 | Gateway | 3100 | API网关入口 | `cd app/backend && pnpm run start:gateway -- --watch` |
 | Channel | 3006 | 外部渠道网关（飞书等） | `cd app/backend && pnpm run start:channel -- --watch` |
-| MongoDB | 27017 | 数据库 | `docker-compose up -d mongodb` |
-| Redis | 6379 | 缓存 | `docker-compose up -d redis` |
+| MongoDB | 27017 | 数据库 | `docker compose --env-file deploy/.env up -d mongodb` |
+| Redis | 6380 | 缓存 | `docker compose --env-file deploy/.env up -d redis` |
 
 **注意**：
 - 前端通过 Gateway (3100) 访问后端API
@@ -248,16 +252,16 @@ cd app/frontend && pnpm dev
 ### Docker部署（推荐）
 ```bash
 # 启动数据库服务（MongoDB + Redis）
-docker-compose up -d
+docker compose --env-file deploy/.env up -d
 
 # 构建并启动所有服务
-docker-compose up -d --build
+docker compose --env-file deploy/.env up -d --build
 
 # 查看日志
-docker-compose logs -f
+docker compose --env-file deploy/.env logs -f
 
 # 停止服务
-docker-compose down
+docker compose down
 ```
 
 ### 手动部署

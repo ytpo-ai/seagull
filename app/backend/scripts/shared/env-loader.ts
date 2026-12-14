@@ -72,7 +72,7 @@ export function getRedisUrl(): string {
   }
 
   const host = process.env.REDIS_HOST || '127.0.0.1';
-  const port = process.env.REDIS_PORT || '6379';
+  const port = process.env.REDIS_PORT || '6380';
   const authPart = password ? `:${encodeURIComponent(password)}@` : '';
   return `redis://${authPart}${host}:${port}/${db}`;
 }

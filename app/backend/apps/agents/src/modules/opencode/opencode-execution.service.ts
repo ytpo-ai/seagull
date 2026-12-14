@@ -319,7 +319,7 @@ export class OpenCodeExecutionService {
       }
     }
 
-    // Normalize OpenCode token usage to harbin internal format.
+    // Normalize OpenCode token usage to seagull internal format.
     // OpenCode returns cumulative tokens/cost for the entire message;
     // attach them to the last step (the final assistant response).
     // total includes cache tokens to align with OpenCode's accounting convention.

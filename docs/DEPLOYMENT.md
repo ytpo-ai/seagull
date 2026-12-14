@@ -27,7 +27,7 @@
 | Gateway | 3100 | API网关入口 |
 | Engineering Intelligence | 3004 | 研发智能服务 |
 | MongoDB | 27017 | 数据库 |
-| Redis | 6379 | 缓存 |
+| Redis | 6380 | 缓存 |
 
 ---
 
@@ -86,7 +86,7 @@ services:
     image: redis:7-alpine
     container_name: redis
     ports:
-      - "6379:6379"
+      - "6380:6379"
     command: redis-server --requirepass YOUR_REDIS_PASSWORD
     volumes:
       - redis_data:/data
@@ -100,7 +100,7 @@ volumes:
 启动数据库:
 
 ```bash
-docker-compose up -d
+docker compose --env-file deploy/.env up -d
 ```
 
 ### 2.2 配置后端环境变量
@@ -109,11 +109,11 @@ docker-compose up -d
 
 ```env
 # MongoDB (注意 authSource=admin)
-MONGODB_URI=mongodb://admin:YOUR_PASSWORD_ENCODED@localhost:27017/harbin?authSource=admin
+MONGODB_URI=mongodb://admin:YOUR_PASSWORD_ENCODED@localhost:27017/seagull?authSource=admin
 
 # Redis (密码需要 URL 编码)
 REDIS_HOST=localhost
-REDIS_PORT=6379
+REDIS_PORT=6380
 REDIS_PASSWORD=YOUR_REDIS_PASSWORD_ENCODED
 
 # 其他配置...
@@ -292,7 +292,7 @@ certbot renew --dry-run
 #!/bin/bash
 
 # 启动 Docker 服务
-docker-compose up -d
+docker compose --env-file deploy/.env up -d
 
 # 等待数据库就绪
 sleep 5
@@ -317,7 +317,7 @@ echo "所有服务已启动"
 ## 验证清单
 
 - [ ] MongoDB 正常运行 (端口 27017)
-- [ ] Redis 正常运行 (端口 6379)
+- [ ] Redis 正常运行 (端口 6380)
 - [ ] 所有后端微服务运行中
 - [ ] 前端服务运行中 (端口 3000)
 - [ ] Nginx 反向代理正常
@@ -333,7 +333,7 @@ echo "所有服务已启动"
 ss -tlnp | grep -E "3000|3001|3002|3003|3004|3100"
 
 # 查看 Docker 容器状态
-docker-compose ps
+docker compose ps
 
 # 查看 Nginx 状态
 systemctl status nginx

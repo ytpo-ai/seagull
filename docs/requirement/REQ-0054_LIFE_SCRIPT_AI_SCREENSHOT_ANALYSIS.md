@@ -10,7 +10,7 @@
 
 ## 目标
 
-1. 在 harbin Agent 系统中注册"八字分析 Agent"实体（绑定 Vision 模型 + bazi-data-generator Prompt）
+1. 在 seagull Agent 系统中注册"八字分析 Agent"实体（绑定 Vision 模型 + bazi-data-generator Prompt）
 2. life_script 后端导入 `AgentClientModule`，通过 `AgentClientService` 统一调用 Agent 服务
 3. 新增 AI 分析截图生成 YAML 的 API
 4. 新增 YAML 手动编辑保存 API（替代 seed 脚本）
@@ -20,7 +20,7 @@
 
 ### Agent 实体注册
 
-- [ ] 八字分析 Agent 已注册到 harbin Agent 系统
+- [ ] 八字分析 Agent 已注册到 seagull Agent 系统
   - `name`: `bazi-screenshot-analyzer`
   - `model`: GPT-4o（或其他支持 Vision 的模型）
   - `systemPrompt`: 内化自 `bazi-data-generator` skill 的完整 Prompt
@@ -83,6 +83,6 @@
 
 - REQ-001 完成（多模态类型支持 + AIV2Provider 适配）
 - REQ-002 完成（防御性修复）
-- GPT-4o API Key 已配置在 harbin Agent 系统中
+- GPT-4o API Key 已配置在 seagull Agent 系统中
 - OSS 截图 URL 可被 LLM 直接访问
-- harbin Agent 服务（`:3002`）可被 life_script 后端访问
+- seagull Agent 服务（`:3002`）可被 life_script 后端访问

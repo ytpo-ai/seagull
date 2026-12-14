@@ -1,47 +1,50 @@
 version: '3.8'
 
+# seagull 统一基础设施（MongoDB / Redis / MinIO / Mem0 / pgvector）
+# 与同机 team-llm-gateway 隔离：MongoDB 27017、Redis 6380（避免与 6379 冲突）
+# 密码等敏感项通过 `--env-file deploy/.env` 注入；本地开发提供默认回退值。
 services:
   mongodb:
     image: mongo:7.0
-    container_name: harbin-mongodb
+    container_name: seagull-mongodb
     restart: always
     ports:
       - "27017:27017"
     environment:
       MONGO_INITDB_ROOT_USERNAME: admin
-      MONGO_INITDB_ROOT_PASSWORD: goodluck@123
+      MONGO_INITDB_ROOT_PASSWORD: ${SEAGULL_MONGO_PASSWORD:-goodluck@123}
     volumes:
-      - mongodb_data:/data/db
+      - seagull_mongodb_data:/data/db
     networks:
-      - harbin-network
+      - seagull-network
 
   redis:
     image: redis:7-alpine
-    container_name: harbin-redis
+    container_name: seagull-redis
     restart: always
     ports:
-      - "6379:6379"
-    command: redis-server --requirepass goodluck@123
+      - "6380:6379"
+    command: redis-server --requirepass ${SEAGULL_REDIS_PASSWORD:-goodluck@123}
     volumes:
-      - redis_data:/data
+      - seagull_redis_data:/data
     networks:
-      - harbin-network
+      - seagull-network
 
   minio:
     image: minio/minio:latest
-    container_name: harbin-minio
+    container_name: seagull-minio
     restart: always
     ports:
       - "9000:9000"
       - "9001:9001"
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
+      MINIO_ROOT_USER: ${SEAGULL_MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${SEAGULL_MINIO_ROOT_PASSWORD:-minioadmin}
     command: server /data --console-address ":9001"
     volumes:
-      - minio_data:/data
+      - seagull_minio_data:/data
     networks:
-      - harbin-network
+      - seagull-network
 
   # Mem0 self-hosted memory service (D-013 / D-031: memory content truth source).
   # 从本地源码构建当前版 mem0 v2.2.1（pgvector-only，无 Neo4j；LLM+embedder 走 OpenAI-compatible
@@ -50,7 +53,7 @@ services:
     build:
       context: ./deploy/mem0/upstream
       dockerfile: server/Dockerfile.local
-    container_name: harbin-mem0
+    container_name: seagull-mem0
     restart: always
     ports:
       - "8080:8000"
@@ -77,14 +80,14 @@ services:
       mem0-postgres:
         condition: service_healthy
     volumes:
-      - mem0_history:/app/history
+      - seagull_mem0_history:/app/history
     networks:
-      - harbin-network
+      - seagull-network
 
   # pgvector 向量库（Mem0 语义检索后端）
   mem0-postgres:
     image: pgvector/pgvector:pg17
-    container_name: harbin-mem0-postgres
+    container_name: seagull-mem0-postgres
     restart: always
     shm_size: "128mb"
     environment:
@@ -97,17 +100,17 @@ services:
       timeout: 5s
       retries: 10
     volumes:
-      - mem0_postgres_data:/var/lib/postgresql/data
+      - seagull_mem0_postgres_data:/var/lib/postgresql/data
     networks:
-      - harbin-network
+      - seagull-network
 
 volumes:
-  mongodb_data:
-  redis_data:
-  minio_data:
-  mem0_postgres_data:
-  mem0_history:
+  seagull_mongodb_data:
+  seagull_redis_data:
+  seagull_minio_data:
+  seagull_mem0_postgres_data:
+  seagull_mem0_history:
 
 networks:
-  harbin-network:
+  seagull-network:
     driver: bridge

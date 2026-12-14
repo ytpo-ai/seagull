@@ -1,4 +1,4 @@
-# Plan: LifeScript 集成 — Harbin 侧改动
+# Plan: LifeScript 集成 — Seagull 侧改动
 
 ## 1. 基本信息
 
@@ -12,23 +12,23 @@
 | 优先级 | high |
 | 创建日期 | 2026-06-15 |
 
-> **说明**：本文档仅覆盖 Harbin 侧的改动。LifeScript 侧的 plan 见 [`workspace/projects/life_script/docs/plan/LIFE_SCRIPT_ADMIN_INTEGRATION.md`](../../workspace/projects/life_script/docs/plan/LIFE_SCRIPT_ADMIN_INTEGRATION.md)。
+> **说明**：本文档仅覆盖 Seagull 侧的改动。LifeScript 侧的 plan 见 [`workspace/projects/life_script/docs/plan/LIFE_SCRIPT_ADMIN_INTEGRATION.md`](../../workspace/projects/life_script/docs/plan/LIFE_SCRIPT_ADMIN_INTEGRATION.md)。
 
 ## 2. 背景
 
-LifeScript 是 Harbin 平台孵化的八字分析预测项目（`workspace/projects/life_script/`），需要接入 Harbin 的以下能力：
-1. **Gateway 代理**：管理台 API 统一经 Harbin Gateway 认证和转发
-2. **Token 跳转**：Harbin 用户免二次登录跳转到 LifeScript 独立管理台
+LifeScript 是 Seagull 平台孵化的八字分析预测项目（`workspace/projects/life_script/`），需要接入 Seagull 的以下能力：
+1. **Gateway 代理**：管理台 API 统一经 Seagull Gateway 认证和转发
+2. **Token 跳转**：Seagull 用户免二次登录跳转到 LifeScript 独立管理台
 3. **Agents 能力**（后续）：利用 agents 服务自动化八字分析流程
 
-选择**方案 B：独立管理台 + Gateway 代理 + Token 跳转**，LifeScript 管理台为独立 SPA，不嵌入 Harbin 前端。
+选择**方案 B：独立管理台 + Gateway 代理 + Token 跳转**，LifeScript 管理台为独立 SPA，不嵌入 Seagull 前端。
 
 ## 3. 目标
 
 1. Gateway 支持 `/api/life-script/*` 路由，代理到 LifeScript 后端
 2. Auth 模块新增 redirect-token 签发接口，供跳转认证使用
 3. Gateway Auth Guard 支持验证 LifeScript session token
-4. Harbin 前端侧边栏新增 LifeScript 跳转入口
+4. Seagull 前端侧边栏新增 LifeScript 跳转入口
 
 ## 4. 执行步骤
 
@@ -37,7 +37,7 @@ LifeScript 是 Harbin 平台孵化的八字分析预测项目（`workspace/proje
 3. [x] Gateway Auth Guard 新增白名单路径 + LifeScript token 验证
 4. [x] Gateway CORS 配置新增 LifeScript 管理台 origin
 5. [x] Auth Controller/Service 新增 `POST /api/auth/issue-redirect-token` 接口
-6. [x] Harbin 前端 Layout 侧边栏新增 LifeScript 跳转入口
+6. [x] Seagull 前端 Layout 侧边栏新增 LifeScript 跳转入口
 
 ## 5. Requirement 拆解
 
@@ -68,14 +68,14 @@ LifeScript 是 Harbin 平台孵化的八字分析预测项目（`workspace/proje
 
 ### 技术设计
 
-- Harbin 侧：[LIFE_SCRIPT_GATEWAY_AUTH_EXTENSION_DESIGN](../technical/LIFE_SCRIPT_GATEWAY_AUTH_EXTENSION_DESIGN.md)
+- Seagull 侧：[LIFE_SCRIPT_GATEWAY_AUTH_EXTENSION_DESIGN](../technical/LIFE_SCRIPT_GATEWAY_AUTH_EXTENSION_DESIGN.md)
 - LifeScript 侧：[`workspace/projects/life_script/docs/technical/LIFE_SCRIPT_ADMIN_INTEGRATION_DESIGN.md`](../../workspace/projects/life_script/docs/technical/LIFE_SCRIPT_ADMIN_INTEGRATION_DESIGN.md)
 
 ### 架构全景
 
 ```
 ┌────────────────────┐      ┌─────────────────────────┐
-│  Harbin Frontend   │      │  LifeScript Admin SPA   │
+│  Seagull Frontend   │      │  LifeScript Admin SPA   │
 │  (port 3000)       │      │  (port 3200)            │
 │                    │      │                         │
 │  侧边栏 "LifeScript"│─────→│  接收 token, 独立运行     │

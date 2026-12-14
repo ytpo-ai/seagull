@@ -515,7 +515,7 @@ pnpm run build
 
 ```bash
 # 进入 mongo（替换为你实际的连接串）
-mongosh "mongodb://admin:goodluck@123@localhost:27017/harbin?authSource=admin"
+mongosh "mongodb://admin:goodluck@123@localhost:27017/seagull?authSource=admin"
 
 # 列出候选 collection，确认后逐个 drop
 show collections

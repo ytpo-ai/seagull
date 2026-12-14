@@ -316,7 +316,7 @@ const Layout: React.FC = () => {
           data?: { unreadCount?: number };
         };
 
-        if (envelope?.protocol !== 'harbin.ws.v1') {
+        if (envelope?.protocol !== 'seagull.ws.v1') {
           return;
         }
         if (envelope?.event !== 'message-center.message.created') {

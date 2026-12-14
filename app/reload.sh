@@ -5,7 +5,7 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SCRIPT_DIR"
 
-LOG_DIR="/tmp/harbin-logs"
+LOG_DIR="/tmp/seagull-logs"
 mkdir -p "$LOG_DIR"
 
 export NVM_DIR="$HOME/.nvm"

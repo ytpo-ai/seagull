@@ -46,19 +46,19 @@ WS 服务是系统的**实时事件推送层**：订阅 Redis Pub/Sub channel，
 
 后端服务把事件 `publish` 到 Redis channel，WS 服务将该 channel 的消息推给所有订阅它的前端。转发前对原始消息做一次**包装判定**：
 
-1. **标准消息**：channel 以 `ws:` 开头且 `protocol === 'harbin.ws.v1'` → **原样透传**（不附加 channel）。
+1. **标准消息**：channel 以 `ws:` 开头且 `protocol === 'seagull.ws.v1'` → **原样透传**（不附加 channel）。
 2. **可解析的 JSON 对象**（非标准消息）→ 附加 `channel` 字段：`{ ...原消息, channel }`。
 3. **JSON 标量 / 非 JSON 字符串** → 包裹为 `{ "channel": "<channel>", "payload": 原值 }`。
 
 > 前端可单连接订阅多个 channel，凭推送包里的 `channel` 字段区分来源。
 
-## 5. 标准消息协议（`harbin.ws.v1`）
+## 5. 标准消息协议（`seagull.ws.v1`）
 
 标准通道（`ws:` 前缀）承载结构化消息 `WsStandardMessage`（`app/backend/libs/infra/src/ws-message.types.ts`）：
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
-| `protocol` | string | 固定 `harbin.ws.v1` |
+| `protocol` | string | 固定 `seagull.ws.v1` |
 | `messageId` | string | 消息唯一 id（uuid） |
 | `level` | `system` \| `user` \| `feature` | 消息层级 |
 | `event` | string | 事件名 |
@@ -99,7 +99,7 @@ WS 服务是系统的**实时事件推送层**：订阅 Redis Pub/Sub channel，
 
 ```json
 {
-  "protocol": "harbin.ws.v1",
+  "protocol": "seagull.ws.v1",
   "messageId": "4f8c2d1e-9a3b-4c5d-8e7f-6a5b4c3d2e1f",
   "level": "user",
   "event": "task.assigned",

@@ -125,7 +125,7 @@
 
 ```json
 {
-  "iss": "harbin-agents-auth",
+  "iss": "seagull-agents-auth",
   "aud": "tools-api",
   "sub": "agent:<agentId>",
   "agentId": "<agentId>",

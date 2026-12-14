@@ -217,7 +217,7 @@ fi
 if [[ "$REDIS_PORT_VALUE" =~ ^[0-9]+$ ]]; then
     REDIS_PORT="$REDIS_PORT_VALUE"
 else
-    REDIS_PORT=6379
+    REDIS_PORT=6380
     if [ -n "$REDIS_PORT_VALUE" ]; then
         echo "警告: REDIS_PORT 非法($REDIS_PORT_VALUE)，回退到默认端口 $REDIS_PORT"
     else
@@ -309,7 +309,7 @@ check_docker_service() {
     fi
 
     echo "$name 端口 $port 未监听，尝试启动容器..."
-    docker-compose up -d "$container"
+    docker compose --env-file "$SCRIPT_DIR/../deploy/.env" -f "$SCRIPT_DIR/../docker-compose.yml" up -d "$container"
 
     echo "等待 $name 启动 (端口 $port)..."
     while ! lsof -i :$port > /dev/null 2>&1; do
@@ -325,21 +325,21 @@ check_docker_service() {
     return 0
 }
 
-LOG_DIR="/tmp/harbin-logs"
+LOG_DIR="/tmp/seagull-logs"
 mkdir -p "$LOG_DIR"
 
 echo "========================================"
 echo "检查数据库服务..."
 echo "========================================"
 
-if check_docker_service "harbin-mongodb" "MongoDB" "$MONGODB_PORT"; then
+if check_docker_service "seagull-mongodb" "MongoDB" "$MONGODB_PORT"; then
     echo "✅ MongoDB 就绪"
 else
     echo "❌ MongoDB 启动失败"
     exit 1
 fi
 
-if check_docker_service "harbin-redis" "Redis" "$REDIS_PORT"; then
+if check_docker_service "seagull-redis" "Redis" "$REDIS_PORT"; then
     echo "✅ Redis 就绪"
 else
     echo "❌ Redis 启动失败"

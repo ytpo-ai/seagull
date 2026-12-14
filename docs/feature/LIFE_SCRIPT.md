@@ -1,10 +1,10 @@
-# Feature: LifeScript 集成（Harbin 视角）
+# Feature: LifeScript 集成（Seagull 视角）
 
 ## 1. 功能定位
 
-LifeScript（人生剧本）是 Harbin 平台孵化的独立项目，位于 `workspace/projects/life_script/`。本文档仅覆盖 Harbin 侧的集成改动，LifeScript 自身的功能文档见 [`workspace/projects/life_script/docs/feature/`](../../workspace/projects/life_script/docs/feature/)。
+LifeScript（人生剧本）是 Seagull 平台孵化的独立项目，位于 `workspace/projects/life_script/`。本文档仅覆盖 Seagull 侧的集成改动，LifeScript 自身的功能文档见 [`workspace/projects/life_script/docs/feature/`](../../workspace/projects/life_script/docs/feature/)。
 
-### Harbin 侧集成内容
+### Seagull 侧集成内容
 
 | 集成点 | 说明 | 涉及模块 |
 |--------|------|---------|
@@ -18,7 +18,7 @@ LifeScript（人生剧本）是 Harbin 平台孵化的独立项目，位于 `wor
 
 | Plan | 说明 | 状态 |
 |------|------|------|
-| [LIFE_SCRIPT_ADMIN_INTEGRATION](../plan/LIFE_SCRIPT_ADMIN_INTEGRATION.md) | Harbin 侧集成改动 | completed |
+| [LIFE_SCRIPT_ADMIN_INTEGRATION](../plan/LIFE_SCRIPT_ADMIN_INTEGRATION.md) | Seagull 侧集成改动 | completed |
 
 ### 2.2 Requirement 追溯
 
@@ -38,7 +38,7 @@ LifeScript（人生剧本）是 Harbin 平台孵化的独立项目，位于 `wor
 
 | 类型 | 文档 |
 |------|------|
-| 技术设计 (Harbin 侧) | [LIFE_SCRIPT_GATEWAY_AUTH_EXTENSION_DESIGN](../technical/LIFE_SCRIPT_GATEWAY_AUTH_EXTENSION_DESIGN.md) |
+| 技术设计 (Seagull 侧) | [LIFE_SCRIPT_GATEWAY_AUTH_EXTENSION_DESIGN](../technical/LIFE_SCRIPT_GATEWAY_AUTH_EXTENSION_DESIGN.md) |
 | 技术设计 (LifeScript 侧) | [`workspace/projects/life_script/docs/technical/LIFE_SCRIPT_ADMIN_INTEGRATION_DESIGN.md`](../../workspace/projects/life_script/docs/technical/LIFE_SCRIPT_ADMIN_INTEGRATION_DESIGN.md) |
 | LifeScript Feature 索引 | [`workspace/projects/life_script/docs/feature/INDEX.md`](../../workspace/projects/life_script/docs/feature/INDEX.md) |
 

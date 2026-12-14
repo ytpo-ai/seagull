@@ -2,13 +2,13 @@
 
 ## 1. 概述
 
-本文档覆盖 Harbin 侧为集成 LifeScript 所需的 Gateway 路由扩展和认证改造。LifeScript 侧的后端适配和管理台前端设计见 [`workspace/projects/life_script/docs/technical/LIFE_SCRIPT_ADMIN_INTEGRATION_DESIGN.md`](../../workspace/projects/life_script/docs/technical/LIFE_SCRIPT_ADMIN_INTEGRATION_DESIGN.md)。
+本文档覆盖 Seagull 侧为集成 LifeScript 所需的 Gateway 路由扩展和认证改造。LifeScript 侧的后端适配和管理台前端设计见 [`workspace/projects/life_script/docs/technical/LIFE_SCRIPT_ADMIN_INTEGRATION_DESIGN.md`](../../workspace/projects/life_script/docs/technical/LIFE_SCRIPT_ADMIN_INTEGRATION_DESIGN.md)。
 
 ### 关联文档
 
 | 文档 | 链接 |
 |------|------|
-| Plan (Harbin 侧) | [LIFE_SCRIPT_ADMIN_INTEGRATION](../plan/LIFE_SCRIPT_ADMIN_INTEGRATION.md) |
+| Plan (Seagull 侧) | [LIFE_SCRIPT_ADMIN_INTEGRATION](../plan/LIFE_SCRIPT_ADMIN_INTEGRATION.md) |
 | Plan (LifeScript 侧) | [`workspace/projects/life_script/docs/plan/LIFE_SCRIPT_ADMIN_INTEGRATION.md`](../../workspace/projects/life_script/docs/plan/LIFE_SCRIPT_ADMIN_INTEGRATION.md) |
 | REQ-001 Gateway 路由 | [REQ-0041_GATEWAY_ROUTING](../requirement/REQ-0041_GATEWAY_ROUTING.md) |
 | REQ-002 Token 认证 | [REQ-0042_TOKEN_AUTH](../requirement/REQ-0042_TOKEN_AUTH.md) |
@@ -176,8 +176,8 @@ async canActivate(context: ExecutionContext): Promise<boolean> {
     return this.verifyLifeScriptToken(bearerToken, request);
   }
 
-  // 默认：Harbin JWT 验证（现有逻辑不变）
-  return this.verifyHarbinToken(bearerToken, request);
+  // 默认：Seagull JWT 验证（现有逻辑不变）
+  return this.verifySeagullToken(bearerToken, request);
 }
 ```
 
@@ -209,7 +209,7 @@ private verifyLifeScriptToken(token: string, request: Request): boolean {
     throw new UnauthorizedException('Token expired');
   }
 
-  // 构建 userContext，与 Harbin JWT 流程一致
+  // 构建 userContext，与 Seagull JWT 流程一致
   const userContext: GatewayUserContext = {
     employeeId: payload.employeeId,
     email: payload.email,
@@ -227,7 +227,7 @@ private verifyLifeScriptToken(token: string, request: Request): boolean {
 
 ---
 
-## 5. Harbin 前端跳转入口
+## 5. Seagull 前端跳转入口
 
 ### 5.1 Layout 侧边栏
 
@@ -283,7 +283,7 @@ VITE_LIFE_SCRIPT_ADMIN_URL=http://localhost:3200
 ## 7. Token 跳转完整时序
 
 ```
-Harbin Frontend                Harbin Backend           Redis           LifeScript Backend        LifeScript Admin
+Seagull Frontend                Seagull Backend           Redis           LifeScript Backend        LifeScript Admin
      │                              │                     │                    │                       │
      │ POST /api/auth/              │                     │                    │                       │
      │   issue-redirect-token       │                     │                    │                       │

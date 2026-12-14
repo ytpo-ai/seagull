@@ -13,7 +13,7 @@
 
 ## 2. 实现摘要
 
-完成 Harbin 侧 redirect-token 签发接口与 Gateway 对 LifeScript session token 的独立鉴权链路，满足独立管理台免登录跳转的服务端接口能力。
+完成 Seagull 侧 redirect-token 签发接口与 Gateway 对 LifeScript session token 的独立鉴权链路，满足独立管理台免登录跳转的服务端接口能力。
 
 ## 3. 代码改动点
 
@@ -51,7 +51,7 @@
 
 ## 5. 踩坑记录
 
-- 为兼容现有 Gateway 鉴权结构，LifeScript token 校验复用了 `verifyEmployeeToken`，通过 `LS_JWT_SECRET` 实现与 Harbin JWT 解耦。
+- 为兼容现有 Gateway 鉴权结构，LifeScript token 校验复用了 `verifyEmployeeToken`，通过 `LS_JWT_SECRET` 实现与 Seagull JWT 解耦。
 
 ## 6. 关联 Fix
 
