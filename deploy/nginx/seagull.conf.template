@@ -1,11 +1,18 @@
-# seagull.designbyme.cn — Seagull portal
-# 前端静态资源 + /api 反向代理到 Gateway + /ws 反向代理到 WS 服务
+# Seagull 站点配置模板
+# 部署时复制本文件并按实际域名替换 server_name 中的 <YOUR_DOMAIN> 占位符。
+# 前端静态资源 + /api、/ws、/v1 反向代理。
+#
+# 用法：
+#   sudo cp deploy/nginx/seagull.conf.template /etc/nginx/sites-available/seagull
+#   # 编辑 /etc/nginx/sites-available/seagull：将 <YOUR_DOMAIN> 替换为实际域名
+#   sudo ln -sf /etc/nginx/sites-available/seagull /etc/nginx/sites-enabled/seagull
+#   sudo nginx -t && sudo systemctl reload nginx
 server {
     listen 80;
     listen [::]:80;
-    server_name seagull.designbyme.cn;
+    server_name <YOUR_DOMAIN>;
 
-    root /var/www/seagull;
+    root /var/www/html/seagull;
     index index.html;
 
     client_max_body_size 50m;

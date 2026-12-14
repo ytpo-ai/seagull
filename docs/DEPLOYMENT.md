@@ -5,8 +5,7 @@
 ## 环境信息
 
 - **操作系统**: Ubuntu 22.04 LTS
-- **服务器**: 阿里云
-- **域名**: designbyme.cn
+- **域名**: `<YOUR_DOMAIN>`（部署时替换为实际域名）
 
 ## 部署架构
 
@@ -64,60 +63,74 @@ apt-get install -y certbot python3-certbot-nginx
 
 ### 2.1 使用 Docker 部署数据库
 
-创建 `docker-compose.yml`:
-
-```yaml
-version: '3.8'
-
-services:
-  mongodb:
-    image: mongo:7
-    container_name: mongodb
-    ports:
-      - "27017:27017"
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: admin
-      MONGO_INITDB_ROOT_PASSWORD: YOUR_MONGODB_PASSWORD
-    volumes:
-      - mongodb_data:/data/db
-    restart: unless-stopped
-
-  redis:
-    image: redis:7-alpine
-    container_name: redis
-    ports:
-      - "6380:6379"
-    command: redis-server --requirepass YOUR_REDIS_PASSWORD
-    volumes:
-      - redis_data:/data
-    restart: unless-stopped
-
-volumes:
-  mongodb_data:
-  redis_data:
-```
-
-启动数据库:
+项目根目录已提供 `docker-compose.yml`（MongoDB / Redis / MinIO / Mem0 / pgvector，容器名 `seagull-*`）与 `deploy/.env.example` 模板，无需在此新建配置。
 
 ```bash
+# 1. 准备基础设施密码
+cp deploy/.env.example deploy/.env
+# 编辑 deploy/.env：填写 MongoDB / Redis / MinIO / Mem0 密码
+
+# 2. 启动基础设施（Redis 映射为 6380）
 docker compose --env-file deploy/.env up -d
+
+# 3. 查看状态
+docker compose ps
 ```
 
 ### 2.2 配置后端环境变量
 
-创建 `app/backend/.env`:
+以 `app/backend/.env.example` 为模板创建 `app/backend/.env`（完整变量清单见该文件）：
+
+```bash
+cp app/backend/.env.example app/backend/.env
+```
+
+关键项说明如下（密码需与 `deploy/.env` 保持一致；特殊字符需 URL 编码）：
 
 ```env
-# MongoDB (注意 authSource=admin)
-MONGODB_URI=mongodb://admin:YOUR_PASSWORD_ENCODED@localhost:27017/seagull?authSource=admin
+# ===== 数据库 / 缓存 =====
+# MongoDB（注意 authSource=admin）
+MONGODB_URI=mongodb://admin:YOUR_PASSWORD_ENCODED@127.0.0.1:27017/seagull?authSource=admin
 
-# Redis (密码需要 URL 编码)
+# Redis（seagull 映射为 6380）
+REDIS_URL=redis://:YOUR_REDIS_PASSWORD_ENCODED@127.0.0.1:6380/5
 REDIS_HOST=localhost
 REDIS_PORT=6380
-REDIS_PASSWORD=YOUR_REDIS_PASSWORD_ENCODED
 
-# 其他配置...
+# ===== 对象存储（MinIO，账号密码与 deploy/.env 一致）=====
+OSS_ENDPOINT=http://127.0.0.1:9000
+OSS_ACCESS_KEY=minioadmin
+OSS_SECRET_KEY=minioadmin
+OSS_BUCKET=seagull-dev
+
+# ===== 服务端口与内部路由 =====
+PORT=3001
+GATEWAY_PORT=3100
+AGENTS_PORT=3002
+WS_PORT=3003
+CHANNEL_PORT=3006
+GATEWAY_SERVICE_URL=http://localhost:3100
+AGENTS_SERVICE_URL=http://localhost:3002
+LEGACY_SERVICE_URL=http://localhost:3001
+
+# ===== 认证 / 加密（生产务必替换为强随机值）=====
+JWT_SECRET=your_jwt_secret_here
+ENCRYPTION_KEY=your_encryption_key_here_min_16_chars
+INTERNAL_CONTEXT_SECRET=replace_with_strong_internal_secret
+AGENT_TOOLS_JWT_ISSUER=seagull-agents-auth
+
+# ===== AI 模型密钥 =====
+AI_API_KEY=your_ai_api_key_here
+OPENAI_API_KEY=your_openai_key_here
+
+# ===== 内存服务（Mem0，对应 docker-compose 的 seagull-mem0）=====
+MEM0_API_URL=http://localhost:8080
+MEM0_TELEMETRY=false
+
+# ……其余变量见 app/backend/.env.example
 ```
+
+> 注意：`app/backend/.env` 与 `deploy/.env` 均已加入 `.gitignore`，不会入库。
 
 ---
 
@@ -185,7 +198,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 3000,
-    allowedHosts: ['designbyme.cn', 'www.designbyme.cn'],
+    allowedHosts: ['<YOUR_DOMAIN>'],
     proxy: {
       '/api': {
         target: 'http://localhost:3100',
@@ -207,48 +220,21 @@ pnpm dev &
 
 ## 第五步：配置 Nginx 反向代理
 
-### 5.1 编辑 Nginx 配置
+### 5.1 使用站点配置模板
 
-编辑 `/etc/nginx/sites-available/default`:
+仓库提供 nginx 站点配置模板 `deploy/nginx/seagull.conf.template`（静态前端 + `/api`、`/ws`、`/v1` 反向代理），部署时复制并按实际域名替换占位符：
 
-```nginx
-server {
-    listen 80 default_server;
-    listen [::]:80 default_server;
+```bash
+# 1. 复制模板
+sudo cp deploy/nginx/seagull.conf.template /etc/nginx/sites-available/seagull
 
-    server_name _;
+# 2. 编辑 /etc/nginx/sites-available/seagull，将 server_name 的 <YOUR_DOMAIN> 替换为实际域名
 
-    root /var/www/html;
-    index index.html;
-
-    # Frontend
-    location / {
-        try_files $uri $uri/ /index.html;
-    }
-
-    # WebSocket proxy
-    location /ws/ {
-        proxy_pass http://127.0.0.1:3003;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_read_timeout 86400;
-    }
-
-    # Backend API proxy (to gateway)
-    location /api/ {
-        proxy_pass http://127.0.0.1:3100;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
+# 3. 启用站点
+sudo ln -sf /etc/nginx/sites-available/seagull /etc/nginx/sites-enabled/seagull
 ```
+
+> 模板中 `root` 指向 `/var/www/html/seagull`（前端构建产物部署目录）；后端 `/api`、`/ws`、`/v1` 分别反向代理到 Gateway(3100) 与 WS(3003)。域名与证书路径按实际部署环境填写，勿在本指南中硬编码。
 
 ### 5.2 测试并重载 Nginx
 
@@ -264,14 +250,14 @@ systemctl reload nginx
 ### 6.1 创建 SSL 证书
 
 ```bash
-# 确保域名已解析到服务器 IP
-certbot --nginx -d designbyme.cn --non-interactive --agree-tos --email your-email@example.com
+# 确保域名已解析到服务器；将 <YOUR_DOMAIN> 替换为实际域名
+certbot --nginx -d <YOUR_DOMAIN> --non-interactive --agree-tos --email your-email@example.com
 ```
 
 ### 6.2 验证 HTTPS
 
 ```bash
-curl https://designbyme.cn
+curl https://<YOUR_DOMAIN>
 ```
 
 ### 6.3 自动续期

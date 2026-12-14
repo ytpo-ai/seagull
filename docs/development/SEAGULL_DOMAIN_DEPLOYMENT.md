@@ -45,7 +45,7 @@
 | `app/frontend/pnpm-workspace.yaml` | 新增 | pnpm allowBuilds 审批（esbuild） |
 | `app/frontend/.env.production` | 新增 | VITE_API_URL=/api、VITE_WS_URL=wss://…/ws |
 | `app/frontend/vite.config.ts` | 修改 | allowedHosts 增加 seagull.designbyme.cn |
-| `deploy/nginx/seagull.designbyme.cn.conf` | 新增 | nginx 站点配置（静态 + /api + /ws） |
+| `deploy/nginx/seagull.conf.template` | 新增 | nginx 站点配置模板（静态 + /api + /ws） |
 | `.gitignore` | 修改 | 增加 deploy/.env |
 
 ## 5. 验证结果
