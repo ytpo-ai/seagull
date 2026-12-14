@@ -293,5 +293,6 @@
 | PLAN-0294 | [NUMBER_RESERVE_TOOL_PLAN.md](./NUMBER_RESERVE_TOOL_PLAN.md) | seagull 集中编号登记工具（number.reserve）+ 文件回退协议 | done |
 | PLAN-0296 | [SESSION_TRACE_INGESTION_PLAN.md](./SESSION_TRACE_INGESTION_PLAN.md) | Agent Session 轨迹数据一步到位入库（connector-event 全量重建 + LLM Proxy 去重 + turn/step/tool 对齐） | done |
 | PLAN-0297 | [AGENT_SESSION_DETAIL_REDESIGN_PLAN.md](./AGENT_SESSION_DETAIL_REDESIGN_PLAN.md) | Agent Session 详情重构（对话/轨迹/统计 三 Tab + 汇总条 + 抽屉/独立页） | done |
+| PLAN-0298 | [SEAGULL_DEPLOY_CONFIG_CONSOLIDATION_PLAN.md](./SEAGULL_DEPLOY_CONFIG_CONSOLIDATION_PLAN.md) | Seagull 基础设施命名统一与部署配置整合 | done |
 
-**合计**： 272 个计划文档。
+**合计**： 273 个计划文档。
