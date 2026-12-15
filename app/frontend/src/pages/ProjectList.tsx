@@ -1,13 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from 'react-query';
+import { useQuery } from 'react-query';
 import projectService from '../services/projectService';
 import type { Project } from '../types';
 import {
   FolderIcon,
   PlusIcon,
-  TrashIcon,
-  PencilIcon,
   ArrowTopRightOnSquareIcon,
   MapPinIcon,
   UserGroupIcon,
@@ -17,7 +15,6 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Select';
 import { Badge } from '../components/ui/Badge';
-import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import Toast from '../components/Toast';
 import { useToast } from '../hooks/useToast';
 
@@ -26,35 +23,16 @@ type SortOrder = 'desc' | 'asc';
 
 const ProjectList: React.FC = () => {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const { toast, showToast, clearToast } = useToast();
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
-  const [pendingDelete, setPendingDelete] = useState<Project | null>(null);
 
   const { data: projects, isLoading, error, refetch } = useQuery(
     'projects',
     () => projectService.getProjects(),
   );
-
-  const deleteMutation = useMutation(projectService.deleteProject, {
-    onSuccess: () => {
-      queryClient.invalidateQueries('projects');
-      setPendingDelete(null);
-      showToast('success', '项目已删除');
-    },
-    onError: (err: any) => {
-      showToast('error', err?.response?.data?.message || '删除失败，请稍后重试');
-    },
-  });
-
-  const handleDelete = () => {
-    if (pendingDelete) {
-      deleteMutation.mutate(pendingDelete.id);
-    }
-  };
 
   const handleExternalLinkClick = async (e: React.MouseEvent, externalLink: string) => {
     e.stopPropagation();
@@ -194,28 +172,6 @@ const ProjectList: React.FC = () => {
                       <ArrowTopRightOnSquareIcon className="w-4 h-4" />
                     </button>
                   )}
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate(`/projects/${project.id}/edit`);
-                    }}
-                    className="p-1.5 text-muted-foreground hover:text-primary rounded-lg hover:bg-muted"
-                    title="编辑"
-                    aria-label="编辑项目"
-                  >
-                    <PencilIcon className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setPendingDelete(project);
-                    }}
-                    className="p-1.5 text-muted-foreground hover:text-destructive rounded-lg hover:bg-destructive/10"
-                    title="删除"
-                    aria-label="删除项目"
-                  >
-                    <TrashIcon className="w-4 h-4" />
-                  </button>
                 </div>
               </div>
 
@@ -246,22 +202,6 @@ const ProjectList: React.FC = () => {
           ))}
         </div>
       )}
-
-      <ConfirmDialog
-        open={!!pendingDelete}
-        onClose={() => setPendingDelete(null)}
-        onConfirm={handleDelete}
-        title="删除项目"
-        description={
-          <>
-            确定要删除项目 <span className="font-medium text-foreground">「{pendingDelete?.name}」</span> 吗？
-            此操作不可撤销。
-          </>
-        }
-        confirmText="删除"
-        variant="danger"
-        loading={deleteMutation.isLoading}
-      />
 
       {toast && <Toast toast={toast} onClose={clearToast} />}
     </div>
