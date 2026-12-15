@@ -296,9 +296,9 @@ MEMO_FULL_AGGREGATION_CRON="0 2 * * *"
 MEMO_TASK_HISTORY_DAYS=30
 ```
 
-## 11. 文档落盘
+## 11. 存储
 
-- **Identity**：`docs/memos/<agentId>/identity/identity-and-responsibilities.md`
+- **Identity**：MongoDB 持久化 + Redis 缓存 `memo:{agentId}:identity`（本地 Markdown 文档同步已移除）
 
 ## 12. 风险与限制
 

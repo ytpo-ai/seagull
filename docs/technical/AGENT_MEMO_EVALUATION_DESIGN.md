@@ -262,9 +262,9 @@ MEMO_FULL_AGGREGATION_CRON="0 2 * * *"
 MEMO_EVALUATION_PERIOD_DAYS=30
 ```
 
-## 10. 文档落盘
+## 10. 存储
 
-- **Evaluation**：`docs/memos/<agentId>/evaluation/evaluation-<period>.md`
+- **Evaluation**：MongoDB 持久化 + Redis 缓存 `memo:{agentId}:evaluation`（本地 Markdown 文档同步已移除）
 
 ## 11. 风险与限制
 

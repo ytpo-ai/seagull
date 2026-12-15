@@ -3,7 +3,6 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Agent, AgentDocument } from '../../../schemas/agent.schema';
 import { InternalApiClient } from '../internal-api-client.service';
-import { ToolExecutionContext } from '../tool-execution-context.type';
 
 type ReserveKind = 'plan' | 'requirement';
 
@@ -24,7 +23,6 @@ export class NumberToolHandler {
   async reserve(
     parameters: any,
     agentId?: string,
-    executionContext?: ToolExecutionContext,
   ): Promise<{ projectId: string; kind: string; startSeq: number; endSeq: number; numbers: string[] }> {
     const kind = String(parameters?.kind || '').trim() as ReserveKind;
     if (kind !== 'plan' && kind !== 'requirement') {
@@ -37,7 +35,7 @@ export class NumberToolHandler {
         ? parameters.init
         : undefined;
 
-    const projectId = await this.resolveProjectId(parameters?.projectId, agentId, executionContext);
+    const projectId = await this.resolveProjectId(parameters?.projectId, agentId);
 
     const result = await this.internalApiClient.reserveNumber(projectId, {
       kind,
@@ -62,13 +60,8 @@ export class NumberToolHandler {
   private async resolveProjectId(
     explicitProjectId: unknown,
     agentId: string | undefined,
-    executionContext?: ToolExecutionContext,
   ): Promise<string> {
-    const authMode = String(executionContext?.auth?.mode || '').trim().toLowerCase();
-    const resolved =
-      authMode === 'project-api-key'
-        ? String(executionContext?.auth?.projectId || '').trim()
-        : await this.resolveAgentProjectId(agentId);
+    const resolved = await this.resolveAgentProjectId(agentId);
 
     if (!resolved) {
       throw new Error('当前 bot 未绑定项目，无法分配编号');

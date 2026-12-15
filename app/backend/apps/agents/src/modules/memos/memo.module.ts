@@ -10,7 +10,6 @@ import { AgentPart, AgentPartSchema } from '../../schemas/agent-part.schema';
 import { AgentRunScore, AgentRunScoreSchema } from '../../schemas/agent-run-score.schema';
 import { MemoAggregationService } from './memo-aggregation.service';
 import { MemoController } from './memo.controller';
-import { MemoDocSyncService } from './memo-doc-sync.service';
 import { MemoEventBusService } from './memo-event-bus.service';
 import { MemoService } from './memo.service';
 import { IdentityAggregationService } from './identity-aggregation.service';
@@ -38,7 +37,6 @@ import { MemoWriteCommandConsumerService } from './memo-write-command-consumer.s
   controllers: [MemoController],
   providers: [
     MemoService,
-    MemoDocSyncService,
     MemoAggregationService,
     MemoEventBusService,
     IdentityAggregationService,

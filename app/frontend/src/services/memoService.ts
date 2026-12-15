@@ -57,11 +57,6 @@ export const memoService = {
     return response.data;
   },
 
-  async rebuildDocs(): Promise<{ memos: number }> {
-    const response = await api.post('/memos/docs/rebuild');
-    return response.data;
-  },
-
   async aggregateIdentity(agentId: string): Promise<{ success: boolean; agentId: string; type: string }> {
     const response = await api.post('/memos/identity/aggregate', { agentId });
     return response.data;

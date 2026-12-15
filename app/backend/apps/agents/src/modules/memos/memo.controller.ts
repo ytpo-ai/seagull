@@ -168,11 +168,6 @@ export class MemoController {
     return { agentId, taskText: taskText || '', context };
   }
 
-  @Post('docs/rebuild')
-  async rebuildDocs() {
-    return this.memoService.rebuildMemoDocs();
-  }
-
   @Post('identity/aggregate')
   async aggregateIdentity(@Body() body: { agentId: string }) {
     await this.identityAggregationService.aggregateIdentity(body.agentId);

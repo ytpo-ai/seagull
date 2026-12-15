@@ -394,51 +394,22 @@
 - `GET /tools` 与 `GET /tools/:id` 响应包含统一字段：`toolId`、`legacyToolId`、`provider`、`namespace`、`capabilitySet`。
 - `GET /tools` 与 `GET /tools/:id` 额外返回 `prompt`（可选），用于 Agent 运行时按已授权工具注入 system 策略提示。
 - `POST /tools/:id/execute` 仅面向 canonical tool id；执行链路内统一记录 `requestedToolId/resolvedToolId/traceId`。
-- `POST /tools/:id/execute` 支持 Bearer token（`TOOLS_AUTH_MODE=hybrid|jwt-strict`）与内部签名上下文混合模式。
+- `POST /tools/:id/execute` 只接受 bot key：`Authorization: Bearer sk-agent-*`（`AgentToolAuthGuard` → `resolveAgentByKey`）；project key（`sk-proj-*`）与内部 HMAC 上下文（`x-user-context`）均返回 401。
 - 响应新增：`requestedToolId`、`resolvedToolId`、`resolvedLegacyToolId`、`traceId`。
 - 当执行 Agent 的 `tier=intern` 且调用系统管理类工具时，返回错误码 `INTERN_WORKER_TOOL_VIOLATION`。
-- 执行审计字段：`authMode`、`tokenJti`、`originSessionId`（用于跨链路追踪 JWT 主体与会话）。
+- 执行审计字段：`authMode`（当前固定为 `agent-api-key`）、`originSessionId`（`tokenJti` 为历史 JWT 字段，保留兼容）。
 - `GET /tools/executions/history` 统一返回 `toolId`（canonical）与 `legacyToolId`。
 - `GET /tools/executions/stats` 统一使用 `toolId` 字段（不再依赖 `_id`），并返回 `failureReasons` 与 `healthScore`。
 - 管理端「弃用工具」推荐通过 `PUT /tools/:id` 设置 `status=deprecated` 且 `enabled=false`，以保留工具记录并阻止继续执行。
 
 ### 工具鉴权凭证
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| POST | `/tools/auth/credentials` | 创建 Agent 工具调用凭证（返回一次性 `agentSecret`） |
-| POST | `/tools/auth/credentials/revoke` | 吊销 Agent 工具调用凭证 |
-| POST | `/tools/auth/credentials/rotate` | 轮换 Agent 工具调用凭证（旧凭证自动吊销） |
-| POST | `/tools/auth/agent-token` | 使用 `agentKeyId + agentSecret` 交换短期 Bearer token |
-| POST | `/tools/auth/tokens/revoke` | 按 `token` 或 `jti` 吊销已签发 token |
+工具执行凭证已收敛为 **bot key（`Authorization: Bearer sk-agent-*`）**，旧的 `ak_live/as_live` → 短期 JWT 端点（`/tools/auth/credentials`、`/tools/auth/agent-token` 等）已全部删除。
 
-**特别说明（Tools 鉴权模式）**：
-
-- `legacy`：沿用内部签名上下文（`x-user-context` + `x-user-signature`）。
-- `hybrid`：同时支持内部签名与 Bearer token。
-- `jwt-strict`：仅允许 Bearer token 调用工具执行接口。
-
-**请求参数用例（`POST /tools/auth/agent-token`）**：
-
-```json
-{
-  "agentKeyId": "ak_live_xxx",
-  "agentSecret": "as_live_xxx",
-  "requestedScopes": ["tool:execute:builtin.sys-mg.internal.agent-master.list-agents"],
-  "originSessionId": "session-123"
-}
-```
-
-**响应示例（`POST /tools/auth/agent-token`）**：
-
-```json
-{
-  "accessToken": "<jwt>",
-  "tokenType": "Bearer",
-  "expiresIn": 600,
-  "scope": "tool:execute:builtin.sys-mg.internal.agent-master.list-agents"
-}
-```
+- 鉴权入口：`AgentToolAuthGuard`（`POST /tools/:id/execute`）只接受 `sk-agent-*`；`InternalContextMiddleware` 对该端点只豁免 bot key。
+- `body.agentId` 不再作为身份来源，执行 agent 由 bot key 解析；project key、内部 HMAC 上下文均返回 401。
+- `ToolExecutionService` 入口二次校验 `auth.mode=agent-api-key` 与 `keyId`，agent 必须 active。
+- 工具执行授权：工具启用、agent 存在且 active、intern tier 系统管理工具黑名单、工具分配（`agent.tools ∪ builtinForAllBots`）。
 
 **特别说明（搜索工具）**：
 

@@ -58,7 +58,8 @@
 - **生成/轮换/吊销**：`sk-agent-` + 随机 hex；`generate`/`rotate`/`revoke`/`list`；明文恢复 `getKeyPlaintext`（仅受信内部服务，REQ-0166）。
 - **鉴权**：`resolveAgentByKey` → `{ agentId, keyId }`（按 `keyFingerprint` 查表）。
 - **用途**：外部 agent 工具「以某 bot 角色」零改造接入 LLM Proxy 与 Connector SPI；内部 runtime 走 HTTP 网关工具调用时出示（REQ-0169）。
-- **~~已弃用~~**：旧的「Agent Tool 凭证」（`ak_live_*`+`as_live_*` → 换短期 JWT）已被 [PLAN-0276](../plan/TOOL_AUTH_UNIFY_BOT_PROJECT_KEY_PLAN.md) 全链路删除（REQ-0170），工具执行鉴权统一为 bot key（`sk-agent-*`）/ project key（`sk-proj-*`）双凭证。
+- **工具执行鉴权（2026-12-15 收敛）**：旧的「Agent Tool 凭证」（`ak_live_*`+`as_live_*` → 换短期 JWT）已被 [PLAN-0276](../plan/TOOL_AUTH_UNIFY_BOT_PROJECT_KEY_PLAN.md) 全链路删除（REQ-0170）。工具执行（`POST /api/tools/:id/execute`、MCP `tools/call`）**只接受 bot key（`sk-agent-*`）**；project key（`sk-proj-*`）与内部 HMAC 上下文（`x-user-context`）均被拒绝。
+- **环境变量清理**：`TOOLS_AUTH_MODE`、`AGENT_TOOLS_JWT_*`、`TOOLS_AUTH_STRICT_PERMISSIONS`、`LS_JWT_SECRET` 均已从 Seagull 后端移除。工具分配校验恒开启（`builtinForAllBots` 例外），`ToolExecutionService` 入口要求 `agent-api-key` + `keyId` 且 agent 必须 active。`LS_JWT_SECRET` 不再被 Seagull 读取（LifeScript 外部接入已改用 Project Key；LifeScript 自身后端仍使用同名变量签验自己的 session token）。
 
 ---
 
@@ -66,7 +67,7 @@
 
 | 通道 | 鉴权 | 说明 |
 |---|---|---|
-| `/api/*` | `GatewayAuthGuard`（登录 JWT / Project Key / Bot Key） | 交互 UI 与项目级访问；工具执行 `/api/tools/:id/execute` 支持 bot key（`sk-agent-*`，透传 agents 解析）与 project key（`sk-proj-*`）双凭证（PLAN-0276）；按目标前缀转发到 legacy 或 agents 服务 |
+| `/api/*` | `GatewayAuthGuard`（登录 JWT / Project Key / Bot Key） | 交互 UI 与项目级访问；工具执行 `/api/tools/:id/execute` **只接受 bot key（`sk-agent-*`）**（agents 侧 `AgentToolAuthGuard` 二次校验，project key / 内部上下文拒绝）；按目标前缀转发到 legacy 或 agents 服务 |
 | `/v1/*` | 不经过网关鉴权，由 agents 服务内各自鉴权 | 外部接入：Bot Key（`/v1/chat/completions`、`/v1/connectors/sessions` 等）或 Connector Key（`/v1/bots/*`、`/v1/connectors/*`） |
 
 ---
@@ -81,6 +82,7 @@
 | `GET /api/agents/active` | ✅ 同上 |
 | `GET /api/projects` 等项目 CRUD、agent 分配、key 管理 | ❌ 因 `employeeId=proj-key:<id>` 不在 `adminIds` 被拒（403），无项目写权限 |
 | 其它 `/api/*` | ⚠️ 能过网关，但目前无项目 key 细粒度边界（未收紧，非设计能力） |
+| `POST /api/tools/:id/execute` / `POST /api/v1/mcp` | ❌ 工具执行与 MCP 只接受 bot key，project key 调用返回 401 |
 
 > 结论：Project Key 当前实际生效的是「按范围查项目下 agent」的只读能力。
 
@@ -130,4 +132,4 @@
 
 > Bot Key 的管理接口（生成/轮换/吊销）走登录 JWT，非 Bot Key 自身：`POST/GET/DELETE /api/agents/:agentId/api-keys`。
 >
-> 新增（PLAN-0276，REQ-0167/0168）：`POST /api/tools/:id/execute` 经网关支持 bot key（`sk-agent-*`，透传 agents 解析）与 project key（`sk-proj-*`）双凭证；内部 runtime 亦走此路径（REQ-0169）。
+> 新增（PLAN-0276，REQ-0167/0168）：`POST /api/tools/:id/execute` 经网关支持 bot key（`sk-agent-*`，透传 agents 解析）。内部 runtime 亦走此路径（REQ-0169）。2026-12-15 起 project key 分支与内部 HMAC 上下文分支已移除，只接受 bot key。

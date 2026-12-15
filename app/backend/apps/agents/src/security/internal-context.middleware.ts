@@ -8,8 +8,8 @@ import { decodeUserContext, verifyEncodedContext } from '@libs/auth';
 /**
  * 内部上下文中间件：
  * - 默认要求 HMAC 签名的 `x-user-context`（内部跨服务调用）。
- * - 工具执行端点（POST /api/tools/:id/execute）由 bot key（`sk-agent-*`，Bearer）或
- *   project key（网关转发 `x-project-api-key-context`）鉴权，豁免 HMAC（REQ-0168）。
+ * - 工具执行端点（POST /api/tools/:id/execute）只允许 bot key（`sk-agent-*`，Bearer），
+ *   豁免 HMAC；project key / 内部 HMAC 上下文均拒绝。
  */
 @Injectable()
 export class InternalContextMiddleware implements NestMiddleware {
@@ -36,8 +36,7 @@ export class InternalContextMiddleware implements NestMiddleware {
       return;
     }
 
-    // MCP 对外端点（REQ-0174）：bot key / project key 鉴权（在 controller 内），不要求内部上下文；
-    // 解码网关转发的 project key 上下文供 controller 读取。
+    // MCP 对外端点（REQ-0174）：只允许 bot key 鉴权（在 controller 内），不要求内部上下文。
     if (path === '/api/v1/mcp') {
       this.decodeGatewayContexts(req);
       this.tryDecodeUserContext(req);
@@ -57,19 +56,17 @@ export class InternalContextMiddleware implements NestMiddleware {
       return;
     }
 
-    // 工具执行端点：bot key / project key 鉴权，豁免 HMAC（REQ-0168）。
+    // 工具执行端点：只允许 bot key 鉴权，豁免 HMAC。
     const authHeader = req.headers.authorization as string | undefined;
     const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
     const isToolExecutePath = method === 'POST' && /^\/api\/tools\/[^/]+\/execute$/.test(path);
 
     if (isToolExecutePath) {
-      this.decodeGatewayContexts(req);
-      if (bearerToken.startsWith('sk-agent-') || req.projectApiKeyContext || req.agentApiKeyContext) {
-        // 可选解码内部上下文（内部 runtime 经网关时已签名），失败不阻塞，guard 会按 bot/project key 鉴权。
-        this.tryDecodeUserContext(req);
+      if (bearerToken.startsWith('sk-agent-')) {
         next();
         return;
       }
+      throw new UnauthorizedException('Tool execution requires a bot API key (sk-agent-*)');
     }
 
     const encodedContext = req.headers['x-user-context'] as string | undefined;

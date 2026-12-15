@@ -18,7 +18,7 @@
 
 - 为 agent 提供长期记忆能力，沉淀简历、TODO、历史任务、草稿与主题知识。
 - Memo 主文档维护 `version` 递增，不再额外写入版本快照表。
-- 使用 Redis 聚合缓存 + MongoDB 持久化 + Markdown 文档三层协同。
+- 使用 Redis 聚合缓存 + MongoDB 持久化两层协同。
 - 任务执行时按需优先读取 Redis（`memo:{agentId}:{memoKind}`），缓存缺失时回源 DB 并回填。
 - 自动聚合 Agent 简历（Identity）和工作评估（Evaluation）文档
 
@@ -173,7 +173,6 @@ type MemoType = 'knowledge' | 'standard';
 | POST | `/api/memos/aggregation/full` | 手动触发全量聚合（Identity + Evaluation） |
 | POST | `/api/memos/identity/aggregate` | 手动触发 Identity 聚合 |
 | POST | `/api/memos/evaluation/aggregate` | 手动触发 Evaluation 聚合 |
-| POST | `/api/memos/docs/rebuild` | 重建 Markdown 索引 |
 
 ### 1.5 MCP 工具
 
@@ -226,17 +225,14 @@ type MemoType = 'knowledge' | 'standard';
 
 #### 聚合结果
 
-- Identity：`$AGENT_DATA_ROOT/memos/<agentId>/identity/identity-and-responsibilities.md`（未配置时回退 `docs/memos/...`）
-- Evaluation：`$AGENT_DATA_ROOT/memos/<agentId>/evaluation/evaluation-<period>.md`（未配置时回退 `docs/memos/...`）
-- Deduction：存储在 MongoDB + Redis 缓存 `memo:{agentId}:deduction`（不落盘为文件）
-- Topic：按 `agent + topic` 归并到 `topic-*.md`
+- Identity：存储在 MongoDB + Redis 缓存 `memo:{agentId}:identity`
+- Evaluation：存储在 MongoDB + Redis 缓存 `memo:{agentId}:evaluation`
+- Deduction：存储在 MongoDB + Redis 缓存 `memo:{agentId}:deduction`
+- Topic：按 `agent + topic` 归并
 
 > 当前状态：`topic` 自动聚合已暂停，不再新增 topic 聚合文档。
 
-#### 文档落盘
-
-- 目录：`$AGENT_DATA_ROOT/memos/<agentId>/<memoKind>/<slug>.md`（未配置时回退 `docs/memos/...`）
-- 索引：`$AGENT_DATA_ROOT/memos/README.md`（未配置时回退 `docs/memos/README.md`）
+> 本地 Markdown 文档同步能力已移除，记忆仅持久化到 MongoDB + Redis。
 
 ---
 
@@ -320,7 +316,6 @@ type MemoType = 'knowledge' | 'standard';
 | 文件 | 功能 |
 |------|------|
 | `modules/memos/memo-event-bus.service.ts` | 事件总线，监听 agent.updated 等事件触发聚合 |
-| `modules/memos/memo-doc-sync.service.ts` | Markdown 文档同步，将 memo 落盘到 docs/ 目录 |
 
 #### 集成使用
 

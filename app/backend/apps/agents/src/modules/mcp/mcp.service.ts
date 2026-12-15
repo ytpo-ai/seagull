@@ -38,7 +38,7 @@ export class McpService {
     };
   }
 
-  /** `tools/list`：按鉴权上下文返回工具集合（bot key 单 agent / project key 并集）。 */
+  /** `tools/list`：按 bot 的工具集合返回（agent.tools ∪ builtinForAllBots）。 */
   async listTools(auth: McpAuthContext): Promise<{ tools: McpTool[] }> {
     const toolIds = await this.resolveToolIds(auth);
     const tools = await this.toolRegistryService.getToolsByIds([...toolIds]);
@@ -87,83 +87,25 @@ export class McpService {
     auth: McpAuthContext,
     args: unknown,
   ): { agentId: string; parameters: unknown; executionAuth: McpExecutionAuth } {
-    if (auth.mode === 'agent-api-key') {
-      return {
-        agentId: auth.agentId,
-        parameters: args,
-        executionAuth: { mode: 'agent-api-key', keyId: auth.keyId },
-      };
-    }
-    const { agentId, parameters } = this.extractAgentId(args);
-    if (!agentId) {
-      throw new McpRpcError(-32602, 'Invalid params: missing agentId in arguments (project key)');
-    }
     return {
-      agentId,
-      parameters,
-      executionAuth: {
-        mode: 'project-api-key',
-        projectId: auth.projectId,
-        allowedAgentIds: auth.allowedAgentIds,
-        keyId: auth.keyId,
-      },
+      agentId: auth.agentId,
+      parameters: args,
+      executionAuth: { mode: 'agent-api-key', keyId: auth.keyId },
     };
-  }
-
-  /** 从 `arguments` 中剥离保留键 `agentId`（project key 的目标 agent 选择器）。 */
-  private extractAgentId(args: unknown): { agentId: string; parameters: unknown } {
-    if (!args || typeof args !== 'object' || Array.isArray(args)) {
-      return { agentId: '', parameters: args };
-    }
-    const record = args as Record<string, unknown>;
-    const agentId = String(record.agentId ?? '').trim();
-    const { agentId: _ignored, ...rest } = record;
-    return { agentId, parameters: rest };
   }
 
   /** 汇总鉴权上下文下的工具 id 集合（已并入 DB 全员内置工具 builtinForAllBots）。 */
   private async resolveToolIds(auth: McpAuthContext): Promise<Set<string>> {
     const ids = new Set<string>(await this.toolRegistryService.getBuiltinForAllBotsToolIds());
-    if (auth.mode === 'agent-api-key') {
-      const agent = await this.loadAgent(auth.agentId);
-      if (!agent || agent.isActive !== true) {
-        throw new Error('Agent not found or inactive');
-      }
-      for (const id of agent.tools || []) {
-        const normalized = String(id || '').trim();
-        if (normalized) ids.add(normalized);
-      }
-      return ids;
+    const agent = await this.loadAgent(auth.agentId);
+    if (!agent || agent.isActive !== true) {
+      throw new Error('Agent not found or inactive');
     }
-    for (const agent of await this.resolveProjectAgents(auth)) {
-      for (const id of agent.tools || []) {
-        const normalized = String(id || '').trim();
-        if (normalized) ids.add(normalized);
-      }
+    for (const id of agent.tools || []) {
+      const normalized = String(id || '').trim();
+      if (normalized) ids.add(normalized);
     }
     return ids;
-  }
-
-  /** project key：解析允许 agent 集合（白名单为空 = 项目全部 agent）。 */
-  private async resolveProjectAgents(
-    auth: Extract<McpAuthContext, { mode: 'project-api-key' }>,
-  ): Promise<Array<{ id?: string; _id?: unknown; tools?: string[] }>> {
-    const agents = await this.agentModel
-      .find({ projectId: auth.projectId })
-      .select({ id: 1, tools: 1 })
-      .lean()
-      .exec();
-    const allowed = (auth.allowedAgentIds || [])
-      .map((id) => String(id || '').trim())
-      .filter(Boolean);
-    if (allowed.length === 0) return agents;
-
-    const allowedSet = new Set(allowed);
-    return agents.filter((agent) => {
-      const publicId = String((agent as any).id || '').trim();
-      const objectId = String((agent as any)._id || '').trim();
-      return allowedSet.has(publicId) || (objectId !== '' && allowedSet.has(objectId));
-    });
   }
 
   private async loadAgent(agentId: string): Promise<{ id?: string; isActive?: boolean; tools?: string[] } | null> {

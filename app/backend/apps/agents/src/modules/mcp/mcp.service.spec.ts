@@ -1,5 +1,4 @@
 import { McpService } from './mcp.service';
-import { McpRpcError } from './mcp.types';
 
 /** 构造一个最小可用的 mongoose-like model mock（findOne / find 链式）。 */
 function chainableModel(resolve: unknown) {
@@ -95,45 +94,4 @@ describe('McpService', () => {
     expect(result.content[0].text).toBe('Tool not assigned: x');
   });
 
-  it('callTool（project key）剥离 agentId 并委托 project-key 鉴权', async () => {
-    const executionService = { executeTool: jest.fn().mockResolvedValue({ toObject: () => ({ result: {} }) }) };
-    const service = new McpService({} as any, {} as any, executionService as any);
-
-    await service.callTool(
-      {
-        mode: 'project-api-key',
-        projectId: 'p1',
-        allowedAgentIds: ['a1', 'a2'],
-        keyId: 'k',
-      },
-      'builtin.x',
-      { agentId: 'a1', param: 42 },
-    );
-
-    expect(executionService.executeTool).toHaveBeenCalledWith(
-      'builtin.x',
-      'a1',
-      { param: 42 },
-      undefined,
-      {
-        auth: {
-          mode: 'project-api-key',
-          projectId: 'p1',
-          allowedAgentIds: ['a1', 'a2'],
-          keyId: 'k',
-        },
-      },
-    );
-  });
-
-  it('callTool（project key）缺 agentId 抛 JSON-RPC -32602', async () => {
-    const service = new McpService({} as any, {} as any, {} as any);
-    await expect(
-      service.callTool(
-        { mode: 'project-api-key', projectId: 'p1', allowedAgentIds: [], keyId: 'k' },
-        'builtin.x',
-        { param: 1 },
-      ),
-    ).rejects.toThrow(McpRpcError);
-  });
 });

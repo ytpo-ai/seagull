@@ -22,10 +22,10 @@ REQ-0171 只做了「部署弹窗询问是否部署 MCP、默认不勾选」的*
 1. `rock-config-{dsh,opencode,codex}.md` 三个 skill 只教「写 LLM provider」，没有「写 MCP server 配置」步骤。
 2. Seagull 后端目前没有真 MCP server 端点（gateway 只代理 `/api/*`、`/v1/*` 的 LLM/工具 REST，没有 streamable-http / SSE 的 MCP 协议端点）。
 
-本契约定义：**外部 agent（dsh / opencode / codex）通过标准 MCP（Streamable HTTP / JSON-RPC 2.0）连到 Seagull 的一个 MCP 端点**，该端点**内部复用现有工具执行链路**（`POST /api/tools/:id/execute` → `ToolExecutionService.executeTool` → dispatcher → `authorizeToolExecution`），鉴权用 **bot key（`sk-agent-*`）与 project key（`sk-proj-*`）双凭证**（统一鉴权已完成，见 REQ-0167/0168）。
+本契约定义：**外部 agent（dsh / opencode / codex）通过标准 MCP（Streamable HTTP / JSON-RPC 2.0）连到 Seagull 的一个 MCP 端点**，该端点**内部复用现有工具执行链路**（`POST /api/tools/:id/execute` → `ToolExecutionService.executeTool` → dispatcher → `authorizeToolExecution`），鉴权**只允许 bot key（`sk-agent-*`）**（2026-12-15 起 project key 不再可调用 MCP / 工具执行）。
 
 - **bot key**（1:1 映射单 agent）：`tools/list` 返回该 agent 的工具，`tools/call` 直接以该 agent 执行。
-- **project key**（多 agent 范围，无需连接时指定 agent）：`tools/list` 返回项目内允许 agent 的**工具并集**，`tools/call` 通过 `arguments` 的保留键 `agentId` 指定以哪个 agent 执行（见 §5.1.2）。
+- ~~project key（多 agent 范围）~~：已移除，`tools/list` / `tools/call` 均拒绝 project key。
 
 设计原则：**最小实现**——只做 `initialize` / `tools/list` / `tools/call` 三个 JSON-RPC 方法，纯 JSON 响应起步（不做 SSE 流式、不做 resources/prompts、不做分页游标、不做 batch）。
 
@@ -36,20 +36,18 @@ REQ-0171 只做了「部署弹窗询问是否部署 MCP、默认不勾选」的*
 ```
 外部 agent（dsh/opencode/codex）
    │  MCP Streamable HTTP（JSON-RPC 2.0）
-   │  POST /api/v1/mcp   +  Authorization: Bearer sk-agent-* | sk-proj-*
+   │  POST /api/v1/mcp   +  Authorization: Bearer sk-agent-*
    ▼
 Seagull gateway（:3000）
-   │  GatewayAuthGuard：sk-agent-* 透传（不解析）；sk-proj-* 解析并转发 x-project-api-key-context
+   │  GatewayAuthGuard：sk-agent-* 透传（不解析）；project key 不用于 MCP
    │  gateway-proxy：/api/* → agents 服务（/api/v1/mcp）
    ▼
 apps/agents（:3002）  McpController @Controller('v1/mcp')
-   │  1) 鉴权：sk-agent-* → resolveAgentByKey → { agentId, keyId }
-   │            sk-proj-* → 解码 x-project-api-key-context → { projectId, allowedAgentIds, keyId }
+   │  1) 鉴权：sk-agent-* → resolveAgentByKey → { agentId, keyId }（其他凭证一律 401）
    │  2) initialize / tools/list / tools/call
    ▼
-tools/list（bot key）  → AgentRoleService.getAllowedToolIds(agent) → getToolsByIds → { name, description, inputSchema }
-tools/list（project key）→ 解析允许 agent 集合 → 并集 agent.tools ∪ AUTH_FREE_TOOL_IDS → 去重 → getToolsByIds
-tools/call → ToolExecutionService.executeTool(name, agentId, arguments, undefined, { auth: { mode, keyId, projectId, allowedAgentIds } })
+tools/list（bot key）  → agent.tools ∪ builtinForAllBots → getToolsByIds → { name, description, inputSchema }
+tools/call → ToolExecutionService.executeTool(name, agentId, arguments, undefined, { auth: { mode: 'agent-api-key', keyId } })
 ```
 
 **关键复用点（零新链路）**
@@ -149,7 +147,7 @@ Rock 专属助理（部署流 launchDeploy）
 |---|---|
 | 方法/路径 | `POST /api/v1/mcp`（agents 服务 `@Controller('v1/mcp')` → `/api/v1/mcp`；网关 `GatewayController`（`/api/*`）走 `GatewayAuthGuard`，`resolveTarget` 需新增 `/api/v1/mcp` → agents） |
 | 协议 | MCP Streamable HTTP / JSON-RPC 2.0（`Accept: application/json, text/event-stream`，本版仅回 `application/json`） |
-| 鉴权 | `Authorization: Bearer sk-agent-*`（→ `resolveAgentByKey` → agentId，agent 必须 `isActive`）或 `sk-proj-*`（→ 网关解析 `x-project-api-key-context` → `{ projectId, allowedAgentIds, keyId }`） |
+| 鉴权 | `Authorization: Bearer sk-agent-*`（→ `resolveAgentByKey` → agentId，agent 必须 `isActive`）；project key / 内部上下文一律 401 |
 | 支持方法 | `initialize` / `tools/list` / `tools/call` |
 | 不支持 | batch（数组请求）、notifications、`tools/list` 分页游标、`resources/*`、`prompts/*`、SSE 流式（后续） |
 
@@ -161,13 +159,9 @@ Rock 专属助理（部署流 launchDeploy）
 - `tools/list`：`agent.tools ∪ AUTH_FREE_TOOL_IDS`（enabled 工具）。
 - `tools/call`：`executeTool(name, agentId, arguments, undefined, { auth: { mode: 'agent-api-key', keyId } })`。
 
-#### 5.1.2 project key（`sk-proj-*`）语义
+#### 5.1.2 project key（`sk-proj-*`）已不支持
 
-- 多 agent 范围，连接时**不**指定 agent；identity 来自网关转发的 `x-project-api-key-context`（base64url JSON，与 `/api/tools/:id/execute` 同信任模型，agents 侧不重新解析 `sk-proj-*`）。
-- **允许 agent 集合**：`allowedAgentIds` 非空 → 该白名单；空 → 项目全部 agent（`agent.projectId === projectId`）。
-- `tools/list`：这些 agent 的 `agent.tools` **并集** ∪ `AUTH_FREE_TOOL_IDS`，按 `canonicalId` 去重、仅 enabled。
-- `tools/call`：`arguments` 保留键 **`agentId`** 指定目标 agent（必填）。服务端先剥离 `agentId` 再作工具参数校验；若工具自身 `inputSchema` 声明了 `agentId` 字段，则把同一值重新注入工具参数。鉴权走 project-key 语义：`agent.projectId === projectId` 且（白名单非空时）agent ∈ `allowedAgentIds`。
-- 执行：`executeTool(name, agentId, argumentsWithoutAgentId, undefined, { auth: { mode: 'project-api-key', projectId, allowedAgentIds, keyId } })`。
+2026-12-15 起工具执行与 MCP 鉴权收敛为「仅 bot key」：`POST /api/v1/mcp` 收到 `sk-proj-*` 或内部 HMAC 上下文均返回 401，不再支持 project key 的 `tools/list` / `tools/call`，也不再支持 `arguments.agentId` 作为调用方身份/目标 agent 选择器。
 
 ### 5.2 bot key 供应端点（connector 鉴权）
 
@@ -225,7 +219,7 @@ http_headers = { Authorization = "Bearer {mcpApiKey}" }
 
 - codex remote MCP 用 `url` + `http_headers`；若确认支持 `env_http_headers` 可改 env 引用（实施时校验，见 `docs/TODO.md` TODO-010 同源结论）。
 
-> **project key 的配置**：部署 skill 写入的是 bot key 配置（见上）；project key 供「未接入 Rock 的 agent」外部自行配置时使用——MCP 服务端配置里把 `Authorization` 填 `Bearer sk-proj-*`，调用时在 `arguments` 里带 `agentId`（见 §5.1.2）。两者共享同一 `/api/v1/mcp` 端点与 `tools/list`/`tools/call` 协议。
+> **project key 的配置**：已移除。MCP 客户端只能使用 bot key 配置 `Authorization: Bearer sk-agent-*`。
 
 ---
 
@@ -233,9 +227,8 @@ http_headers = { Authorization = "Bearer {mcpApiKey}" }
 
 1. **工具名含 `.`/`-`**：`name = canonicalId`（如 `builtin.sys-mg.mcp.task.create`）含点号，超出部分客户端的 `[A-Za-z0-9_-]` 命名习惯。MCP 传输层 `name` 只是字符串，`tools/call` 原样回传即可；dsh 端会做 lossy 归一化（加 hash 后缀）保证唯一。本次不做 `name ↔ canonicalId` 映射表；若未来有严格 charset 的客户端，再引入映射。
 2. **bot key 敏感面**：bot key 明文进入 deploy prompt（与现有 relay key 一致）并最终落入 opencode/codex 配置。`mcp-key` 端点必须严格 ownership 校验，防越权签发他人 bot 的 key；`getRuntimeKeyPlaintext` 已有审计日志。
-3. **auth 语义一致**：`agent-api-key` 要求 agent `isActive`（与 `authorizeToolExecution` REQ-0168 一致）；`project-api-key` 不强制 active（同 REQ-0168），但 agent 必须属于该 project 且在白名单内。`tools/list` 同样按各自语义校验。
-4. **project key 信任模型**：agents 侧不持有 `project_api_keys` 模型，`x-project-api-key-context` 由网关鉴权后签名转发，与 `/api/tools/:id/execute` 同源信任（直接打 agents 服务且伪造该 header 不在防护范围内——内部网络边界负责）。
-5. **保留键 `agentId`**：project key 的 `tools/call` 以 `arguments.agentId` 选择目标 agent，执行前剥离；与工具自身 `agentId` 参数的冲突按 §5.1.2 规则（同一值重注入）处理。
-6. **纯 JSON 起步**：`tools/call` 可能长耗时（受工具 governance timeout 约束，最长见 `tool-governance`），本版不发 SSE；网关 `resolveTimeoutMs` 对 `/api/v1/mcp` 走默认 30s，必要时后续按 SSE/长轮询放宽。
-7. **mcpUrl 可达性**：本地 loopback（`http://127.0.0.1:3000/api/v1/mcp`）仅本机外部 agent 可用；远程需 gateway 公网可达地址（后续按部署形态引入 `SEAGULL_GATEWAY_PUBLIC_URL` 配置）。
-8. **不纳入本版**：内部 runtime 的「MCP 接入产品设计」（UI 配置、按 agent preset 挂载）仍为独立后续 plan（PLAN-0276 备注 8 同源）。
+3. **auth 语义一致**：`agent-api-key` 要求 agent `isActive`（与 `authorizeToolExecution` REQ-0168 一致）；`tools/list` 同样校验。
+4. **凭证收敛**：project key 与内部 HMAC 上下文不再能调用 MCP / 工具执行；`ToolExecutionService` 入口同样强制校验 `agent-api-key` + `keyId`。
+5. **纯 JSON 起步**：`tools/call` 可能长耗时（受工具 governance timeout 约束，最长见 `tool-governance`），本版不发 SSE；网关 `resolveTimeoutMs` 对 `/api/v1/mcp` 走默认 30s，必要时后续按 SSE/长轮询放宽。
+6. **mcpUrl 可达性**：本地 loopback（`http://127.0.0.1:3000/api/v1/mcp`）仅本机外部 agent 可用；远程需 gateway 公网可达地址（后续按部署形态引入 `SEAGULL_GATEWAY_PUBLIC_URL` 配置）。
+7. **不纳入本版**：内部 runtime 的「MCP 接入产品设计」（UI 配置、按 agent preset 挂载）仍为独立后续 plan（PLAN-0276 备注 8 同源）。

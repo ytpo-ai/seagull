@@ -30,7 +30,7 @@ export class ToolExecution {
   idempotencyKey?: string;
 
   @Prop()
-  authMode?: 'jwt' | 'internal-context' | 'legacy';
+  authMode?: 'agent-api-key' | 'project-api-key' | 'jwt' | 'internal-context' | 'legacy';
 
   @Prop()
   tokenJti?: string;

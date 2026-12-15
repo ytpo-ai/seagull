@@ -206,7 +206,7 @@ export class AgentMasterToolHandler {
   ): Promise<any> {
     const targetAgentId = String(params?.agentId || agentId || '').trim();
     if (!targetAgentId) {
-      throw new Error('builtin.agent.bot.show requires agentId (agent-api-key auto-resolves; project key must pass agentId)');
+      throw new Error('builtin.agent.bot.show requires agentId');
     }
     const lookup = Types.ObjectId.isValid(targetAgentId)
       ? { $or: [{ _id: targetAgentId }, { id: targetAgentId }] }

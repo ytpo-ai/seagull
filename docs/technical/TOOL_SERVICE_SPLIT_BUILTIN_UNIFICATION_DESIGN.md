@@ -647,7 +647,8 @@ npm run test -- --passWithNoTests
 - 开发计划：`docs/plan/TOOL_SERVICE_SPLIT_BUILTIN_UNIFICATION_PLAN.md`
 - 工具统一化架构：`docs/technical/TOOLING_UNIFICATION_ARCHITECTURE_DESIGN.md`
 - Tool ID 命名规范：`docs/technical/TOOL_ID_NAMESPACE_FORMAT_OPTIMIZATION_DESIGN.md`
-- 鉴权设计：`docs/technical/AGENT_TOOL_AUTH_JWT_CREDENTIAL_TECHNICAL_DESIGN.md`
+- 当前鉴权设计：`docs/guide/AUTH_CREDENTIAL_LAYERS.MD`（工具执行只允许 bot key，项目/内部上下文不可调用；见 `docs/feature/AGENT_TOOL.md` 第 35 条）
+- 历史鉴权设计（已弃用）：`docs/technical/AGENT_TOOL_AUTH_JWT_CREDENTIAL_TECHNICAL_DESIGN.md`
 
 ---
 

@@ -129,7 +129,7 @@ export class ToolExecutionDispatcherService {
       case TOOL_ID__CHECKIN_CREATE:
         return this.checkinToolHandler.checkin(parameters, agentId);
       case TOOL_ID__NUMBER_RESERVE:
-        return this.numberToolHandler.reserve(parameters, agentId, executionContext);
+        return this.numberToolHandler.reserve(parameters, agentId);
       default:
         throw new Error(`Tool implementation not found: ${tool.id}`);
     }

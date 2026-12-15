@@ -1,5 +1,7 @@
 # LifeScript 集成 — Gateway 与认证扩展技术设计
 
+> ⚠️ **2026-11-12 变更（commit `3b3a5a2f`）**：Seagull Gateway 已移除 LifeScript JWT 验证（`authenticateLifeScriptToken`）、`/api/life-script/auth/exchange` 公开路径，以及 `/api/auth/issue-redirect-token` 到 LifeScript 的代理；LifeScript 外部接入改用 Project API Key（`sk-proj-*`）。**2026-12-15 清理**：Seagull 的 `.env` / `.env.example` / 部署模板已移除 `LS_JWT_SECRET`（Seagull 无代码读取；LifeScript 自身后端仍使用同名变量签验自己的 session token）。本文 §4 的 LS token 验证与 §6 的 `LS_JWT_SECRET` 条目仅作历史参考。
+
 ## 1. 概述
 
 本文档覆盖 Seagull 侧为集成 LifeScript 所需的 Gateway 路由扩展和认证改造。LifeScript 侧的后端适配和管理台前端设计见 [`workspace/projects/life_script/docs/technical/LIFE_SCRIPT_ADMIN_INTEGRATION_DESIGN.md`](../../workspace/projects/life_script/docs/technical/LIFE_SCRIPT_ADMIN_INTEGRATION_DESIGN.md)。
@@ -274,7 +276,7 @@ VITE_LIFE_SCRIPT_ADMIN_URL=http://localhost:3200
 | 变量 | 文件 | 默认值 | 说明 |
 |------|------|--------|------|
 | `LIFE_SCRIPT_BASE_URL` | `app/backend/.env` | `http://localhost:3101` | LifeScript 后端统一地址 |
-| `LS_JWT_SECRET` | `app/backend/.env` | — | LifeScript JWT 密钥（需与 LifeScript 一致） |
+| `LS_JWT_SECRET` | `app/backend/.env` | — | ~~LifeScript JWT 密钥~~（Seagull 侧已移除；LifeScript 自身仍使用） |
 | `CORS_ORIGINS` | `app/backend/.env` | `http://localhost:3000,http://localhost:3200` | 允许的 CORS origin 列表 |
 | `VITE_LIFE_SCRIPT_ADMIN_URL` | `frontend/.env` | `http://localhost:3200` | 管理台前端地址 |
 

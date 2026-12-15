@@ -6,13 +6,11 @@ import type { McpAuthContext } from './mcp.types';
 import { McpRpcError } from './mcp.types';
 
 const AGENT_API_KEY_PREFIX = 'sk-agent-';
-const PROJECT_API_KEY_PREFIX = 'sk-proj-';
 
 /**
  * Seagull MCP 端点（REQ-0174）：`POST /api/v1/mcp`，Streamable HTTP / JSON-RPC 2.0。
  * 用 `@Res()` 直接写响应以绕过全局 ResponseInterceptor（返回原始 JSON-RPC）。
- * 鉴权由 controller 解析：bot key（`sk-agent-*`）→ `resolveAgentByKey`；project key（`sk-proj-*`）
- * → 信任网关 `GatewayAuthGuard` 转发并解码到 `req.projectApiKeyContext` 的 `x-project-api-key-context`。
+ * 鉴权只允许 bot key（`sk-agent-*`）→ `resolveAgentByKey`；project key / 内部上下文一律拒绝。
  */
 @Controller('v1/mcp')
 export class McpController {
@@ -93,22 +91,7 @@ export class McpController {
       return { mode: 'agent-api-key', agentId: resolved.agentId, keyId: resolved.keyId };
     }
 
-    if (token.startsWith(PROJECT_API_KEY_PREFIX)) {
-      const context = (req as any).projectApiKeyContext as
-        | { projectId?: string; allowedAgentIds?: string[]; keyId?: string }
-        | undefined;
-      if (!context?.projectId) {
-        throw new UnauthorizedException('Missing project key context');
-      }
-      return {
-        mode: 'project-api-key',
-        projectId: context.projectId,
-        allowedAgentIds: context.allowedAgentIds || [],
-        keyId: context.keyId || '',
-      };
-    }
-
-    throw new UnauthorizedException('Missing authorization context');
+    throw new UnauthorizedException('MCP requires a bot API key (sk-agent-*)');
   }
 
   private extractBearerToken(req: Request): string {

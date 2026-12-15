@@ -159,41 +159,31 @@ export class ToolController {
     const startedAt = Date.now();
     const authContext = req.agentToolAuth as
       | {
-          mode?: 'agent-api-key' | 'project-api-key' | 'internal-context';
+          mode?: 'agent-api-key';
           agentId?: string;
           keyId?: string;
-          projectId?: string;
-          allowedAgentIds?: string[];
           scopes?: string[];
           permissions?: string[];
         }
       | undefined;
-    const resolvedAgentId = String(authContext?.agentId || body.agentId || '').trim();
+    if (authContext?.mode !== 'agent-api-key') {
+      throw new UnauthorizedException('Tool execution requires a bot API key (sk-agent-*)');
+    }
+    const resolvedAgentId = String(authContext.agentId || '').trim();
     if (!resolvedAgentId) {
-      throw new UnauthorizedException('Missing agentId for tool execution');
+      throw new UnauthorizedException('Invalid agent API key');
     }
     const executionContext = {
       ...(body.executionContext || {}),
       auth: {
-        ...(body.executionContext?.auth || {}),
-        mode: authContext?.mode || body.executionContext?.auth?.mode,
-        scopes: authContext?.scopes || body.executionContext?.auth?.scopes || [],
-        permissions: authContext?.permissions || body.executionContext?.auth?.permissions || [],
-        keyId: authContext?.keyId || body.executionContext?.auth?.keyId,
-        projectId: authContext?.projectId || body.executionContext?.auth?.projectId,
-        allowedAgentIds: authContext?.allowedAgentIds || body.executionContext?.auth?.allowedAgentIds,
+        mode: 'agent-api-key',
+        keyId: authContext.keyId,
       },
       originSessionId: body.executionContext?.originSessionId,
       actor: {
         ...(body.executionContext?.actor || {}),
-        employeeId: body.executionContext?.actor?.employeeId || authContext?.agentId,
-        role:
-          body.executionContext?.actor?.role ||
-          (authContext?.mode === 'agent-api-key'
-            ? 'agent-api-key'
-            : authContext?.mode === 'project-api-key'
-              ? 'project-api-key'
-              : 'system'),
+        employeeId: body.executionContext?.actor?.employeeId || authContext.agentId,
+        role: body.executionContext?.actor?.role || 'agent-api-key',
       },
     };
     const shouldRecordAction = this.shouldRecordChatToolAction(executionContext);

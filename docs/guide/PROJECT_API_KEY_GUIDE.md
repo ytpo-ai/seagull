@@ -6,6 +6,8 @@ Project API Key 是外部系统访问项目 Agent 能力的认证凭证。每个
 
 **不需要配置 `INTERNAL_CONTEXT_SECRET`**，只需在 HTTP 请求头中携带 `Authorization: Bearer sk-proj-xxx` 即可。
 
+> ⚠️ **工具执行 / MCP 不使用 Project Key**（2026-12-15 鉴权收敛）：`POST /api/tools/:id/execute` 与 `POST /api/v1/mcp` 只接受 bot key（`sk-agent-*`），使用 `sk-proj-*` 调用会返回 401。Project Key 仅用于项目级 Agent 相关接口。
+
 ---
 
 ## 1. 创建 Project API Key
@@ -111,15 +113,18 @@ curl http://localhost:3100/api/agents/{agentId} \
 
 ### 2.5 工具调用
 
+❌ **Project API Key 不能执行工具**。`POST /api/tools/{toolId}/execute` 只接受 bot key：
+
 ```bash
 curl -X POST http://localhost:3100/api/tools/{toolId}/execute \
-  -H "Authorization: Bearer sk-proj-xxxx..." \
+  -H "Authorization: Bearer sk-agent-xxxx..." \
   -H "Content-Type: application/json" \
   -d '{
-    "agentId": "agent-uuid",
     "parameters": {"key": "value"}
   }'
 ```
+
+执行 agent 由 bot key 解析（请求体中的 `agentId` 不再作为身份来源）。project key 或内部 HMAC 上下文调用该接口会返回 401。
 
 ---
 
@@ -131,7 +136,7 @@ curl -X POST http://localhost:3100/api/tools/{toolId}/execute \
 | `/api/agents/{id}` | GET | 获取 Agent 详情 |
 | `/api/agents/{id}/execute` | POST | 执行 Agent 任务 |
 | `/api/agents/{id}/test` | POST | 测试 Agent 连接 |
-| `/api/tools/{id}/execute` | POST | 执行工具调用 |
+| `/api/tools/{id}/execute` | POST | ❌ Project Key 不可用（只接受 bot key `sk-agent-*`） |
 | `/api/tools/executions/history` | GET | 查询工具执行历史 |
 | `/api/projects/{id}/agents` | GET | 获取项目 Agent 列表 |
 

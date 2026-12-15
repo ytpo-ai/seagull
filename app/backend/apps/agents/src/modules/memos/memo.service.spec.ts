@@ -22,12 +22,6 @@ describe('MemoService', () => {
       countDocuments: jest.fn(),
       deleteOne: jest.fn(),
     };
-    const memoDocSyncService = {
-      syncMemo: jest.fn(),
-      removeMemo: jest.fn(),
-      rebuildIndex: jest.fn(),
-      reportSyncError: jest.fn(),
-    };
     const redisService = {
       lpush: jest.fn(),
       ltrim: jest.fn(),
@@ -45,7 +39,6 @@ describe('MemoService', () => {
     const memoTaskTodoService = new MemoTaskTodoService(memoTaskHistoryService);
     const service = new MemoService(
       memoModel as any,
-      memoDocSyncService as any,
       redisService as any,
       memoTaskTodoService,
       memoTaskHistoryService,

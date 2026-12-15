@@ -268,9 +268,9 @@ Rock 有**三处相互独立的目录**，排查时别混淆：
 | Key | 前缀 | 层级 | 用途 |
 |---|---|---|---|
 | connector key | `sk-connector-` | 员工级 | Rock 客户端身份（`resolveClientByKey` → `{clientId, employeeId}`） |
-| agent key | `sk-agent-` | agent 级 | LLM Proxy 直连（`resolveAgentByKey` → `agentId`） |
+| agent key | `sk-agent-` | agent 级 | LLM Proxy 直连（`resolveAgentByKey` → `agentId`）；工具执行 / MCP 唯一凭证（2026-12-15 收敛） |
 | relay key | `sk-rock-` | 本地 loopback | `rock-llm-relay` 入站鉴权 |
-| （project key） | `sk-proj-` | 项目级 | 项目级网关认证 |
+| （project key） | `sk-proj-` | 项目级 | 项目级网关认证（不可用于工具执行 / MCP，调用返回 401） |
 
 ### 7.5 云端流水线（转发后）
 

@@ -45,6 +45,7 @@ export class ToolExecutionService {
     taskId?: string,
     executionContext?: ToolExecutionContext,
   ): Promise<ToolExecution> {
+    this.assertBotKeyAuth(executionContext);
     const tool = await this.registry.getTool(toolId);
     if (!tool) {
       throw new Error(`Tool not found: ${toolId}`);
@@ -88,7 +89,6 @@ export class ToolExecutionService {
       taskId,
       idempotencyKey,
       authMode: executionContext?.auth?.mode,
-      tokenJti: executionContext?.auth?.jti,
       originSessionId: executionContext?.originSessionId,
       parameters,
       status: 'executing',
@@ -98,7 +98,7 @@ export class ToolExecutionService {
     await execution.save();
 
     try {
-      await this.authorizeToolExecution(tool, agentId, executionContext);
+      await this.authorizeToolExecution(tool, agentId);
       this.validateToolInput(parameters, (tool.inputSchema || tool.implementation?.parameters) as Record<string, unknown> | undefined);
 
       let attempt = 0;
@@ -151,7 +151,16 @@ export class ToolExecutionService {
       throw error;
     }
   }
-  private async authorizeToolExecution(tool: Tool, agentId: string, executionContext?: ToolExecutionContext): Promise<void> {
+  /** 工具执行只接受 bot key 解析出的 `agent-api-key` 上下文。 */
+  private assertBotKeyAuth(executionContext?: ToolExecutionContext): void {
+    const mode = String(executionContext?.auth?.mode || '').trim().toLowerCase();
+    const keyId = String(executionContext?.auth?.keyId || '').trim();
+    if (mode !== 'agent-api-key' || !keyId) {
+      throw new Error('Tool execution requires a bot API key (agent-api-key)');
+    }
+  }
+
+  private async authorizeToolExecution(tool: Tool, agentId: string): Promise<void> {
     if (!tool.enabled) {
       throw new Error('Tool is disabled');
     }
@@ -159,7 +168,6 @@ export class ToolExecutionService {
       throw new Error('Missing agentId in tool execution');
     }
 
-    const authMode = String(executionContext?.auth?.mode || '').trim().toLowerCase();
     const normalizedAgentId = agentId.trim();
     const agentLookup: Record<string, unknown> = { id: normalizedAgentId };
     if (Types.ObjectId.isValid(normalizedAgentId)) {
@@ -176,34 +184,8 @@ export class ToolExecutionService {
       throw new Error(`Agent not found or inactive: ${agentId}`);
     }
 
-    // bot key（agent-api-key）要求 agent 活跃；project key / 内部上下文不强制活跃（REQ-0168）。
-    const requireActiveAgent = authMode === 'agent-api-key';
-    if (agent.isActive !== true && requireActiveAgent) {
+    if (agent.isActive !== true) {
       throw new Error(`Agent not found or inactive: ${agentId}`);
-    }
-
-    // project key 授权：agentId 必须属于该 projectId（且非空白名单时须在白名单内）（REQ-0168）。
-    if (authMode === 'project-api-key') {
-      const projectId = String(executionContext?.auth?.projectId || '').trim();
-      if (!projectId) {
-        throw new Error('Missing project context for project key auth');
-      }
-      if (String(agent.projectId || '').trim() !== projectId) {
-        throw new Error(`Agent ${agentId} does not belong to project ${projectId}`);
-      }
-      const allowedAgentIds = (executionContext?.auth?.allowedAgentIds || [])
-        .map((item) => String(item || '').trim())
-        .filter(Boolean);
-      if (allowedAgentIds.length > 0) {
-        const agentObjectId = String((agent as any)?._id || '').trim();
-        const matches =
-          allowedAgentIds.includes(normalizedAgentId) ||
-          allowedAgentIds.includes(String((agent as any)?.id || '').trim()) ||
-          (agentObjectId && allowedAgentIds.includes(agentObjectId));
-        if (!matches) {
-          throw new Error(`Agent ${agentId} is not in the project key whitelist`);
-        }
-      }
     }
 
     const resolvedToolId = String(tool.canonicalId || tool.id || '').trim() || String(tool.id || '').trim();
@@ -211,19 +193,11 @@ export class ToolExecutionService {
     if (agentTier === 'intern' && isSystemManagementTool(resolvedToolId)) {
       throw new Error(`intern_worker_tool_violation: ${resolvedToolId}`);
     }
-    const scopeSet = new Set((executionContext?.auth?.scopes || []).map((scope) => String(scope || '').trim()).filter(Boolean));
-    if (scopeSet.size > 0 && !scopeSet.has('tool:execute:*') && !scopeSet.has(`tool:execute:${resolvedToolId}`)) {
-      throw new Error(`Tool scope denied: ${resolvedToolId}`);
-    }
 
-    const strictPermissions = String(process.env.TOOLS_AUTH_STRICT_PERMISSIONS || 'false').trim().toLowerCase();
-    const strict = strictPermissions === 'true' || strictPermissions === '1' || strictPermissions === 'yes' || strictPermissions === 'on';
     const assignedToolIds = new Set((agent.tools || []).map((item) => String(item || '').trim()).filter(Boolean));
     const builtinForAllBots = tool.builtinForAllBots === true;
-    const enforceAssignment = strict || authMode === 'agent-api-key' || assignedToolIds.size > 0;
     if (
-      enforceAssignment
-      && !builtinForAllBots
+      !builtinForAllBots
       && !assignedToolIds.has(resolvedToolId)
       && !assignedToolIds.has(String(tool.id || '').trim())
     ) {

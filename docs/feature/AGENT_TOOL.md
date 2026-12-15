@@ -48,7 +48,7 @@
 ### 1.3 核心逻辑
 
 1. 工具发现：通过 `/tools` 提供工具列表，供 Agent 与管理端选择。
-2. 工具执行：通过 `POST /tools/:id/execute` 触发工具调用，写入执行日志。
+2. 工具执行：通过 `POST /tools/:id/execute` 触发工具调用，写入执行日志。**只接受 bot key（`sk-agent-*`）**；project key（`sk-proj-*`）与内部 HMAC 上下文均不可调用。
    - 运行时工具事件日志统一记录 `toolName/toolId/params`，用于系统进程日志与任务 Agent 日志对齐观测。
 3. 统一发现：通过 `/tools/registry` 输出统一 `Tool` 视图，并支持按 provider/namespace 过滤。
 4. 兼容映射：通过 `/tools/registry/mappings` 维护 legacy 与 unified tool id 映射。
@@ -66,7 +66,7 @@
 16. 编排上下文分级：Orchestration MCP 新增 `meeting/autonomous` 双上下文断言，允许 CTO 在非会议场景发起编排治理。
 17. 工具分发架构：`ToolService` 逐步转为编排层，具体域逻辑拆分至 `InternalApiClient`、`ToolGovernanceService` 及多类 handler（orchestration/requirement/repo/model/skill/audit/meeting）。
 18. 内置工具目录治理：`builtin-tool-catalog.ts` 承载内置工具清单，`builtin-tool-definitions.ts` 承载常量与清理列表，减少 `tool.service.ts` 静态数据耦合。
-19. 鉴权统一（2026-11-28，PLAN-0276）：~~旧 Agent Credential + JWT token exchange（`ak_live/as_live` → HS256）已全链路删除~~；`POST /tools/:id/execute` 改为网关 **bot key（`sk-agent-*`）/ project key（`sk-proj-*`）** 双凭证鉴权，内部 runtime 亦物理走 HTTP 网关 + bot key（REQ-0165~0170）。
+19. 鉴权统一（2026-11-28，PLAN-0276）：~~旧 Agent Credential + JWT token exchange（`ak_live/as_live` → HS256）已全链路删除~~；`POST /tools/:id/execute` 改为网关 **bot key（`sk-agent-*`）/ project key（`sk-proj-*`）** 双凭证鉴权，内部 runtime 亦物理走 HTTP 网关 + bot key（REQ-0165~0170）。（2026-12-15 起进一步收敛为**仅 bot key**，见第 35 条）
 20. 内部消息工具：新增 `builtin.sys-mg.mcp.inner-message.send-internal-message`，Agent 可直连 legacy `/inner-messages/direct` 发内部消息，并返回 `messageId/status/sentAt` 作为发送回执。
 21. 手动 seed 支持 `--mode=append|sync`：`append` 仅追加新内置工具/新 profile，并对已存在 profile 仅追加 `tools`；默认 `sync` 保持全量对齐行为。
 22. 会议分配执行提示：`requirement.update-status / requirement.update(action=assign) / send-internal-message` 增加闭环执行 prompt（一次确认即执行、先分配后通知、三段式回执、默认短版通知）。
@@ -83,8 +83,18 @@
 30. 工具鉴权下放 Bot（2026-11-20）：工具/权限不再经角色（`agent_roles`）白名单与权限继承，改为直接分配给 Bot（`agent.tools`/`agent.permissions`）。后端 `agent.service.ts`（创建/更新）、`agent-role.service.ts`（`getAllowedToolIds`）、`tool-execution.service.ts`（`requiredPermissions` 聚合）三处角色鉴权逻辑已注释禁用；前端取消角色工具白名单过滤，并隐藏「工具权限集管理/工具权限管理」入口与角色工具数据列。`Agent` 仍存 `roleId`，Schema 未改。详见 `docs/development/AGENT_ROLE_TOOL_AUTH_DIRECT_BOT_DEVELOPMENT.md`。
 31. 工具展示名对齐 bot 术语（2026-12-09，PLAN-0290）：`List Agents → List Bots`、`Create Agent → Create Bot`（工具 ID `builtin.agent.bot.list/create` 不变），描述与 prompt 文案同步改为 bot 语义。
 32. 工具「全员内置」页面化（2026-12-09，PLAN-0290）：`Tool.builtinForAllBots`（DB 字段，工具管理页可勾选）取代硬编码 `authFree`/`AUTH_FREE_TOOL_IDS`。运行时由 `ToolRegistryService.getBuiltinForAllBotsToolIds()` 动态合并进 `agent-role.getAllowedToolIds` 与 `mcp.resolveToolIds`，**不写入 `bot.tools`**：勾选即对所有 bot 生效、取消立即失效；seed 仅在创建时写入 catalog 初始值并在 sync 时回填历史缺失字段，不覆盖页面设置。
-33. 工具执行鉴权收敛为「分配即可用」（2026-12-09，PLAN-0290）：删除 `tool-execution.service.ts` 中 `requiredPermissions` 校验与角色权限缓存，`agent.permissions` 已彻底删除（字段 + 代码逻辑，REQ-0213；迁移脚本 `migrate:remove-agent-permissions`），前端 bot 弹窗改为声明文案「工具分配即授权」。剩余闸门：工具启用、agent 存在、bot key 要求 active、project key 归属/白名单、intern tier 系统管理工具黑名单、API key scope、工具分配（`agent.tools ∪ builtinForAllBots`）。
+33. 工具执行鉴权收敛为「分配即可用」（2026-12-09，PLAN-0290）：删除 `tool-execution.service.ts` 中 `requiredPermissions` 校验与角色权限缓存，`agent.permissions` 已彻底删除（字段 + 代码逻辑，REQ-0213；迁移脚本 `migrate:remove-agent-permissions`），前端 bot 弹窗改为声明文案「工具分配即授权」。剩余闸门：工具启用、agent 存在、bot key 要求 active、project key 归属/白名单、intern tier 系统管理工具黑名单、API key scope、工具分配（`agent.tools ∪ builtinForAllBots`）。（project key 归属/白名单与 API scope 已于 2026-12-15 移除，见第 35 条）
 34. 任务工具收敛（2026-12-09，PLAN-0290）：新增 `builtin.work.task.update`（Update Task，元信息编辑 + 可选状态流转），下线 `builtin.work.task.update-status`（DB 记录由 seed 的 `TOOL_IDS_TO_PURGE_ON_SYNC` 清理）。历史 plan `docs/plan/TOOL_NAMING_FOUR_SEGMENT_REFACTOR_PLAN.md` 中 `update-status` 的命名记录仅作历史参考。
+35. 工具执行鉴权收敛为「仅 bot key」（2026-12-15）：`POST /api/tools/:id/execute` 的 `AgentToolAuthGuard` 只接受 `sk-agent-*`（`resolveAgentByKey`），并移除 project key（`x-project-api-key-context`）与内部 HMAC（`x-user-context`）分支；`InternalContextMiddleware` 对工具执行端点只豁免 bot key。`ToolExecutionService` 入口强制要求 `auth.mode=agent-api-key` 且带 `keyId`，agent 必须 active；工具分配校验恒开启（`builtinForAllBots` 例外），删除 `TOOLS_AUTH_STRICT_PERMISSIONS`、project key 归属/白名单与 API scope 分支。MCP 端点（`POST /api/v1/mcp`）同样只接受 bot key。内部 runtime 仍经网关出示 bot key（REQ-0169）。
+
+### 1.4 工具执行鉴权（当前）
+
+- **唯一凭证**：bot key（`Authorization: Bearer sk-agent-*`）。`POST /api/tools/:id/execute`（`AgentToolAuthGuard` + `InternalContextMiddleware`）与 MCP `POST /api/v1/mcp`（`McpController`）均只接受 bot key；project key（`sk-proj-*`）、内部 HMAC（`x-user-context`）一律 401。
+- **身份来源**：执行 agent 由 `AgentApiKeyService.resolveAgentByKey` 解析，`body.agentId` 不再作为身份来源。
+- **入口二次校验**：`ToolExecutionService.executeTool` 要求 `auth.mode=agent-api-key` 且带 `keyId`；agent 必须存在且 `isActive=true`。
+- **授权闸门**：工具启用、intern tier 系统管理工具黑名单、工具分配（`agent.tools ∪ builtinForAllBots`，`builtinForAllBots` 例外）；不再校验 `requiredPermissions`、project key 归属/白名单、API scope。
+- **内部 runtime**：工具调用仍物理走网关 + bot key（REQ-0169）；不再有进程内直调或内部 HMAC 工具调用路径。
+- **MCP**：`tools/list` = `agent.tools ∪ builtinForAllBots`；`tools/call` 委托 `ToolExecutionService.executeTool`，鉴权上下文为 `agent-api-key`。project key 的 MCP 接入已移除。
 
 ---
 
@@ -118,7 +128,9 @@
 | `technical/TOOLING_UNIFICATION_ARCHITECTURE_DESIGN.md` | 工具系统统一化技术设计 |
 | `technical/MCP_PROFILE_GOVERNANCE_TECHNICAL.md` | Agent 工具白名单治理技术设计 |
 | `technical/TOOL_ID_NAMESPACE_FORMAT_OPTIMIZATION_DESIGN.md` | Tool ID 五段式命名与 namespace 分类设计 |
-| `technical/AGENT_TOOL_AUTH_JWT_CREDENTIAL_TECHNICAL_DESIGN.md` | Agent 凭证换 token + JWT 工具鉴权升级设计 |
+| `technical/AGENT_TOOL_AUTH_JWT_CREDENTIAL_TECHNICAL_DESIGN.md` | Agent 凭证换 token + JWT 工具鉴权升级设计（已弃用，历史参考） |
+| `technical/SEAGULL_MCP_SERVER_CONTRACT.MD` | MCP 服务端契约（工具执行只接受 bot key） |
+| `guide/AUTH_CREDENTIAL_LAYERS.MD` | 鉴权凭证分层与当前工具执行鉴权口径 |
 | `technical/TOOL_SERVICE_SPLIT_BUILTIN_UNIFICATION_DESIGN.md` | ToolService 拆分（Facade+Registry+Execution+Dispatcher）技术设计 |
 | `api/AGENTS_API.md` | Tools/Agent/MCP 相关接口清单 |
 

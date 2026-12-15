@@ -31,3 +31,8 @@
 - 前端：`frontend/src/pages/Meetings.tsx`
   - 输入 `[` 或 `【` 触发短语建议
   - 选择建议后自动填入完整短语（含方括号）
+
+## 5. 实现注意（2026-12-15）
+
+- 「操作日志查询」「Agent 列表查询」目前仍由 legacy `MeetingOrchestrationService` 通过内部 HMAC 上下文调用工具执行（`human_operation_log_mcp_list` / `agents_mcp_list`）。
+- 工具执行鉴权已收敛为仅 bot key（`POST /api/tools/:id/execute` 拒绝 project key / 内部 HMAC），这两个工具 id 也已在 seed 清理列表中；迁移前对应意图会回退到普通 Agent 响应。

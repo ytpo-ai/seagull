@@ -4,7 +4,6 @@ import { RedisService } from '@libs/infra';
 import { Model } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
 import { AgentMemo, AgentMemoDocument, MemoKind, MemoType } from '../../schemas/agent-memo.schema';
-import { MemoDocSyncService } from './memo-doc-sync.service';
 import { MemoTaskHistoryService, TaskStatus } from './memo-task-history.service';
 import { MemoTaskTodoService, TaskSourceType, TodoTaskItem } from './memo-task-todo.service';
 
@@ -82,7 +81,6 @@ export class MemoService {
 
   constructor(
     @InjectModel(AgentMemo.name) private readonly memoModel: Model<AgentMemoDocument>,
-    private readonly memoDocSyncService: MemoDocSyncService,
     private readonly redisService: RedisService,
     private readonly memoTaskTodoService: MemoTaskTodoService,
     private readonly memoTaskHistoryService: MemoTaskHistoryService,
@@ -171,9 +169,7 @@ export class MemoService {
       await this.cleanupCoreDocDuplicates(agentId, defaults.memoKind, (updated as any)?.id);
     }
 
-    await this.syncMemoSafely(updated as unknown as AgentMemo);
     await this.refreshMemoCacheByKind(agentId, defaults.memoKind);
-    await this.rebuildIndexSafely();
     return updated as unknown as AgentMemo;
   }
 
@@ -266,12 +262,7 @@ export class MemoService {
       await this.cleanupCoreDocDuplicates(updated.agentId, memoKind, updated.id);
     }
 
-    if (existing.slug !== updated.slug || existing.agentId !== updated.agentId) {
-      await this.removeMemoSafely(existing as unknown as AgentMemo);
-    }
-    await this.syncMemoSafely(updated as unknown as AgentMemo);
     await this.refreshMemoCacheByKind(updated.agentId, updated.memoKind as MemoKind);
-    await this.rebuildIndexSafely();
     return updated as unknown as AgentMemo;
   }
 
@@ -279,9 +270,7 @@ export class MemoService {
     const existing = await this.memoModel.findOne({ id }).exec();
     if (!existing) return false;
     await this.memoModel.deleteOne({ id }).exec();
-    await this.removeMemoSafely(existing as unknown as AgentMemo);
     await this.refreshMemoCacheByKind(existing.agentId, existing.memoKind as MemoKind);
-    await this.rebuildIndexSafely();
     return true;
   }
 
@@ -620,15 +609,6 @@ export class MemoService {
     });
   }
 
-  async rebuildMemoDocs(): Promise<{ memos: number }> {
-    const memos = await this.memoModel.find().sort({ updatedAt: -1 }).exec();
-    for (const memo of memos) {
-      await this.syncMemoSafely(memo as unknown as AgentMemo);
-    }
-    await this.rebuildIndexSafely();
-    return { memos: memos.length };
-  }
-
   async getTaskMemoryContext(agentId: string, taskText: string): Promise<string> {
     const query = String(taskText || '').trim();
     if (!query) return '';
@@ -904,7 +884,6 @@ export class MemoService {
       fixedDocs += Math.max(0, beforeIdentity - afterIdentity) + Math.max(0, beforeTodo - afterTodo);
     }
 
-    await this.rebuildIndexSafely();
     return {
       agents: agentIds.length,
       fixedDocs,
@@ -991,7 +970,6 @@ export class MemoService {
     const stale = docs.filter((doc) => doc.id !== keeper.id);
     for (const doc of stale) {
       await this.memoModel.deleteOne({ id: doc.id }).exec();
-      await this.removeMemoSafely(doc as unknown as AgentMemo);
     }
   }
 
@@ -1503,32 +1481,4 @@ export class MemoService {
     await this.redisService.set(this.memoCacheKey(normalizedAgentId, memoKind), JSON.stringify(payload));
   }
 
-  private async syncMemoSafely(memo: AgentMemo): Promise<void> {
-    try {
-      await this.memoDocSyncService.syncMemo(memo);
-    } catch (error) {
-      this.memoDocSyncService.reportSyncError(error, `Failed to sync memo doc ${memo.id}`);
-    }
-  }
-
-  private async removeMemoSafely(memo: AgentMemo): Promise<void> {
-    try {
-      await this.memoDocSyncService.removeMemo(memo);
-    } catch (error) {
-      this.memoDocSyncService.reportSyncError(error, `Failed to remove memo doc ${memo.id}`);
-    }
-  }
-
-  private async rebuildIndexSafely(): Promise<void> {
-    try {
-      if (!this.memoDocSyncService.isFileSyncEnabled()) {
-        return;
-      }
-      const memos = await this.memoModel.find().sort({ updatedAt: -1 }).exec();
-      await this.memoDocSyncService.rebuildIndex(memos as unknown as AgentMemo[]);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      this.logger.warn(`Memo index rebuild skipped: ${message}`);
-    }
-  }
 }

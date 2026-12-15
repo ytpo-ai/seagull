@@ -117,7 +117,6 @@ LEGACY_SERVICE_URL=http://localhost:3001
 JWT_SECRET=your_jwt_secret_here
 ENCRYPTION_KEY=your_encryption_key_here_min_16_chars
 INTERNAL_CONTEXT_SECRET=replace_with_strong_internal_secret
-AGENT_TOOLS_JWT_ISSUER=seagull-agents-auth
 
 # ===== AI 模型密钥 =====
 AI_API_KEY=your_ai_api_key_here
@@ -131,6 +130,8 @@ MEM0_TELEMETRY=false
 ```
 
 > 注意：`app/backend/.env` 与 `deploy/.env` 均已加入 `.gitignore`，不会入库。
+
+> **已移除的环境变量（2026-12）**：`AGENT_WORKSPACE_ROOT`、`AGENT_DATA_ROOT`（无代码读取；Memo 仅持久化到 MongoDB + Redis）、`TOOLS_AUTH_MODE`、`AGENT_TOOLS_JWT_*`（JWT 工具鉴权已删除）、`TOOLS_AUTH_STRICT_PERMISSIONS`（工具分配校验恒开启）、`LS_JWT_SECRET`（Seagull 已不再验证 LifeScript JWT，外部接入改用 Project Key；LifeScript 自身仍使用自己的同名变量）。工具执行 / MCP 只接受 bot key（`sk-agent-*`）。
 
 ---
 

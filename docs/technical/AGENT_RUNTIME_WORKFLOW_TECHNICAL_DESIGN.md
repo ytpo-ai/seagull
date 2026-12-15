@@ -234,7 +234,9 @@ sequenceDiagram
   participant RP as RuntimePersistence
   participant HD as HookDispatcher
   participant MS as ModelService
-  participant TS as ToolService
+  participant TS as ToolService/ToolHttpClient
+  participant GW as Gateway
+  participant TC as ToolController/ToolExecutionService
 
   C->>AS: executeTask(task)
   AS->>RO: startRun(...)
@@ -253,7 +255,12 @@ sequenceDiagram
   RO->>RP: transition pending->running
   RO->>HD: dispatch tool.running
 
-  AS->>TS: executeTool(...)
+  AS->>TS: executeToolViaGateway(...)
+  TS->>GW: POST /api/tools/:id/execute (Bearer sk-agent-*)
+  GW->>TC: forward (AgentToolAuthGuard)
+  TC->>TC: executeTool (auth.mode=agent-api-key + keyId)
+  TC-->>GW: tool result / error
+  GW-->>TS: tool result / error
   TS-->>AS: tool result / error
 
   alt tool success
@@ -274,6 +281,8 @@ sequenceDiagram
   RO->>HD: dispatch run.completed
   AS->>RO: releaseRun(...)
 ```
+
+> 工具执行鉴权（2026-12-15 收敛）：工具执行端点只接受 bot key（`sk-agent-*`），由执行 bot 的 `sk-agent-*` 解析 agentId；project key / 内部 HMAC 上下文调用会被拒绝（401）。详见 [AUTH_CREDENTIAL_LAYERS](../guide/AUTH_CREDENTIAL_LAYERS.MD) 与 [AGENT_TOOL](../feature/AGENT_TOOL.md)。
 
 ### 13.2 流式执行与控制面打断
 

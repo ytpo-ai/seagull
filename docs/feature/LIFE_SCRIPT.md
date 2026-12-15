@@ -8,8 +8,8 @@ LifeScript（人生剧本）是 Seagull 平台孵化的独立项目，位于 `wo
 
 | 集成点 | 说明 | 涉及模块 |
 |--------|------|---------|
-| Gateway 路由 | `/api/life-script/*` 与 `/api/auth/issue-redirect-token` 统一代理到 `LIFE_SCRIPT_BASE_URL`（默认 :3101） | Gateway |
-| 认证扩展 | redirect-token 签发 + LS token 验证 | Auth / Gateway |
+| Gateway 路由 | `/api/life-script/*` 代理到 `LIFE_SCRIPT_BASE_URL`（默认 :3101）；`/api/auth/issue-redirect-token` 由 Seagull Auth 模块处理（2026-11-12 起不再代理到 LifeScript） | Gateway |
+| 认证扩展 | redirect-token 签发；**Gateway 已不再验证 LifeScript LS JWT**（2026-11-12 起由 Project API Key `sk-proj-*` 取代） | Auth / Gateway |
 | 前端跳转入口 | Layout 侧边栏 "LifeScript" 外链 | Frontend |
 
 ## 2. 需求追溯表
@@ -26,6 +26,8 @@ LifeScript（人生剧本）是 Seagull 平台孵化的独立项目，位于 `wo
 |------|----------|------|------|
 | REQ-001 | Gateway 路由扩展 + path rewrite + 跳转入口 | [链接](../requirement/REQ-0041_GATEWAY_ROUTING.md) | completed |
 | REQ-002 | Redirect-token 签发 + Gateway LS token 验证 | [链接](../requirement/REQ-0042_TOKEN_AUTH.md) | completed |
+
+> ⚠️ REQ-002 中的 Gateway LS token 验证已被 Project API Key 取代（commit `3b3a5a2f`）；Seagull 侧不再读取 `LS_JWT_SECRET`。LifeScript 自身后端仍使用同名变量签验自己的 session token。
 
 ### 2.3 Development 追溯
 
@@ -47,7 +49,7 @@ LifeScript（人生剧本）是 Seagull 平台孵化的独立项目，位于 `wo
 | 文件 | 说明 |
 |------|------|
 | `app/backend/apps/gateway/src/gateway-proxy.service.ts` | 路由规则（新增 life-script） |
-| `app/backend/apps/gateway/src/gateway-auth.guard.ts` | 白名单 + LS token 验证 |
+| `app/backend/apps/gateway/src/gateway-auth.guard.ts` | 白名单 + 网关鉴权（已移除 LS token 验证） |
 | `app/backend/apps/gateway/src/main.ts` | CORS 配置 |
 | `app/backend/src/modules/auth/auth.controller.ts` | redirect-token 签发接口 |
 | `app/backend/src/modules/auth/auth.service.ts` | redirect-token Redis 存取 |

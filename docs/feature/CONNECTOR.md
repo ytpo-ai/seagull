@@ -116,6 +116,8 @@
 - 通过本地 **Rock（ConnectorClient）** 承载认领的 agent bot，调度本地工具执行；通过云端 **ConnectorGateway** 接收上报、反向推送任务、下发认领关系。
 - 统一 LLM 通路（走云端 LLM Proxy）+ 事件回流（走 M3 事件 schema，经 Rock 转发）。
 
+> **工具 / MCP 鉴权（2026-12-15 收敛）**：外部 agent 调用 Seagull 工具只能使用 bot key（`Authorization: Bearer sk-agent-*`）；`POST /api/tools/:id/execute` 与 `POST /api/v1/mcp` 均拒绝 project key（`sk-proj-*`）和内部 HMAC 上下文。Rock 通过 `POST /v1/bots/:agentBotId/mcp-key`（connector key 鉴权）为 bot 获取 bot key，见 [SEAGULL_MCP_SERVER_CONTRACT](../technical/SEAGULL_MCP_SERVER_CONTRACT.MD) 与 [AUTH_CREDENTIAL_LAYERS](../guide/AUTH_CREDENTIAL_LAYERS.MD)。
+
 ### 1.2 核心概念
 
 | 概念 | 含义 | 位置 |

@@ -25,19 +25,35 @@ describe('ToolExecutionService', () => {
     );
   }
 
-  afterEach(() => {
-    delete process.env.TOOLS_AUTH_STRICT_PERMISSIONS;
-  });
-
   it('throws when target tool is not found', async () => {
     const service = createService({} as any, { getTool: jest.fn().mockResolvedValue(null) });
 
-    await expect(service.executeTool('missing.tool', 'agent-1', {})).rejects.toThrow('Tool not found: missing.tool');
+    await expect(
+      service.executeTool('missing.tool', 'agent-1', {}, undefined, {
+        auth: { mode: 'agent-api-key', keyId: 'key-1' },
+      }),
+    ).rejects.toThrow('Tool not found: missing.tool');
+  });
+
+  it('拒绝非 bot key（project-api-key / internal-context / 无凭证）的工具执行', async () => {
+    const service = createService({} as any);
+
+    await expect(service.executeTool('builtin.x', 'agent-1', {})).rejects.toThrow(
+      'Tool execution requires a bot API key (agent-api-key)',
+    );
+    await expect(
+      service.executeTool('builtin.x', 'agent-1', {}, undefined, {
+        auth: { mode: 'project-api-key', keyId: 'k', projectId: 'p1' } as any,
+      }),
+    ).rejects.toThrow('Tool execution requires a bot API key (agent-api-key)');
+    await expect(
+      service.executeTool('builtin.x', 'agent-1', {}, undefined, {
+        auth: { mode: 'internal-context' } as any,
+      }),
+    ).rejects.toThrow('Tool execution requires a bot API key (agent-api-key)');
   });
 
   it('allows builtinForAllBots tool execution without explicit assignment', async () => {
-    process.env.TOOLS_AUTH_STRICT_PERMISSIONS = 'true';
-
     const agentModel = createLeanModel({
       id: 'agent-1',
       tier: 'executor',
@@ -62,8 +78,6 @@ describe('ToolExecutionService', () => {
   });
 
   it('rejects non-builtinForAllBots tool when assignment is enforced and tool is missing', async () => {
-    process.env.TOOLS_AUTH_STRICT_PERMISSIONS = 'true';
-
     const agentModel = createLeanModel({
       id: 'agent-1',
       tier: 'executor',

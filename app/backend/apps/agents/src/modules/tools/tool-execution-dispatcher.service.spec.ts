@@ -134,7 +134,6 @@ describe('ToolExecutionDispatcherService', () => {
     expect(numberToolHandler.reserve).toHaveBeenCalledWith(
       { kind: 'requirement' },
       'agent-1',
-      executionContext,
     );
     expect(result).toEqual({ numbers: ['REQ-0222'] });
   });

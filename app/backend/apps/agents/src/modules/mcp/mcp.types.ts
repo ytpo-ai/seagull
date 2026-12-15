@@ -3,10 +3,8 @@
  */
 import { ToolExecutionContext } from '../tools/tool-execution-context.type';
 
-/** 鉴权后的 MCP 请求上下文（bot key 单 agent / project key 多 agent 范围）。 */
-export type McpAuthContext =
-  | { mode: 'agent-api-key'; agentId: string; keyId: string }
-  | { mode: 'project-api-key'; projectId: string; allowedAgentIds: string[]; keyId: string };
+/** 鉴权后的 MCP 请求上下文（只允许 bot key）。 */
+export type McpAuthContext = { mode: 'agent-api-key'; agentId: string; keyId: string };
 
 /** MCP 工具条目（`tools/list` 返回）。 */
 export interface McpTool {
