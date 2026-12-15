@@ -294,6 +294,6 @@
 | PLAN-0296 | [SESSION_TRACE_INGESTION_PLAN.md](./SESSION_TRACE_INGESTION_PLAN.md) | Agent Session 轨迹数据一步到位入库（connector-event 全量重建 + LLM Proxy 去重 + turn/step/tool 对齐） | done |
 | PLAN-0297 | [AGENT_SESSION_DETAIL_REDESIGN_PLAN.md](./AGENT_SESSION_DETAIL_REDESIGN_PLAN.md) | Agent Session 详情重构（对话/轨迹/统计 三 Tab + 汇总条 + 抽屉/独立页） | done |
 | PLAN-0298 | [SEAGULL_DEPLOY_CONFIG_CONSOLIDATION_PLAN.md](./SEAGULL_DEPLOY_CONFIG_CONSOLIDATION_PLAN.md) | Seagull 基础设施命名统一与部署配置整合 | done |
-| PLAN-0299 | [DATA_MODEL_ID_UNIFICATION_PLAN.md](./DATA_MODEL_ID_UNIFICATION_PLAN.md) | 数据模型独立 id 字段统一（接口对外暴露 id 而非 _id） | draft |
+| PLAN-0299 | [DATA_MODEL_ID_UNIFICATION_PLAN.md](./DATA_MODEL_ID_UNIFICATION_PLAN.md) | 数据模型独立 id 字段统一（接口对外暴露 id 而非 _id） | done |
 
 **合计**： 274 个计划文档。
