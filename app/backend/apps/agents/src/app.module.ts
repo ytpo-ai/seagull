@@ -6,7 +6,6 @@ import { ModelModule } from './modules/models/model.module';
 import { ApiKeysModule } from '../../../src/modules/api-keys/api-keys.module';
 import appConfig from '../../../src/config/app.config';
 import databaseConfig from '../../../src/config/database.config';
-import aiConfig from '../../../src/config/ai.config';
 import jwtConfig from '../../../src/config/jwt.config';
 import memoryConfig from '../../../src/config/memory.config';
 import { InfraModule } from '@libs/infra';
@@ -38,7 +37,7 @@ import { McpClientModule } from './modules/mcp-client/mcp-client.module';
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: ['.env.development', '.env'],
-      load: [appConfig, databaseConfig, aiConfig, jwtConfig, memoryConfig],
+      load: [appConfig, databaseConfig, jwtConfig, memoryConfig],
     }),
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
