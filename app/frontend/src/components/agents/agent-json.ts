@@ -15,7 +15,6 @@ const AGENT_TIER_VALUES: AgentTier[] = ['core_kernel', 'manager', 'executor', 'i
 /** 导出时显式丢弃的字段（仅用于文档/测试断言，实际以白名单为准）。 */
 export const AGENT_JSON_EXCLUDED_FIELDS = [
   'id',
-  '_id',
   'seed',
   'lifecycleStatus',
   'createdAt',

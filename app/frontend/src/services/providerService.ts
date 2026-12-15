@@ -6,13 +6,12 @@ import {
   TestProviderResult,
 } from '../types';
 
-// 后端返回的 Provider 文档使用 _id，这里统一归一化为 id
+// 归一化后端返回的 Provider 文档字段
 function normalizeProvider(raw: any): Provider {
-  const id = String(raw._id ?? raw.id ?? '');
+  const id = String(raw.id ?? '');
   return {
     ...raw,
     id,
-    _id: raw._id,
     name: String(raw.name ?? ''),
     type: (raw.type as ProviderType) || 'openai-compatible',
     authType: raw.authType || 'api-key',

@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
+import { v4 as uuidv4 } from 'uuid';
 
 export type ConnectorEventDocument = ConnectorEvent & Document;
 export type ConnectorEventStatus = 'stored' | 'routed';
@@ -11,6 +12,9 @@ export type ConnectorEventStatus = 'stored' | 'routed';
  */
 @Schema({ timestamps: true, collection: 'connector_events' })
 export class ConnectorEvent {
+  @Prop({ required: true, unique: true, default: () => uuidv4() })
+  id: string;
+
   @Prop({ required: true, unique: true })
   eventId: string;
 

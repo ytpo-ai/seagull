@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
+import { v4 as uuidv4 } from 'uuid';
 
 export type EmployeeOnboardingDocument = EmployeeOnboarding & Document;
 
@@ -19,6 +20,9 @@ export enum OnboardingStatus {
  */
 @Schema({ timestamps: true, collection: 'employee_onboarding' })
 export class EmployeeOnboarding {
+  @Prop({ required: true, unique: true, default: () => uuidv4() })
+  id: string;
+
   @Prop({ required: true, unique: true, index: true })
   employeeId: string;
 

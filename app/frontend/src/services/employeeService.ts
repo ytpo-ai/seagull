@@ -26,7 +26,6 @@ export enum EmployeeRole {
 export type EmployeeTier = 'admin' | 'employee';
 
 export interface Employee {
-  _id: string;
   id: string;
   type: EmployeeType;
   userId?: string;
@@ -131,9 +130,9 @@ export interface UpdateEmployeeDto {
 
 export interface EmployeeStats {
   total: number;
-  byType: Array<{ _id: string; count: number }>;
-  byStatus: Array<{ _id: string; count: number }>;
-  byDepartment: Array<{ _id: string; count: number }>;
+  byType: Array<{ id: string; count: number }>;
+  byStatus: Array<{ id: string; count: number }>;
+  byDepartment: Array<{ id: string; count: number }>;
   humans: number;
   agents: number;
 }

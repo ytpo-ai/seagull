@@ -51,7 +51,7 @@ export class ChannelConfigService {
   }
 
   async updateConfig(id: string, dto: UpdateChannelConfigDto) {
-    const current = await this.channelConfigModel.findOne({ _id: id }).exec();
+    const current = await this.channelConfigModel.findOne({ id }).exec();
     if (!current) {
       throw new NotFoundException('channel config not found');
     }
@@ -71,7 +71,7 @@ export class ChannelConfigService {
 
     const updated = await this.channelConfigModel
       .findOneAndUpdate(
-        { _id: id },
+        { id },
         {
           $set: {
             ...(dto.name !== undefined ? { name: String(dto.name || '').trim() } : {}),
@@ -93,7 +93,7 @@ export class ChannelConfigService {
   }
 
   async deleteConfig(id: string) {
-    const deleted = await this.channelConfigModel.findOneAndDelete({ _id: id }).exec();
+    const deleted = await this.channelConfigModel.findOneAndDelete({ id }).exec();
     if (!deleted) {
       throw new NotFoundException('channel config not found');
     }
@@ -101,7 +101,7 @@ export class ChannelConfigService {
   }
 
   async testPush(id: string) {
-    const config = await this.channelConfigModel.findOne({ _id: id }).exec();
+    const config = await this.channelConfigModel.findOne({ id }).exec();
     if (!config) {
       throw new NotFoundException('channel config not found');
     }
@@ -207,7 +207,7 @@ export class ChannelConfigService {
   private resolveTarget(config: ChannelConfigDocument): ChannelTarget {
     const providerConfig = this.decryptProviderConfig(config.providerConfig);
     return {
-      configId: config._id.toString(),
+      configId: config.id,
       providerType: config.providerType,
       targetType: config.targetType,
       providerConfig,
@@ -217,7 +217,7 @@ export class ChannelConfigService {
   private toResponse(config: ChannelConfigDocument) {
     const providerConfig = this.decryptProviderConfig(config.providerConfig);
     const common = {
-      id: config._id.toString(),
+      id: config.id,
       name: config.name,
       providerType: config.providerType,
       targetType: config.targetType,

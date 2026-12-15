@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
+import { v4 as uuidv4 } from 'uuid';
 
 /**
  * 系统启动/初始化状态（单例集合 system_bootstrap）。
@@ -26,6 +27,9 @@ export type SystemBootstrapDocument = SystemBootstrap & Document;
 
 @Schema({ timestamps: true, collection: 'system_bootstrap' })
 export class SystemBootstrap {
+  @Prop({ required: true, unique: true, default: () => uuidv4() })
+  id: string;
+
   @Prop({ required: true, type: String, enum: BOOTSTRAP_STATUSES, default: 'uninitialized' })
   status: BootstrapStatus;
 

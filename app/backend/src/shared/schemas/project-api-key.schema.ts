@@ -1,10 +1,14 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
+import { v4 as uuidv4 } from 'uuid';
 
 export type ProjectApiKeyDocument = ProjectApiKey & Document;
 
 @Schema({ timestamps: true, collection: 'project_api_keys' })
 export class ProjectApiKey {
+  @Prop({ required: true, unique: true, default: () => uuidv4() })
+  id: string;
+
   @Prop({ required: true, index: true })
   projectId: string;
 

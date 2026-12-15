@@ -7,6 +7,9 @@ export type InnerMessageSubscriptionDocument = InnerMessageSubscription & Docume
 @Schema({ timestamps: true, collection: 'inner_message_subscriptions' })
 export class InnerMessageSubscription {
   @Prop({ required: true, unique: true, default: () => uuidv4() })
+  id: string;
+
+  @Prop({ required: true, unique: true, default: () => uuidv4() })
   subscriptionId: string;
 
   @Prop({ required: true })

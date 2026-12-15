@@ -4,7 +4,7 @@ export type ScheduleType = 'cron' | 'interval';
 export type ScheduleStatus = 'idle' | 'running' | 'paused' | 'error';
 
 export interface OrchestrationSchedule {
-  _id: string;
+  id: string;
   name: string;
   description?: string;
   schedule: {
@@ -49,7 +49,7 @@ export interface OrchestrationSchedule {
 }
 
 export interface ScheduleRunHistory {
-  _id: string;
+  id: string;
   messageId?: string;
   triggerType?: 'manual' | 'auto';
   scheduleId?: string;

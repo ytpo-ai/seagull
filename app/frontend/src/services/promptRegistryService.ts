@@ -3,7 +3,7 @@ import api from './api';
 export type PromptTemplateStatus = 'draft' | 'published' | 'archived';
 
 export interface PromptTemplateItem {
-  _id: string;
+  id: string;
   scene: string;
   role: string;
   version: number;
@@ -16,7 +16,7 @@ export interface PromptTemplateItem {
 }
 
 export interface PromptTemplateAuditItem {
-  _id: string;
+  id: string;
   scene: string;
   role: string;
   action: 'create_draft' | 'publish' | 'unpublish' | 'rollback';

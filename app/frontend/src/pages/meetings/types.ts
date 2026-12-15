@@ -81,7 +81,7 @@ export interface MeetingListSidebarProps {
   meetings: Meeting[];
   stats?: {
     total: number;
-    byStatus: Array<{ _id: string; count: number }>;
+    byStatus: Array<{ id: string; count: number }>;
     totalMessages: number;
   };
   selectedMeetingId?: string;

@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
+import { v4 as uuidv4 } from 'uuid';
 
 export type PromptTemplateDocument = PromptTemplate & Document;
 
@@ -25,6 +26,9 @@ export const PromptTemplateSourceSchema = SchemaFactory.createForClass(PromptTem
 
 @Schema({ collection: 'prompt_templates', timestamps: false })
 export class PromptTemplate {
+  @Prop({ required: true, unique: true, default: () => uuidv4() })
+  id: string;
+
   @Prop({ required: true, trim: true })
   scene: string;
 

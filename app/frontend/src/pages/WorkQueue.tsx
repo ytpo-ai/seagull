@@ -193,7 +193,7 @@ function currentUserId(): string {
     const raw = localStorage.getItem('current_user');
     if (raw) {
       const parsed = JSON.parse(raw);
-      return String(parsed?.id || parsed?._id || parsed?.name || 'me');
+      return String(parsed?.id || parsed?.name || 'me');
     }
   } catch {
     /* ignore */

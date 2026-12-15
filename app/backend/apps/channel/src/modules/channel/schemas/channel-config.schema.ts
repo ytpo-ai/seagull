@@ -1,10 +1,14 @@
 import { Prop, Schema, SchemaFactory, raw } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
+import { v4 as uuidv4 } from 'uuid';
 
 export type ChannelConfigDocument = ChannelConfig & Document;
 
 @Schema({ timestamps: true, collection: 'channel_configs' })
 export class ChannelConfig {
+  @Prop({ required: true, unique: true, default: () => uuidv4() })
+  id: string;
+
   @Prop({ required: true })
   name: string;
 

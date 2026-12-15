@@ -1,10 +1,14 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
+import { v4 as uuidv4 } from 'uuid';
 
 export type ChannelSessionDocument = ChannelSession & Document;
 
 @Schema({ timestamps: true, collection: 'channel_sessions' })
 export class ChannelSession {
+  @Prop({ required: true, unique: true, default: () => uuidv4() })
+  id: string;
+
   @Prop({ required: true, enum: ['feishu-app'] })
   providerType: 'feishu-app';
 

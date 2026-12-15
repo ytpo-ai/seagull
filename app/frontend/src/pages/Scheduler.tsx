@@ -145,7 +145,7 @@ const Scheduler: React.FC = () => {
   const createMutation = useMutation(schedulerService.createSchedule, {
     onSuccess: async (created) => {
       await queryClient.invalidateQueries('orchestration-schedules');
-      setSelectedScheduleId(created._id);
+      setSelectedScheduleId(created.id);
       setIsDetailDrawerOpen(true);
       setIsCreateModalOpen(false);
       resetCreateForm();
@@ -201,9 +201,9 @@ const Scheduler: React.FC = () => {
       onSuccess: async (updated) => {
         await Promise.all([
           queryClient.invalidateQueries('orchestration-schedules'),
-          queryClient.invalidateQueries(['orchestration-schedule', updated._id]),
+          queryClient.invalidateQueries(['orchestration-schedule', updated.id]),
         ]);
-        setSelectedScheduleId(updated._id);
+        setSelectedScheduleId(updated.id);
         setIsDetailDrawerOpen(true);
         setIsEditModalOpen(false);
         setEditingScheduleId('');
@@ -212,7 +212,7 @@ const Scheduler: React.FC = () => {
   );
 
   const selectedSchedule = useMemo(
-    () => schedules.find((item) => item._id === selectedScheduleId),
+    () => schedules.find((item) => item.id === selectedScheduleId),
     [schedules, selectedScheduleId],
   );
 
@@ -229,11 +229,11 @@ const Scheduler: React.FC = () => {
 
   const editingSchedule = useMemo(() => {
     if (!editingScheduleId) return undefined;
-    if (scheduleDetail && scheduleDetail._id === editingScheduleId) {
+    if (scheduleDetail && scheduleDetail.id === editingScheduleId) {
       return scheduleDetail;
     }
 
-    return schedules.find((item) => item._id === editingScheduleId);
+    return schedules.find((item) => item.id === editingScheduleId);
   }, [editingScheduleId, scheduleDetail, schedules]);
 
   const selectedScheduleName = scheduleDetail?.name || selectedSchedule?.name || '定时计划详情';
@@ -275,9 +275,9 @@ const Scheduler: React.FC = () => {
 
   const openEditModal = (scheduleId: string) => {
     const schedule =
-      scheduleDetail && scheduleDetail._id === scheduleId
+      scheduleDetail && scheduleDetail.id === scheduleId
         ? scheduleDetail
-        : schedules.find((item) => item._id === scheduleId);
+        : schedules.find((item) => item.id === scheduleId);
 
     if (!schedule) return;
 
@@ -392,7 +392,7 @@ const Scheduler: React.FC = () => {
                 </tr>
               ) : (
                 schedules.map((item) => (
-                  <tr key={item._id} className="hover:bg-slate-50/60">
+                  <tr key={item.id} className="hover:bg-slate-50/60">
                     <td className="px-4 py-3 align-top">
                       <p className="font-medium text-slate-900">{item.name}</p>
                       <p className="mt-1 line-clamp-2 text-xs text-slate-500">{item.description || '-'}</p>
@@ -407,7 +407,7 @@ const Scheduler: React.FC = () => {
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <button
-                          onClick={() => openScheduleDetail(item._id)}
+                          onClick={() => openScheduleDetail(item.id)}
                           title="查看详情"
                           aria-label="查看详情"
                           className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 text-slate-700 hover:bg-slate-100"
@@ -415,7 +415,7 @@ const Scheduler: React.FC = () => {
                           <EyeIcon className="h-4 w-4" />
                         </button>
                         <button
-                          onClick={() => openEditModal(item._id)}
+                          onClick={() => openEditModal(item.id)}
                           title="编辑"
                           aria-label="编辑"
                           className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-amber-200 text-amber-700 hover:bg-amber-50"
@@ -423,7 +423,7 @@ const Scheduler: React.FC = () => {
                           <PencilSquareIcon className="h-4 w-4" />
                         </button>
                         <button
-                          onClick={() => deleteSchedule(item._id)}
+                          onClick={() => deleteSchedule(item.id)}
                           disabled={deleteMutation.isLoading}
                           title="删除"
                           aria-label="删除"
@@ -697,7 +697,7 @@ const Scheduler: React.FC = () => {
                     ) : (
                       <div className="space-y-2">
                         {history.map((item) => (
-                          <div key={item._id} className="rounded-lg border border-slate-200 px-3 py-2">
+                          <div key={item.id} className="rounded-lg border border-slate-200 px-3 py-2">
                             <div className="flex items-center justify-between">
                               <p className="text-xs font-medium text-slate-700">{formatDispatchStatus(item.status)}</p>
                               <p className="inline-flex items-center gap-1 text-[11px] text-slate-500">

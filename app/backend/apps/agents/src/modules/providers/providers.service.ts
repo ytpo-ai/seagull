@@ -84,7 +84,7 @@ export class ProvidersService {
    */
   async get(id: string): Promise<ProviderDocument> {
     const provider = await this.providerModel
-      .findById(id)
+      .findOne({ id })
       .select('-apiKeyCiphertext')
       .exec();
     if (!provider) throw new NotFoundException(`渠道 ${id} 不存在`);
@@ -129,7 +129,7 @@ export class ProvidersService {
     });
 
     const saved = await provider.save();
-    return this.get(saved._id.toString());
+    return this.get(saved.id);
   }
 
   /**
@@ -173,7 +173,7 @@ export class ProvidersService {
     });
 
     const saved = await provider.save();
-    return this.get(saved._id.toString());
+    return this.get(saved.id);
   }
 
   /**
@@ -190,7 +190,7 @@ export class ProvidersService {
       supportedModels?: string[];
     },
   ): Promise<ProviderDocument> {
-    const provider = await this.providerModel.findById(id).exec();
+    const provider = await this.providerModel.findOne({ id }).exec();
     if (!provider) throw new NotFoundException(`渠道 ${id} 不存在`);
 
     if (input.name !== undefined) provider.name = input.name;
@@ -211,9 +211,9 @@ export class ProvidersService {
    * 解绑官方预设：清除 presetKey，渠道转为「自定义」（模型列表保留，用户可手动管理）。
    */
   async unbindPreset(id: string): Promise<ProviderDocument> {
-    const provider = await this.providerModel.findById(id).exec();
+    const provider = await this.providerModel.findOne({ id }).exec();
     if (!provider) throw new NotFoundException(`渠道 ${id} 不存在`);
-    await this.providerModel.updateOne({ _id: id }, { $unset: { presetKey: 1 } }).exec();
+    await this.providerModel.updateOne({ id }, { $unset: { presetKey: 1 } }).exec();
     return this.get(id);
   }
 
@@ -221,7 +221,7 @@ export class ProvidersService {
    * 禁用渠道
    */
   async disable(id: string): Promise<ProviderDocument> {
-    const provider = await this.providerModel.findById(id).exec();
+    const provider = await this.providerModel.findOne({ id }).exec();
     if (!provider) throw new NotFoundException(`渠道 ${id} 不存在`);
     provider.status = 'disabled';
     await provider.save();
@@ -232,7 +232,7 @@ export class ProvidersService {
    * 启用渠道
    */
   async enable(id: string): Promise<ProviderDocument> {
-    const provider = await this.providerModel.findById(id).exec();
+    const provider = await this.providerModel.findOne({ id }).exec();
     if (!provider) throw new NotFoundException(`渠道 ${id} 不存在`);
     provider.status = 'active';
     await provider.save();
@@ -243,7 +243,7 @@ export class ProvidersService {
    * 删除渠道
    */
   async remove(id: string): Promise<void> {
-    const result = await this.providerModel.findByIdAndDelete(id).exec();
+    const result = await this.providerModel.findOneAndDelete({ id }).exec();
     if (!result) throw new NotFoundException(`渠道 ${id} 不存在`);
   }
 
@@ -282,7 +282,7 @@ export class ProvidersService {
    * 解密 API Key（内部使用，不对外暴露）
    */
   async getDecryptedApiKey(id: string): Promise<string> {
-    const provider = await this.providerModel.findById(id).exec();
+    const provider = await this.providerModel.findOne({ id }).exec();
     if (!provider) throw new NotFoundException(`渠道 ${id} 不存在`);
     return EncryptionUtil.decrypt(provider.apiKeyCiphertext);
   }
@@ -291,7 +291,7 @@ export class ProvidersService {
    * 获取完整 Provider（含加密 Key），供内部代理层使用
    */
   async getProviderWithKey(id: string): Promise<ProviderDocument | null> {
-    return this.providerModel.findById(id).exec();
+    return this.providerModel.findOne({ id }).exec();
   }
 
   /**
@@ -309,7 +309,7 @@ export class ProvidersService {
     latencyMs?: number;
     tokens?: number;
   }> {
-    const provider = await this.providerModel.findById(id).exec();
+    const provider = await this.providerModel.findOne({ id }).exec();
     if (!provider) throw new NotFoundException(`渠道 ${id} 不存在`);
 
     const modelId = input.modelId || provider.supportedModels[0];

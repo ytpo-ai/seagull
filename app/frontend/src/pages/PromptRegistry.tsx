@@ -263,7 +263,7 @@ const PromptRegistry: React.FC = () => {
     if (!confirmed) {
       return;
     }
-    deleteTemplateMutation.mutate(item._id);
+    deleteTemplateMutation.mutate(item.id);
   };
 
   return (
@@ -374,7 +374,7 @@ const PromptRegistry: React.FC = () => {
           {!isLoading && scene && role && templates.length === 0 ? <p className="text-sm text-slate-500">暂无模板</p> : null}
 
           {templates.map((item) => (
-            <div key={item._id} className="rounded-lg border border-slate-200 px-3 py-3">
+            <div key={item.id} className="rounded-lg border border-slate-200 px-3 py-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
@@ -399,7 +399,7 @@ const PromptRegistry: React.FC = () => {
                     type="button"
                     title="编辑"
                     onClick={() => {
-                      navigate(`/prompt-registry/templates/${item._id}`);
+                      navigate(`/prompt-registry/templates/${item.id}`);
                     }}
                     className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"
                   >

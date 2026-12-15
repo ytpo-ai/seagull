@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
+import { v4 as uuidv4 } from 'uuid';
 
 export type ConnectorSessionDocument = ConnectorSession & Document;
 export type ConnectorSessionStatus = 'active' | 'completed';
@@ -11,6 +12,9 @@ export type ConnectorSessionStatus = 'active' | 'completed';
  */
 @Schema({ timestamps: true, collection: 'connector_sessions' })
 export class ConnectorSession {
+  @Prop({ required: true, unique: true, default: () => uuidv4() })
+  id: string;
+
   @Prop({ required: true, unique: true })
   sessionId: string;
 

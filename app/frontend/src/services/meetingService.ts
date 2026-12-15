@@ -63,7 +63,6 @@ export interface MeetingMessage {
 }
 
 export interface Meeting {
-  _id: string;
   id: string;
   title: string;
   description?: string;
@@ -127,8 +126,8 @@ export interface ManageMeetingParticipantDto {
 
 export interface MeetingStats {
   total: number;
-  byType: Array<{ _id: string; count: number }>;
-  byStatus: Array<{ _id: string; count: number }>;
+  byType: Array<{ id: string; count: number }>;
+  byStatus: Array<{ id: string; count: number }>;
   totalMessages: number;
 }
 

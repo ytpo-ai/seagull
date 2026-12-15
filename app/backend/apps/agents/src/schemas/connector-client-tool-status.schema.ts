@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
+import { v4 as uuidv4 } from 'uuid';
 
 export type ConnectorClientToolStatusDocument = ConnectorClientToolStatus & Document;
 
@@ -27,6 +28,9 @@ export const ConnectorClientToolRowSchema = SchemaFactory.createForClass(Connect
  */
 @Schema({ timestamps: true, collection: 'connector_client_tool_statuses' })
 export class ConnectorClientToolStatus {
+  @Prop({ required: true, unique: true, default: () => uuidv4() })
+  id: string;
+
   @Prop({ required: true, unique: true, index: true })
   clientId: string;
 

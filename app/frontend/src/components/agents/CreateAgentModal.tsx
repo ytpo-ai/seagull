@@ -510,7 +510,7 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
                   >
                     <option value="">{formData.providerId ? '使用渠道 Key（默认）' : '使用系统默认密钥'}</option>
                     {filteredApiKeys.map((key) => {
-                      const keyId = key.id || key._id;
+                      const keyId = key.id;
                       const masked = key.keyMasked || '****';
                       return (
                         <option key={keyId} value={keyId}>

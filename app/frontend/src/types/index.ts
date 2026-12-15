@@ -54,8 +54,7 @@ export interface ModelProviderOption {
 }
 
 export interface Provider {
-  id: string; // MongoDB _id
-  _id?: string;
+  id: string;
   name: string;
   type: ProviderType;
   authType: AuthType;

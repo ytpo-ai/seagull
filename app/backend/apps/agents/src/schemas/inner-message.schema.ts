@@ -10,6 +10,9 @@ export type InnerMessageStatus = 'sent' | 'delivered' | 'processing' | 'processe
 @Schema({ timestamps: true, collection: 'inner_messages' })
 export class InnerMessage {
   @Prop({ required: true, unique: true, default: () => uuidv4() })
+  id: string;
+
+  @Prop({ required: true, unique: true, default: () => uuidv4() })
   messageId: string;
 
   @Prop({ required: true, enum: ['direct', 'subscription'] })

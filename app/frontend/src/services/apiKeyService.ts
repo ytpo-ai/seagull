@@ -1,7 +1,6 @@
 import api from '../lib/axios';
 
 export interface ApiKey {
-  _id: string;
   id: string;
   name: string;
   provider: string;
@@ -23,7 +22,7 @@ export interface ApiKeyStats {
   active: number;
   inactive: number;
   byProvider: Array<{
-    _id: string;
+    id: string;
     count: number;
     activeCount: number;
   }>;

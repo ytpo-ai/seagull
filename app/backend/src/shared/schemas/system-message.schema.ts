@@ -9,6 +9,9 @@ export type SystemMessageType = 'engineering_statistics' | 'orchestration' | 'sy
 @Schema({ timestamps: true, collection: 'system_messages' })
 export class SystemMessage {
   @Prop({ required: true, unique: true, default: () => uuidv4() })
+  id: string;
+
+  @Prop({ required: true, unique: true, default: () => uuidv4() })
   messageId: string;
 
   @Prop({ required: true })
