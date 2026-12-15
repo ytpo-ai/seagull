@@ -108,4 +108,32 @@ describe('ConnectorSessionService', () => {
     const service = buildService();
     await expect(service.assertOwnedSession('agent-1', 'missing')).rejects.toThrow(/Session not found/);
   });
+
+  it('ensureSession 的 upsert 写入独立 id，避免 id 唯一索引 null 冲突', async () => {
+    let captured: { filter?: Record<string, unknown>; update?: Record<string, any> } = {};
+    const service = buildService({
+      sessionModel: {
+        findOneAndUpdate: (filter: Record<string, unknown>, update: Record<string, any>) => {
+          captured = { filter, update };
+          return {
+            exec: async () => ({
+              id: 's-1',
+              sessionId: 's-1',
+              agentId: 'agent-1',
+              connectorType: 'rock',
+              scenario: 'chat',
+              contextLayers: ['identity'],
+            }),
+          };
+        },
+        updateOne: () => ({ exec: async () => undefined }),
+      },
+    });
+
+    const session = await service.ensureSession('agent-1', 's-1');
+
+    expect(captured.filter).toEqual({ sessionId: 's-1' });
+    expect(captured.update?.$setOnInsert.id).toBe('s-1');
+    expect(session.sessionId).toBe('s-1');
+  });
 });
