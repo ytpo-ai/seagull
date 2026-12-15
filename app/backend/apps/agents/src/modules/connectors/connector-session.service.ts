@@ -99,6 +99,7 @@ export class ConnectorSessionService {
         { sessionId },
         {
           $setOnInsert: {
+            id: sessionId,
             sessionId,
             agentId,
             connectorType: 'rock',
