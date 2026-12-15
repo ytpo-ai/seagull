@@ -114,10 +114,6 @@ JWT_SECRET=your_jwt_secret_here
 ENCRYPTION_KEY=your_encryption_key_here_min_16_chars
 INTERNAL_CONTEXT_SECRET=replace_with_strong_internal_secret
 
-# ===== AI 模型密钥 =====
-AI_API_KEY=your_ai_api_key_here
-OPENAI_API_KEY=your_openai_key_here
-
 # ===== 内存服务（Mem0，对应 docker-compose 的 seagull-mem0）=====
 MEM0_API_URL=http://localhost:8080
 MEM0_TELEMETRY=false
@@ -127,7 +123,9 @@ MEM0_TELEMETRY=false
 
 > 注意：`app/backend/.env` 与 `deploy/.env` 均已加入 `.gitignore`，不会入库。
 
-> **已移除的环境变量（2026-12）**：`AGENT_WORKSPACE_ROOT`、`AGENT_DATA_ROOT`（无代码读取；Memo 仅持久化到 MongoDB + Redis）、`TOOLS_AUTH_MODE`、`AGENT_TOOLS_JWT_*`（JWT 工具鉴权已删除）、`TOOLS_AUTH_STRICT_PERMISSIONS`（工具分配校验恒开启）、`LS_JWT_SECRET`（Seagull 已不再验证 LifeScript JWT，外部接入改用 Project Key；LifeScript 自身仍使用自己的同名变量）。工具执行 / MCP 只接受 bot key（`sk-agent-*`）。
+> AI 模型接入的 API Key 通过页面「渠道 / 模型」配置并加密入库，不再通过环境变量注入。
+
+> **已移除的环境变量（2026-12）**：`AGENT_WORKSPACE_ROOT`、`AGENT_DATA_ROOT`（无代码读取；Memo 仅持久化到 MongoDB + Redis）、`TOOLS_AUTH_MODE`、`AGENT_TOOLS_JWT_*`（JWT 工具鉴权已删除）、`TOOLS_AUTH_STRICT_PERMISSIONS`（工具分配校验恒开启）、`LS_JWT_SECRET`（Seagull 已不再验证 LifeScript JWT，外部接入改用 Project Key；LifeScript 自身仍使用自己的同名变量）；`FEISHU_APP_VERIFICATION_TOKEN`、`CODE_VALIDATION_MODE`、`EXECUTOR_WEIGHT_*`（ROLE/TOOL/CAPABILITY/KEYWORD）、`EXECUTOR_MIN_SCORE_THRESHOLD`（无代码读取）；`OPENAI_API_KEY`、`OPENAI_BASE_URL`、`OPENAI_API_BASE`、`OPENAI_TIMEOUT_MS`、`OPENAI_MAX_RETRIES`、`ANTHROPIC_API_KEY`、`GOOGLE_AI_API_KEY`、`MOONSHOT_API_KEY`、`AI_API_ENDPOINT`、`AI_API_KEY`、`AI_TIMEOUT_MS`、`AI_MAX_RETRIES`（旧 AI 配置无消费方，随 `src/config/ai.config.ts` 删除）。工具执行 / MCP 只接受 bot key（`sk-agent-*`）。
 
 ---
 

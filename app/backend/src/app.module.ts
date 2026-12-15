@@ -23,7 +23,6 @@ import { BootstrapModule } from './modules/bootstrap/bootstrap.module';
 import { InfraModule } from '@libs/infra';
 import appConfig from './config/app.config';
 import databaseConfig from './config/database.config';
-import aiConfig from './config/ai.config';
 import jwtConfig from './config/jwt.config';
 
 @Module({
@@ -31,7 +30,7 @@ import jwtConfig from './config/jwt.config';
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: ['.env.development', '.env'],
-      load: [appConfig, databaseConfig, aiConfig, jwtConfig],
+      load: [appConfig, databaseConfig, jwtConfig],
     }),
     InfraModule,
     EventEmitterModule.forRoot({
