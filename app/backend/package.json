@@ -57,8 +57,6 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.9.1",
-    "@aws-sdk/client-s3": "^3.884.0",
-    "@aws-sdk/s3-request-presigner": "^3.884.0",
     "@composio/core": "^0.5.5",
     "@google-ai/generativelanguage": "^2.0.0",
     "@google/generative-ai": "^0.24.1",

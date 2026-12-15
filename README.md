@@ -47,7 +47,7 @@ npm run install:all
 cp app/backend/.env.example app/backend/.env
 # 编辑 app/backend/.env，配置数据库密码和AI模型API密钥
 
-# 基础设施密码（docker-compose 变量插值：MongoDB/Redis/MinIO/Mem0）
+# 基础设施密码（docker-compose 变量插值：MongoDB/Redis/Mem0）
 cp deploy/.env.example deploy/.env
 # 编辑 deploy/.env，配置基础设施密码
 ```

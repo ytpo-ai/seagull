@@ -63,12 +63,12 @@ apt-get install -y certbot python3-certbot-nginx
 
 ### 2.1 使用 Docker 部署数据库
 
-项目根目录已提供 `docker-compose.yml`（MongoDB / Redis / MinIO / Mem0 / pgvector，容器名 `seagull-*`）与 `deploy/.env.example` 模板，无需在此新建配置。
+项目根目录已提供 `docker-compose.yml`（MongoDB / Redis / Mem0 / pgvector，容器名 `seagull-*`）与 `deploy/.env.example` 模板，无需在此新建配置。
 
 ```bash
 # 1. 准备基础设施密码
 cp deploy/.env.example deploy/.env
-# 编辑 deploy/.env：填写 MongoDB / Redis / MinIO / Mem0 密码
+# 编辑 deploy/.env：填写 MongoDB / Redis / Mem0 密码
 
 # 2. 启动基础设施（Redis 映射为 6380）
 docker compose --env-file deploy/.env up -d
@@ -76,6 +76,8 @@ docker compose --env-file deploy/.env up -d
 # 3. 查看状态
 docker compose ps
 ```
+
+> 对象存储 MinIO 已归属 life_script 子项目独立维护，配置见 `workspace/projects/life_script/apps/backend/.env.example`。
 
 ### 2.2 配置后端环境变量
 
@@ -96,12 +98,6 @@ MONGODB_URI=mongodb://admin:YOUR_PASSWORD_ENCODED@127.0.0.1:27017/seagull?authSo
 REDIS_URL=redis://:YOUR_REDIS_PASSWORD_ENCODED@127.0.0.1:6380/5
 REDIS_HOST=localhost
 REDIS_PORT=6380
-
-# ===== 对象存储（MinIO，账号密码与 deploy/.env 一致）=====
-OSS_ENDPOINT=http://127.0.0.1:9000
-OSS_ACCESS_KEY=minioadmin
-OSS_SECRET_KEY=minioadmin
-OSS_BUCKET=seagull-dev
 
 # ===== 服务端口与内部路由 =====
 PORT=3001
@@ -265,7 +261,7 @@ certbot renew --dry-run
 #!/bin/bash
 set -e
 
-# 1. 基础设施（MongoDB / Redis / MinIO / Mem0 / pgvector）
+# 1. 基础设施（MongoDB / Redis / Mem0 / pgvector）
 docker compose --env-file deploy/.env up -d
 sleep 5
 

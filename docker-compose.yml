@@ -1,6 +1,6 @@
 version: '3.8'
 
-# seagull 统一基础设施（MongoDB / Redis / MinIO / Mem0 / pgvector）
+# seagull 统一基础设施（MongoDB / Redis / Mem0 / pgvector）
 # 与同机 team-llm-gateway 隔离：MongoDB 27017、Redis 6380（避免与 6379 冲突）
 # 密码、端口等通过 `--env-file deploy/.env` 注入；本地开发提供默认回退值。
 services:
@@ -27,22 +27,6 @@ services:
     command: redis-server --requirepass ${SEAGULL_REDIS_PASSWORD:-goodluck@123}
     volumes:
       - seagull_redis_data:/data
-    networks:
-      - seagull-network
-
-  minio:
-    image: minio/minio:latest
-    container_name: seagull-minio
-    restart: always
-    ports:
-      - "${SEAGULL_MINIO_PORT:-9000}:9000"
-      - "${SEAGULL_MINIO_CONSOLE_PORT:-9001}:9001"
-    environment:
-      MINIO_ROOT_USER: ${SEAGULL_MINIO_ROOT_USER:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${SEAGULL_MINIO_ROOT_PASSWORD:-minioadmin}
-    command: server /data --console-address ":9001"
-    volumes:
-      - seagull_minio_data:/data
     networks:
       - seagull-network
 
@@ -107,7 +91,6 @@ services:
 volumes:
   seagull_mongodb_data:
   seagull_redis_data:
-  seagull_minio_data:
   seagull_mem0_postgres_data:
   seagull_mem0_history:
 

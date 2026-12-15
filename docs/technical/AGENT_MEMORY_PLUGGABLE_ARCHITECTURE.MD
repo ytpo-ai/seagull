@@ -661,7 +661,7 @@ export class Mem0Provider implements MemoryProvider {
 | 写入抽取 | **1 次小模型 / run**（输入 ~1200 tok、输出 ~300 tok） | 1 万 run/天 ≈ 12M in + 3M out；小模型 ≈ **$5–10/天**。若开 G-1/G-2 闸门可降到 1/3 |
 | Embedding | 每次写入 1 条 + 每次检索 1 条 | 1 万 run/天 ≈ 2 万次 × ~60 tok ≈ **$0.1–0.3/天**，可忽略 |
 | 记忆回读 | ≤ 1600 tok/run 额外输入 | 1 万 run/天 ≈ 16M tok ≈ **$2–8/天**（取决于模型档位） |
-| 基础设施 | **0 新增**（复用 MongoDB + Redis + MinIO） | 只有 P3 外接时才 +1 服务 |
+| 基础设施 | **0 新增**（复用 MongoDB + Redis） | 只有 P3 外接时才 +1 服务 |
 | 存储 | 1 万 run/天 × 5 条 × 2KB ≈ 100MB/天 | 需 `retentionDays` + `archived` 归档 |
 
 > **对照**：同等写入量下 Graphiti 约 $50/天（$0.005/条 × 1 万），Mem0 约 $35–53/天。**D2 决策（1 次 LLM）是成本上的决定性差异。**
