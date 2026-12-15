@@ -253,7 +253,7 @@ export class ProvidersService {
   async listActive(): Promise<ProviderDocument[]> {
     return this.providerModel
       .find({ status: 'active' })
-      .select('name type status supportedModels presetKey endpoints')
+      .select('id name type status supportedModels presetKey endpoints')
       .sort({ name: 1 })
       .exec();
   }
