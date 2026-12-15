@@ -11,7 +11,7 @@
 | Agent Name | lead（bot B0005 产品技术Leader） |
 | Agent Session | session-eb30f911-78c6-4697-ad4d-a87cb7e27c3f |
 | 关联 Commit | `029e2ed1 docs(plan): PLAN-0199 enhance + REQ-0237 项目管理页 UI 优化` |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-15 |
 | 最后更新 | 2026-12-15 |
 
@@ -31,11 +31,11 @@ Seagull 前端「项目管理」页面存在两处交互冗余：
 
 ### 2.3 验收条件
 
-- [ ] `/projects` 卡片上不再显示编辑、删除按钮；点击卡片仍进入项目详情；外部链接按钮保留。
-- [ ] 项目详情页 header 的编辑、删除入口与删除二次确认正常。
-- [ ] `/projects/:id/edit` 编辑表单不渲染「本地目录」字段；保存后 `project.localDirectory` 保持原值。
-- [ ] 新建项目页（`/projects/new`）仍显示并可填写「本地目录」字段。
-- [ ] 前端类型检查 / 构建通过；`ProjectList.tsx` 无未使用的变量、import。
+- [x] `/projects` 卡片上不再显示编辑、删除按钮；点击卡片仍进入项目详情；外部链接按钮保留。
+- [x] 项目详情页 header 的编辑、删除入口与删除二次确认正常。
+- [x] `/projects/:id/edit` 编辑表单不渲染「本地目录」字段；保存后 `project.localDirectory` 保持原值。
+- [x] 新建项目页（`/projects/new`）仍显示并可填写「本地目录」字段。
+- [x] 前端类型检查 / 构建通过；`ProjectList.tsx` 无未使用的变量、import。
 
 ## 3. 技术方案摘要
 
@@ -54,7 +54,7 @@ Seagull 前端「项目管理」页面存在两处交互冗余：
 
 | 文档 | 状态 |
 |------|------|
-| 待创建 | 待创建 |
+| [开发记录](../development/REQ-0237_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
