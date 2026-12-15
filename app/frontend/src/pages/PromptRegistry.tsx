@@ -11,6 +11,8 @@ import {
 } from '@heroicons/react/24/outline';
 import { promptRegistryService, PromptTemplateItem } from '../services/promptRegistryService';
 import { PromptRegistryStatusFilter, usePromptRegistryStore } from '../stores/promptRegistryStore';
+import { toast } from '../stores/toastStore';
+import { confirmDialog } from '../stores/confirmStore';
 
 const statusTagClass: Record<string, string> = {
   draft: 'bg-amber-100 text-amber-700',
@@ -254,12 +256,17 @@ const PromptRegistry: React.FC = () => {
     });
   };
 
-  const onDelete = (item: PromptTemplateItem) => {
+  const onDelete = async (item: PromptTemplateItem) => {
     if (item.status === 'published') {
-      window.alert('已发布版本不允许删除。');
+      toast.warning('已发布版本不允许删除。');
       return;
     }
-    const confirmed = window.confirm(`确认删除 ${item.scene}/${item.role} v${item.version} 吗？`);
+    const confirmed = await confirmDialog({
+      title: '删除版本',
+      description: `确认删除 ${item.scene}/${item.role} v${item.version} 吗？`,
+      confirmText: '删除',
+      danger: true,
+    });
     if (!confirmed) {
       return;
     }

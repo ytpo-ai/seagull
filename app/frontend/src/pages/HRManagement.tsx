@@ -5,6 +5,8 @@ import { agentService, AgentToolPermissionSet } from '../services/agentService';
 import type { AgentTier } from '../types';
 import { toolService } from '../services/toolService';
 import ToolPermissionSetEditor, { ToolPermissionSetEditorData } from '../components/agents/ToolPermissionSetEditor';
+import { toast } from '../stores/toastStore';
+import { confirmDialog } from '../stores/confirmStore';
 import { 
   UserGroupIcon, 
   ChartBarIcon, 
@@ -152,7 +154,7 @@ const HRManagement: React.FC = () => {
     };
 
     if (!payload.code || !payload.name) {
-      window.alert('角色 code 和名称不能为空');
+      toast.warning('角色 code 和名称不能为空');
       return;
     }
 
@@ -178,7 +180,7 @@ const HRManagement: React.FC = () => {
       resetRoleForm();
       setIsRoleModalOpen(false);
     } catch (error) {
-      window.alert(`保存失败：${error instanceof Error ? error.message : '未知错误'}`);
+      toast.error(`保存失败：${error instanceof Error ? error.message : '未知错误'}`);
     }
   };
 
@@ -215,8 +217,14 @@ const HRManagement: React.FC = () => {
     setIsRoleModalOpen(true);
   };
 
-  const handleRoleDelete = (roleId: string) => {
-    if (!window.confirm('确认删除该角色吗？')) {
+  const handleRoleDelete = async (roleId: string) => {
+    const confirmed = await confirmDialog({
+      title: '删除角色',
+      description: '确认删除该角色吗？',
+      confirmText: '删除',
+      danger: true,
+    });
+    if (!confirmed) {
       return;
     }
     deleteRoleMutation.mutate(roleId);

@@ -3,6 +3,7 @@ import { EyeIcon, PencilIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/ou
 import { MemoDetailModal } from './MemoDetailModal';
 import { MemoEditorModal } from './MemoEditorModal';
 import { useMemoState } from './hooks/useMemoState';
+import { confirmDialog } from '../../stores/confirmStore';
 
 interface MemoTabProps {
   agentId: string;
@@ -142,9 +143,14 @@ export const MemoTab: React.FC<MemoTabProps> = ({ agentId, agentName }) => {
                     </button>
                     <button
                       onClick={() => {
-                        if (window.confirm('确定要删除这条备忘录吗？')) {
-                          state.deleteMemoMutation.mutate(memo.id);
-                        }
+                        void confirmDialog({
+                          title: '删除备忘录',
+                          description: '确定要删除这条备忘录吗？',
+                          confirmText: '删除',
+                          danger: true,
+                        }).then((confirmed) => {
+                          if (confirmed) state.deleteMemoMutation.mutate(memo.id);
+                        });
                       }}
                       className="inline-flex items-center rounded-lg border border-red-200/60 bg-white px-3 py-1.5 text-xs font-medium text-red-500 transition-all hover:border-red-300 hover:bg-red-50/50"
                     >

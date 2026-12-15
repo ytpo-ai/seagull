@@ -9,6 +9,7 @@ import {
   MemoDraft,
   standardMemoKinds,
 } from '../constants';
+import { toast } from '../../../stores/toastStore';
 
 export const useMemoState = (agentId: string) => {
   const queryClient = useQueryClient();
@@ -114,7 +115,7 @@ export const useMemoState = (agentId: string) => {
   const handleSaveMemo = () => {
     if (!agentId) return;
     if (!memoDraft.title.trim() || !memoDraft.content.trim()) {
-      window.alert('标题和内容不能为空');
+      toast.warning('标题和内容不能为空');
       return;
     }
 

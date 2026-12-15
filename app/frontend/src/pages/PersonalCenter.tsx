@@ -8,6 +8,7 @@ import {
   ConnectorClientInfo,
   RegisteredConnectorClient,
 } from '../services/connectorService';
+import { toast } from '../stores/toastStore';
 
 const MfaSection: React.FC = () => {
   const [mfaEnabled, setMfaEnabled] = useState(false);
@@ -315,7 +316,8 @@ const PersonalCenter: React.FC = () => {
   const handleCopyKey = async () => {
     if (!generatedKey) return;
     const copied = await copyText(generatedKey.key);
-    window.alert(copied ? '已复制' : '复制失败，请手动复制');
+    if (copied) toast.success('已复制');
+    else toast.error('复制失败，请手动复制');
   };
 
   return (

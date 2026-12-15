@@ -6,6 +6,7 @@ import { AIModel } from '../types';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { Sheet } from '../components/ui/Sheet';
 import { Button } from '../components/ui/Button';
+import { confirmDialog } from '../stores/confirmStore';
 import {
   CpuChipIcon,
   PlusIcon,
@@ -257,8 +258,14 @@ const Models: React.FC = () => {
     else createModelMutation.mutate(formData as Omit<AIModel, 'id'>);
   };
 
-  const handleDelete = (model: AIModel) => {
-    if (window.confirm(`确定要删除模型 "${model.name}" 吗？`)) deleteModelMutation.mutate(model.id);
+  const handleDelete = async (model: AIModel) => {
+    const confirmed = await confirmDialog({
+      title: '删除模型',
+      description: `确定要删除模型 "${model.name}" 吗？`,
+      confirmText: '删除',
+      danger: true,
+    });
+    if (confirmed) deleteModelMutation.mutate(model.id);
   };
 
   const toggleSort = (key: SortKey) => {

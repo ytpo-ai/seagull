@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate, Outlet } from 'react-router-dom';
 import {
   HomeIcon,
@@ -44,6 +44,7 @@ import {
 import { wsService } from '../services/wsService';
 import { validatePasswordStrength, generateRandomPassword } from '../lib/password';
 import SeedUpgradeNotice from './SeedUpgradeNotice';
+import { toast } from '../stores/toastStore';
 
 type NavigationItem = {
   name: string;
@@ -179,6 +180,24 @@ const Layout: React.FC = () => {
   const [mfaConfirmCode, setMfaConfirmCode] = useState('');
   const [mfaBindingLoading, setMfaBindingLoading] = useState(false);
   const [mfaBindingError, setMfaBindingError] = useState('');
+  const userMenuRef = useRef<HTMLDivElement>(null);
+
+  // 点击用户菜单外部区域时收起菜单
+  useEffect(() => {
+    if (!isUserMenuOpen) return;
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Node | null;
+      if (target && userMenuRef.current && !userMenuRef.current.contains(target)) {
+        setIsUserMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+    };
+  }, [isUserMenuOpen]);
 
   const handleInitialPasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -510,12 +529,14 @@ const Layout: React.FC = () => {
   const handleCopyToken = async () => {
     const token = localStorage.getItem('auth_token') || localStorage.getItem('token') || '';
     if (!token) {
-      window.alert('当前无可复制 Token');
+      toast.error('当前无可复制 Token');
       return;
     }
 
     const copied = await copyText(token);
-    window.alert(copied ? 'Token 已复制' : '复制失败，请手动复制');
+    if (copied) toast.success('Token 已复制');
+    else toast.error('复制失败，请手动复制');
+    setIsUserMenuOpen(false);
   };
 
   const handleGenerateFeishuBindToken = async () => {
@@ -533,7 +554,7 @@ const Layout: React.FC = () => {
     } catch (error: any) {
       const backendMessage = error?.response?.data?.message;
       const message = Array.isArray(backendMessage) ? backendMessage[0] : backendMessage;
-      window.alert(typeof message === 'string' && message ? message : '生成绑定 token 失败，请稍后重试');
+      toast.error(typeof message === 'string' && message ? message : '生成绑定 token 失败，请稍后重试');
     } finally {
       setGeneratingFeishuBindToken(false);
     }
@@ -922,7 +943,7 @@ const Layout: React.FC = () => {
             <SeedUpgradeNotice isAdmin={isAdminUser(currentUser)} />
 
             {currentUser && (
-              <div className="relative">
+              <div className="relative" ref={userMenuRef}>
                 <button
                   type="button"
                   onClick={() => setIsUserMenuOpen((prev) => !prev)}
@@ -1081,7 +1102,8 @@ const Layout: React.FC = () => {
                 type="button"
                 onClick={async () => {
                   const copied = await copyText(feishuBindCommand);
-                  window.alert(copied ? '绑定命令已复制' : '复制失败，请手动复制');
+                  if (copied) toast.success('绑定命令已复制');
+                  else toast.error('复制失败，请手动复制');
                 }}
                 className="px-3 py-1.5 text-sm rounded-md bg-primary-600 text-white hover:bg-primary-700"
               >

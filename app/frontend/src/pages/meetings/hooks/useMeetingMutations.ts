@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from 'react-query';
 import { meetingService } from '../../../services/meetingService';
 import { mergeMeetingMessages } from '../utils';
 import { MeetingMutationPayloads } from '../types';
+import { toast } from '../../../stores/toastStore';
+import { confirmDialog } from '../../../stores/confirmStore';
 
 export const useMeetingMutations = ({
   selectedMeeting,
@@ -235,7 +237,13 @@ export const useMeetingMutations = ({
   );
 
   const stopAndDeleteMeeting = async (meetingId: string) => {
-    if (!window.confirm('确定要停止并删除此会议吗？此操作不可撤销。')) {
+    const confirmed = await confirmDialog({
+      title: '停止并删除会议',
+      description: '确定要停止并删除此会议吗？此操作不可撤销。',
+      confirmText: '删除',
+      danger: true,
+    });
+    if (!confirmed) {
       return;
     }
 
@@ -244,7 +252,7 @@ export const useMeetingMutations = ({
       await deleteMutation.mutateAsync(meetingId);
     } catch (error) {
       const message = error instanceof Error ? error.message : '停止并删除失败';
-      alert(message);
+      toast.error(message);
     }
   };
 

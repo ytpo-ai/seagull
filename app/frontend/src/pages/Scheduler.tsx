@@ -21,6 +21,7 @@ import {
 } from '../services/schedulerService';
 import { agentService } from '../services/agentService';
 import { Agent } from '../types';
+import { confirmDialog } from '../stores/confirmStore';
 
 type IntervalUnit = 'minute' | 'hour';
 
@@ -296,8 +297,14 @@ const Scheduler: React.FC = () => {
     setIsEditModalOpen(true);
   };
 
-  const deleteSchedule = (scheduleId: string) => {
-    if (!window.confirm('确认删除该定时计划？')) return;
+  const deleteSchedule = async (scheduleId: string) => {
+    const confirmed = await confirmDialog({
+      title: '删除定时计划',
+      description: '确认删除该定时计划？',
+      confirmText: '删除',
+      danger: true,
+    });
+    if (!confirmed) return;
     deleteMutation.mutate(scheduleId);
   };
 

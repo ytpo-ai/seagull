@@ -10,6 +10,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { MeetingStatus } from '../../../services/meetingService';
 import { MeetingStatusActionsProps } from '../types';
+import { confirmDialog } from '../../../stores/confirmStore';
 
 type StatusAction = {
   label: string;
@@ -28,6 +29,24 @@ const MeetingStatusActions: React.FC<MeetingStatusActionsProps> = ({
   mutations,
 }) => {
   const actionKey = meeting.status;
+  const menuRef = React.useRef<HTMLDivElement>(null);
+
+  // 点击操作菜单外部区域时收起菜单
+  React.useEffect(() => {
+    if (!showOperationMenu) return;
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Node | null;
+      if (target && menuRef.current && !menuRef.current.contains(target)) {
+        setShowOperationMenu(null);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+    };
+  }, [showOperationMenu, setShowOperationMenu]);
 
   const openAction: StatusAction = {
     label: '在新标签页打开',
@@ -125,8 +144,14 @@ const MeetingStatusActions: React.FC<MeetingStatusActionsProps> = ({
 
   const executeAction = async (event: React.MouseEvent, action: StatusAction) => {
     event.stopPropagation();
-    if (action.confirm && !window.confirm(action.confirm)) {
-      return;
+    if (action.confirm) {
+      const confirmed = await confirmDialog({
+        title: '删除会议',
+        description: action.confirm,
+        confirmText: '删除',
+        danger: true,
+      });
+      if (!confirmed) return;
     }
     await action.onClick();
     setShowOperationMenu(null);
@@ -150,7 +175,7 @@ const MeetingStatusActions: React.FC<MeetingStatusActionsProps> = ({
         >
           <PlayIcon className="h-4 w-4" />
         </button>
-        <div className="relative">
+        <div className="relative" ref={menuRef}>
           <button
             onClick={(event) => {
               event.stopPropagation();
@@ -187,7 +212,7 @@ const MeetingStatusActions: React.FC<MeetingStatusActionsProps> = ({
 
   if (meeting.status === MeetingStatus.PAUSED) {
     return (
-      <div className="relative">
+      <div className="relative" ref={menuRef}>
         <button
           onClick={(event) => {
             event.stopPropagation();
@@ -223,7 +248,7 @@ const MeetingStatusActions: React.FC<MeetingStatusActionsProps> = ({
   }
 
   return (
-    <div className="relative">
+    <div className="relative" ref={menuRef}>
       <button
         onClick={(event) => {
           event.stopPropagation();

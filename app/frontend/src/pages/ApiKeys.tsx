@@ -13,6 +13,7 @@ import {
 } from '@heroicons/react/24/outline';
 
 import { ApiKey } from '../services/apiKeyService';
+import { confirmDialog } from '../stores/confirmStore';
 
 const PROVIDERS = [
   { id: 'openai', name: 'OpenAI', color: '#10a37f', category: 'LLM' },
@@ -340,9 +341,14 @@ const ApiKeys: React.FC = () => {
                     </button>
                     <button
                       onClick={() => {
-                        if (window.confirm(`确定要删除 API Key "${apiKey.name}" 吗？`)) {
-                          deleteMutation.mutate(apiKey.id);
-                        }
+                        void confirmDialog({
+                          title: '删除 API Key',
+                          description: `确定要删除 API Key "${apiKey.name}" 吗？`,
+                          confirmText: '删除',
+                          danger: true,
+                        }).then((confirmed) => {
+                          if (confirmed) deleteMutation.mutate(apiKey.id);
+                        });
                       }}
                       className="text-red-600 hover:text-red-900"
                       title="删除"

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQuery } from 'react-query';
 import { AgentRunScore, agentService } from '../../../services/agentService';
 import { AGENT_DETAIL_QUERY_KEYS, DEFAULT_LOG_PAGE_SIZE, RunDetailTab } from '../constants';
+import { toast } from '../../../stores/toastStore';
 
 export interface AgentRunLogFilters {
   from?: string;
@@ -231,7 +232,7 @@ export const useLogState = (agentId: string) => {
 
   const handleApprovalDecision = async (approved: boolean) => {
     if (!approvalTargetRunId) {
-      window.alert('暂无可处理的授权请求');
+      toast.info('暂无可处理的授权请求');
       return;
     }
 
@@ -245,7 +246,7 @@ export const useLogState = (agentId: string) => {
       await logQuery.refetch();
     } catch (error) {
       const message = error instanceof Error ? error.message : '授权处理失败';
-      window.alert(message);
+      toast.error(message);
     } finally {
       setHandlingApprovalRunId('');
     }

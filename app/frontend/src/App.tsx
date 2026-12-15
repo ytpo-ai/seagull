@@ -36,6 +36,8 @@ import ResetPassword from './pages/ResetPassword';
 import Setup from './pages/Setup';
 import { authService } from './services/authService';
 import { bootstrapService } from './services/bootstrapService';
+import { ToastHost } from './components/ToastHost';
+import { ConfirmDialogHost } from './components/ConfirmDialogHost';
 import './index.css';
 
 // TODO: Continue lazy-loading heavy analytics pages after route-level prefetch is introduced.
@@ -142,6 +144,8 @@ function App() {
             <Route path="/engineering-intelligence/*" element={<Navigate to="/ei" replace />} />
           </Route>
         </Routes>
+        <ToastHost />
+        <ConfirmDialogHost />
         </BootstrapGate>
       </Router>
     </QueryClientProvider>
