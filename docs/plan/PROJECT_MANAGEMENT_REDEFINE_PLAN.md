@@ -12,6 +12,9 @@
 | 状态 | — |
 | 优先级 | — |
 | 创建日期 | 2026-11-11 |
+| 最后更新 | 2026-12-15 |
+| Git 分支 | `PLAN-0199/refactor/project-management-ui-optimize`（enhance REQ-0237） |
+| 关联 Commit | `029e2ed1 docs(plan): PLAN-0199 enhance + REQ-0237 项目管理页 UI 优化`（REQ-0237） |
 
 ## 背景
 
@@ -119,3 +122,32 @@
 | REQ-PM-05 | Agent 模块联动（项目分配/移除/查询） | ✅ |
 | REQ-PM-06 | 前端页面（列表/详情/表单 + 服务层） | ✅ |
 | REQ-PM-07 | 导航与构建验证 + Gateway 集成 | ✅ |
+
+---
+
+## § Enhance 增补（2026-12-15）
+
+### 需求：REQ-0237 项目管理页 UI 优化（卡片操作收敛 + 编辑页隐藏本地目录）
+
+- 用户反馈：项目管理列表卡片上的「编辑 / 删除」按钮与详情页重复，希望只在详情页展示；编辑项目时不需要展示「本地目录」字段。
+- 新增 requirement：[REQ-0237_PROJECT_MANAGEMENT_UI_OPTIMIZE](../requirement/REQ-0237_PROJECT_MANAGEMENT_UI_OPTIMIZE.md)（状态 draft）
+
+### 文件级指导说明
+
+| 文件 | 改动要点 | 验收点 |
+|---|---|---|
+| `app/frontend/src/pages/ProjectList.tsx` | 卡片右上角移除「编辑」「删除」两个图标按钮（含 `PencilIcon` / `TrashIcon` 引入）；移除因此不再使用的 `deleteMutation`、`pendingDelete` state、`handleDelete`、`ConfirmDialog` 及对应 props；保留外部链接按钮、搜索/筛选/排序、点击卡片进入详情 | 卡片上不再出现编辑/删除按钮；外部链接与进入详情正常；无未使用变量/import |
+| `app/frontend/src/pages/ProjectForm.tsx` | 「本地目录」输入项仅在新建模式渲染（`!isEdit`）；编辑模式不渲染该字段，但 `form.localDirectory` 仍从 `project.localDirectory` 初始化并随提交回传，保存时保持原值不变 | 编辑页不显示本地目录字段；保存后 `localDirectory` 值不变；新建页仍显示并可填写 |
+| `app/frontend/src/pages/ProjectDetail.tsx` | 无需改动：header 已有「编辑」「删除」按钮与删除二次确认，基本信息区仍只读展示本地目录 | 详情页编辑/删除入口与本地目录展示正常 |
+
+### 影响点
+
+- **前端**：仅 `ProjectList.tsx`、`ProjectForm.tsx`。
+- **后端 / API / 数据库**：无改动。
+- **文档**：新增 REQ-0237；`docs/requirement/_INDEX.md` 登记。
+
+### 验收
+
+- 前端类型检查 / 构建通过。
+- 列表卡片无编辑/删除按钮；详情页编辑/删除可用。
+- 编辑页隐藏本地目录字段，保存后原 `localDirectory` 值不被清空或改写；新建页仍可填写。

@@ -190,16 +190,18 @@ const ProjectForm: React.FC = () => {
           </div>
 
           {/* Local Directory */}
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-1">本地目录</label>
-            <Input
-              type="text"
-              value={form.localDirectory || ''}
-              onChange={(e) => setForm({ ...form, localDirectory: e.target.value })}
-              placeholder="例如 /Users/van/Projects/my-app"
-              className="font-mono"
-            />
-          </div>
+          {!isEdit && (
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-1">本地目录</label>
+              <Input
+                type="text"
+                value={form.localDirectory || ''}
+                onChange={(e) => setForm({ ...form, localDirectory: e.target.value })}
+                placeholder="例如 /Users/van/Projects/my-app"
+                className="font-mono"
+              />
+            </div>
+          )}
 
           {/* External Link */}
           <div>
