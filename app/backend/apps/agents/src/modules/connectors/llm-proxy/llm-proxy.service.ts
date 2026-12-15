@@ -1066,7 +1066,7 @@ export class LlmProxyService {
   private async resolveProvider(agent: AgentDocument): Promise<ProviderDocument> {
     const providerId = String(agent.model?.providerId || '').trim();
     if (providerId) {
-      const provider = await this.providerModel.findById(providerId).exec();
+      const provider = await this.providerModel.findOne({ id: providerId }).exec();
       if (provider && provider.status === 'active') return provider;
     }
 

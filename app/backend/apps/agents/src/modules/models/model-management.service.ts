@@ -393,7 +393,7 @@ export class ModelManagementService implements OnModuleInit {
   ): Promise<string[] | undefined> {
     if (internalChannelId) {
       const provider = await this.providerModel
-        .findById(internalChannelId)
+        .findOne({ id: internalChannelId })
         .select({ supportedModels: 1 })
         .lean()
         .exec();

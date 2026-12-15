@@ -154,7 +154,7 @@ export const formatSyncState = (run?: AgentRuntimeRun | null): string => {
 };
 
 export const getSessionId = (session: AgentRuntimeSession): string => {
-  const rawId = session.id || session._id;
+  const rawId = session.id;
   return typeof rawId === 'string' ? rawId : '';
 };
 

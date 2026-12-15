@@ -9,6 +9,9 @@ export type InnerMessageStatus = 'sent' | 'delivered' | 'processing' | 'processe
 
 @Schema({ timestamps: true, collection: 'inner_messages' })
 export class InnerMessage {
+  @Prop({ required: true, unique: true })
+  id: string;
+
   @Prop({ required: true, unique: true, default: () => uuidv4() })
   messageId: string;
 
@@ -75,3 +78,10 @@ InnerMessageSchema.index({ senderAgentId: 1, createdAt: -1 });
 InnerMessageSchema.index({ eventType: 1, createdAt: -1 });
 InnerMessageSchema.index({ dedupKey: 1 }, { unique: true, sparse: true });
 InnerMessageSchema.index({ source: 1, 'payload.scheduleId': 1, createdAt: -1 });
+
+InnerMessageSchema.pre('validate', function (this: InnerMessageDocument, next) {
+  if (!this.id) {
+    this.id = this.messageId;
+  }
+  next();
+});

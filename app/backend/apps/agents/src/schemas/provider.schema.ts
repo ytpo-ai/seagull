@@ -1,11 +1,15 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
+import { v4 as uuidv4 } from 'uuid';
 import { ProviderType, AuthType, ProviderStatus } from '@libs/contracts';
 
 export type ProviderDocument = Provider & Document;
 
 @Schema({ collection: 'agent_providers', timestamps: true })
 export class Provider {
+  @Prop({ required: true, unique: true, default: () => uuidv4() })
+  id: string;
+
   @Prop({ required: true, unique: true, trim: true })
   name: string;
 

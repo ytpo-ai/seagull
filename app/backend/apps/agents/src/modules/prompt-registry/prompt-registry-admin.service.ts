@@ -147,7 +147,7 @@ export class PromptRegistryAdminService {
       throw new BadRequestException('templateId is required');
     }
 
-    const template = await this.promptTemplateModel.findById(normalizedId).lean().exec();
+    const template = await this.promptTemplateModel.findOne({ id: normalizedId }).lean().exec();
     if (!template) {
       throw new NotFoundException('template not found');
     }
@@ -419,7 +419,7 @@ export class PromptRegistryAdminService {
       throw new BadRequestException('templateId is required');
     }
 
-    const target = await this.promptTemplateModel.findById(templateId).exec();
+    const target = await this.promptTemplateModel.findOne({ id: templateId }).exec();
     if (!target) {
       throw new NotFoundException('template not found');
     }

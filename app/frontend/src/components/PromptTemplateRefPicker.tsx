@@ -122,7 +122,7 @@ export const PromptTemplateRefPicker: React.FC<PromptTemplateRefPickerProps> = (
       status: 'published',
       limit: 1,
     });
-    const templateId = String(templates?.[0]?._id || '').trim();
+    const templateId = String(templates?.[0]?.id || '').trim();
     if (!templateId) {
       throw new Error('未找到可预览的已发布模板');
     }

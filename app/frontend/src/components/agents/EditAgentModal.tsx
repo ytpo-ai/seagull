@@ -227,7 +227,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
 
   useEffect(() => {
     if (!selectedApiKeyId) return;
-    const matched = filteredApiKeys.some((key) => (key.id || key._id) === selectedApiKeyId);
+    const matched = filteredApiKeys.some((key) => key.id === selectedApiKeyId);
     if (!matched) {
       setSelectedApiKeyId('');
     }
@@ -295,8 +295,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
 
   const handleTest = async () => {
     if (!selectedModel) return;
-    const withMongoId = agent as typeof agent & { _id?: string };
-    const agentId = withMongoId.id || withMongoId._id;
+    const agentId = agent.id;
     if (!agentId) {
       setTestResult({
         success: false,
@@ -513,7 +512,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                 >
                   <option value="">{selectedProviderId ? '使用渠道 Key（默认）' : '使用系统默认密钥'}</option>
                   {filteredApiKeys.map((key) => {
-                    const keyId = key.id || key._id;
+                    const keyId = key.id;
                     const masked = key.keyMasked || '****';
                     return (
                       <option key={keyId} value={keyId}>

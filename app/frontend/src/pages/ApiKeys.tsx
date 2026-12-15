@@ -200,13 +200,13 @@ const ApiKeys: React.FC = () => {
             全部
           </button>
           {stats?.byProvider?.map((item: any) => {
-            const provider = getProviderInfo(item._id);
+            const provider = getProviderInfo(item.id);
             return (
               <button
-                key={item._id}
-                onClick={() => setSelectedProvider(item._id)}
+                key={item.id}
+                onClick={() => setSelectedProvider(item.id)}
                 className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors flex items-center ${
-                  selectedProvider === item._id
+                  selectedProvider === item.id
                     ? 'bg-primary-600 text-white'
                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                 }`}

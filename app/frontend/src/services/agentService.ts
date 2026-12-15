@@ -135,7 +135,6 @@ export interface AgentRuntimeSessionPart {
 }
 
 export interface AgentRuntimeSession {
-  _id?: string;
   id: string;
   sessionType: 'meeting' | 'task' | 'plan' | 'chat';
   ownerType: 'agent' | 'employee' | 'system';
@@ -335,7 +334,7 @@ export const agentService = {
 
     return list
       .map((item: any) => {
-        const id = String(item?.id || item?._id || '').trim();
+        const id = String(item?.id || '').trim();
         if (!id) {
           return null;
         }

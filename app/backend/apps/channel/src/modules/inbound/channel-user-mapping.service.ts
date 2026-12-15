@@ -179,7 +179,7 @@ export class ChannelUserMappingService {
     if (!docId) {
       throw new BadRequestException('id is required');
     }
-    const deleted = await this.mappingModel.findOneAndDelete({ _id: docId }).exec();
+    const deleted = await this.mappingModel.findOneAndDelete({ id: docId }).exec();
     if (!deleted) {
       throw new NotFoundException('channel user mapping not found');
     }
@@ -191,7 +191,7 @@ export class ChannelUserMappingService {
       return null;
     }
     return {
-      id: doc._id.toString(),
+      id: doc.id,
       providerType: doc.providerType,
       externalUserId: doc.externalUserId,
       employeeId: doc.employeeId,

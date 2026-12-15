@@ -199,13 +199,11 @@ const Agents: React.FC = () => {
   }, [tierFilter, debouncedSearch, projectIdFilter, sortBy]);
 
   const getAgentId = (agent: Agent | null): string => {
-    const withMongoId = agent as (Agent & { _id?: string }) | null;
-    return withMongoId?.id || withMongoId?._id || '';
+    return agent?.id || '';
   };
 
   const getAgentCandidateIds = (agent: Agent): string[] => {
-    const withMongoId = agent as Agent & { _id?: string };
-    return Array.from(new Set([withMongoId.id, withMongoId._id].filter(Boolean) as string[]));
+    return Array.from(new Set([agent.id].filter(Boolean) as string[]));
   };
 
   const hasActiveFilters = tierFilter !== 'all' || searchKeyword.trim() !== '' || projectIdFilter !== undefined;

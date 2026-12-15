@@ -6,6 +6,9 @@ export type InnerMessageSubscriptionDocument = InnerMessageSubscription & Docume
 
 @Schema({ timestamps: true, collection: 'inner_message_subscriptions' })
 export class InnerMessageSubscription {
+  @Prop({ required: true, unique: true })
+  id: string;
+
   @Prop({ required: true, unique: true, default: () => uuidv4() })
   subscriptionId: string;
 
@@ -30,3 +33,10 @@ export const InnerMessageSubscriptionSchema = SchemaFactory.createForClass(Inner
 InnerMessageSubscriptionSchema.index({ subscriberAgentId: 1, isActive: 1, createdAt: -1 });
 InnerMessageSubscriptionSchema.index({ eventType: 1, isActive: 1, createdAt: -1 });
 InnerMessageSubscriptionSchema.index({ subscriberAgentId: 1, eventType: 1 }, { unique: true });
+
+InnerMessageSubscriptionSchema.pre('validate', function (this: InnerMessageSubscriptionDocument, next) {
+  if (!this.id) {
+    this.id = this.subscriptionId;
+  }
+  next();
+});

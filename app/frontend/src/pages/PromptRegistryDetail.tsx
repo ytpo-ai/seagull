@@ -35,7 +35,7 @@ const PromptRegistryDetail: React.FC = () => {
     }
     setEditorDescription(template.description || '');
     setEditorContent(template.content || '');
-  }, [template?._id]);
+  }, [template?.id]);
 
   const refresh = () => {
     queryClient.invalidateQueries('prompt-template-detail');
@@ -49,7 +49,7 @@ const PromptRegistryDetail: React.FC = () => {
     onSuccess: (created) => {
       setSummary('');
       refresh();
-      navigate(`/prompt-registry/templates/${created._id}`);
+      navigate(`/prompt-registry/templates/${created.id}`);
     },
   });
 
@@ -186,9 +186,9 @@ const PromptRegistryDetail: React.FC = () => {
           <div className="max-h-72 space-y-2 overflow-auto">
             {versions.map((item) => (
               <button
-                key={item._id}
+                key={item.id}
                 type="button"
-                onClick={() => navigate(`/prompt-registry/templates/${item._id}`)}
+                onClick={() => navigate(`/prompt-registry/templates/${item.id}`)}
                 className={`w-full rounded-md border px-3 py-2 text-left text-xs ${
                   item.version === currentVersion ? 'border-primary-300 bg-primary-50' : 'border-slate-200 hover:bg-slate-50'
                 }`}
@@ -204,7 +204,7 @@ const PromptRegistryDetail: React.FC = () => {
           <h3 className="mb-2 text-sm font-semibold text-slate-800">日志</h3>
           <div className="max-h-72 space-y-2 overflow-auto">
             {audits.map((item) => (
-              <div key={item._id} className="rounded-md border border-slate-200 px-3 py-2 text-xs text-slate-600">
+              <div key={item.id} className="rounded-md border border-slate-200 px-3 py-2 text-xs text-slate-600">
                 <p>
                   [{new Date(item.createdAt).toLocaleString()}] {item.action} v{item.version}
                   {item.fromVersion ? ` (from v${item.fromVersion})` : ''}

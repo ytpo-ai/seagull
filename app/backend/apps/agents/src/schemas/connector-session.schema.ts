@@ -12,6 +12,9 @@ export type ConnectorSessionStatus = 'active' | 'completed';
 @Schema({ timestamps: true, collection: 'connector_sessions' })
 export class ConnectorSession {
   @Prop({ required: true, unique: true })
+  id: string;
+
+  @Prop({ required: true, unique: true })
   sessionId: string;
 
   @Prop({ required: true, index: true })
@@ -55,3 +58,10 @@ export class ConnectorSession {
 export const ConnectorSessionSchema = SchemaFactory.createForClass(ConnectorSession);
 
 ConnectorSessionSchema.index({ connectorType: 1, agentId: 1, scenario: 1, status: 1 });
+
+ConnectorSessionSchema.pre('validate', function (this: ConnectorSessionDocument, next) {
+  if (!this.id) {
+    this.id = this.sessionId;
+  }
+  next();
+});

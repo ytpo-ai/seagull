@@ -135,7 +135,7 @@ export class GatewayAuthGuard implements CanActivate {
       );
 
     const userContext: GatewayUserContext = {
-      employeeId: `proj-key:${apiKey._id}`,
+      employeeId: `proj-key:${apiKey.id}`,
       role: 'project-api-key',
       issuedAt: Date.now(),
       expiresAt: Date.now() + 3600 * 1000, // 1 小时有效
@@ -146,7 +146,7 @@ export class GatewayAuthGuard implements CanActivate {
       authMode: 'project-api-key',
       projectId: apiKey.projectId,
       allowedAgentIds: apiKey.agentIds || [],
-      keyId: apiKey._id.toString(),
+      keyId: apiKey.id,
       keyName: apiKey.name,
     };
 

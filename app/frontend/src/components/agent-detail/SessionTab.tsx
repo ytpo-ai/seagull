@@ -145,7 +145,7 @@ export const SessionTab: React.FC<SessionTabProps> = ({ agentId, agentName, exte
                 const showCost = totalCost > 0;
                 return (
                   <button
-                    key={sid || session._id || `${session.title}-${session.createdAt || 'na'}`}
+                    key={sid || `${session.title}-${session.createdAt || 'na'}`}
                     onClick={() => {
                       state.setSelectedSessionId(sid);
                       state.setIsSessionDrawerOpen(true);

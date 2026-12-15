@@ -101,7 +101,7 @@ export class ProjectsService {
 
     if (await this.isSystemAdmin(userContext)) return;
 
-    const project = await this.projectModel.findById(projectId).exec();
+    const project = await this.projectModel.findOne({ id: projectId }).exec();
     if (!project) {
       throw new NotFoundException('项目不存在');
     }
@@ -117,7 +117,7 @@ export class ProjectsService {
 
     if (await this.isSystemAdmin(userContext)) return;
 
-    const project = await this.projectModel.findById(projectId).exec();
+    const project = await this.projectModel.findOne({ id: projectId }).exec();
     if (!project) {
       throw new NotFoundException('项目不存在');
     }
@@ -175,7 +175,7 @@ export class ProjectsService {
 
   async getProject(projectId: string, userContext: GatewayUserContext | null): Promise<ProjectResponse> {
     await this.assertProjectMemberAccess(projectId, userContext);
-    const project = await this.projectModel.findById(projectId).exec();
+    const project = await this.projectModel.findOne({ id: projectId }).exec();
     if (!project) {
       throw new NotFoundException('项目不存在');
     }
@@ -192,7 +192,7 @@ export class ProjectsService {
     if (dto.name) {
       const existing = await this.projectModel.findOne({
         name: dto.name,
-        _id: { $ne: projectId },
+        id: { $ne: projectId },
       }).exec();
       if (existing) {
         throw new ConflictException(`项目 "${dto.name}" 已存在`);
@@ -209,7 +209,7 @@ export class ProjectsService {
       // 成员必须包含全部管理员（adminIds ⊆ memberIds）。
       const adminIds = dto.adminIds !== undefined
         ? dto.adminIds
-        : ((await this.projectModel.findById(projectId).select({ adminIds: 1 }).lean().exec())?.adminIds || []);
+        : ((await this.projectModel.findOne({ id: projectId }).select({ adminIds: 1 }).lean().exec())?.adminIds || []);
       update.memberIds = Array.from(new Set([...dto.memberIds, ...adminIds]));
     }
     if (dto.isActive !== undefined) update.isActive = dto.isActive;
@@ -218,7 +218,7 @@ export class ProjectsService {
     if (dto.slug !== undefined) {
       const slug = slugifyName(dto.slug);
       if (slug) {
-        const slugTaken = await this.projectModel.findOne({ slug, _id: { $ne: projectId } }).exec();
+        const slugTaken = await this.projectModel.findOne({ slug, id: { $ne: projectId } }).exec();
         if (slugTaken) {
           throw new ConflictException(`项目 slug "${slug}" 已存在`);
         }
@@ -230,8 +230,8 @@ export class ProjectsService {
 
     update.updatedAt = new Date();
 
-    const updated = await this.projectModel.findByIdAndUpdate(
-      projectId,
+    const updated = await this.projectModel.findOneAndUpdate(
+      { id: projectId },
       update,
       { new: true },
     ).exec();
@@ -250,7 +250,7 @@ export class ProjectsService {
       throw new ForbiddenException('只有系统管理员可以删除项目');
     }
 
-    const result = await this.projectModel.findByIdAndDelete(projectId).exec();
+    const result = await this.projectModel.findOneAndDelete({ id: projectId }).exec();
     if (!result) {
       throw new NotFoundException('项目不存在');
     }
@@ -290,7 +290,7 @@ export class ProjectsService {
       projectRole,
     } as any);
 
-    const project = await this.projectModel.findById(projectId).exec();
+    const project = await this.projectModel.findOne({ id: projectId }).exec();
     if (!project) {
       throw new NotFoundException('项目不存在');
     }
@@ -323,7 +323,7 @@ export class ProjectsService {
       projectRole: undefined,
     } as any);
 
-    const project = await this.projectModel.findById(projectId).exec();
+    const project = await this.projectModel.findOne({ id: projectId }).exec();
     if (!project) {
       throw new NotFoundException('项目不存在');
     }
@@ -359,7 +359,7 @@ export class ProjectsService {
 
     const updatedAgent = await this.agentClientService.updateAgent(agentId, { projectRole } as any);
 
-    const project = await this.projectModel.findById(projectId).exec();
+    const project = await this.projectModel.findOne({ id: projectId }).exec();
     if (!project) {
       throw new NotFoundException('项目不存在');
     }
@@ -378,7 +378,7 @@ export class ProjectsService {
     memberIds: string[];
   }> {
     await this.assertProjectMemberAccess(projectId, userContext);
-    const project = await this.projectModel.findById(projectId).exec();
+    const project = await this.projectModel.findOne({ id: projectId }).exec();
     if (!project) {
       throw new NotFoundException('项目不存在');
     }
@@ -395,7 +395,7 @@ export class ProjectsService {
   ): Promise<ProjectResponse> {
     await this.assertProjectAccess(projectId, userContext);
 
-    const project = await this.projectModel.findById(projectId).exec();
+    const project = await this.projectModel.findOne({ id: projectId }).exec();
     if (!project) {
       throw new NotFoundException('项目不存在');
     }
@@ -418,7 +418,7 @@ export class ProjectsService {
   ): Promise<ProjectResponse> {
     await this.assertProjectAccess(projectId, userContext);
 
-    const project = await this.projectModel.findById(projectId).exec();
+    const project = await this.projectModel.findOne({ id: projectId }).exec();
     if (!project) {
       throw new NotFoundException('项目不存在');
     }
@@ -496,7 +496,7 @@ export class ProjectsService {
     await this.assertProjectAccess(projectId, userContext);
 
     const key = await this.projectApiKeyModel.findOneAndUpdate(
-      { _id: keyId, projectId },
+      { id: keyId, projectId },
       { isActive: false, updatedAt: new Date() },
       { new: true },
     ).exec();
@@ -548,7 +548,7 @@ export class ProjectsService {
     // 起始编号 = max(已用最大编号 + 1, init)；init（当前可用值）更大时回填/追赶，否则正常自增。
     // 计数器字段存「已用最大编号」，故写入值 = 起始编号 + count - 1。
     const project = await this.projectModel.findOneAndUpdate(
-      { _id: projectId },
+      { id: projectId },
       [
         {
           $set: {
@@ -579,7 +579,7 @@ export class ProjectsService {
 
   private toProjectResponse(project: ProjectDocument): ProjectResponse {
     return {
-      id: project._id.toString(),
+      id: project.id,
       name: project.name,
       slug: project.slug,
       description: project.description,
@@ -595,7 +595,7 @@ export class ProjectsService {
 
   private toApiKeyResponse(apiKey: ProjectApiKeyDocument): ProjectApiKeyResponse {
     return {
-      id: apiKey._id.toString(),
+      id: apiKey.id,
       projectId: apiKey.projectId,
       name: apiKey.name,
       keyPrefix: apiKey.keyPrefix,

@@ -30,7 +30,6 @@ export interface UpdateApiKeyDto {
 }
 
 export interface ApiKeyResponse {
-  _id: string;
   id: string;
   name: string;
   provider: string;
@@ -260,7 +259,6 @@ export class ApiKeyService {
    */
   private toResponse(apiKey: ApiKeyDocument): ApiKeyResponse {
     return {
-      _id: apiKey._id.toString(),
       id: apiKey.id,
       name: apiKey.name,
       provider: apiKey.provider,

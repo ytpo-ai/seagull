@@ -71,14 +71,14 @@ export const useAgentDetail = (agentId: string) => {
   const channelName = useMemo(() => {
     const providerId = (agentQuery.data?.model as any)?.providerId;
     if (!providerId) return undefined;
-    const provider = (providersQuery.data || []).find((p) => p.id === providerId || p._id === providerId);
+    const provider = (providersQuery.data || []).find((p) => p.id === providerId);
     return provider?.name;
   }, [agentQuery.data?.model, providersQuery.data]);
 
   const channelProtocols = useMemo(() => {
     const providerId = (agentQuery.data?.model as any)?.providerId;
     if (!providerId) return undefined;
-    const provider = (providersQuery.data || []).find((p) => p.id === providerId || p._id === providerId);
+    const provider = (providersQuery.data || []).find((p) => p.id === providerId);
     if (!provider) return undefined;
     if (provider.endpoints && Object.keys(provider.endpoints).length > 0) {
       return Object.keys(provider.endpoints) as WireProtocol[];

@@ -1510,7 +1510,7 @@ const SkillCreateWizard: React.FC<{
   const handlePromptFetch = async () => {
     if (!selectedScene || !selectedRole) throw new Error('请先选择 scene 和 role');
     const templates = await promptRegistryService.listTemplates({ scene: selectedScene, role: selectedRole, status: 'published', limit: 1 });
-    const templateId = String(templates?.[0]?._id || '').trim();
+    const templateId = String(templates?.[0]?.id || '').trim();
     if (!templateId) throw new Error('未找到可导入的已发布模板');
     const template = await promptRegistryService.getTemplateById(templateId);
     const content = String(template?.content || '').trim();

@@ -54,7 +54,7 @@ export class AgentApiKeyService {
     });
 
     return {
-      keyId: doc._id.toString(),
+      keyId: doc.id,
       agentId,
       name: doc.name,
       keyPrefix: doc.keyPrefix,
@@ -88,7 +88,7 @@ export class AgentApiKeyService {
       .exec()
       .catch((err) => this.logger.warn(`Failed to update Agent API Key usage time: ${err.message}`));
 
-    return { agentId: doc.agentId, keyId: doc._id.toString() };
+    return { agentId: doc.agentId, keyId: doc.id };
   }
 
   /**
@@ -141,7 +141,7 @@ export class AgentApiKeyService {
 
     if (doc?.keyCiphertext) {
       try {
-        return { keyId: doc._id.toString(), plaintext: this.decryptKey(doc.keyCiphertext) };
+        return { keyId: doc.id, plaintext: this.decryptKey(doc.keyCiphertext) };
       } catch (error) {
         this.logger.error(
           `[runtime_key_decrypt_failed] agentId=${agentId} keyId=${doc._id} error=${
@@ -189,7 +189,7 @@ export class AgentApiKeyService {
 
       this.logger.log(`[agent_key_plaintext_accessed] agentId=${agentId} keyId=${doc._id}`);
       return {
-        keyId: doc._id.toString(),
+        keyId: doc.id,
         name: doc.name,
         keyPrefix: doc.keyPrefix,
         key: plaintext,
@@ -218,7 +218,7 @@ export class AgentApiKeyService {
       .exec();
 
     return docs.map((doc) => ({
-      keyId: String(doc._id),
+      keyId: String(doc.id),
       agentId: doc.agentId,
       name: doc.name,
       keyPrefix: doc.keyPrefix,
@@ -249,7 +249,7 @@ export class AgentApiKeyService {
     input: { name?: string; expiresAt?: string } = {},
   ): Promise<GeneratedAgentApiKey> {
     const oldDoc = await this.findOwnedKey(agentId, keyId);
-    const oldKeyId = oldDoc._id.toString();
+    const oldKeyId = oldDoc.id;
     oldDoc.isActive = false;
     await oldDoc.save();
 
@@ -269,7 +269,7 @@ export class AgentApiKeyService {
     this.logger.log(`Agent API Key rotated: agentId=${agentId} oldKeyId=${oldKeyId} newKeyId=${doc._id}`);
 
     return {
-      keyId: doc._id.toString(),
+      keyId: doc.id,
       agentId,
       name: doc.name,
       keyPrefix: doc.keyPrefix,
@@ -293,7 +293,7 @@ export class AgentApiKeyService {
   }
 
   private async findOwnedKey(agentId: string, keyId: string): Promise<AgentApiKeyDocument> {
-    const doc = await this.agentApiKeyModel.findById(keyId).exec();
+    const doc = await this.agentApiKeyModel.findOne({ id: keyId }).exec();
     if (!doc || doc.agentId !== agentId) {
       throw new NotFoundException(`Agent API Key not found: ${keyId}`);
     }

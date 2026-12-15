@@ -33,7 +33,7 @@ const MeetingListSidebar: React.FC<MeetingListSidebarProps> = ({
               <div className="text-xs text-gray-500">总会议</div>
             </div>
             <div className="bg-green-50 rounded p-2">
-              <div className="text-lg font-semibold text-green-600">{stats.byStatus.find((item) => item._id === 'active')?.count || 0}</div>
+              <div className="text-lg font-semibold text-green-600">{stats.byStatus.find((item) => item.id === 'active')?.count || 0}</div>
               <div className="text-xs text-gray-500">进行中</div>
             </div>
             <div className="bg-blue-50 rounded p-2">
