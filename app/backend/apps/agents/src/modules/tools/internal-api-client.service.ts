@@ -4,11 +4,22 @@ import { GatewayUserContext } from '@libs/contracts';
 import { encodeUserContext, signEncodedContext } from '@libs/auth';
 import { unwrapResponseEnvelope } from '../../../../../src/shared/common/utils/unwrap-response-envelope';
 
+/**
+ * 规范化服务 base URL：去尾斜杠并保证以 `/api` 结尾。
+ * `.env.example` 约定 `*_SERVICE_URL` 为 origin（如 `http://localhost:3001`，不带 `/api`），
+ * 与 gateway-proxy / agent-client 等其它内部客户端一致；此处统一补齐 `/api`，
+ * 避免配置了不带 `/api` 的 origin 时拼出缺前缀的 URL（历史默认值带 `/api` 掩盖了该问题）。
+ */
+function normalizeServiceBaseUrl(value: string | undefined, fallback: string): string {
+  const origin = String(value || fallback).trim().replace(/\/+$/, '');
+  return origin.endsWith('/api') ? origin : `${origin}/api`;
+}
+
 @Injectable()
 export class InternalApiClient {
   private readonly logger = new Logger(InternalApiClient.name);
-  private readonly backendBaseUrl = process.env.LEGACY_SERVICE_URL || 'http://localhost:3001/api';
-  private readonly agentsBaseUrl = process.env.AGENTS_SERVICE_URL || 'http://localhost:3002/api';
+  private readonly backendBaseUrl = normalizeServiceBaseUrl(process.env.LEGACY_SERVICE_URL, 'http://localhost:3001');
+  private readonly agentsBaseUrl = normalizeServiceBaseUrl(process.env.AGENTS_SERVICE_URL, 'http://localhost:3002');
   private readonly contextSecret = String(process.env.INTERNAL_CONTEXT_SECRET || '').trim();
 
   constructor() {
