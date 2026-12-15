@@ -437,19 +437,34 @@ export class SeatClaimService {
     entries: Array<{ model?: Agent['model'] }>,
   ): Promise<Map<string, Provider>> {
     const idValues = new Set<string>();
+    const objectIdValues = new Set<string>();
     const keyValues = new Set<string>();
     for (const entry of entries) {
       if (entry.model === undefined) continue;
       const providerId = entry.model.providerId;
-      if (providerId !== undefined && isValidObjectId(providerId)) idValues.add(providerId);
+      if (providerId !== undefined && providerId.trim() !== '') {
+        idValues.add(providerId.trim());
+        if (isValidObjectId(providerId)) objectIdValues.add(providerId);
+      }
       const key = String(entry.model.provider || '').trim().toLowerCase();
       if (key !== '') keyValues.add(key);
     }
 
     const map = new Map<string, Provider>();
     if (idValues.size > 0) {
-      const docs = await this.providerModel.find({ _id: { $in: [...idValues] } }).lean().exec();
-      for (const doc of docs) map.set(`id:${String(doc._id)}`, doc as unknown as Provider);
+      const docs = await this.providerModel.find({
+        $or: [
+          { id: { $in: [...idValues] } },
+          ...(objectIdValues.size > 0 ? [{ _id: { $in: [...objectIdValues] } }] : []),
+        ],
+      }).lean().exec();
+      for (const doc of docs) {
+        const docId = String((doc as { id?: unknown }).id ?? '');
+        if (docId !== '') map.set(`id:${docId}`, doc as unknown as Provider);
+        // Legacy rows still carry their pre-migration Mongo object id.
+        const legacyId = (doc as { _id?: unknown })._id;
+        if (legacyId !== undefined) map.set(`id:${String(legacyId)}`, doc as unknown as Provider);
+      }
     }
     if (keyValues.size > 0) {
       const keys = [...keyValues];
@@ -488,8 +503,8 @@ function nonEmpty(value: string | undefined): value is string {
 /** Map keys used to resolve one model's bound channel (id first, then vendor key/preset/name). */
 function providerLookupKeys(model: Agent['model']): string[] {
   const keys: string[] = [];
-  const providerId = model.providerId;
-  if (providerId !== undefined && isValidObjectId(providerId)) keys.push(`id:${providerId}`);
+  const providerId = model.providerId?.trim();
+  if (providerId !== undefined && providerId !== '') keys.push(`id:${providerId}`);
   const key = String(model.provider || '').trim().toLowerCase();
   if (key !== '') keys.push(`key:${key}`);
   return keys;

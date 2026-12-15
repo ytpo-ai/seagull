@@ -4,7 +4,7 @@ import { SeatClaimService } from './seat-claim.service';
 type Rec = { agentBotId: string; employeeId: string; claimedAt: string };
 type AgentRec = { id: string; name: string; roleId: string; model?: { provider: string; model: string; name: string; providerId?: string }; projectId?: string };
 type RoleRec = { id: string; name: string };
-type ProviderRec = { _id: string; name: string; presetKey?: string; type: string; baseUrl: string; endpoints?: Record<string, { baseUrl: string }> };
+type ProviderRec = { _id: string; id?: string; name: string; presetKey?: string; type: string; baseUrl: string; endpoints?: Record<string, { baseUrl: string }> };
 
 describe('SeatClaimService', () => {
   function buildModel() {
@@ -92,9 +92,17 @@ describe('SeatClaimService', () => {
     };
 
     const providers = new Map<string, ProviderRec>();
+    const matchesProviderFilter = (provider: ProviderRec, filter: Record<string, any>): boolean => {
+      if (filter.$or) return filter.$or.some((part: Record<string, any>) => matchesProviderFilter(provider, part));
+      if (filter.id !== undefined) return filter.id.$in.map(String).includes(String(provider.id ?? ''));
+      if (filter._id !== undefined) return filter._id.$in.map(String).includes(String(provider._id ?? ''));
+      if (filter.presetKey !== undefined) return filter.presetKey.$in.includes(String(provider.presetKey ?? ''));
+      if (filter.name !== undefined) return filter.name.$in.some((re: RegExp) => re.test(String(provider.name ?? '')));
+      return true;
+    };
     const providerModel: any = {
-      find: () => ({
-        lean: () => ({ exec: async () => [...providers.values()].map((provider) => ({ ...provider })) }),
+      find: (filter: Record<string, any> = {}) => ({
+        lean: () => ({ exec: async () => [...providers.values()].filter((provider) => matchesProviderFilter(provider, filter)).map((provider) => ({ ...provider })) }),
       }),
       findById: (id: string) => ({
         lean: () => ({ exec: async () => (providers.has(String(id)) ? { ...providers.get(String(id))! } : null) }),
@@ -238,6 +246,41 @@ describe('SeatClaimService', () => {
       name: 'coder-van',
       roleId: 'role-a',
       model: { provider: 'deepseek', model: 'deepseek-chat', name: 'DeepSeek-V3', providerId: '507f1f77bcf86cd799439011' },
+    });
+
+    await service.claim('bot-1', 'emp-a');
+    const claims = await service.listByEmployee('emp-a');
+    expect(claims[0].model?.supportedProtocols).toEqual([
+      'chat-completions',
+      'openai-responses',
+      'anthropic-messages',
+    ]);
+  });
+
+  it('listByEmployee：按渠道独立 id（UUID）解析支持的 wire 协议', async () => {
+    const { service, agents, providers } = buildService();
+    providers.set('db-row-1', {
+      _id: '6b20dfa33287a280943b1aa0',
+      id: '201225b0-74bf-41e4-9fd6-1087ea852785',
+      name: 'DeepSeek官方',
+      type: 'openai-compatible',
+      baseUrl: 'https://api.deepseek.com',
+      endpoints: {
+        'chat-completions': { baseUrl: 'https://api.deepseek.com' },
+        'openai-responses': { baseUrl: 'https://api.deepseek.com' },
+        'anthropic-messages': { baseUrl: 'https://api.deepseek.com/anthropic' },
+      },
+    });
+    agents.set('bot-1', {
+      id: 'bot-1',
+      name: '产品技术Leader',
+      roleId: 'role-a',
+      model: {
+        provider: 'deepseek',
+        model: 'deepseek-flash',
+        name: 'DeepSeek V4.1 Flash 1214',
+        providerId: '201225b0-74bf-41e4-9fd6-1087ea852785',
+      },
     });
 
     await service.claim('bot-1', 'emp-a');
