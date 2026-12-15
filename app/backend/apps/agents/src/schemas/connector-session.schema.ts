@@ -1,6 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
-import { v4 as uuidv4 } from 'uuid';
 
 export type ConnectorSessionDocument = ConnectorSession & Document;
 export type ConnectorSessionStatus = 'active' | 'completed';
@@ -12,7 +11,7 @@ export type ConnectorSessionStatus = 'active' | 'completed';
  */
 @Schema({ timestamps: true, collection: 'connector_sessions' })
 export class ConnectorSession {
-  @Prop({ required: true, unique: true, default: () => uuidv4() })
+  @Prop({ required: true, unique: true })
   id: string;
 
   @Prop({ required: true, unique: true })
@@ -59,3 +58,10 @@ export class ConnectorSession {
 export const ConnectorSessionSchema = SchemaFactory.createForClass(ConnectorSession);
 
 ConnectorSessionSchema.index({ connectorType: 1, agentId: 1, scenario: 1, status: 1 });
+
+ConnectorSessionSchema.pre('validate', function (this: ConnectorSessionDocument, next) {
+  if (!this.id) {
+    this.id = this.sessionId;
+  }
+  next();
+});

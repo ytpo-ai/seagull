@@ -8,7 +8,7 @@ export type SystemMessageType = 'engineering_statistics' | 'orchestration' | 'sy
 
 @Schema({ timestamps: true, collection: 'system_messages' })
 export class SystemMessage {
-  @Prop({ required: true, unique: true, default: () => uuidv4() })
+  @Prop({ required: true, unique: true })
   id: string;
 
   @Prop({ required: true, unique: true, default: () => uuidv4() })
@@ -55,3 +55,10 @@ SystemMessageSchema.index({ type: 1, createdAt: -1 });
 SystemMessageSchema.index({ messageId: 1 }, { unique: true });
 SystemMessageSchema.index({ eventId: 1 }, { unique: true, sparse: true });
 SystemMessageSchema.index({ receiverId: 1, type: 1, dedupKey: 1 }, { unique: true, sparse: true });
+
+SystemMessageSchema.pre('validate', function (this: SystemMessageDocument, next) {
+  if (!this.id) {
+    this.id = this.messageId;
+  }
+  next();
+});

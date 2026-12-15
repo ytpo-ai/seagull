@@ -31,7 +31,11 @@ export class Xxx {
 
 ### 1.3 异名 UUID 主键
 
-若模型已有语义化的 UUID 主键（如 `messageId` / `sessionId` / `eventId` / `subscriptionId`），**保留语义字段，同时新增 `id` 作为规范主键**；`id` 与语义字段各自唯一。
+若模型已有语义化的 UUID 主键（如 `messageId` / `sessionId` / `subscriptionId`），**保留语义字段，同时新增 `id` 作为规范主键，且 `id` 与语义字段取值相同**（同一 UUID 写两个字段）：`id` 供迁移作关系库主键，语义字段保留 wire 协议 / 幂等语义。
+
+> 实现方式：`id` 不设 `default`，用 `pre('validate')` 钩子回填 `id = 语义字段`（避免「两个独立 UUID」的冗余）。
+
+例外：`eventId` 是客户端幂等去重键（非服务端主键），此时 `id`（服务端生成 UUID）与 `eventId` 分离，二者**不同值**。
 
 ### 1.4 子文档（嵌入文档）
 
