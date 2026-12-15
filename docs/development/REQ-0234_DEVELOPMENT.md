@@ -19,6 +19,7 @@
 | Commit | 说明 |
 |--------|------|
 | `1c1af342` | feat(db): 数据模型统一独立 id 字段（_id → id 全链路切换） |
+| `06a91366` | fix(db): 异名主键语义字段与 id 同值（去双 UUID 冗余） |
 
 ## 3. 实现摘要
 
@@ -59,6 +60,7 @@
 
 - `@Schema({ _id: false })` 子文档（MeetingMessage / ConnectorClientToolRow / PromptTemplateSource 等）非独立集合，不在本次范围，避免误加。
 - B 类 5 个模型的异名 UUID 主键（messageId/sessionId/eventId/subscriptionId）具有协议/幂等语义，仅新增 `id`、不改名，避免波及 connector 协议。
+- **语义字段与 `id` 同值**：SystemMessage/InnerMessage/InnerMessageSubscription/ConnectorSession 这 4 个模型用 `pre('validate')` 回填 `id = 语义字段`（同一 UUID 写两个字段），避免「两个独立 UUID」的冗余；ConnectorEvent 的 `eventId` 是客户端幂等键，`id` 与之分离、不同值。
 
 ## 7. 关联 Fix
 
