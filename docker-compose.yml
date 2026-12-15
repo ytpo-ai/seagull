@@ -2,14 +2,14 @@ version: '3.8'
 
 # seagull 统一基础设施（MongoDB / Redis / MinIO / Mem0 / pgvector）
 # 与同机 team-llm-gateway 隔离：MongoDB 27017、Redis 6380（避免与 6379 冲突）
-# 密码等敏感项通过 `--env-file deploy/.env` 注入；本地开发提供默认回退值。
+# 密码、端口等通过 `--env-file deploy/.env` 注入；本地开发提供默认回退值。
 services:
   mongodb:
     image: mongo:7.0
     container_name: seagull-mongodb
     restart: always
     ports:
-      - "27017:27017"
+      - "${SEAGULL_MONGO_PORT:-27017}:27017"
     environment:
       MONGO_INITDB_ROOT_USERNAME: admin
       MONGO_INITDB_ROOT_PASSWORD: ${SEAGULL_MONGO_PASSWORD:-goodluck@123}
@@ -23,7 +23,7 @@ services:
     container_name: seagull-redis
     restart: always
     ports:
-      - "6380:6379"
+      - "${SEAGULL_REDIS_PORT:-6380}:6379"
     command: redis-server --requirepass ${SEAGULL_REDIS_PASSWORD:-goodluck@123}
     volumes:
       - seagull_redis_data:/data
@@ -35,8 +35,8 @@ services:
     container_name: seagull-minio
     restart: always
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "${SEAGULL_MINIO_PORT:-9000}:9000"
+      - "${SEAGULL_MINIO_CONSOLE_PORT:-9001}:9001"
     environment:
       MINIO_ROOT_USER: ${SEAGULL_MINIO_ROOT_USER:-minioadmin}
       MINIO_ROOT_PASSWORD: ${SEAGULL_MINIO_ROOT_PASSWORD:-minioadmin}
@@ -56,7 +56,7 @@ services:
     container_name: seagull-mem0
     restart: always
     ports:
-      - "8080:8000"
+      - "${SEAGULL_MEM0_PORT:-8080}:8000"
     environment:
       MEM0_TELEMETRY: "false"
       AUTH_DISABLED: "true"
