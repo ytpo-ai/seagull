@@ -8,6 +8,7 @@
 import { readFileSync, existsSync } from 'fs';
 import { resolve, join } from 'path';
 import mongoose from 'mongoose';
+import { v4 as uuidv4 } from 'uuid';
 
 export const SEED_ROOT = resolve(__dirname, '../../../data/seed');
 
@@ -49,7 +50,7 @@ export async function upsertBootstrapRecord(db: mongoose.mongo.Db, patch: Partia
   const now = new Date();
   await db.collection(BOOTSTRAP_COLLECTION).updateOne(
     {},
-    { $set: { ...patch, updatedAt: now }, $setOnInsert: { createdAt: now } },
+    { $set: { ...patch, updatedAt: now }, $setOnInsert: { id: uuidv4(), createdAt: now } },
     { upsert: true },
   );
 }

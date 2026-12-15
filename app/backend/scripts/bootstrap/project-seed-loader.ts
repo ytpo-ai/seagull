@@ -13,6 +13,7 @@
 import { readFileSync, existsSync } from 'fs';
 import { resolve, join } from 'path';
 import mongoose from 'mongoose';
+import { v4 as uuidv4 } from 'uuid';
 import { bootstrapEnv, getMongoUri } from '../shared/env-loader';
 
 // app/data/seed（__dirname = app/backend/scripts/bootstrap）
@@ -124,12 +125,15 @@ export async function seedProjects(
 
     const existing = await db.collection('projects').findOne(filter);
     if (existing) {
-      await db.collection('projects').updateOne(filter, { $set: doc });
+      // 回填缺失的 `id`（PLAN-0299 `_id` → `id` 迁移前，raw driver 写入未带 id；幂等，重跑不重生成）。
+      const set: Record<string, unknown> = { ...doc };
+      if (!existing.id) set.id = uuidv4();
+      await db.collection('projects').updateOne(filter, { $set: set });
       updated++;
     } else {
       await db.collection('projects').updateOne(
         filter,
-        { $set: doc, $setOnInsert: { createdAt: new Date() } },
+        { $set: doc, $setOnInsert: { id: uuidv4(), createdAt: new Date() } },
         { upsert: true },
       );
       created++;
@@ -137,7 +141,8 @@ export async function seedProjects(
 
     const saved = await db.collection('projects').findOne(filter);
     if (saved) {
-      resolved.push({ slug, name, id: String((saved as { _id?: unknown })._id) });
+      const savedProject = saved as { id?: unknown; _id?: unknown };
+      resolved.push({ slug, name, id: String(savedProject.id || savedProject._id) });
     }
   }
 

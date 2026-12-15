@@ -203,7 +203,9 @@ export async function stepChannelsInit(payload?: Record<string, unknown>): Promi
     const existing = await db.collection('agent_providers').findOne({ name });
     let providerId: string | undefined;
     if (!existing) {
-      const inserted = await db.collection('agent_providers').insertOne({
+      const id = uuidv4();
+      await db.collection('agent_providers').insertOne({
+        id,
         name,
         type,
         authType: 'api-key',
@@ -216,12 +218,20 @@ export async function stepChannelsInit(payload?: Record<string, unknown>): Promi
         createdAt: new Date(),
         updatedAt: new Date(),
       });
-      providerId = String(inserted.insertedId);
+      providerId = id;
     } else {
-      providerId = String(existing._id);
+      // 回填缺失的 `id`（PLAN-0299 `_id` → `id` 迁移前，raw driver 写入未带 id；幂等）。
+      providerId = String((existing as { id?: unknown }).id || '');
+      if (!providerId) {
+        providerId = uuidv4();
+        await db.collection('agent_providers').updateOne(
+          { _id: (existing as { _id?: unknown })._id },
+          { $set: { id: providerId } },
+        );
+      }
     }
 
-    // 记录默认模型 + 渠道（_id），供 roles-tools-bots 步骤给 bot 批量绑定默认模型/渠道
+    // 记录默认模型 + 渠道（id），供 roles-tools-bots 步骤给 bot 批量绑定默认模型/渠道
     await upsertBootstrapRecord(db, { defaultModelId, defaultProviderId: providerId });
     await setStepState(db, 'channels', { status: 'done', finishedAt: new Date() });
     return { created: !existing, name, defaultModelId };
@@ -253,7 +263,7 @@ export async function stepModelsInit(): Promise<Record<string, unknown>> {
       if (providers.length > 0) {
         await db.collection('model_provider_whitelist').updateOne(
           { key },
-          { $setOnInsert: { key, providers, createdAt: now, updatedAt: now } },
+          { $setOnInsert: { id: uuidv4(), key, providers, createdAt: now, updatedAt: now } },
           { upsert: true },
         );
       }
