@@ -1,6 +1,16 @@
 {
-  "version": 14,
+  "version": 15,
   "changelog": [
+    {
+      "version": 15,
+      "title": "新增 env-maintenance 技能 + 环境变量维护规则",
+      "severity": "recommended",
+      "impact": "不升级：环境变量维护/部署检查/部署初始化缺少统一约定（版本号 + .env.example 标记），agent 仍可能手改 .env 或未同步版本号；不影响既有功能运行。",
+      "changes": [
+        "新增技能 env-maintenance（.env.example 版本号 + 标记约定，维护/检查/初始化三步工作流）",
+        "新增规则文档 docs/rules/ENV.md，并在 AGENTS.md + docs/rules/INDEX.md 引用"
+      ]
+    },
     {
       "version": 10,
       "title": "身份 skill 改用项目 slug + 执行器配置用工号",
