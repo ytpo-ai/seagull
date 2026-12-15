@@ -10,7 +10,7 @@
 | 所属项目 | Seagull |
 | Agent Name | lead（bot B0005 产品技术Leader） |
 | Agent Session | session-eb30f911-78c6-4697-ad4d-a87cb7e27c3f |
-| 关联 Commit | 待回填 |
+| 关联 Commit | `029e2ed1 docs(plan): PLAN-0199 enhance + REQ-0237 项目管理页 UI 优化` |
 | 状态 | draft |
 | 创建日期 | 2026-12-15 |
 | 最后更新 | 2026-12-15 |
