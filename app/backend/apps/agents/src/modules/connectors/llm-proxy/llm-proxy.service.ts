@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger, UnauthorizedException, ForbiddenException, HttpException, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Model } from 'mongoose';
 import { randomUUID } from 'crypto';
 import { Agent, AgentDocument } from '../../../schemas/agent.schema';
 import { AgentRole, AgentRoleDocument } from '../../../schemas/agent-role.schema';
@@ -1000,10 +1000,9 @@ export class LlmProxyService {
   private async resolveProjectSlug(projectId?: string): Promise<string> {
     const id = String(projectId || '').trim();
     if (!id) return '';
-    const query = Types.ObjectId.isValid(id) ? { _id: new Types.ObjectId(id) } : { slug: id };
     const project = await this.agentModel.db
       .collection('projects')
-      .findOne(query, { projection: { slug: 1 } });
+      .findOne({ id }, { projection: { slug: 1 } });
     return String((project as { slug?: string } | null)?.slug || '').trim();
   }
 
