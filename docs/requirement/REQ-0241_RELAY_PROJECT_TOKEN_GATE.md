@@ -10,8 +10,8 @@
 | 所属项目 | Seagull + Rock |
 | Agent Name | dsh |
 | Agent Session | session-a707147b-6dc9-453b-ba53-87ea8833b1d3 |
-| 关联 Commit | `cb50d366` docs(plan): PLAN-0301 项目专属 bot 权限（工作目录 token 门禁） |
-| 状态 | draft |
+| 关联 Commit | `cb50d366` docs(plan): PLAN-0301 项目专属 bot 权限（工作目录 token 门禁）；`ec9d431f96` feat(rock): relay 项目 token 门禁与 A 场景派发校验注入 |
+| 状态 | done |
 | 创建日期 | 2026-12-16 |
 | 最后更新 | 2026-12-16 |
 
@@ -30,11 +30,11 @@ loopback relay（`rock-llm-relay`）是外部执行器 LLM 请求的必经点，
 
 ### 2.3 验收条件
 
-- [ ] 项目 bot：无 token 且无身份 skill → 立即 401/403（`project_token_required`）。
-- [ ] 项目 bot：有身份 skill 且前 N 次请求内出现有效 token → 放行并缓存；超限仍无 → 拒绝。
-- [ ] 有效 token 校验：project 存在且启用、key 匹配、HMAC 正确、token.bot == 路由 bot、时间戳在 TTL 内。
-- [ ] 全局 bot 无 token 也放行；带 token 则校验并声明项目。
-- [ ] `rock-tasks.runTask` 对「其他项目专属 bot」拒绝；项目任务生成 token 追加到派发 prompt。
+- [x] 项目 bot：无 token 且无身份 skill → 立即 401/403（`project_token_required`）。
+- [x] 项目 bot：有身份 skill 且前 N 次请求内出现有效 token → 放行并缓存；超限仍无 → 拒绝。
+- [x] 有效 token 校验：project 存在且启用、key 匹配、HMAC 正确、token.bot == 路由 bot、时间戳在 TTL 内。
+- [x] 全局 bot 无 token 也放行；带 token 则校验并声明项目。
+- [x] `rock-tasks.runTask` 对「其他项目专属 bot」拒绝；项目任务生成 token 追加到派发 prompt。
 
 ## 3. 技术方案摘要
 
@@ -56,7 +56,7 @@ loopback relay（`rock-llm-relay`）是外部执行器 LLM 请求的必经点，
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0241_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0241_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
