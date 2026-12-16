@@ -10,7 +10,7 @@
 | 所属项目 | Seagull + Rock |
 | Agent Name | dsh |
 | Agent Session | session-a707147b-6dc9-453b-ba53-87ea8833b1d3 |
-| 关联 Commit | `cb50d366` docs(plan): PLAN-0301 项目专属 bot 权限（工作目录 token 门禁）；`54a1e627` feat(config): 项目 bot token 二进制与身份 skill token 步骤 |
+| 关联 Commit | `cb50d366` docs(plan): PLAN-0301 项目专属 bot 权限（工作目录 token 门禁）；`54a1e627` feat(config): 项目 bot token 二进制与身份 skill token 步骤；`e407abb2` feat(config): 新增 seagull-bot-token-install 技能并优化身份 skill token 步骤 |
 | 状态 | done |
 | 创建日期 | 2026-12-16 |
 | 最后更新 | 2026-12-16 |
@@ -25,6 +25,7 @@ token 的生成必须是一个**不依赖环境的可执行文件**（Go 构建�
 
 - 提供跨平台 `seagull-bot-token` 二进制，从 cwd 向上定位 `.seagull/project.json` 并输出合法 token 标记。
 - 身份 skill 对项目 bot 渲染 token 生成步骤；全局 bot 不渲染。
+- 提供 `seagull-bot-token-install` 安装技能（全员内置 + 部署执行器），工具缺失时按此安装。
 
 ### 2.3 验收条件
 
@@ -32,6 +33,8 @@ token 的生成必须是一个**不依赖环境的可执行文件**（Go 构建�
 - [x] 目录内无 `.seagull/project.json` 时以非 0 退出并给出清晰提示；任何输出不含 key。
 - [x] GitHub Actions 在 tag 上产出 linux/darwin/windows × amd64/arm64 资产 + `.sha256`（workflow 已就绪，待打 tag 实际产出）。
 - [x] 身份 skill 渲染：项目 bot 含 token 步骤（含 release tag 与命令），全局 bot 无该步骤。
+- [x] 身份 skill 先检查工具是否存在（`seagull-bot-token --version`）；存在直接调用，不存在按 `seagull-bot-token-install` 技能安装。
+- [x] 新增 seed 技能 `seagull-bot-token-install`（`builtinForAllBots: true` + `deployToExecutor: true`）。
 
 ## 3. 技术方案摘要
 
@@ -40,12 +43,12 @@ token 的生成必须是一个**不依赖环境的可执行文件**（Go 构建�
 - 二进制仅用 Go 标准库：`crypto/hmac`、`crypto/sha256`、`encoding/json`、`os`、`path/filepath`、`time`。
 - 定位逻辑：从 `os.Getwd()` 逐级向上 `filepath.Join(dir, ".seagull", "project.json")`，找到即读；到文件系统根仍未找到则失败。
 - 签名：`HMAC-SHA256(botAuthKey, "<projectId>|<botNo>|<epochMs>")` hex；stdout 只打印一行标记。
-- 身份 skill：在 `seagull-bot-identity.md` 增加 `{projectAuthSection}` 占位；`bot-identity.util.ts` 仅在 `projectId` 非空时渲染，内容含 `--bot {no}`、release tag、下载/校验/`chmod +x`、失败即停的说明。
+- 身份 skill：在 `seagull-bot-identity.md` 增加 `{projectAuthSection}` 占位；`bot-identity.util.ts` 仅在 `projectId` 非空时渲染，流程为「先检查工具是否存在 → 不存在按 `seagull-bot-token-install` 安装 → 运行 `--bot {no}` → 原样放入会话 → 失败即停」。
 
 ### 影响范围
 
 - **执行器配置 / 工具**：`tools/seagull-bot-token/`（Go 源码）、`.github/workflows/release-bot-token.yml`。
-- **技能**：`app/data/seed/skills/seagull-bot-identity.md`、`app/backend/apps/agents/src/modules/skills/bot-identity.util.ts`。
+- **技能**：`app/data/seed/skills/seagull-bot-identity.md`、`app/data/seed/skills/seagull-bot-token-install.md`、`app/backend/apps/agents/src/modules/skills/bot-identity.util.ts`。
 
 ## 4. 交付物与追溯
 
