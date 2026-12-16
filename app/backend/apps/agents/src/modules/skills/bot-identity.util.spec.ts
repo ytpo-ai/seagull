@@ -106,6 +106,8 @@ describe('project token section', () => {
     const markdown = buildBotIdentitySkillMarkdown(TEMPLATE, DATA);
 
     expect(markdown).toContain('## 默认第一步：生成项目 token（仅项目 bot）');
+    expect(markdown).toContain('seagull-bot-token --version');
+    expect(markdown).toContain('seagull-bot-token-install');
     expect(markdown).toContain('seagull-bot-token --bot B0005');
     expect(markdown).toContain('bot-token-v1.0.0');
     expect(markdown).toContain('.sha256');
@@ -122,6 +124,7 @@ describe('project token section', () => {
     });
 
     expect(markdown).not.toContain('seagull-bot-token');
+    expect(markdown).not.toContain('seagull-bot-token-install');
     expect(markdown).not.toContain('SEAGULL-BOT-AUTH');
     expect(markdown).not.toContain('默认第一步：生成项目 token');
     expect(markdown).not.toContain('{projectAuthSection}');
