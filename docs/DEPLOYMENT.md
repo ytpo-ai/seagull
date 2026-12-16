@@ -127,6 +127,8 @@ MEM0_TELEMETRY=false
 
 > **已移除的环境变量（2026-12）**：`AGENT_WORKSPACE_ROOT`、`AGENT_DATA_ROOT`（无代码读取；Memo 仅持久化到 MongoDB + Redis）、`TOOLS_AUTH_MODE`、`AGENT_TOOLS_JWT_*`（JWT 工具鉴权已删除）、`TOOLS_AUTH_STRICT_PERMISSIONS`（工具分配校验恒开启）、`LS_JWT_SECRET`（Seagull 已不再验证 LifeScript JWT，外部接入改用 Project Key；LifeScript 自身仍使用自己的同名变量）；`FEISHU_APP_VERIFICATION_TOKEN`、`CODE_VALIDATION_MODE`、`EXECUTOR_WEIGHT_*`（ROLE/TOOL/CAPABILITY/KEYWORD）、`EXECUTOR_MIN_SCORE_THRESHOLD`（无代码读取）；`OPENAI_API_KEY`、`OPENAI_BASE_URL`、`OPENAI_API_BASE`、`OPENAI_TIMEOUT_MS`、`OPENAI_MAX_RETRIES`、`ANTHROPIC_API_KEY`、`GOOGLE_AI_API_KEY`、`MOONSHOT_API_KEY`、`AI_API_ENDPOINT`、`AI_API_KEY`、`AI_TIMEOUT_MS`、`AI_MAX_RETRIES`（旧 AI 配置无消费方，随 `src/config/ai.config.ts` 删除）。工具执行 / MCP 只接受 bot key（`sk-agent-*`）。
 
+> **已移除的环境变量（2026-12-17，LifeScript 跳转登录下线）**：`LIFE_SCRIPT_REDIRECT_TOKEN_TTL_SECONDS`、`LIFE_SCRIPT_REDIRECT_TOKEN_RATE_LIMIT_WINDOW_SECONDS`、`LIFE_SCRIPT_REDIRECT_TOKEN_RATE_LIMIT_MAX`（Seagull 已移除 redirect-token 签发，`/api/auth/issue-redirect-token` 与 `/api/auth/issue-generic-redirect-token` 下线）；`VITE_LIFE_SCRIPT_ADMIN_URL`（前端 LifeScript 跳转入口已移除）。`LIFE_SCRIPT_BASE_URL` 保留（Gateway `/api/life-script/*` 代理仍在使用）。
+
 ---
 
 ## 第三步：构建并启动后端服务

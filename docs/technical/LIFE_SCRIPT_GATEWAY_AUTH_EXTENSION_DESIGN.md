@@ -1,6 +1,6 @@
 # LifeScript 集成 — Gateway 与认证扩展技术设计
 
-> ⚠️ **2026-11-12 变更（commit `3b3a5a2f`）**：Seagull Gateway 已移除 LifeScript JWT 验证（`authenticateLifeScriptToken`）、`/api/life-script/auth/exchange` 公开路径，以及 `/api/auth/issue-redirect-token` 到 LifeScript 的代理；LifeScript 外部接入改用 Project API Key（`sk-proj-*`）。**2026-12-15 清理**：Seagull 的 `.env` / `.env.example` / 部署模板已移除 `LS_JWT_SECRET`（Seagull 无代码读取；LifeScript 自身后端仍使用同名变量签验自己的 session token）。本文 §4 的 LS token 验证与 §6 的 `LS_JWT_SECRET` 条目仅作历史参考。
+> ⚠️ **2026-11-12 变更（commit `3b3a5a2f`）**：Seagull Gateway 已移除 LifeScript JWT 验证（`authenticateLifeScriptToken`）、`/api/life-script/auth/exchange` 公开路径，以及 `/api/auth/issue-redirect-token` 到 LifeScript 的代理；LifeScript 外部接入改用 Project API Key（`sk-proj-*`）。**2026-12-15 清理**：Seagull 的 `.env` / `.env.example` / 部署模板已移除 `LS_JWT_SECRET`（Seagull 无代码读取；LifeScript 自身后端仍使用同名变量签验自己的 session token）。**2026-12-17 清理**：Seagull 已彻底移除 redirect-token 签发（`generateLifeScriptRedirectToken` / `generateGenericRedirectToken`、`POST /api/auth/issue-redirect-token`、`POST /api/auth/issue-generic-redirect-token`）与前端跳转入口；本文 §3 Redirect Token 签发及 `LIFE_SCRIPT_REDIRECT_TOKEN_*` 条目仅作历史参考。
 
 ## 1. 概述
 

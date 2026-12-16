@@ -1,4 +1,4 @@
-import { BadRequestException, HttpStatus, NotFoundException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { EmployeeStatus, EmployeeType } from '../../shared/schemas/employee.schema';
 import { hashPassword } from '../../shared/utils/password.util';
@@ -18,10 +18,6 @@ const TEST_SECRET = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
 const TEST_PASSWORD = 'Password123';
 
 describe('AuthService', () => {
-  const originalRedirectTtl = process.env.LIFE_SCRIPT_REDIRECT_TOKEN_TTL_SECONDS;
-  const originalRedirectRateLimitWindow = process.env.LIFE_SCRIPT_REDIRECT_TOKEN_RATE_LIMIT_WINDOW_SECONDS;
-  const originalRedirectRateLimitMax = process.env.LIFE_SCRIPT_REDIRECT_TOKEN_RATE_LIMIT_MAX;
-
   const createEmployee = (overrides: Record<string, unknown> = {}) => ({
     id: 'emp-001',
     name: 'Emp One',
@@ -87,64 +83,6 @@ describe('AuthService', () => {
     mockedBuildOtpauthUrl.mockImplementation(
       (secret: string, account: string, issuer: string) =>
         `otpauth://totp/${issuer}:${account}?secret=${secret}`,
-    );
-    process.env.LIFE_SCRIPT_REDIRECT_TOKEN_TTL_SECONDS = '30';
-    process.env.LIFE_SCRIPT_REDIRECT_TOKEN_RATE_LIMIT_WINDOW_SECONDS = '60';
-    process.env.LIFE_SCRIPT_REDIRECT_TOKEN_RATE_LIMIT_MAX = '10';
-  });
-
-  afterEach(() => {
-    process.env.LIFE_SCRIPT_REDIRECT_TOKEN_TTL_SECONDS = originalRedirectTtl;
-    process.env.LIFE_SCRIPT_REDIRECT_TOKEN_RATE_LIMIT_WINDOW_SECONDS = originalRedirectRateLimitWindow;
-    process.env.LIFE_SCRIPT_REDIRECT_TOKEN_RATE_LIMIT_MAX = originalRedirectRateLimitMax;
-  });
-
-  // ===== 既有：LifeScript 跳转 token =====
-
-  it('issues life-script redirect token and stores payload in redis', async () => {
-    const employee = createEmployee({ role: 'admin' });
-    const { service, redis } = buildService({ employee });
-
-    const result = await service.generateLifeScriptRedirectToken('emp-001');
-
-    expect(result).toEqual({
-      redirectToken: expect.any(String),
-      expiresIn: 30,
-    });
-    expect(redis.expire).toHaveBeenCalledWith('redirect:rate:emp-001', 60);
-    expect(redis.set).toHaveBeenCalledWith(
-      expect.stringMatching(/^redirect:life-script:[a-f0-9]{64}$/),
-      expect.any(String),
-      30,
-    );
-
-    const [, payload] = redis.set.mock.calls[0] as [string, string, number];
-    expect(JSON.parse(payload)).toMatchObject({
-      employeeId: 'emp-001',
-      email: 'emp@test.local',
-      name: 'Emp One',
-      role: 'admin',
-      issuedAt: expect.any(Number),
-    });
-  });
-
-  it('throws 429 when redirect token issue rate limit is exceeded', async () => {
-    const employee = createEmployee({ role: 'admin' });
-    const redis = createRedisService();
-    redis.incr.mockResolvedValue(11);
-    const { service } = buildService({ employee, redis });
-
-    await expect(service.generateLifeScriptRedirectToken('emp-001')).rejects.toMatchObject({
-      status: HttpStatus.TOO_MANY_REQUESTS,
-    });
-    expect(redis.set).not.toHaveBeenCalled();
-  });
-
-  it('throws when employee does not exist', async () => {
-    const { service } = buildService({ employee: null });
-
-    await expect(service.generateLifeScriptRedirectToken('missing')).rejects.toBeInstanceOf(
-      NotFoundException,
     );
   });
 
