@@ -163,11 +163,19 @@ export class ConnectorGatewayService {
     }
   }
 
-  /** 员工可见项目列表（REQ-0072 / REQ-0080）：供 Rock 同步本地 workspace/projects 目录（含 slug 作为目录名）。 */
-  async pollProjects(employeeId: string): Promise<{ projects: Array<{ id: string; name: string; slug?: string }> }> {
-    const projects = await this.internalApiClient.listProjects(employeeId);
-    this.logger.log(`pollProjects employee=${employeeId} matched=${projects.length}`);
-    return { projects };
+  /** 员工可见项目列表（REQ-0072 / REQ-0080 / REQ-0239）：供 Rock 同步本地 workspace/projects 目录（含 slug 作为目录名 + botAuthKey）。 */
+  async pollProjects(employeeId: string): Promise<{ projects: Array<{ id: string; name: string; slug?: string; botAuthKey?: string }> }> {
+    const [projects, secrets] = await Promise.all([
+      this.internalApiClient.listProjects(employeeId),
+      this.internalApiClient.listProjectSecrets(employeeId),
+    ]);
+    const keyById = new Map(secrets.map((s) => [s.id, s.botAuthKey]));
+    const projectsWithKey = projects.map((p) => ({
+      ...p,
+      ...(keyById.has(p.id) ? { botAuthKey: keyById.get(p.id)! } : {}),
+    }));
+    this.logger.log(`pollProjects employee=${employeeId} matched=${projectsWithKey.length}`);
+    return { projects: projectsWithKey };
   }
 
   /** 返回任务关联的 skill 详情（含 content），供 Rock 拉起时拉取注入。 */

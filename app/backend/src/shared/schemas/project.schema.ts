@@ -42,6 +42,13 @@ export class Project {
   @Prop({ default: true })
   isActive: boolean;
 
+  /**
+   * 项目 bot 认证根密钥（REQ-0239）：`sk-proj-` 前缀随机串，用于派生项目 bot 会话 token。
+   * `select: false` —— 普通项目查询/列表不回显；只有显式 `select('+botAuthKey')` 的内部取 key 链路可见。
+   */
+  @Prop({ select: false })
+  botAuthKey?: string;
+
   /** 外部链接地址 */
   @Prop()
   externalLink?: string;

@@ -1,9 +1,16 @@
 /**
  * 每 bot 身份 skill（`bot-{no}`，展示名 `Bot-{no}`）渲染工具：把带占位符的模板按 bot 数据实例化。
- * 占位符：`{no}` `{noLower}` `{name}` `{roleCode}` `{projectId}` `{projectSlug}` `{tools}` `{skills}` `{skillName}`。
+ * 占位符：`{no}` `{noLower}` `{name}` `{roleCode}` `{projectId}` `{projectSlug}` `{tools}` `{skills}` `{skillName}`
+ * `{projectAuthSection}`（仅项目 bot 渲染 token 步骤，全局 bot 为空）。
  */
 
 import { createHash } from 'node:crypto';
+
+/** 项目 token 二进制的固定 release tag（与 token 协议版本 v1 绑定，避免拉取不兼容版本）。 */
+export const BOT_TOKEN_RELEASE_TAG = 'bot-token-v1.0.0';
+
+/** seagull 仓库 GitHub Releases 基础地址。 */
+export const BOT_TOKEN_RELEASES_BASE_URL = 'https://github.com/ytpo-ai/seagull/releases';
 
 /** bot 身份渲染所需的 bot 数据快照。 */
 export interface BotIdentityData {
@@ -122,7 +129,27 @@ function renderPlaceholders(template: string, data: BotIdentityData): string {
     .replace(/\{projectSlug\}/g, String(data.projectSlug || '').trim() || '（全局，未绑定项目）')
     .replace(/\{tools\}/g, list(data.tools) || '（无）')
     .replace(/\{skills\}/g, list(data.skills) || '（无）')
-    .replace(/\{skillName\}/g, skillName);
+    .replace(/\{skillName\}/g, skillName)
+    .replace(/\{projectAuthSection\}/g, buildProjectAuthSection(data));
+}
+
+/**
+ * 项目 bot 的「默认先生成 token」步骤；全局 bot（无 projectId）返回空串，
+ * 这样模板里 `{projectAuthSection}` 占位渲染后不出现任何 token 文案。
+ */
+function buildProjectAuthSection(data: BotIdentityData): string {
+  if (!String(data.projectId || '').trim()) return '';
+  const no = String(data.no || '').trim();
+  return [
+    '## 默认第一步：生成项目 token（仅项目 bot）',
+    '',
+    '> 本项目已启用（存在 `.seagull/project.json`）。开始任何任务前，先生成项目 token 标记并放入会话上下文；失败即停止，不要跳过本步骤。',
+    '',
+    `1. 获取 \`seagull-bot-token\`（固定 release：\`${BOT_TOKEN_RELEASE_TAG}\`，不要混用其他版本）：从 ${BOT_TOKEN_RELEASES_BASE_URL}/tag/${BOT_TOKEN_RELEASE_TAG} 下载对应 \`<os>-<arch>\` 资产 \`seagull-bot-token-<os>-<arch>\`（Windows 为 \`.exe\`）及同名 \`.sha256\` 校验文件，校验通过后再使用；首次使用执行 \`chmod +x <二进制路径>\`（Windows 不需要）。本地缓存约定为 \`~/.cache/seagull/bin/seagull-bot-token\`（Windows：\`%LOCALAPPDATA%\\seagull\\bin\\seagull-bot-token.exe\`），缓存且校验通过可直接复用，网络不可用时使用缓存版本。`,
+    `2. 在项目工作目录（或任意子目录）运行：\`seagull-bot-token --bot ${no}\`。成功时 stdout 只有一行 \`[SEAGULL-BOT-AUTH v1 project=... bot=${no} ts=... sig=...]\`；不要打印、回显或记录项目 key。`,
+    '3. 把该整行标记**原样**写入本次会话的消息文本（例如你的首条回复），不要改写、拆行、省略或重复伪造；relay 只扫描会话前 10 条消息，校验通过后后续无需重复生成。',
+    '4. 命令非 0 退出（找不到 `.seagull/project.json`、项目未启用、校验失败等）即视为当前目录不可用：立即停止任务并向用户报告错误，不要继续执行。',
+  ].join('\n');
 }
 
 /** YAML 标量：安全字符直接输出，其余用 JSON 字符串（YAML 兼容）转义。 */

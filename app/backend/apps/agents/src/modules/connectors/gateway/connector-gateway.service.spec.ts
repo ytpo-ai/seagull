@@ -208,6 +208,25 @@ describe('ConnectorGatewayService', () => {
     expect(result.claims).toEqual([{ agentBotId: 'bot-1', employeeId: 'emp-a', claimedAt: '2026-11-14T00:00:00Z' }]);
   });
 
+  it('pollProjects：合并员工可见项目的 botAuthKey（缺 key 的项目不携带）', async () => {
+    const service = buildService({
+      internalApiClient: {
+        listProjects: async () => [
+          { id: 'proj-1', name: 'P1', slug: 'p1' },
+          { id: 'proj-2', name: 'P2', slug: 'p2' },
+        ],
+        listProjectSecrets: async () => [
+          { id: 'proj-1', botAuthKey: 'sk-proj-abc' },
+        ],
+      },
+    });
+    const result = await service.pollProjects('emp-a');
+    expect(result.projects).toEqual([
+      { id: 'proj-1', name: 'P1', slug: 'p1', botAuthKey: 'sk-proj-abc' },
+      { id: 'proj-2', name: 'P2', slug: 'p2' },
+    ]);
+  });
+
   it('反向推送任务：按员工可见 bot 集合拉取工作队列并透传 employeeId', async () => {
     let ownersArg: string[] | undefined;
     let employeeArg: string | undefined;

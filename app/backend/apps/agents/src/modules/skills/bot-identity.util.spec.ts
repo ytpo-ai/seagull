@@ -21,6 +21,8 @@ const TEMPLATE = {
     '- 工具：`{tools}`',
     '- 技能：`{skills}`',
     '',
+    '{projectAuthSection}',
+    '',
     '输入 `/{skillName} 检查更新`。',
     '',
   ].join('\n'),
@@ -96,6 +98,33 @@ describe('renderBotIdentityMarkdown', () => {
     const body = renderBotIdentityMarkdown('# {name} ({no})', DATA);
 
     expect(body).toBe('# 产品技术Leader (B0005)');
+  });
+});
+
+describe('project token section', () => {
+  it('renders the default token step for project bots', () => {
+    const markdown = buildBotIdentitySkillMarkdown(TEMPLATE, DATA);
+
+    expect(markdown).toContain('## 默认第一步：生成项目 token（仅项目 bot）');
+    expect(markdown).toContain('seagull-bot-token --bot B0005');
+    expect(markdown).toContain('bot-token-v1.0.0');
+    expect(markdown).toContain('.sha256');
+    expect(markdown).toContain('chmod +x');
+    expect(markdown).toContain('SEAGULL-BOT-AUTH');
+    expect(markdown).not.toContain('{projectAuthSection}');
+  });
+
+  it('omits the token step for global bots', () => {
+    const markdown = buildBotIdentitySkillMarkdown(TEMPLATE, {
+      ...DATA,
+      projectId: undefined,
+      projectSlug: undefined,
+    });
+
+    expect(markdown).not.toContain('seagull-bot-token');
+    expect(markdown).not.toContain('SEAGULL-BOT-AUTH');
+    expect(markdown).not.toContain('默认第一步：生成项目 token');
+    expect(markdown).not.toContain('{projectAuthSection}');
   });
 });
 

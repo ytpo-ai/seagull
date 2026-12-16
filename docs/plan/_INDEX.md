@@ -295,5 +295,6 @@
 | PLAN-0297 | [AGENT_SESSION_DETAIL_REDESIGN_PLAN.md](./AGENT_SESSION_DETAIL_REDESIGN_PLAN.md) | Agent Session 详情重构（对话/轨迹/统计 三 Tab + 汇总条 + 抽屉/独立页） | done |
 | PLAN-0298 | [SEAGULL_DEPLOY_CONFIG_CONSOLIDATION_PLAN.md](./SEAGULL_DEPLOY_CONFIG_CONSOLIDATION_PLAN.md) | Seagull 基础设施命名统一与部署配置整合 | done |
 | PLAN-0299 | [DATA_MODEL_ID_UNIFICATION_PLAN.md](./DATA_MODEL_ID_UNIFICATION_PLAN.md) | 数据模型独立 id 字段统一（接口对外暴露 id 而非 _id） | done |
+| PLAN-0301 | [BOT_PROJECT_PERMISSION_PLAN.md](./BOT_PROJECT_PERMISSION_PLAN.md) | 项目专属 bot 权限（工作目录 token 门禁） | done |
 
-**合计**： 274 个计划文档。
+**合计**： 275 个计划文档。

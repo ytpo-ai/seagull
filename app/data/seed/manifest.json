@@ -1,6 +1,16 @@
 {
-  "version": 15,
+  "version": 16,
   "changelog": [
+    {
+      "version": 16,
+      "title": "项目 bot 身份 skill 增加「默认首先生成 token」步骤",
+      "severity": "strong-recommended",
+      "impact": "不升级：项目 bot 的身份 skill 仍缺少 token 生成步骤，无法在项目目录内完成 relay 鉴权门禁；不影响全局 bot。",
+      "changes": [
+        "seagull-bot-identity 模板新增 {projectAuthSection} 占位（仅项目 bot 渲染 token 步骤，全局 bot 为空）",
+        "身份 skill 渲染含 seagull-bot-token 下载/校验/chmod +x 与 --bot {no} 用法（固定 release bot-token-v1.0.0）"
+      ]
+    },
     {
       "version": 15,
       "title": "新增 env-maintenance 技能 + 环境变量维护规则",
