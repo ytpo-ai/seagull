@@ -240,6 +240,21 @@ export class SeatClaimService {
     return [...new Set([...claimed, ...bound])];
   }
 
+  /**
+   * 解析 bot 标识到规范公开 id：接受云端内部 `id`/`_id`，也接受对外工号 `no`（如 `B0005`）。
+   * REQ-0211/0214 后执行器 base_url 用 `no`，云端端点需同时接受两种标识再校验 ownership。
+   * @returns 规范公开 id（`id` 字段，缺省 Mongo `_id`），无匹配返回 null。
+   */
+  async resolveAgentIdByIdentifier(identifier: string): Promise<string | null> {
+    const normalized = String(identifier || '').trim();
+    if (!normalized) return null;
+    const byId = await this.findAgentByBotId(normalized);
+    if (byId) return this.publicAgentId(byId);
+    const byNo = await this.agentModel.findOne({ no: normalized }).lean().exec();
+    if (byNo) return this.publicAgentId(byNo);
+    return null;
+  }
+
   /** 全部认领关系（UI 渲染占用状态用）。 */
   async listAll(): Promise<SeatClaimInfo[]> {
     const docs = await this.seatClaimModel.find().sort({ claimedAt: 1 }).lean().exec();
