@@ -8,9 +8,11 @@ LifeScript（人生剧本）是 Seagull 平台孵化的独立项目，位于 `wo
 
 | 集成点 | 说明 | 涉及模块 |
 |--------|------|---------|
-| Gateway 路由 | `/api/life-script/*` 代理到 `LIFE_SCRIPT_BASE_URL`（默认 :3101）；`/api/auth/issue-redirect-token` 由 Seagull Auth 模块处理（2026-11-12 起不再代理到 LifeScript） | Gateway |
-| 认证扩展 | redirect-token 签发；**Gateway 已不再验证 LifeScript LS JWT**（2026-11-12 起由 Project API Key `sk-proj-*` 取代） | Auth / Gateway |
-| 前端跳转入口 | Layout 侧边栏 "LifeScript" 外链 | Frontend |
+| Gateway 路由 | `/api/life-script/*` 代理到 `LIFE_SCRIPT_BASE_URL`（默认 :3101） | Gateway |
+| 认证扩展 | ~~redirect-token 签发~~（已移除）；**Gateway 已不再验证 LifeScript LS JWT**（2026-11-12 起由 Project API Key `sk-proj-*` 取代） | Auth / Gateway |
+| 前端跳转入口 | ~~Layout 侧边栏 "LifeScript" 外链~~（已移除） | Frontend |
+
+> ⚠️ **已移除（2026-12-17）**：Seagull 已彻底下线「跳转登录」能力——`POST /api/auth/issue-redirect-token`、`POST /api/auth/issue-generic-redirect-token`（redirect-token 签发）与前端 LifeScript / 项目 `externalLink` 的 token 跳转均已删除，LifeScript 管理台改用本地登录。对应环境变量 `LIFE_SCRIPT_REDIRECT_TOKEN_TTL_SECONDS`、`LIFE_SCRIPT_REDIRECT_TOKEN_RATE_LIMIT_WINDOW_SECONDS`、`LIFE_SCRIPT_REDIRECT_TOKEN_RATE_LIMIT_MAX`、`VITE_LIFE_SCRIPT_ADMIN_URL` 已清理。Gateway `/api/life-script/*` 代理与 `LIFE_SCRIPT_BASE_URL` 保留（独立于跳转登录）。
 
 ## 2. 需求追溯表
 
@@ -51,6 +53,6 @@ LifeScript（人生剧本）是 Seagull 平台孵化的独立项目，位于 `wo
 | `app/backend/apps/gateway/src/gateway-proxy.service.ts` | 路由规则（新增 life-script） |
 | `app/backend/apps/gateway/src/gateway-auth.guard.ts` | 白名单 + 网关鉴权（已移除 LS token 验证） |
 | `app/backend/apps/gateway/src/main.ts` | CORS 配置 |
-| `app/backend/src/modules/auth/auth.controller.ts` | redirect-token 签发接口 |
-| `app/backend/src/modules/auth/auth.service.ts` | redirect-token Redis 存取 |
-| `frontend/src/components/Layout.tsx` | 侧边栏跳转入口 |
+| `app/backend/src/modules/auth/auth.controller.ts` | ~~redirect-token 签发接口~~（已移除） |
+| `app/backend/src/modules/auth/auth.service.ts` | ~~redirect-token Redis 存取~~（已移除） |
+| `frontend/src/components/Layout.tsx` | ~~侧边栏跳转入口~~（已移除） |

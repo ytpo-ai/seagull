@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from 'react-query';
 import projectService from '../services/projectService';
+import { authService } from '../services/authService';
 import type { Project } from '../types';
 import {
   FolderIcon,
@@ -12,7 +13,6 @@ import {
   CommandLineIcon,
   UserIcon,
 } from '@heroicons/react/24/outline';
-import { authService } from '../services/authService';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Select';
@@ -24,7 +24,7 @@ type SortOrder = 'desc' | 'asc';
 
 const ProjectList: React.FC = () => {
   const navigate = useNavigate();
-  const { toast, showToast, clearToast } = useToast();
+  const { toast, clearToast } = useToast();
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -36,17 +36,9 @@ const ProjectList: React.FC = () => {
   );
   const { data: currentUser } = useQuery('current-user', () => authService.getCurrentUser());
 
-  const handleExternalLinkClick = async (e: React.MouseEvent, externalLink: string) => {
+  const handleExternalLinkClick = (e: React.MouseEvent, externalLink: string) => {
     e.stopPropagation();
-    try {
-      const result = await authService.generateGenericRedirectToken();
-      const baseUrl = externalLink.replace(/\/$/, '');
-      const separator = baseUrl.includes('?') ? '&' : '?';
-      const targetUrl = `${baseUrl}${separator}token=${encodeURIComponent(result.redirectToken)}`;
-      window.open(targetUrl, '_blank', 'noopener,noreferrer');
-    } catch {
-      showToast('error', '打开外部链接失败，请稍后重试');
-    }
+    window.open(externalLink, '_blank', 'noopener,noreferrer');
   };
 
   const filteredProjects = useMemo(() => {

@@ -18,7 +18,6 @@ import {
   CheckIcon,
   CommandLineIcon,
 } from '@heroicons/react/24/outline';
-import { authService } from '../services/authService';
 import { resolveAgentRoleDisplayName } from '../components/agent-detail/utils';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -246,17 +245,9 @@ const ProjectDetail: React.FC = () => {
     setCopyFeedback(false);
   };
 
-  const handleExternalLinkClick = async () => {
+  const handleExternalLinkClick = () => {
     if (!project?.externalLink) return;
-    try {
-      const result = await authService.generateGenericRedirectToken();
-      const baseUrl = project.externalLink.replace(/\/$/, '');
-      const separator = baseUrl.includes('?') ? '&' : '?';
-      const targetUrl = `${baseUrl}${separator}token=${encodeURIComponent(result.redirectToken)}`;
-      window.open(targetUrl, '_blank', 'noopener,noreferrer');
-    } catch {
-      showToast('error', '打开外部链接失败，请稍后重试');
-    }
+    window.open(project.externalLink, '_blank', 'noopener,noreferrer');
   };
 
   const availableAgents =
