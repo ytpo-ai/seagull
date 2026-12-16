@@ -11,7 +11,7 @@
 | Agent Name | lead（bot B0005 产品技术Leader） |
 | Agent Session | session-5c02f296-042f-48f0-96d9-c416cac03df9 |
 | 关联 Commit | `ac0cdbe3 docs(plan): PLAN-0300 项目卡片对齐 Bot 卡片 + 详情页 Agent→Bot（plan + REQ-0238）` |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-16 |
 | 最后更新 | 2026-12-16 |
 
@@ -28,11 +28,11 @@
 
 ### 2.3 验收条件
 
-- [ ] `GET /projects` 返回项含 `botCount`（= 该项目 bot 数），agents 服务异常时 `botCount` 为 0 且不报错。
-- [ ] 项目卡片 header 左侧显示 slug、右侧显示状态（活跃/已禁用）。
-- [ ] 卡片 body 显示「n 位管理员 + n 位成员」（成员 = memberIds 总数）与「Bot n」。
-- [ ] 卡片 footer 左侧显示当前用户角色（管理员/成员/非成员），右侧仅在 `externalLink` 存在时显示「外部链接」。
-- [ ] 项目详情页所有用户可见「Agent/Agents」文案已改为「Bot/Bots」；代码标识符/函数名/类型名未变。
+- [x] `GET /projects` 返回项含 `botCount`（= 该项目 bot 数），agents 服务异常时 `botCount` 为 0 且不报错。
+- [x] 项目卡片 header 左侧显示 slug、右侧显示状态（活跃/已禁用）。
+- [x] 卡片 body 显示「n 位管理员 + n 位成员」（成员 = memberIds 总数）与「Bot n」。
+- [x] 卡片 footer 左侧显示当前用户角色（管理员/成员/非成员），右侧仅在 `externalLink` 存在时显示「外部链接」。
+- [x] 项目详情页所有用户可见「Agent/Agents」文案已改为「Bot/Bots」；代码标识符/函数名/类型名未变。
 
 ## 3. 技术方案摘要
 
@@ -51,7 +51,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0238_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0238_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
