@@ -1,0 +1,118 @@
+# Plan: BOT_PROJECT_PERMISSION_PLAN
+
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0301 |
+| 所属 Feature | [AGENT_BOT](../feature/AGENT_BOT.md) |
+| 所属项目 | Seagull + Rock |
+| Agent Name | dsh |
+| Agent Session | session-a707147b-6dc9-453b-ba53-87ea8833b1d3 |
+| 关联 Commit | （提交后回填） |
+| 状态 | approved |
+| 优先级 | high |
+| 创建日期 | 2026-12-16 |
+
+## 2. 背景
+
+bot 权限三轴（职级 / 归属 / 场景）中，**目录约束**目前缺失：项目专属 bot 可以（也可能污染记忆地）在任意目录工作。本次要为项目专属 bot 落地「只在自己归属的项目工作目录内工作」。
+
+**硬约束（已写入 `AGENTS.md`「功能边界」）**：功能设计不修改 Agent 执行器代码（DSH / Codex / OpenCode / Pi 等执行引擎本体），所有实现只落在 **seagull 云端 + rock 本地工作台 + 执行器配置**。因此本方案不碰执行器内核，改用「项目凭证 + token + rock relay 门禁」：
+
+- 项目专属 bot **不接受场景 C**（纯 LLM 中转，无身份技能）。
+- 场景 A（Rock 派发）/ B（主动发起 + `bot-{no}` 身份技能）都要求会话上下文携带一个由**项目 bot-auth-key** 派生的 token，rock 的 loopback relay 校验通过后才放行该 bot 的 LLM 请求。
+- token 生成依赖项目目录内的 `.seagull/project.json`（内含 key），从而把「bot 能用」绑定到「会话在项目工作目录内」。
+
+## 3. 目标
+
+1. 项目专属 bot 只在项目目录内工作：A/B 场景经 token 校验，C 场景被 relay 拒绝。
+2. Rock 项目「启用」后写入 `.seagull/{project.json, tasks}`；顺带把历史 `.tasks` 迁移为 `.seagull/tasks`。
+3. token 工具是**不依赖环境的独立二进制**（Go），源码入 seagull 仓库、CI 构建产物发 GitHub Releases，身份 skill 描述下载与生成步骤。
+4. relay 按 `(sessionId, agentBotId)` 缓存校验结果，同一会话只验一次。
+
+## 4. 执行步骤
+
+1. [ ] 云端项目凭证：`Project` 增加 `botAuthKey`（secret），生成/轮换；connector `gateway/projects` 同步给 Rock。
+2. [ ] Rock 项目启用：启用 / 停用 / 重置密钥；启用时写 `.seagull/project.json` + 建 `.seagull/tasks`；`.tasks` → `.seagull/tasks` 幂等迁移。
+3. [ ] token 二进制工具（Go）+ 身份 skill 生成 token 的「默认第一步」文案。
+4. [ ] relay 项目 token 校验门禁（A/B 通过、C 拒绝）+ A 场景派发归属校验与 token 注入。
+5. [ ] 测试验收（relay 校验单测、rock 启用/迁移单测、Go 二进制单测）+ 文档更新。
+
+## 5. 文件级实施指导
+
+> 以下按 requirement 分组；development 在独立 session 执行，按此表逐文件改动即可，无需重读代码。
+
+### 5.1 token 协议与常量（三处共用，先冻结）
+
+- 标记格式（唯一、机器可解析，出现在会话消息文本里）：
+  ```
+  [SEAGULL-BOT-AUTH v1 project=<projectId> bot=<no> ts=<epochMs> sig=<hex>]
+  ```
+- 签名：`sig = hex(HMAC-SHA256(botAuthKey, "<projectId>|<botNo>|<epochMs>"))`（小写 hex）。
+- TTL：24h（可配），时钟容忍 ±5min。
+- relay 扫描会话前 **10** 条消息找标记；项目 bot 且无身份 skill 时**立即拒绝**，有身份 skill 时宽限 **3** 次 LLM 请求。
+- 二进制名：`seagull-bot-token`；release tag：`bot-token-v<semver>`；资产 `seagull-bot-token-<os>-<arch>[.exe]` + `.sha256`。
+
+### 5.2 REQ-0239 项目凭证与 `.seagull` 目录（基础层）
+
+| 文件（新增/修改） | 改动要点 | 关键数据结构/接口契约 | 验收点 |
+|---|---|---|---|
+| `app/backend/src/shared/schemas/project.schema.ts` | 新增 `botAuthKey?: string`（secret，默认 `select: false`） | `Project.botAuthKey` | 字段存在且默认不 select |
+| `app/backend/src/modules/projects/projects.service.ts` | 创建时生成 `botAuthKey`（随机 `sk-proj-` 前缀），新增 `rotateBotAuthKey(projectId)`；`toProjectResponse` 剔除该字段；新增内部方法 `getBotAuthKeys(ids): Record<id,key>` | `rotateBotAuthKey` 返回新 key；`GET /projects` 不含 key | 普通项目列表不回显 key；轮换后旧 key 失效 |
+| `app/backend/src/modules/projects/dto/project.dto.ts` | 确保 DTO 不含 `botAuthKey` | — | typecheck 通过 |
+| `app/backend/apps/agents/src/modules/tools/internal-api-client.service.ts` | 新增 `listProjectSecrets(employeeId)` 调用内部端点取员工可见项目的 key | `listProjectSecrets -> { id, botAuthKey }[]` | 仅员工可见项目返回 key |
+| `app/backend/apps/agents/src/modules/connectors/gateway/connector-gateway.service.ts` | `pollProjects` 返回项追加 `botAuthKey`（connector key 鉴权，安全） | `{ projects: [{ id, name, slug, botAuthKey }] }` | Rock 同步可拿到 key |
+| `packages/rock/rock-project-manager/src/types.ts` | `ProjectRow`/同步类型增加 `botAuthKey?`；新增 activation 状态类型 | `ProjectActivation { projectId, enabled, activatedAt, keyId }` | 类型齐 |
+| `packages/rock/rock-project-manager/src/projects.ts` | `projectsFrom` 透传 `botAuthKey` | — | 单测覆盖 |
+| `packages/rock/rock-project-manager/src/index.ts` | 新增 Remote `enableProject/disableProject/rotateBotAuthKey`；`enableProject` 写 `.seagull/project.json`；activation 状态落 `.rock/project-activations.json`（不被 sync 覆盖） | `enableProject(projectId)` 幂等 | 启用后文件就位、状态持久化 |
+| `packages/rock/rock-workspace/src/service.ts` | `.tasks` → `.seagull/tasks`：`resolveTaskPath`/`projectDir`/`syncProjects`/`setProjectDir`/`initialize`；`migrateLegacyTasks` 兼容旧 `tasks/`/`.tasks` | `resolveTaskPath(t,p)` → `<projectDir>/.seagull/tasks/<t>.jsonl` 或 `<root>/.seagull/tasks/<t>.jsonl` | 迁移幂等、旧目录历史保留 |
+| `packages/rock/rock-tasks/src/work-records.ts` | `scanTaskFiles` 扫描 `.seagull/tasks` | — | 归档仍可扫描 |
+
+### 5.3 REQ-0240 token 二进制 + 身份 skill 文案
+
+| 文件（新增/修改） | 改动要点 | 关键数据结构/接口契约 | 验收点 |
+|---|---|---|---|
+| `tools/seagull-bot-token/main.go`（新增） | 从 cwd 向上找 `.seagull/project.json`，读 `projectId/botAuthKey`；`--bot <no>`；打印固定标记；找不到/未启用 → stderr + 非 0；**不打印 key** | `seagull-bot-token --bot B0005` | `go run . --bot B0005` 输出合法标记；错目录非 0 |
+| `tools/seagull-bot-token/go.mod` + `README.md`（新增） | 仅标准库（crypto/hmac、sha256、json、os、path/filepath） | — | 无第三方依赖 |
+| `.github/workflows/release-bot-token.yml`（新增） | tag 触发，构建 linux/darwin/windows × amd64/arm64，生成 `.sha256`，发布 GitHub Releases | 资产命名见 §5.1 | CI 产出全矩阵资产 |
+| `app/data/seed/skills/seagull-bot-identity.md` | 新增「项目 token」段（占位 `{projectAuthSection}`），描述下载/校验/运行二进制、把标记放入上下文、失败即停止 | 文案遵循 §5.1 标记格式 | 渲染后含 token 步骤 |
+| `app/backend/apps/agents/src/modules/skills/bot-identity.util.ts` | 渲染 `{projectAuthSection}`：仅 `projectId` 非空时输出；含 `{no}`、release tag；全局 bot 输出空 | `buildBotIdentitySkillMarkdown` 增参数 | 全局 bot 不含 token 段；项目 bot 含 |
+
+### 5.4 REQ-0241 relay 门禁 + A 场景派发
+
+| 文件（新增/修改） | 改动要点 | 关键数据结构/接口契约 | 验收点 |
+|---|---|---|---|
+| `packages/rock/rock-llm-relay/src/types.ts` | 新增 token 校验结果 / 会话绑定类型、config 扩展（TTL/scan/grace） | `ProjectTokenClaim`, `SessionBinding` | 类型齐 |
+| `packages/rock/rock-llm-relay/src/relay.ts` | 在 `handle()` forward 前，对项目 bot 做 token 校验；实现标记提取（三协议消息文本）、HMAC 校验、会话缓存、宽限计数、拒绝响应 | 无 token → 401/403（`project_token_required`/`project_token_invalid`/`project_disabled`） | C 拒绝、B 宽限后通过、缓存后不重复验 |
+| `packages/rock/rock-llm-relay/src/index.ts` | 注入 `resolveBotScope(agentBotId)`（identity 的 projectId/no）、`resolveProjectAuth(projectId)`（activation store）、verifier；转发时把可信 `x-seagull-project-id` 带上 | — | 组装后 relay 可用 |
+| `packages/rock/seagull-identity/src/types.ts` | 确认 `SeatClaim.projectId`/`no` 已透出（已有则不改） | — | relay 可取 bot 归属 |
+| `packages/rock/rock-tasks/src/index.ts` | `runTask` 前校验 bot 归属（`bot.projectId === task.projectId` 或 bot 全局；其他拒绝；全局任务仅全局 bot）；`launchSession`/`taskPrompt` 对项目任务生成并追加 token 标记 | 项目任务要求项目已启用 | A 场景带 token、归属校验生效 |
+
+## 6. Requirement 拆解
+
+| 编号 | 需求简述 | 文档 | 状态 |
+|------|----------|------|------|
+| REQ-0239 | 项目凭证（botAuthKey）与 `.seagull` 目录/迁移 | [链接](../requirement/REQ-0239_PROJECT_CREDENTIAL_AND_SEAGULL_DIR.md) | draft |
+| REQ-0240 | 项目 token 二进制工具 + 身份 skill 文案 | [链接](../requirement/REQ-0240_PROJECT_TOKEN_BINARY_AND_SKILL.md) | draft |
+| REQ-0241 | relay 项目 token 门禁 + A 场景派发校验/注入 | [链接](../requirement/REQ-0241_RELAY_PROJECT_TOKEN_GATE.md) | draft |
+
+## 7. 关键影响点
+
+- **后端**：Project schema + service（botAuthKey 生成/轮换/脱敏）。
+- **API**：connector `gateway/projects` 增加 `botAuthKey`（仅 connector 链路）。
+- **Rock**：workspace 目录迁移、project-manager 启用、tasks 派发、llm-relay 门禁。
+- **执行器配置**：身份 skill 文案 + token 二进制下载步骤（不改执行器代码）。
+- **文档**：AGENTS.md（已加功能边界）、本 plan、3 个 requirement、feature 追溯表、`docs/guide` 视需要补充。
+
+## 8. 风险与依赖
+
+- **信任模型**：token 是凭证门禁而非文件系统沙箱——能读到项目目录 key 的进程即可生成合法 token；若执行器可跨目录读其他项目 key，则可伪造其他项目 token。这是本约束下的既定边界（不碰执行器内核）。
+- `.seagull/project.json` 为密钥文件：必须 gitignore、0600、不进日志/归档；停用/轮换可吊销。
+- relay 重启后缓存丢失需能重验：token TTL 覆盖会话生命周期，或持久化 session 绑定（本版先用「早轮消息仍含 token + TTL」兜底，见 REQ-0241 备注）。
+- thin-relay 自身走 `cloud-llm-adapter`（不经 loopback relay），按决策**不**接入 token 门禁。
+
+## 9. 备注
+
+- 全局 bot 不受目录约束：C 场景放行；A 场景被派到项目时同样带 token（用于声明工作项目）。
+- 项目管理者 / 项目成员在目录约束上等价，`projectRole` 只影响项目内数据权限（后续需求）。
