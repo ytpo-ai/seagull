@@ -285,6 +285,7 @@ export class SkillService {
       if (activationTags.length) {
         updatePayload.activationTags = activationTags;
       } else {
+        delete updatePayload.activationTags;
         updatePayload.$unset = { ...(updatePayload.$unset || {}), activationTags: 1 };
       }
     }
@@ -293,6 +294,7 @@ export class SkillService {
       if (nextProjectId) {
         updatePayload.projectId = nextProjectId;
       } else {
+        delete updatePayload.projectId;
         updatePayload.$unset = { ...(updatePayload.$unset || {}), projectId: 1 };
       }
     }
@@ -328,6 +330,7 @@ export class SkillService {
       if (normalizedPromptTemplateRef) {
         updatePayload.promptTemplateRef = normalizedPromptTemplateRef;
       } else {
+        delete updatePayload.promptTemplateRef;
         updatePayload.$unset = {
           ...(updatePayload.$unset || {}),
           promptTemplateRef: 1,

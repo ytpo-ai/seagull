@@ -364,6 +364,55 @@ describe('SkillService', () => {
     expect(memoEventBus.emit).toHaveBeenCalled();
   });
 
+  it('updateSkill unsets empty activationTags/projectId/promptTemplateRef without $set conflict', async () => {
+    const { service, skillModel, agentModel } = createService();
+    const existed = {
+      id: 's1',
+      name: 'Skill',
+      slug: 'skill',
+      description: 'desc',
+      status: 'active',
+      tags: [],
+      activationTags: [],
+      metadata: {},
+      content: '# body',
+      contentType: 'text/markdown',
+      contentHash: 'hash',
+      builtinForAllBots: true,
+      deployToExecutor: false,
+      perBotIdentity: false,
+    };
+    skillModel.findOne.mockReturnValue(queryResult(existed));
+    agentModel.find.mockReturnValue(queryResult([]));
+
+    let capturedUpdatePayload: any;
+    skillModel.findOneAndUpdate.mockImplementation((_query: any, payload: any) => {
+      capturedUpdatePayload = payload;
+      return queryResult({ ...payload, id: 's1' });
+    });
+
+    await service.updateSkill('s1', {
+      activationTags: [],
+      projectId: '',
+      promptTemplateRef: null as any,
+      builtinForAllBots: true,
+      deployToExecutor: true,
+    });
+
+    // 这三个字段要用 $unset 清除，且不能与 $set 的顶层字段并存（否则 MongoDB 报 path 冲突 → 500）
+    expect(capturedUpdatePayload).not.toHaveProperty('activationTags');
+    expect(capturedUpdatePayload).not.toHaveProperty('projectId');
+    expect(capturedUpdatePayload).not.toHaveProperty('promptTemplateRef');
+    expect(capturedUpdatePayload.$unset).toMatchObject({
+      activationTags: 1,
+      projectId: 1,
+      promptTemplateRef: 1,
+    });
+    // 其余系统属性照常写库
+    expect(capturedUpdatePayload.builtinForAllBots).toBe(true);
+    expect(capturedUpdatePayload.deployToExecutor).toBe(true);
+  });
+
   it('throws not found when assigning to missing agent', async () => {
     const { service, agentModel } = createService();
     agentModel.findById.mockReturnValue(queryResult(null));
