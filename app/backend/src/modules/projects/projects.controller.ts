@@ -68,10 +68,32 @@ export class ProjectsController {
     return this.projectsService.getAllProjects(userContext);
   }
 
+  /**
+   * 内部接口（REQ-0239）：返回当前用户可见项目的 botAuthKey，供 agents 服务 connector
+   * `gateway/projects` 同步给 Rock。必须携带签名用户上下文（agents 服务经 x-user-context 调用），
+   * 无上下文视为匿名，按无可见项目返回空数组，避免泄露全部项目密钥。
+   * 注意：此路由必须在 `@Get(':id')` 之前声明，否则会被参数路由吞掉。
+   */
+  @Get('bot-auth-keys')
+  async getBotAuthKeys(@Req() req: any) {
+    const userContext = this.tryGetUserContext(req);
+    if (!userContext) {
+      return [];
+    }
+    return this.projectsService.listProjectSecrets(userContext);
+  }
+
   @Get(':id')
   async getProject(@Param('id') id: string, @Req() req: any) {
     const userContext = this.tryGetUserContext(req);
     return this.projectsService.getProject(id, userContext);
+  }
+
+  /** 轮换项目 botAuthKey（REQ-0239）：返回新 key，旧 key 立即失效。 */
+  @Post(':id/bot-auth-key/rotate')
+  async rotateBotAuthKey(@Param('id') id: string, @Req() req: any) {
+    const userContext = this.tryGetUserContext(req);
+    return this.projectsService.rotateBotAuthKey(id, userContext);
   }
 
   /** 编号分配（PLAN-0294）：agents 服务经内部签名调用；无签名视为内部调用兼容。 */

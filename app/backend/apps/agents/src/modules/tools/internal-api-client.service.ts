@@ -120,6 +120,19 @@ export class InternalApiClient {
     return Array.isArray(result) ? result : [];
   }
 
+  /** REQ-0239：拉取员工可见项目的 botAuthKey（root backend 内部端点，仅签名上下文可见）。 */
+  async listProjectSecrets(employeeId: string): Promise<Array<{ id: string; botAuthKey: string }>> {
+    const result = await this.callApi({
+      system: 'Projects',
+      errorCode: 'projects_bot_auth_keys_api_request_failed',
+      method: 'GET',
+      endpoint: '/projects/bot-auth-keys',
+      url: `${this.backendBaseUrl}/projects/bot-auth-keys`,
+      context: { actorId: employeeId },
+    });
+    return Array.isArray(result) ? result : [];
+  }
+
   /** PLAN-0294：按项目原子分配 plan/requirement 编号（root backend projects 计数器端点）。 */
   async reserveNumber(
     projectId: string,

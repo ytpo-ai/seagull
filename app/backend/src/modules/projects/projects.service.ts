@@ -157,6 +157,7 @@ export class ProjectsService {
       adminIds,
       memberIds,
       isActive: true,
+      botAuthKey: this.generateBotAuthKey(),
     });
 
     const saved = await project.save();
@@ -573,6 +574,81 @@ export class ProjectsService {
     const numbers = Array.from({ length: n }, (_, i) => formatReservedNumber(kind, startSeq + i));
 
     return { projectId, kind, startSeq, endSeq, numbers };
+  }
+
+  // ==================== Bot Auth Key（REQ-0239） ====================
+
+  /** 生成一枚项目 bot 认证根密钥：`sk-proj-` 前缀 + 32 字节随机 hex。 */
+  private generateBotAuthKey(): string {
+    return `sk-proj-${crypto.randomBytes(32).toString('hex')}`;
+  }
+
+  /**
+   * 轮换项目的 botAuthKey，立即吊销旧 key 并返回新 key。
+   * 仅项目管理员（或内部调用）可操作；新 key 只在此处明文返回一次，不落入通用项目响应。
+   */
+  async rotateBotAuthKey(
+    projectId: string,
+    userContext: GatewayUserContext | null,
+  ): Promise<{ projectId: string; botAuthKey: string }> {
+    await this.assertProjectAccess(projectId, userContext);
+
+    const newKey = this.generateBotAuthKey();
+    const updated = await this.projectModel.findOneAndUpdate(
+      { id: projectId },
+      { botAuthKey: newKey, updatedAt: new Date() },
+      { new: true },
+    ).exec();
+
+    if (!updated) {
+      throw new NotFoundException('项目不存在');
+    }
+
+    this.logger.log(`Rotated botAuthKey for project ${projectId}`);
+    return { projectId, botAuthKey: newKey };
+  }
+
+  /**
+   * 按项目 id 批量取 botAuthKey（内部专用，仅 connector 同步链路调用）。
+   * 存量项目缺 key 时懒生成并回写，保证「创建时必生成」对历史数据同样成立。
+   */
+  async getBotAuthKeys(ids: string[]): Promise<Record<string, string>> {
+    if (ids.length === 0) return {};
+
+    const projects = await this.projectModel
+      .find({ id: { $in: ids } })
+      .select('+botAuthKey')
+      .exec();
+
+    const result: Record<string, string> = {};
+    for (const project of projects) {
+      if (!project.botAuthKey) {
+        project.botAuthKey = this.generateBotAuthKey();
+        await project.save();
+      }
+      result[project.id] = project.botAuthKey;
+    }
+    return result;
+  }
+
+  /**
+   * 返回当前用户可见项目的 botAuthKey（内部接口，供 agents 服务 connector 同步）。
+   * 复用既有可见性规则：null 上下文视为内部调用返回全部；否则按员工归属/管理员过滤。
+   */
+  async listProjectSecrets(
+    userContext: GatewayUserContext | null,
+  ): Promise<Array<{ id: string; botAuthKey: string }>> {
+    const accessibleMongoIds = await this.getAccessibleProjectIds(userContext);
+    const projects = await this.projectModel
+      .find({ _id: { $in: accessibleMongoIds } })
+      .select({ id: 1 })
+      .lean()
+      .exec();
+    const ids = projects.map((p) => p.id);
+    const keys = await this.getBotAuthKeys(ids);
+    return ids
+      .filter((id) => keys[id] !== undefined)
+      .map((id) => ({ id, botAuthKey: keys[id] }));
   }
 
   // ==================== 响应格式化 ====================
