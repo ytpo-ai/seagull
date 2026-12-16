@@ -175,7 +175,7 @@ const ProjectDetail: React.FC = () => {
       onSuccess: () => {
         refetchAgents();
         setPendingRemoveAgent(null);
-        showToast('success', '已从项目移除 Agent');
+        showToast('success', '已从项目移除 Bot');
       },
       onError: (err: any) => {
         showToast('error', err?.response?.data?.message || '移除失败，请稍后重试');
@@ -189,7 +189,7 @@ const ProjectDetail: React.FC = () => {
     {
       onSuccess: () => {
         refetchAgents();
-        showToast('success', '已更新 Agent 项目角色');
+        showToast('success', '已更新 Bot 项目角色');
       },
       onError: (err: any) => {
         showToast('error', err?.response?.data?.message || '更新角色失败，请稍后重试');
@@ -374,7 +374,7 @@ const ProjectDetail: React.FC = () => {
           </div>
           <div className="flex items-center space-x-1">
             <CommandLineIcon className="w-4 h-4" />
-            <span>{projectAgents?.length || 0} 个 Agent</span>
+            <span>{projectAgents?.length || 0} 个 Bot</span>
           </div>
           <div className="flex items-center space-x-1">
             <KeyIcon className="w-4 h-4" />
@@ -392,7 +392,7 @@ const ProjectDetail: React.FC = () => {
       <div className="flex space-x-1 bg-muted rounded-lg p-1">
         {([
           ['info', '基本信息'],
-          ['agents', `Agents (${projectAgents?.length || 0})`],
+          ['agents', `Bots (${projectAgents?.length || 0})`],
           ['members', `成员 (${members?.memberIds?.length ?? 0})`],
           ['api-keys', `API Keys (${apiKeys?.length || 0})`],
         ] as const).map(([tab, label]) => (
@@ -471,19 +471,19 @@ const ProjectDetail: React.FC = () => {
         </div>
       )}
 
-      {/* Tab: Agents */}
+      {/* Tab: Bots */}
       {activeTab === 'agents' && (
         <div className="bg-card rounded-xl border border-border p-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-foreground">项目 Agents</h3>
+            <h3 className="text-lg font-semibold text-foreground">项目 Bots</h3>
             <Button variant="primary" onClick={() => setShowAddAgent(true)}>
               <PlusIcon className="w-4 h-4 mr-1" />
-              添加 Agent
+              添加 Bot
             </Button>
           </div>
 
           <p className="text-sm text-muted-foreground mb-4">
-            将 Agent 分配到项目后，Agent 将归属于此项目空间。移除后 Agent 变为全局 Agent。
+            将 Bot 分配到项目后，Bot 将归属于此项目空间。移除后 Bot 变为全局 Bot。
           </p>
 
           {loadingAgents ? (
@@ -493,7 +493,7 @@ const ProjectDetail: React.FC = () => {
           ) : !projectAgents || projectAgents.length === 0 ? (
             <div className="text-center py-8">
               <CommandLineIcon className="w-12 h-12 mx-auto text-muted-foreground/40" />
-              <p className="mt-2 text-sm text-muted-foreground">暂无 Agent，点击右上角「添加 Agent」分配</p>
+              <p className="mt-2 text-sm text-muted-foreground">暂无 Bot，点击右上角「添加 Bot」分配</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -541,7 +541,7 @@ const ProjectDetail: React.FC = () => {
                     onClick={() => setPendingRemoveAgent(agent)}
                     className="p-1.5 text-muted-foreground hover:text-destructive rounded-lg hover:bg-destructive/10 shrink-0"
                     title="移除"
-                    aria-label={`移除 Agent ${agent.name}`}
+                    aria-label={`移除 Bot ${agent.name}`}
                   >
                     <TrashIcon className="w-4 h-4" />
                   </button>
@@ -630,7 +630,7 @@ const ProjectDetail: React.FC = () => {
           </div>
 
           <p className="text-sm text-muted-foreground mb-4">
-            API Key 用于外部系统访问此项目的 Agent 能力。Key 仅在创建时显示一次，请妥善保管。
+            API Key 用于外部系统访问此项目的 Bot 能力。Key 仅在创建时显示一次，请妥善保管。
           </p>
 
           {loadingApiKeys ? (
@@ -666,7 +666,7 @@ const ProjectDetail: React.FC = () => {
                     <div className="mt-1 flex items-center space-x-4 text-xs text-muted-foreground">
                       <code className="font-mono bg-muted px-2 py-0.5 rounded">{key.keyPrefix}</code>
                       {key.agentIds?.length > 0 && (
-                        <span>{key.agentIds.length} 个 Agent 可访问</span>
+                        <span>{key.agentIds.length} 个 Bot 可访问</span>
                       )}
                       {key.lastUsedAt && (
                         <span>最近使用: {new Date(key.lastUsedAt).toLocaleDateString('zh-CN')}</span>
@@ -690,7 +690,7 @@ const ProjectDetail: React.FC = () => {
         </div>
       )}
 
-      {/* Add Agent Modal */}
+      {/* Add Bot Modal */}
       {showAddAgent && (
         <div
           className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
@@ -700,14 +700,14 @@ const ProjectDetail: React.FC = () => {
             className="bg-card rounded-xl shadow-xl w-full max-w-md p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-lg font-semibold text-foreground mb-4">添加 Agent 到项目</h3>
+            <h3 className="text-lg font-semibold text-foreground mb-4">添加 Bot 到项目</h3>
 
             <div className="mb-4">
               <Input
                 type="text"
                 value={agentSearch}
                 onChange={(e) => setAgentSearch(e.target.value)}
-                placeholder="搜索 Agent..."
+                placeholder="搜索 Bot..."
                 autoFocus
               />
             </div>
@@ -719,7 +719,7 @@ const ProjectDetail: React.FC = () => {
                 </div>
               ) : availableAgents.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-4">
-                  {agentSearch ? '未找到匹配的 Agent' : '没有可添加的 Agent'}
+                  {agentSearch ? '未找到匹配的 Bot' : '没有可添加的 Bot'}
                 </p>
               ) : (
                 availableAgents.map((agent: Agent) => (
@@ -922,11 +922,11 @@ const ProjectDetail: React.FC = () => {
         open={!!pendingRemoveAgent}
         onClose={() => setPendingRemoveAgent(null)}
         onConfirm={() => pendingRemoveAgent && removeAgentMutation.mutate(pendingRemoveAgent.id)}
-        title="移除 Agent"
+        title="移除 Bot"
         description={
           <>
             确定要从项目中移除 <span className="font-medium text-foreground">「{pendingRemoveAgent?.name}」</span> 吗？
-            移除后 Agent 变为全局 Agent。
+            移除后 Bot 变为全局 Bot。
           </>
         }
         confirmText="移除"

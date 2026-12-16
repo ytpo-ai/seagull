@@ -9,12 +9,13 @@ import {
   ArrowTopRightOnSquareIcon,
   MapPinIcon,
   UserGroupIcon,
+  CommandLineIcon,
+  UserIcon,
 } from '@heroicons/react/24/outline';
 import { authService } from '../services/authService';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Select';
-import { Badge } from '../components/ui/Badge';
 import Toast from '../components/Toast';
 import { useToast } from '../hooks/useToast';
 
@@ -33,6 +34,7 @@ const ProjectList: React.FC = () => {
     'projects',
     () => projectService.getProjects(),
   );
+  const { data: currentUser } = useQuery('current-user', () => authService.getCurrentUser());
 
   const handleExternalLinkClick = async (e: React.MouseEvent, externalLink: string) => {
     e.stopPropagation();
@@ -143,63 +145,86 @@ const ProjectList: React.FC = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredProjects.map((project: Project) => (
-            <div
-              key={project.id}
-              onClick={() => navigate(`/projects/${project.id}`)}
-              className="bg-card rounded-xl border border-border p-5 hover:shadow-md hover:border-primary/40 transition-all cursor-pointer"
-            >
-              <div className="flex items-start justify-between">
-                <div className="flex items-center space-x-3 min-w-0">
-                  <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
-                    <FolderIcon className="w-5 h-5 text-primary" />
+          {filteredProjects.map((project: Project) => {
+            const roleLabel = project.adminIds?.includes(currentUser?.id ?? '')
+              ? '管理员'
+              : project.memberIds?.includes(currentUser?.id ?? '')
+                ? '成员'
+                : '非成员';
+            return (
+              <div
+                key={project.id}
+                onClick={() => navigate(`/projects/${project.id}`)}
+                className="rounded-xl border border-border bg-card shadow-sm transition hover:shadow-md cursor-pointer"
+              >
+                {/* header：左 slug，右状态 */}
+                <div className="flex items-center justify-between gap-3 rounded-t-xl border-b border-border bg-muted/40 px-5 py-2.5">
+                  <span className="min-w-0 truncate text-xs font-medium text-muted-foreground">
+                    {project.slug || '—'}
+                  </span>
+                  <span
+                    className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                      project.isActive ? 'bg-success/10 text-success' : 'bg-muted text-muted-foreground'
+                    }`}
+                  >
+                    {project.isActive ? '活跃' : '已禁用'}
+                  </span>
+                </div>
+
+                <div className="p-5">
+                  {/* 名称 + 描述 */}
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="h-10 w-10 shrink-0 rounded-lg bg-primary/10 flex items-center justify-center">
+                      <FolderIcon className="h-5 w-5 text-primary" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="font-semibold text-foreground truncate">{project.name}</h3>
+                      {project.description && (
+                        <p className="text-xs text-muted-foreground mt-0.5 truncate">{project.description}</p>
+                      )}
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <h3 className="font-semibold text-foreground truncate">{project.name}</h3>
-                    {project.description && (
-                      <p className="text-xs text-muted-foreground mt-0.5 truncate">{project.description}</p>
+
+                  {/* 信息行：成员数 + bot 数（+ 本地目录若有） */}
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                      <UserGroupIcon className="h-3 w-3" />
+                      {project.adminIds?.length || 0} 位管理员 + {project.memberIds?.length || 0} 位成员
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                      <CommandLineIcon className="h-3 w-3" />
+                      Bot {project.botCount ?? 0}
+                    </span>
+                    {project.localDirectory && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                        <MapPinIcon className="h-3 w-3" />
+                        <span className="truncate max-w-[120px]">{project.localDirectory}</span>
+                      </span>
+                    )}
+                  </div>
+
+                  {/* footer：左角色，右外部链接（无则不显示） */}
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-2">
+                    <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+                      <UserIcon className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{roleLabel}</span>
+                    </span>
+                    {project.externalLink && (
+                      <button
+                        onClick={(e) => handleExternalLinkClick(e, project.externalLink!)}
+                        className="inline-flex shrink-0 items-center gap-1 text-xs text-primary hover:underline"
+                        title={`打开外部链接: ${project.externalLink}`}
+                        aria-label="打开外部链接"
+                      >
+                        <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />
+                        外部链接
+                      </button>
                     )}
                   </div>
                 </div>
-                <div className="flex items-center space-x-1 shrink-0">
-                  {project.externalLink && (
-                    <button
-                      onClick={(e) => handleExternalLinkClick(e, project.externalLink!)}
-                      className="p-1.5 text-muted-foreground hover:text-primary rounded-lg hover:bg-muted"
-                      title={`打开外部链接: ${project.externalLink}`}
-                      aria-label="打开外部链接"
-                    >
-                      <ArrowTopRightOnSquareIcon className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
               </div>
-
-              <div className="mt-4 flex items-center space-x-4 text-xs text-muted-foreground">
-                {project.localDirectory && (
-                  <div className="flex items-center space-x-1 min-w-0">
-                    <MapPinIcon className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate max-w-[120px]">{project.localDirectory}</span>
-                  </div>
-                )}
-                <div className="flex items-center space-x-1 shrink-0">
-                  <UserGroupIcon className="w-3.5 h-3.5" />
-                  <span>{project.adminIds?.length || 0} 位管理员</span>
-                </div>
-              </div>
-
-              <div className="mt-3 flex items-center justify-between">
-                {project.isActive ? (
-                  <Badge variant="success">活跃</Badge>
-                ) : (
-                  <Badge variant="neutral">已禁用</Badge>
-                )}
-                <span className="text-xs text-muted-foreground">
-                  {project.createdAt ? new Date(project.createdAt).toLocaleDateString('zh-CN') : ''}
-                </span>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
