@@ -2,7 +2,7 @@ import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { SeatClaimService } from './seat-claim.service';
 
 type Rec = { agentBotId: string; employeeId: string; claimedAt: string };
-type AgentRec = { id: string; name: string; roleId: string; model?: { provider: string; model: string; name: string; providerId?: string }; projectId?: string };
+type AgentRec = { id: string; no?: string; name: string; roleId: string; model?: { provider: string; model: string; name: string; providerId?: string }; projectId?: string };
 type RoleRec = { id: string; name: string };
 type ProviderRec = { _id: string; id?: string; name: string; presetKey?: string; type: string; baseUrl: string; endpoints?: Record<string, { baseUrl: string }> };
 
@@ -65,9 +65,10 @@ describe('SeatClaimService', () => {
       find: () => ({
         lean: () => ({ exec: async () => [...agents.values()].map((agent) => ({ ...agent })) }),
       }),
-      findOne: (filter: { id?: string } = {}) => {
+      findOne: (filter: { id?: string; no?: string } = {}) => {
         const id = String(filter?.id ?? '');
-        const agent = [...agents.values()].find((entry) => entry.id === id);
+        const no = String(filter?.no ?? '');
+        const agent = [...agents.values()].find((entry) => (id && entry.id === id) || (no && entry.no === no));
         return { lean: () => ({ exec: async () => (agent ? { ...agent } : null) }) };
       },
     };
@@ -190,6 +191,15 @@ describe('SeatClaimService', () => {
     await expect(service.assertOwnedBy('assistant-1', 'emp-a')).resolves.toBeUndefined();
     await expect(service.assertOwnedBy('proxy-1', 'emp-a')).resolves.toBeUndefined();
     await expect(service.assertOwnedBy('bot-2', 'emp-a')).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('resolveAgentIdByIdentifier：按 id 或工号 no 解析到规范公开 id', async () => {
+    const { service, agents } = buildService();
+    agents.set('bot-1', { id: 'bot-1', no: 'B0005', name: '产品技术Leader', roleId: 'role-1' });
+    expect(await service.resolveAgentIdByIdentifier('bot-1')).toBe('bot-1');
+    expect(await service.resolveAgentIdByIdentifier('B0005')).toBe('bot-1');
+    expect(await service.resolveAgentIdByIdentifier('missing')).toBeNull();
+    expect(await service.resolveAgentIdByIdentifier('')).toBeNull();
   });
 
   it('listByEmployee：返回员工认领的 bot 列表，并附带名称与角色', async () => {

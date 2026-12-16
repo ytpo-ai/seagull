@@ -23,15 +23,16 @@ export class McpKeyService {
     employeeId: string,
     agentBotId: string,
   ): Promise<{ agentBotId: string; keyId: string; apiKey: string }> {
+    const canonicalId = await this.seatClaimService.resolveAgentIdByIdentifier(agentBotId);
     const ownedBotIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
-    if (!ownedBotIds.includes(agentBotId)) {
+    if (!canonicalId || !ownedBotIds.includes(canonicalId)) {
       throw new ForbiddenException(`Employee '${employeeId}' does not own bot '${agentBotId}'`);
     }
 
-    const key = await this.agentApiKeyService.getRuntimeKeyPlaintext(agentBotId, 'mcp-deploy');
+    const key = await this.agentApiKeyService.getRuntimeKeyPlaintext(canonicalId, 'mcp-deploy');
     if (!key) {
       throw new InternalServerErrorException(`Failed to resolve agent API key for '${agentBotId}'`);
     }
-    return { agentBotId, keyId: key.keyId, apiKey: key.plaintext };
+    return { agentBotId: canonicalId, keyId: key.keyId, apiKey: key.plaintext };
   }
 }

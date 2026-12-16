@@ -293,15 +293,8 @@ export class LlmProxyService {
     body: { model?: string; [key: string]: unknown },
     provenance?: ConnectorProvenance,
   ): Promise<PassthroughPipeline> {
-    const ownedBotIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
-    if (!ownedBotIds.includes(agentBotId)) {
-      throw new ForbiddenException(`Employee '${employeeId}' does not own bot '${agentBotId}'`);
-    }
-    const agent = await this.findAgent(agentBotId);
-    if (!agent || agent.isActive === false) {
-      throw new UnauthorizedException('Agent not found or inactive');
-    }
-    return this.buildPassthroughPipeline(agent, agentBotId, protocol, body, provenance);
+    const { agent, agentId } = await this.resolveOwnedAgent(employeeId, agentBotId);
+    return this.buildPassthroughPipeline(agent, agentId, protocol, body, provenance);
   }
 
   private async buildPassthroughPipeline(
@@ -880,15 +873,8 @@ export class LlmProxyService {
 
   /** Rock 中转流水线：connector key 已在 controller 解析出 employeeId，这里校验 ownership 后按 bot id 定位 agent。 */
   private async resolvePipelineByBotId(employeeId: string, agentBotId: string, body: ChatCompletionRequest, provenance?: ConnectorProvenance): Promise<ResolvedPipeline> {
-    const ownedBotIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
-    if (!ownedBotIds.includes(agentBotId)) {
-      throw new ForbiddenException(`Employee '${employeeId}' does not own bot '${agentBotId}'`);
-    }
-    const agent = await this.findAgent(agentBotId);
-    if (!agent || agent.isActive === false) {
-      throw new UnauthorizedException('Agent not found or inactive');
-    }
-    return this.buildPipeline(agent, agentBotId, body, provenance);
+    const { agent, agentId } = await this.resolveOwnedAgent(employeeId, agentBotId);
+    return this.buildPipeline(agent, agentId, body, provenance);
   }
 
   /** Rock 专属助理按 slug 取 skill 全文（REQ-0109）：校验 bot ownership + slug ∈ agent 绑定池。 */
@@ -897,14 +883,7 @@ export class LlmProxyService {
     agentBotId: string,
     slug: string,
   ): Promise<{ id: string; name: string; slug: string; content: string }> {
-    const ownedBotIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
-    if (!ownedBotIds.includes(agentBotId)) {
-      throw new ForbiddenException(`Employee '${employeeId}' does not own bot '${agentBotId}'`);
-    }
-    const agent = await this.findAgent(agentBotId);
-    if (!agent || agent.isActive === false) {
-      throw new UnauthorizedException('Agent not found or inactive');
-    }
+    const { agent } = await this.resolveOwnedAgent(employeeId, agentBotId);
     const boundSkillIds = new Set((agent.skills || []).map((id) => String(id).trim()).filter(Boolean));
     const skill = await this.skillModel.findOne({ slug, status: { $ne: 'disabled' } }).lean().exec();
     if (!skill || !boundSkillIds.has(String((skill as any).id || '').trim())) {
@@ -921,14 +900,7 @@ export class LlmProxyService {
   /** Rock 部署清单（REQ-0207/REQ-0208/REQ-0210）：该 bot 绑定且 deployToExecutor=true 的 skill
    *  + 每 bot 身份模板（perBotIdentity=true）渲染成的 `bot-{no}`，返回可直接写入执行器的完整 markdown。 */
   async listDeploySkillsForBot(employeeId: string, agentBotId: string): Promise<DeploySkillPayload[]> {
-    const ownedBotIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
-    if (!ownedBotIds.includes(agentBotId)) {
-      throw new ForbiddenException(`Employee '${employeeId}' does not own bot '${agentBotId}'`);
-    }
-    const agent = await this.findAgent(agentBotId);
-    if (!agent || agent.isActive === false) {
-      throw new UnauthorizedException('Agent not found or inactive');
-    }
+    const { agent } = await this.resolveOwnedAgent(employeeId, agentBotId);
     const boundSkillIds = Array.from(
       new Set((agent.skills || []).map((id) => String(id || '').trim()).filter(Boolean)),
     );
@@ -1513,6 +1485,26 @@ export class LlmProxyService {
     const normalized = String(agentId || '').trim();
     if (!normalized) return null;
     return this.agentModel.findOne({ $or: [{ _id: normalized }, { id: normalized }] }).exec();
+  }
+
+  /**
+   * 解析并校验「员工拥有的 bot」：接受内部 id 或对外工号 no（REQ-0211/0214），
+   * 先解析到规范 id 再查 agent 并做 ownership 校验。
+   */
+  private async resolveOwnedAgent(
+    employeeId: string,
+    agentBotId: string,
+  ): Promise<{ agent: AgentDocument; agentId: string }> {
+    const agentId = await this.seatClaimService.resolveAgentIdByIdentifier(agentBotId);
+    const ownedBotIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
+    if (!agentId || !ownedBotIds.includes(agentId)) {
+      throw new ForbiddenException(`Employee '${employeeId}' does not own bot '${agentBotId}'`);
+    }
+    const agent = await this.findAgent(agentId);
+    if (!agent || agent.isActive === false) {
+      throw new UnauthorizedException('Agent not found or inactive');
+    }
+    return { agent, agentId };
   }
 
   private extractText(content: unknown): string {

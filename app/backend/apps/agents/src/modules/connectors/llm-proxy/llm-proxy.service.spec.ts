@@ -30,6 +30,7 @@ describe('LlmProxyService（全协议直通）', () => {
       },
       seatClaimService: {
         listEmployeeBotIds: async () => ['agent-1'],
+        resolveAgentIdByIdentifier: async (id: string) => id,
       },
       memoryRouter: { recall: async () => ({ hits: [], degraded: true }) },
       proxyService: {
@@ -78,10 +79,39 @@ describe('LlmProxyService（全协议直通）', () => {
   });
 
   it('bot 中转：员工不拥有该 bot 时抛 403', async () => {
-    const service = buildService({ seatClaimService: { listEmployeeBotIds: async () => [] } });
+    const service = buildService({
+      seatClaimService: { listEmployeeBotIds: async () => [], resolveAgentIdByIdentifier: async (id: string) => id },
+    });
     await expect(
       service.completeForBot('employee-a', 'agent-1', { messages: [{ role: 'user', content: 'hi' }] }),
     ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('bot 中转：工号 no 解析到规范 id 后通过 ownership（REQ-0211/0214）', async () => {
+    let resolved: string | undefined;
+    const assistant = { ...agent, skills: ['skill-1'] };
+    const service = buildService({
+      seatClaimService: {
+        listEmployeeBotIds: async () => ['agent-1'],
+        resolveAgentIdByIdentifier: async (id: string) => {
+          resolved = id;
+          return id === 'B0005' ? 'agent-1' : id;
+        },
+      },
+      agentModel: { findOne: () => ({ exec: async () => assistant }) },
+      skillModel: {
+        findOne: (q: any) => ({
+          lean: () => ({
+            exec: async () => (q.slug === 'rock-tool-detect'
+              ? { id: 'skill-1', name: '检测编排', slug: 'rock-tool-detect', content: '检测正文' }
+              : null),
+          }),
+        }),
+      },
+    });
+    const skill = await service.getSkillForBot('employee-a', 'B0005', 'rock-tool-detect');
+    expect(resolved).toBe('B0005');
+    expect(skill.content).toBe('检测正文');
   });
 
   it('chat 直通：按 chat-completions 协议转发，路由模型写回 body', async () => {
@@ -698,7 +728,7 @@ describe('LlmProxyService（全协议直通）', () => {
   it('getSkillForBot：绑定池内 skill 返回全文，池外/未拥有 bot 拒绝', async () => {
     const assistant = { ...agent, skills: ['skill-1'] };
     const service = buildService({
-      seatClaimService: { listEmployeeBotIds: async () => ['agent-1'] },
+      seatClaimService: { listEmployeeBotIds: async () => ['agent-1'], resolveAgentIdByIdentifier: async (id: string) => id },
       agentModel: { findOne: () => ({ exec: async () => assistant }) },
       skillModel: {
         findOne: (q: any) => ({
@@ -716,7 +746,9 @@ describe('LlmProxyService（全协议直通）', () => {
   });
 
   it('getSkillForBot：员工不拥有该 bot 时抛 403', async () => {
-    const service = buildService({ seatClaimService: { listEmployeeBotIds: async () => [] } });
+    const service = buildService({
+      seatClaimService: { listEmployeeBotIds: async () => [], resolveAgentIdByIdentifier: async (id: string) => id },
+    });
     await expect(service.getSkillForBot('employee-a', 'agent-1', 'rock-tool-detect')).rejects.toThrow(ForbiddenException);
   });
 });
