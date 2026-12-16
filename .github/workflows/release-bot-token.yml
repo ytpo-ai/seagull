@@ -1,0 +1,83 @@
+name: Release bot token
+
+on:
+  push:
+    tags:
+      - 'bot-token-v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.os }}-${{ matrix.arch }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [linux, darwin]
+        arch: [amd64, arm64]
+        include:
+          - os: windows
+            arch: amd64
+            ext: .exe
+          - os: windows
+            arch: arm64
+            ext: .exe
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tools/seagull-bot-token/go.mod
+          cache: false
+
+      - name: Test
+        working-directory: tools/seagull-bot-token
+        run: go test ./...
+
+      - name: Build and checksum
+        working-directory: tools/seagull-bot-token
+        env:
+          CGO_ENABLED: '0'
+          GOOS: ${{ matrix.os }}
+          GOARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          ASSET="seagull-bot-token-${{ matrix.os }}-${{ matrix.arch }}${{ matrix.ext }}"
+          go build -trimpath -ldflags "-s -w -X main.version=${GITHUB_REF_NAME}" -o "dist/${ASSET}" .
+          (cd dist && sha256sum "${ASSET}" > "${ASSET}.sha256")
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bot-token-${{ matrix.os }}-${{ matrix.arch }}
+          path: tools/seagull-bot-token/dist/*
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bot-token-*
+          path: dist
+          merge-multiple: true
+
+      - name: Verify checksums
+        working-directory: dist
+        run: sha256sum -c *.sha256
+
+      - name: Publish release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$REPO" --title "seagull-bot-token $TAG" --notes "seagull-bot-token $TAG"
+          fi
+          gh release upload "$TAG" dist/* --repo "$REPO" --clobber

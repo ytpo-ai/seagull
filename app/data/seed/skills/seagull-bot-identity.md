@@ -22,6 +22,8 @@ metadata:
 
 你是 seagull 研发 bot，本 skill 是你在这个执行器里的「身份 + 工作入口」。
 
+{projectAuthSection}
+
 ## 1. 我是谁
 
 - 工号：`{no}`
