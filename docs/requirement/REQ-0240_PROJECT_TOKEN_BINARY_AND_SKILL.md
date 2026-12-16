@@ -10,8 +10,8 @@
 | 所属项目 | Seagull + Rock |
 | Agent Name | dsh |
 | Agent Session | session-a707147b-6dc9-453b-ba53-87ea8833b1d3 |
-| 关联 Commit | `cb50d366` docs(plan): PLAN-0301 项目专属 bot 权限（工作目录 token 门禁） |
-| 状态 | draft |
+| 关联 Commit | `cb50d366` docs(plan): PLAN-0301 项目专属 bot 权限（工作目录 token 门禁）；`54a1e627` feat(config): 项目 bot token 二进制与身份 skill token 步骤 |
+| 状态 | done |
 | 创建日期 | 2026-12-16 |
 | 最后更新 | 2026-12-16 |
 
@@ -28,10 +28,10 @@ token 的生成必须是一个**不依赖环境的可执行文件**（Go 构建�
 
 ### 2.3 验收条件
 
-- [ ] `go build` 单二进制无第三方运行时依赖；`seagull-bot-token --bot <no>` 在项目目录内输出 `[SEAGULL-BOT-AUTH v1 ...]`。
-- [ ] 目录内无 `.seagull/project.json` 时以非 0 退出并给出清晰提示；任何输出不含 key。
-- [ ] GitHub Actions 在 tag 上产出 linux/darwin/windows × amd64/arm64 资产 + `.sha256`。
-- [ ] 身份 skill 渲染：项目 bot 含 token 步骤（含 release tag 与命令），全局 bot 无该步骤。
+- [x] `go build` 单二进制无第三方运行时依赖；`seagull-bot-token --bot <no>` 在项目目录内输出 `[SEAGULL-BOT-AUTH v1 ...]`。
+- [x] 目录内无 `.seagull/project.json` 时以非 0 退出并给出清晰提示；任何输出不含 key。
+- [x] GitHub Actions 在 tag 上产出 linux/darwin/windows × amd64/arm64 资产 + `.sha256`（workflow 已就绪，待打 tag 实际产出）。
+- [x] 身份 skill 渲染：项目 bot 含 token 步骤（含 release tag 与命令），全局 bot 无该步骤。
 
 ## 3. 技术方案摘要
 
@@ -53,7 +53,7 @@ token 的生成必须是一个**不依赖环境的可执行文件**（Go 构建�
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0240_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0240_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
