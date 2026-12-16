@@ -68,3 +68,4 @@
 
 - key 是 bearer secret：gitignore、0600、不进日志/任务归档。
 - `.seagull` 目录同时承载 tasks 与 project.json，需在项目 `.gitignore` 加入 `.seagull/`（Rock 启用时兜底写入）。
+- enhance（2026-12-16）：Rock 项目管理控制台（`rock-project-manager` client）已补充「启用 / 停用 / 重置密钥」UI 入口（commit `ea7f40c63e`），补齐 plan §5.2 中未覆盖的前端入口。
