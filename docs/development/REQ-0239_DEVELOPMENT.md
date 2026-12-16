@@ -20,6 +20,7 @@
 |--------|------|
 | `c1c5bb0c`（seagull） | feat(backend): Project botAuthKey 生成/轮换/脱敏 + connector 同步 |
 | `1b2ab5f895`（rock） | feat(rock): 项目启用/停用/重置 + .seagull 目录迁移 |
+| `ea7f40c63e`（rock） | feat(rock): 项目管理控制台新增启用/停用/重置密钥入口 |
 
 ## 3. 实现摘要
 
@@ -45,6 +46,9 @@
 | `packages/rock/rock-project-manager/src/projects.ts` | `projectsFrom` 透传 `botAuthKey`；`buildProjectRow` 增加 `enabled`，resolver 增加 `isProjectEnabled` |
 | `packages/rock/rock-project-manager/src/activation.ts`（新增） | `.seagull/project.json` 原子写入（0600）+ gitignore 兜底 + activation 读写 + key 指纹 |
 | `packages/rock/rock-project-manager/src/index.ts` | 新增 Remote `enableProject/disableProject/rotateBotAuthKey`；`sync` 缓存 key、剥离 secret 后 `syncProjects` |
+| `packages/rock/rock-project-manager/src/client/ProjectsSection.tsx` | 项目卡片启用状态 Tag + footer「启用/停用/重置密钥」按钮，调用对应 Remote 并回写行（enhance UI 入口） |
+| `packages/rock/rock-project-manager/src/client/locales.ts` | 新增启用状态 / 按钮 / toast 中英文案 |
+| `packages/rock/rock-project-manager/src/client/rock-project-manager.module.css` | 启用按钮复用品牌 CTA 样式（`brandButton`） |
 | `packages/rock/rock-workspace/src/service.ts` | 归档路径 `.tasks` → `.seagull/tasks`；`migrateTasksDir` 迁移 `tasks/`+`.tasks/` 到 `.seagull/tasks`（幂等） |
 | `packages/rock/rock-tasks/src/work-records.ts` | `scanTaskFiles` 扫描 `.seagull/tasks` |
 
@@ -60,7 +64,8 @@
 - [x] Rock 单元测试通过：`rock-project-manager`（projects/filter/activation）、`rock-workspace/workspace.spec.ts`、`rock-tasks/work-records.spec.ts` 共 42 用例
 - [x] 后端 lint 通过（改动文件 eslint 0 error）；Rock lefthook pre-commit lint/whitespace 通过
 - [x] Rock `tsc -b`（三个受影响包）无报错；后端 `tsc --noEmit` 改动文件无报错
-- 功能验证说明：GET /projects 不含 key（`toProjectResponse` 不含该字段）；connector 同步含 key（`pollProjects` 合并）；启用后 `.seagull/project.json` 0600 就位且 gitignore；`.tasks` → `.seagull/tasks` 迁移幂等保留历史（workspace 单测覆盖）
+- [x] UI 改动：`rock-project-manager` client 三文件 oxlint 0 error；`pnpm exec vitest run packages/rock/rock-project-manager/tests` 通过（17 用例）
+- 功能验证说明：GET /projects 不含 key（`toProjectResponse` 不含该字段）；connector 同步含 key（`pollProjects` 合并）；启用后 `.seagull/project.json` 0600 就位且 gitignore；`.tasks` → `.seagull/tasks` 迁移幂等保留历史（workspace 单测覆盖）；控制台项目卡片含启用状态 Tag 与启用/停用/重置按钮
 
 ## 6. 踩坑记录
 

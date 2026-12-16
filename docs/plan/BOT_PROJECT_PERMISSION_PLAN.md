@@ -66,6 +66,7 @@ bot 权限三轴（职级 / 归属 / 场景）中，**目录约束**目前缺失
 | `packages/rock/rock-project-manager/src/types.ts` | `ProjectRow`/同步类型增加 `botAuthKey?`；新增 activation 状态类型 | `ProjectActivation { projectId, enabled, activatedAt, keyId }` | 类型齐 |
 | `packages/rock/rock-project-manager/src/projects.ts` | `projectsFrom` 透传 `botAuthKey` | — | 单测覆盖 |
 | `packages/rock/rock-project-manager/src/index.ts` | 新增 Remote `enableProject/disableProject/rotateBotAuthKey`；`enableProject` 写 `.seagull/project.json`；activation 状态落 `.rock/project-activations.json`（不被 sync 覆盖） | `enableProject(projectId)` 幂等 | 启用后文件就位、状态持久化 |
+| `packages/rock/rock-project-manager/src/client/{ProjectsSection.tsx,locales.ts,rock-project-manager.module.css}` | 项目卡片展示启用状态 Tag；footer 提供「启用 / 停用 / 重置密钥」按钮（enhance：REQ-0239 UI 入口） | `remote.enableProject/disableProject/rotateBotAuthKey` | 按钮按启用态切换、调用后回写卡片 |
 | `packages/rock/rock-workspace/src/service.ts` | `.tasks` → `.seagull/tasks`：`resolveTaskPath`/`projectDir`/`syncProjects`/`setProjectDir`/`initialize`；`migrateLegacyTasks` 兼容旧 `tasks/`/`.tasks` | `resolveTaskPath(t,p)` → `<projectDir>/.seagull/tasks/<t>.jsonl` 或 `<root>/.seagull/tasks/<t>.jsonl` | 迁移幂等、旧目录历史保留 |
 | `packages/rock/rock-tasks/src/work-records.ts` | `scanTaskFiles` 扫描 `.seagull/tasks` | — | 归档仍可扫描 |
 
