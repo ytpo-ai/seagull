@@ -90,6 +90,20 @@ bot 权限三轴（职级 / 归属 / 场景）中，**目录约束**目前缺失
 | `packages/rock/seagull-identity/src/types.ts` | 确认 `SeatClaim.projectId`/`no` 已透出（已有则不改） | — | relay 可取 bot 归属 |
 | `packages/rock/rock-tasks/src/index.ts` | `runTask` 前校验 bot 归属（`bot.projectId === task.projectId` 或 bot 全局；其他拒绝；全局任务仅全局 bot）；`launchSession`/`taskPrompt` 对项目任务生成并追加 token 标记 | 项目任务要求项目已启用 | A 场景带 token、归属校验生效 |
 
+### 5.5 REQ-0242 项目卡片「设置」抽屉收敛 + 下架启用/停止/重置 + 部署默认可用（enhance）
+
+> 背景：卡片三操作（设置目录 / 启用·停用 / 重置密钥）收敛为一个「设置」抽屉；「启用/停止」语义被误用作「部署/派发」前置门禁，本次下架 UI，改为「默认部署专属 bot 即能访问 LLM」。
+
+| 文件（新增/修改） | 改动要点 | 关键数据结构/接口契约 | 验收点 |
+|---|---|---|---|
+| `packages/rock/rock-project-manager/src/index.ts` | `resolveProjectAuth` 解耦 `enabled` 与 `botAuthKey`（file 优先、synced 兜底）；`buildProjectToken` 去 `enabled` 判断；新增 host-only `ensureProjectFile(projectId)`（幂等补写 project.json）；`enableProject/disableProject/rotateBotAuthKey` 暂保留 | `ensureProjectFile(id): void`；`ProjectAuth.botAuthKey` 与 `enabled` 解耦 | 缺文件时部署可补写；key 可读即返回 |
+| `packages/rock/rock-project-manager/src/types.ts` | 更新 `ProjectAuth`/`ProjectActivation` 注释 | — | typecheck 通过 |
+| `packages/rock/rock-project-manager/src/client/{ProjectsSection.tsx,locales.ts,rock-project-manager.module.css}` | 卡片 footer 单一「设置」按钮 → 打开目录抽屉；删除启用/停用/重置密钥按钮与启用状态 Tag；`remote` 注入去掉三个 Remote；locales 增 `settings`/`settings.title`、删启用/停用/重置相关 key | `remote.listProjects/setProjectDir` | 卡片仅「设置」入口；无硬编码文案 |
+| `packages/rock/rock-bot-manager/src/index.ts` | 删除 `projectDeployable`/`requireProjectEnabled`；`requireDeployBot` 对项目 bot 调 `ensureProjectFile`；`optionalProjects` 结构类型加 `ensureProjectFile` | 部署不再抛 `rockBots/projectNotEnabled` | 项目未启用也可部署，且缺文件自动补 |
+| `packages/rock/rock-tasks/src/index.ts` | `requireProjectTokenInputs`/`projectTokenFor` 去 `enabled` 判断，仅要求 `botAuthKey` 可读 | — | 全局 bot 执行项目任务不受启用影响 |
+| `packages/rock/rock-llm-relay/src/{relay.ts,types.ts}` | `verifyProjectTokenClaim` 去 `enabled` 判断（key 缺失才拒绝）；移除 `project_disabled` 死分支 | `ProjectTokenRejectionCode` 收敛 | relay 不因 enabled 拒绝 |
+| 各包 `tests/` + README | 更新单测与 README（见 REQ-0242 §3.9/§3.10） | — | 受影响包单测 + lint + typecheck 通过 |
+
 ## 6. Requirement 拆解
 
 | 编号 | 需求简述 | 文档 | 状态 |
@@ -97,6 +111,7 @@ bot 权限三轴（职级 / 归属 / 场景）中，**目录约束**目前缺失
 | REQ-0239 | 项目凭证（botAuthKey）与 `.seagull` 目录/迁移 | [链接](../requirement/REQ-0239_PROJECT_CREDENTIAL_AND_SEAGULL_DIR.md) | done |
 | REQ-0240 | 项目 token 二进制工具 + 身份 skill 文案 | [链接](../requirement/REQ-0240_PROJECT_TOKEN_BINARY_AND_SKILL.md) | done |
 | REQ-0241 | relay 项目 token 门禁 + A 场景派发校验/注入 | [链接](../requirement/REQ-0241_RELAY_PROJECT_TOKEN_GATE.md) | done |
+| REQ-0242 | 项目卡片「设置」抽屉收敛 + 下架启用/停止/重置 + 部署默认可用 | [链接](../requirement/REQ-0242_PROJECT_CARD_SETTINGS_DRAWER.md) | draft |
 
 ## 7. 关键影响点
 
