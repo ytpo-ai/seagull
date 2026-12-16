@@ -1,6 +1,16 @@
 {
-  "version": 16,
+  "version": 17,
   "changelog": [
+    {
+      "version": 17,
+      "title": "新增 seagull-bot-token-install 技能 + 身份 skill token 步骤优化",
+      "severity": "strong-recommended",
+      "impact": "不升级：项目 bot 缺工具时没有统一的安装技能可循，身份 skill 也未先检查工具存在性（可能重复下载）；不影响既有功能运行。",
+      "changes": [
+        "新增 seed 技能 seagull-bot-token-install（builtinForAllBots: true + deployToExecutor: true）：先检查、后安装固定 release bot-token-v1.0.0、校验 .sha256、chmod +x/加入 PATH、缓存复用",
+        "seagull-bot-identity 的 {projectAuthSection} 改为：先检查工具是否存在→不存在按 seagull-bot-token-install 安装→运行 --bot {no}→原样放入会话→失败即停"
+      ]
+    },
     {
       "version": 16,
       "title": "项目 bot 身份 skill 增加「默认首先生成 token」步骤",
