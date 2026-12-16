@@ -10,8 +10,8 @@
 | 所属项目 | Rock |
 | Agent Name | B0008（全栈开发-Van@dev） |
 | Agent Session | session-8ff136008193 |
-| 关联 Commit | `c3556734` docs(plan): PLAN-0301 enhance REQ-0242 项目卡片设置抽屉收敛 + 部署默认可用 |
-| 状态 | draft |
+| 关联 Commit | `35a45089` docs(plan): PLAN-0301 enhance REQ-0242 项目卡片设置抽屉收敛 + 部署默认可用；`6b287a07cb` feat(rock): 项目卡片设置抽屉收敛 + 下架启用/停止/重置 + 部署默认可用 |
+| 状态 | done |
 | 创建日期 | 2026-12-17 |
 | 最后更新 | 2026-12-17 |
 
@@ -124,7 +124,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0242_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0242_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
