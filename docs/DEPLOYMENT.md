@@ -25,8 +25,21 @@
 | WS | 3003 | WebSocket服务 |
 | Channel | 3006 | 外部渠道网关（飞书等） |
 | Gateway | 3100 | API网关入口 |
-| MongoDB | 27017 | 数据库 |
+| MongoDB | 27018 | 数据库 |
 | Redis | 6380 | 缓存 |
+
+---
+
+## 部署环境变量清单
+
+> 本段由 deployment 仓库 `generate-env.js` 读取，用于生成并存储部署环境变量；改动物料请同步升级模板版本号。生成时用 `--env` 指定目标环境。
+
+部署项目名：seagull
+
+| 环境 | 环境文件 | 模板 | 说明 |
+|---|---|---|---|
+| production | `deploy/.env` | `deploy/.env.example` | 基础设施密码（MongoDB / Redis / Mem0，docker-compose `--env-file`） |
+| production | `app/backend/.env` | `app/backend/.env.example` | 后端服务环境变量 |
 
 ---
 
@@ -92,7 +105,7 @@ cp app/backend/.env.example app/backend/.env
 ```env
 # ===== 数据库 / 缓存 =====
 # MongoDB（注意 authSource=admin）
-MONGODB_URI=mongodb://admin:YOUR_PASSWORD_ENCODED@127.0.0.1:27017/seagull?authSource=admin
+MONGODB_URI=mongodb://admin:YOUR_PASSWORD_ENCODED@127.0.0.1:27018/seagull?authSource=admin
 
 # Redis（seagull 映射为 6380）
 REDIS_URL=redis://:YOUR_REDIS_PASSWORD_ENCODED@127.0.0.1:6380/5
@@ -280,7 +293,7 @@ echo "后端服务已启动（前端静态文件由 nginx 托管）"
 
 ## 验证清单
 
-- [ ] MongoDB 正常运行 (端口 27017)
+- [ ] MongoDB 正常运行 (端口 27018)
 - [ ] Redis 正常运行 (端口 6380)
 - [ ] 所有后端微服务运行中
 - [ ] 前端服务运行中 (端口 3000)
@@ -321,7 +334,7 @@ tail -f /var/log/nginx/error.log
 确保连接字符串包含 `?authSource=admin`:
 
 ```env
-MONGODB_URI=mongodb://admin:password@localhost:27017/db?authSource=admin
+MONGODB_URI=mongodb://admin:password@localhost:27018/db?authSource=admin
 ```
 
 ### 2. Redis 连接失败

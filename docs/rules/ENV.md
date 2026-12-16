@@ -43,7 +43,9 @@
 ## 3. 生成与部署
 
 - `.env` 一律由脚本从 `.env.example` 生成，**禁止手写 / 手改 `.env`**。deployment 仓库提供 `scripts/generate-env.js`。
-- 部署侧（`workspace/projects/deployment/<项目>/`）的 `.env.example` 是项目侧 `.env.example` 的**生产部署镜像**，版本号跟随项目侧。
+- **模板唯一真相源在被部署项目**：`.env.example`（含版本号 + 标记）只维护在被部署项目，deployment 仓库不保留模板副本。
+- 被部署项目用 `DEPLOYMENT.md` 的「部署环境变量清单」章节声明「部署项目名 + 环境文件/模板」，脚本据此生成并存储；清单约定见 `docs/rules/DEPLOYMENT.md`。
+- deployment 仓库（Github 私有仓库）只**生成 + 存储**结果，不维护模板。
 
 ## 4. 约束执行检查点
 

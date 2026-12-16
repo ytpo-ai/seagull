@@ -1,6 +1,18 @@
 {
-  "version": 16,
+  "version": 17,
   "changelog": [
+    {
+      "version": 17,
+      "title": "重定位 deployment 仓库为「生成 + 存储」并新增 DEPLOYMENT.md 编写规范",
+      "severity": "strong-recommended",
+      "impact": "不升级：deployment 仓库仍按旧「维护模板副本」方式工作，模板易与源项目漂移，且「生成 {项目绝对路径} 的部署环境变量」工作流不生效；不影响既有功能运行。",
+      "changes": [
+        "env-maintenance 技能 0.1.0 → 0.3.0：收敛为「被部署项目」环境变量 + 部署文档标准化（版本号 + 标记 + 清单），不涉及 deployment 仓库生成/存储",
+        "新增规则 docs/rules/DEPLOYMENT.md：DEPLOYMENT.md 编写规范（环境变量提取到「部署环境变量清单」独立章节）",
+        "docs/DEPLOYMENT.md 增加「部署环境变量清单」章节；docs/rules/ENV.md 同步更新生成与部署定位",
+        "generate-env.js 支持多环境（--env）与升级保留（--preserve）；工作流增加「路径/环境/新建或升级」三步固定询问"
+      ]
+    },
     {
       "version": 16,
       "title": "项目 bot 身份 skill 增加「默认首先生成 token」步骤",
