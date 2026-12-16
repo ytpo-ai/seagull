@@ -11,7 +11,7 @@
 | Agent Name | dsh |
 | Agent Session | session-a707147b-6dc9-453b-ba53-87ea8833b1d3 |
 | 关联 Commit | `cb50d366` docs(plan): PLAN-0301 项目专属 bot 权限（工作目录 token 门禁） |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-16 |
 | 最后更新 | 2026-12-16 |
 
@@ -29,11 +29,11 @@
 
 ### 2.3 验收条件
 
-- [ ] `Project` 新增 `botAuthKey`，`GET /projects` 响应不含该字段。
-- [ ] connector `GET /v1/connectors/gateway/projects?employeeId=` 返回员工可见项目的 `botAuthKey`。
-- [ ] Rock `enableProject` 后 `<projectDir>/.seagull/project.json` 就位（含 projectId/slug/name/seagullBaseUrl/botAuthKey），且 `.seagull/` 进 gitignore。
-- [ ] `disableProject` / `rotateBotAuthKey` 生效（状态持久化、旧 key 失效）。
-- [ ] `resolveTaskPath` / 归档扫描改走 `.seagull/tasks`，旧目录迁移幂等、历史保留。
+- [x] `Project` 新增 `botAuthKey`，`GET /projects` 响应不含该字段。
+- [x] connector `GET /v1/connectors/gateway/projects?employeeId=` 返回员工可见项目的 `botAuthKey`。
+- [x] Rock `enableProject` 后 `<projectDir>/.seagull/project.json` 就位（含 projectId/slug/name/seagullBaseUrl/botAuthKey），且 `.seagull/` 进 gitignore。
+- [x] `disableProject` / `rotateBotAuthKey` 生效（状态持久化、旧 key 失效）。
+- [x] `resolveTaskPath` / 归档扫描改走 `.seagull/tasks`，旧目录迁移幂等、历史保留。
 
 ## 3. 技术方案摘要
 
@@ -56,7 +56,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0239_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0239_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

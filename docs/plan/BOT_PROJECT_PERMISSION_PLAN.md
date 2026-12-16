@@ -33,8 +33,8 @@ bot 权限三轴（职级 / 归属 / 场景）中，**目录约束**目前缺失
 
 ## 4. 执行步骤
 
-1. [ ] 云端项目凭证：`Project` 增加 `botAuthKey`（secret），生成/轮换；connector `gateway/projects` 同步给 Rock。
-2. [ ] Rock 项目启用：启用 / 停用 / 重置密钥；启用时写 `.seagull/project.json` + 建 `.seagull/tasks`；`.tasks` → `.seagull/tasks` 幂等迁移。
+1. [x] 云端项目凭证：`Project` 增加 `botAuthKey`（secret），生成/轮换；connector `gateway/projects` 同步给 Rock。
+2. [x] Rock 项目启用：启用 / 停用 / 重置密钥；启用时写 `.seagull/project.json` + 建 `.seagull/tasks`；`.tasks` → `.seagull/tasks` 幂等迁移。
 3. [ ] token 二进制工具（Go）+ 身份 skill 生成 token 的「默认第一步」文案。
 4. [ ] relay 项目 token 校验门禁（A/B 通过、C 拒绝）+ A 场景派发归属校验与 token 注入。
 5. [ ] 测试验收（relay 校验单测、rock 启用/迁移单测、Go 二进制单测）+ 文档更新。
@@ -93,7 +93,7 @@ bot 权限三轴（职级 / 归属 / 场景）中，**目录约束**目前缺失
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0239 | 项目凭证（botAuthKey）与 `.seagull` 目录/迁移 | [链接](../requirement/REQ-0239_PROJECT_CREDENTIAL_AND_SEAGULL_DIR.md) | draft |
+| REQ-0239 | 项目凭证（botAuthKey）与 `.seagull` 目录/迁移 | [链接](../requirement/REQ-0239_PROJECT_CREDENTIAL_AND_SEAGULL_DIR.md) | done |
 | REQ-0240 | 项目 token 二进制工具 + 身份 skill 文案 | [链接](../requirement/REQ-0240_PROJECT_TOKEN_BINARY_AND_SKILL.md) | draft |
 | REQ-0241 | relay 项目 token 门禁 + A 场景派发校验/注入 | [链接](../requirement/REQ-0241_RELAY_PROJECT_TOKEN_GATE.md) | draft |
 
