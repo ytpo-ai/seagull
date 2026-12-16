@@ -201,7 +201,7 @@ SKILL_EOF
 
 1. relay 在听：`lsof -nP -iTCP:4090 -sTCP:LISTEN`。
 2. 发现文件可读且 `url` 可达：`~/.local/state/opencode/service.json`（`subagent-opencode` 读的就是它；`~/.config/opencode/service.json` 是桌面应用的 remote 配置，不是发现文件）。
-3. relay 冒烟：`curl` 打 `http://127.0.0.1:4090/v1/bots/{no}/chat/completions`，带 `Authorization: Bearer {apiKey}`，非 401/404 即通。
+3. relay 冒烟（存活探测，非鉴权）：POST 一个最小请求到 `http://127.0.0.1:4090/v1/bots/{no}/chat/completions`，带 `Authorization: Bearer {apiKey}`，body `{"model":"seagull-relay","messages":[{"role":"user","content":"hi"}]}`。判定「存活」：HTTP 2xx；或 401/403 且响应体 `error.code` 为 `project_token_required` / `project_disabled`（说明 relay 已起来、门禁生效）。仅 404（未知 bot）、连接失败或 405 视为 relay 不可用。
 
 ## 6. 回报格式
 
