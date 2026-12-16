@@ -338,6 +338,7 @@ export interface Project {
   adminIds: string[];
   memberIds: string[];
   isActive: boolean;
+  botCount?: number;
   externalLink?: string;
   createdAt?: string;
   updatedAt?: string;

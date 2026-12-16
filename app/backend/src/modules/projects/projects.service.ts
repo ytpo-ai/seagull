@@ -31,6 +31,7 @@ export interface ProjectResponse {
   adminIds: string[];
   memberIds: string[];
   isActive: boolean;
+  botCount?: number;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -171,7 +172,11 @@ export class ProjectsService {
       .find({ _id: { $in: accessibleIds } })
       .sort({ createdAt: -1 })
       .exec();
-    return projects.map((p) => this.toProjectResponse(p));
+    const botCountByProject = await this.countBotsByProject();
+    return projects.map((p) => ({
+      ...this.toProjectResponse(p),
+      botCount: botCountByProject.get(p.id) || 0,
+    }));
   }
 
   async getProject(projectId: string, userContext: GatewayUserContext | null): Promise<ProjectResponse> {
@@ -652,6 +657,22 @@ export class ProjectsService {
   }
 
   // ==================== 响应格式化 ====================
+
+  /** 按 projectId 聚合 bot 数；agents 服务异常时兜底返回空映射（不阻塞列表）。 */
+  private async countBotsByProject(): Promise<Map<string, number>> {
+    const map = new Map<string, number>();
+    try {
+      const agents = await this.agentClientService.getAllAgents();
+      for (const agent of agents) {
+        if (agent.projectId) {
+          map.set(agent.projectId, (map.get(agent.projectId) || 0) + 1);
+        }
+      }
+    } catch (err) {
+      this.logger.warn(`[project_bot_count_failed] ${err instanceof Error ? err.message : 'unknown'}`);
+    }
+    return map;
+  }
 
   private toProjectResponse(project: ProjectDocument): ProjectResponse {
     return {
