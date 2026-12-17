@@ -10,8 +10,7 @@
 | 所属项目 | Seagull |
 | Agent Name | B0008（全栈开发-Van@dev） |
 | Agent Session | session-f70edeac-fcce-4a78-a8aa-7d460040d76f |
-| 关联 Commit | be1a1781 docs(plan): PLAN-0303 Bot MCP 工具调用 Token 门禁（plan + requirement） |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-18 |
 | 最后更新 | 2026-12-18 |
 
@@ -27,9 +26,9 @@ seagull MCP 端点支持 relayed 鉴权（从 `x-seagull-agent-bot-id` 解析 bo
 
 ### 2.3 验收条件
 
-- [ ] relayed 请求（`x-seagull-relayed: true` + connector key）按 `x-seagull-agent-bot-id` 解析 bot 并完成鉴权；非 relayed 请求仍走 agent key 鉴权。
-- [ ] `callTool` 从 `arguments` 提取并剥离 `botSessionAuth`，工具实现收到的参数不含该字段。
-- [ ] `bot-identity.util` 渲染的身份 skill：全局 bot 也包含 token 生成步骤 + 「调用工具带 `botSessionAuth`」指令。
+- [x] relayed 请求（`x-seagull-relayed: true` + connector key）按 `x-seagull-agent-bot-id` 解析 bot 并完成鉴权；非 relayed 请求仍走 agent key 鉴权。
+- [x] `callTool` 从 `arguments` 提取并剥离 `botSessionAuth`，工具实现收到的参数不含该字段。
+- [x] `bot-identity.util` 渲染的身份 skill：全局 bot 也包含 token 生成步骤 + 「调用工具带 `botSessionAuth`」指令。
 
 ## 3. 技术方案摘要
 
@@ -48,7 +47,7 @@ seagull MCP 端点支持 relayed 鉴权（从 `x-seagull-agent-bot-id` 解析 bo
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0246_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0246_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

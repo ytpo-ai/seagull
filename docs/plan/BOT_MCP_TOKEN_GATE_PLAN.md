@@ -9,7 +9,6 @@
 | 所属项目 | Seagull + Rock |
 | Agent Name | B0008（全栈开发-Van@dev） |
 | Agent Session | session-f70edeac-fcce-4a78-a8aa-7d460040d76f |
-| 关联 Commit | be1a1781 docs(plan): PLAN-0303 Bot MCP 工具调用 Token 门禁（plan + requirement） |
 | 状态 | draft |
 | 优先级 | critical |
 | 创建日期 | 2026-12-18 |
@@ -77,8 +76,8 @@
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0245 | Rock relay MCP token 门禁（转发 + 验签/查登记表 + 落盘 + token 生成默认 key + 专属停会话 + 部署配置） | [链接](../requirement/REQ-0245_RELAY_MCP_TOKEN_GATE.md) | draft |
-| REQ-0246 | Seagull MCP relayed 鉴权 + botSessionAuth 剥离 + 身份 skill 文案 | [链接](../requirement/REQ-0246_SEAGULL_MCP_RELAYED_AUTH.md) | draft |
+| REQ-0245 | Rock relay MCP token 门禁（转发 + 验签/查登记表 + 落盘 + token 生成默认 key + 专属停会话 + 部署配置） | [链接](../requirement/REQ-0245_RELAY_MCP_TOKEN_GATE.md) | done |
+| REQ-0246 | Seagull MCP relayed 鉴权 + botSessionAuth 剥离 + 身份 skill 文案 | [链接](../requirement/REQ-0246_SEAGULL_MCP_RELAYED_AUTH.md) | done |
 
 ## 7. 关键影响点
 
