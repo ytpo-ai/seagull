@@ -1,0 +1,69 @@
+# Plan: AGENT_MODEL_REASONING_LEVEL_PLAN
+
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 内部编号 | PLAN-0302 |
+| 所属 Feature | [AGENT_BOT](../feature/AGENT_BOT.md) |
+| 所属项目 | Seagull + Rock |
+| Agent Name | B0008（全栈开发-Van@dev） |
+| Agent Session | session-be296251-5596-448d-84cb-19c1831b1b4c |
+| 关联 Commit | `dc2bad48` docs(plan): PLAN-0302 Bot 默认推理等级 + 执行器覆盖（plan + requirement） |
+| 状态 | in-progress |
+| 优先级 | medium |
+| 创建日期 | 2026-12-17 |
+
+## 2. 背景
+
+bot 的模型当前没有「推理等级」可配项：bot 编辑 UI 的「模型设置」tab 只整包选模型，`agent.model.reasoning.effort`（`none/minimal/low/medium/high/xhigh`）虽在 Schema 里存在，但 UI 不暴露；rock 端 `rock-tasks` 启动 bot 时 `agentOptions` 不传 `reasoningEffort`，`cloud-llm-adapter` 也不透传，云端 llm-proxy 透传路径不应用推理等级。结果：bot 实际跑起来时推理档位由上游模型自身默认决定（DSH 侧 DeepSeek 默认 `max`），无法在 bot 层指定、也无法在执行器层覆盖。
+
+## 3. 目标
+
+1. bot 编辑详情「模型设置」tab 可给模型选一个「默认推理等级」（复用 `reasoning.effort`，档位 `none/minimal/low/medium/high/xhigh`，含「跟随模型」选项）。
+2. rock 执行器读取 bot 默认等级，透传到云端 llm-proxy 应用到上游；执行器（DSH 模型选择器）可再选等级覆盖 bot 默认。
+
+## 4. 执行步骤
+
+1. [ ] seagull 前端：`EditAgentModal` 模型 tab 增「默认推理等级」选择器，写入 `agent.model.reasoning`。
+2. [ ] seagull 后端：认领下发 `BotModelInfo` 增 `reasoning`；llm-proxy 透传路径把 `reasoning_effort` 应用到上游。
+3. [ ] rock：`seagull-identity` 读取默认等级 → `rock-tasks` 塞进 `agentOptions.reasoningEffort` → `cloud-llm-adapter` 声明档位并透传 `reasoning_effort`。
+4. [ ] 端到端验证：bot 默认等级生效；执行器改等级可覆盖；「跟随模型」/未开 reasoning 时不传等级回落到上游默认。
+
+## 5. 文件级实施指导
+
+| 文件（修改） | 改动要点 | 关键数据结构/接口契约 | 验收点 |
+|---|---|---|---|
+| `app/frontend/src/components/agents/EditAgentModal.tsx` | 模型设置 tab 增「默认推理等级」下拉（`''`=跟随模型 + 6 档）；保存时写 `model.reasoning` | `reasoningEffort` 状态：`'' \| 'none' \| 'minimal' \| 'low' \| 'medium' \| 'high' \| 'xhigh'`；保存 `{ enabled: !!effort, effort }`，空则透传 `selectedModel.reasoning` | 选 high 保存后详情/列表能读回 high；选「跟随模型」不变 |
+| `app/backend/apps/agents/src/modules/connectors/seat-claim/seat-claim.service.ts` | `BotModelInfo` 增 `reasoning?: AIModel['reasoning']`；`toModelInfo()` 透出 `model.reasoning` | claim 返回 `model.reasoning = { enabled, effort?, verbosity? }` | 认领接口返回带 reasoning |
+| `app/backend/apps/agents/src/modules/connectors/llm-proxy/llm-proxy.service.ts` | 透传路径读 `body.reasoning_effort`，按协议转上游 reasoning 字段后删除该扩展字段 | 入站 `reasoning_effort: string`；chat-completions → `reasoning:{enabled:true,effort,verbosity:'medium'}`；responses → `reasoning:{effort}`；anthropic 留白（见风险） | 传 `reasoning_effort=high` 时上游收到 effort=high |
+| `rock/packages/rock/seagull-identity/src/types.ts` | `BotModelInfo` 增 `reasoning?: { enabled:boolean; effort?:string; verbosity?:string }` | 与云端 claim 字段对齐 | 类型编译通过 |
+| `rock/packages/rock/seagull-identity/src/service.ts` | 新增 `reasoningOf(agentBotId): { enabled:boolean; effort?:string } \| undefined`（claimed bot 从 `ref.model.reasoning` 读；local bot 从 `llm.reasoning` 读） | 返回 `{ enabled, effort }` | 认领 bot 有 reasoning 时能读到 |
+| `rock/packages/rock/rock-tasks/src/index.ts` | `launchSession` 读 `reasoningOf(botId)`，`enabled` 时设 `agentOptions.reasoningEffort = effort` | `AgentOptions.reasoningEffort` | 启动时 agentOptions 带 reasoningEffort |
+| `rock/packages/rock/cloud-llm-adapter/src/adapter.ts` | `listModels`/`resolveModel` 声明 `reasoning: { efforts:[...6档], defaultEffort }`；`buildChatBody`/`buildResponsesBody`/`buildAnthropicBody` 透传 `options.reasoningEffort` 为 `reasoning_effort` | 声明 6 档 effort；请求体带 `reasoning_effort` | 执行器模型选择器显示 6 档；请求带 reasoning_effort |
+
+## 6. Requirement 拆解
+
+| 编号 | 需求简述 | 文档 | 状态 |
+|------|----------|------|------|
+| REQ-0243 | seagull 云端 bot 默认推理等级（前端 UI + claim 下发 + llm-proxy 应用） | [链接](../requirement/REQ-0243_AGENT_MODEL_REASONING_LEVEL.md) | draft |
+| REQ-0244 | rock 执行器推理等级透传与覆盖（seagull-identity + rock-tasks + cloud-llm-adapter） | [链接](../requirement/REQ-0244_EXECUTOR_REASONING_RELAY.md) | draft |
+
+## 7. 关键影响点
+
+- **前端**：`EditAgentModal`（bot 编辑模型 tab）。
+- **后端**：`seat-claim.service`（claim 下发）、`llm-proxy.service`（透传应用）。
+- **rock**：`seagull-identity`、`rock-tasks`、`cloud-llm-adapter`。
+- **API**：`/v1/connectors/claims` 返回体 `model.reasoning` 新增字段（向后兼容，缺省不变）。
+- **数据库**：无需迁移（复用 `agent.model.reasoning` 既有字段）。
+
+## 8. 风险与依赖
+
+- 跨「seagull 云端 + rock」两仓库，需分别提交（rock 为独立 git 仓库）。
+- `reasoning_effort` 属 seagull 自定义透传字段，需在 llm-proxy 删除避免泄漏到上游。
+- 上游各协议 reasoning 字段写法不同：chat-completions / responses 走 `reasoning.effort`；anthropic 原生走 `thinking.budget_tokens`（数值），与 effort 字符串无法无损映射，v1 仅覆盖 chat-completions / responses，anthropic 回落到上游默认并记录为已知限制。
+- 执行器覆盖依赖 DSH 模型选择器对 `reasoningEffort` 的原生覆盖能力（已具备）。
+
+## 9. 备注
+
+- 「覆盖」语义：bot 默认等级通过 `agentOptions.reasoningEffort` 作为种子值；执行器模型选择器改选等级即覆盖该种子值，与 DSH 现有 session 模型选择行为一致。
