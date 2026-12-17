@@ -262,7 +262,7 @@
 | REQ-0240 | AGENT_BOT | [项目 token 二进制工具 + 身份 skill 文案](./REQ-0240_PROJECT_TOKEN_BINARY_AND_SKILL.md) | done | [REQ-0240_DEVELOPMENT](../development/REQ-0240_DEVELOPMENT.md) | [BOT_PROJECT_PERMISSION_PLAN](../plan/BOT_PROJECT_PERMISSION_PLAN.md) |
 | REQ-0241 | AGENT_BOT | [relay 项目 token 门禁 + A 场景派发校验/注入](./REQ-0241_RELAY_PROJECT_TOKEN_GATE.md) | done | [REQ-0241_DEVELOPMENT](../development/REQ-0241_DEVELOPMENT.md) | [BOT_PROJECT_PERMISSION_PLAN](../plan/BOT_PROJECT_PERMISSION_PLAN.md) |
 | REQ-0242 | AGENT_BOT | [项目卡片「设置」抽屉收敛 + 下架启用/停止/重置 + 部署默认可用](./REQ-0242_PROJECT_CARD_SETTINGS_DRAWER.md) | done | [REQ-0242_DEVELOPMENT](../development/REQ-0242_DEVELOPMENT.md) | [BOT_PROJECT_PERMISSION_PLAN](../plan/BOT_PROJECT_PERMISSION_PLAN.md) |
-| REQ-0243 | AGENT_BOT | [bot 默认推理等级（前端 UI + claim 下发 + llm-proxy 应用）](./REQ-0243_AGENT_MODEL_REASONING_LEVEL.md) | draft | — | [AGENT_MODEL_REASONING_LEVEL_PLAN](../plan/AGENT_MODEL_REASONING_LEVEL_PLAN.md) |
-| REQ-0244 | AGENT_BOT | [rock 执行器推理等级透传与覆盖（seagull-identity + rock-tasks + cloud-llm-adapter）](./REQ-0244_EXECUTOR_REASONING_RELAY.md) | draft | — | [AGENT_MODEL_REASONING_LEVEL_PLAN](../plan/AGENT_MODEL_REASONING_LEVEL_PLAN.md) |
+| REQ-0243 | AGENT_BOT | [bot 默认推理等级（前端 UI + claim 下发 + llm-proxy 应用）](./REQ-0243_AGENT_MODEL_REASONING_LEVEL.md) | done | [REQ-0243_DEVELOPMENT](../development/REQ-0243_DEVELOPMENT.md) | [AGENT_MODEL_REASONING_LEVEL_PLAN](../plan/AGENT_MODEL_REASONING_LEVEL_PLAN.md) |
+| REQ-0244 | AGENT_BOT | [rock 执行器推理等级透传与覆盖（seagull-identity + rock-tasks + cloud-llm-adapter）](./REQ-0244_EXECUTOR_REASONING_RELAY.md) | done | [REQ-0244_DEVELOPMENT](../development/REQ-0244_DEVELOPMENT.md) | [AGENT_MODEL_REASONING_LEVEL_PLAN](../plan/AGENT_MODEL_REASONING_LEVEL_PLAN.md) |
 
 **合计**：244 条 requirement（REQ-0001 ~ REQ-0244）。下一个可用编号：`REQ-0245`。
