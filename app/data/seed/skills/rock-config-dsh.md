@@ -42,6 +42,7 @@ metadata:
 | `wireProtocol` | checklist.wireProtocol | provider 的 `api` 取值（见下） |
 | `modelId` | checklist.modelId（bot 绑定模型） | 模型 id |
 | `modelName` | checklist.modelName（= `{modelId}/{no}`） | 模型显示名 |
+| `reasoning` | checklist.reasoning（**仅 `enabled=true` 时存在**） | 推理等级：`effort` 默认档 + 六档声明（见 §2） |
 | `mcp` | checklist.mcp（**仅 `deployMcp=true` 时存在**） | MCP server 配置：`{ mcpUrl, mcpApiKey }`；缺省=不部署 MCP |
 
 取不到清单就停下来报错，不要猜值。
@@ -58,15 +59,24 @@ metadata:
         apiKeyEnv: {API_KEY_ENV}
         api: {api}
         baseURL: {baseUrl}
+        reasoning: {reasoning.effort}
         models:
           - id: {modelId}
             name: {modelName}
+            reasoningEfforts:
+              none: none
+              minimal: minimal
+              low: low
+              medium: medium
+              high: high
+              xhigh: xhigh
 ```
 
 - `API_KEY_ENV` = `ROCK_` + 大写 `no`（工号本身即大写）+ `_API_KEY`（如 `ROCK_B0004_API_KEY`）。
 - **`api` 由 `checklist.wireProtocol` 映射**：`anthropic-messages` → `anthropic-messages`；`openai-responses` → `openai-responses`；`chat-completions` → `openai-completions`。
 - relay key 写进同名环境变量（启动 dsh 的同一 shell 里 export），**不落进 cordis 文件**。
 - 统一命名：provider `displayName` = `Rock/{no}`，模型 `name` = `{modelId}/{no}`。
+- **推理等级（仅当 `checklist.reasoning.enabled=true` 时写）**：provider 下加 `reasoning: {effort}`（取 `checklist.reasoning.effort`；effort 缺失则省略该行）；模型下加 `reasoningEfforts` 六档映射（档位名 = wire 值，恒为 none/minimal/low/medium/high/xhigh）。清单无 `reasoning` 或 `enabled=false` → 不写 `reasoning` 行、也不写 `reasoningEfforts`。
 
 ## 2b. 写 MCP server 配置（仅 deployMcp=true）
 
