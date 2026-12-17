@@ -298,5 +298,6 @@
 | PLAN-0300 | [PROJECT_CARD_BOT_ALIGN_PLAN.md](./PROJECT_CARD_BOT_ALIGN_PLAN.md) | 项目卡片对齐 Bot 卡片设计 + 详情页 Agent→Bot | approved |
 | PLAN-0301 | [BOT_PROJECT_PERMISSION_PLAN.md](./BOT_PROJECT_PERMISSION_PLAN.md) | 项目专属 bot 权限（工作目录 token 门禁） | done |
 | PLAN-0302 | [AGENT_MODEL_REASONING_LEVEL_PLAN.md](./AGENT_MODEL_REASONING_LEVEL_PLAN.md) | Bot 默认推理等级 + 执行器覆盖（模型 reasoning.effort 透传） | in-progress |
+| PLAN-0303 | [BOT_MCP_TOKEN_GATE_PLAN.md](./BOT_MCP_TOKEN_GATE_PLAN.md) | Bot MCP 工具调用 Token 门禁（统一 SEAGULL-BOT-AUTH + relay 登记表） | draft |
 
-**合计**： 278 个计划文档。
+**合计**： 279 个计划文档。
