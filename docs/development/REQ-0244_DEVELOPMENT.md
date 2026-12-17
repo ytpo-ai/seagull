@@ -19,19 +19,24 @@
 | Commit | 说明 |
 |--------|------|
 | `f8f2853590` | feat(rock): PLAN-0302 执行器推理等级透传（seagull-identity + rock-tasks + cloud-llm-adapter） |
+| `88235f1e31` | feat(rock): PLAN-0302 外部执行器推理等级（checklist 下发默认档） |
+| `560deaa0` | feat(rock): PLAN-0302 外部执行器推理等级（config skill 写 reasoningEfforts + 默认档） |
 
 ## 3. 实现摘要
 
-rock 端：`rock-bot-manager` 的 `BotModelInfo` 增 `reasoning`；`seagull-identity` 新增 `reasoningOf` 解析认领 bot 默认等级；`rock-tasks` 启动 bot 时把默认等级写入 `agentOptions.reasoningEffort`（enabled 时）；`cloud-llm-adapter` 声明 6 档推理等级并透传 `reasoning_effort`。执行器模型选择器改选等级即覆盖 bot 默认（依赖 DSH 原生覆盖能力）。
+rock 端两段：① thin-relay 路径——`seagull-identity` 新增 `reasoningOf` 解析认领 bot 默认等级，`rock-tasks` 启动 bot 时把默认等级写入 `agentOptions.reasoningEffort`，`cloud-llm-adapter` 声明 6 档推理等级并透传 `reasoning_effort`；② 外部执行器路径——`LlmProxyChecklist` 下发 bot 默认等级，`rock-config-dsh.md` 部署时把 `reasoningEfforts`（六档 identity 映射）+ `reasoning` 默认档写入外部执行器的 `cordis.patch.yml`。执行器模型选择器改选等级即覆盖 bot 默认（依赖 DSH 原生覆盖能力）。
 
 ## 4. 代码改动点
 
 | 文件 | 改动说明 |
 |------|----------|
-| `rock/packages/rock/rock-bot-manager/src/types.ts` | `BotModelInfo` 增 `reasoning?: { enabled; effort?; verbosity? }` |
+| `rock/packages/rock/rock-bot-manager/src/types.ts` | `BotModelInfo` 增 `reasoning`；`LlmProxyChecklist` 增 `reasoning` |
+| `rock/packages/rock/rock-bot-manager/src/proxy.ts` | `buildLlmProxyChecklist` 增 `reasoning` 参数 |
+| `rock/packages/rock/rock-bot-manager/src/index.ts` | `getLlmProxy` 从 `cloudBotRef` 读 `reasoning` 下发 |
 | `rock/packages/rock/seagull-identity/src/service.ts` | 新增 `reasoningOf(agentBotId)` |
 | `rock/packages/rock/rock-tasks/src/index.ts` | 新增 `resolveBotReasoning`；`launchSession` 设 `agentOptions.reasoningEffort` |
 | `rock/packages/rock/cloud-llm-adapter/src/adapter.ts` | 声明 6 档 `reasoning.efforts` + `defaultEffort`；三个 buildBody 透传 `reasoning_effort` |
+| `app/data/seed/skills/rock-config-dsh.md` | 写 provider 时补 `reasoningEfforts` 六档 + `reasoning` 默认档 |
 
 ## 5. 验证结果
 

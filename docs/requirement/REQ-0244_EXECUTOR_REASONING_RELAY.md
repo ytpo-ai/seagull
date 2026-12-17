@@ -10,7 +10,7 @@
 | 所属项目 | Rock |
 | Agent Name | B0008（全栈开发-Van@dev） |
 | Agent Session | session-be296251-5596-448d-84cb-19c1831b1b4c |
-| 关联 Commit | `f8f2853590` feat(rock): PLAN-0302 执行器推理等级透传（seagull-identity + rock-tasks + cloud-llm-adapter） |
+| 关联 Commit | `f8f2853590` feat(rock): 执行器推理等级透传（seagull-identity + rock-tasks + cloud-llm-adapter）；`88235f1e31` feat(rock): checklist 下发默认档；`560deaa0` feat(rock): config skill 写 reasoningEfforts |
 | 状态 | done |
 | 创建日期 | 2026-12-17 |
 | 最后更新 | 2026-12-17 |
