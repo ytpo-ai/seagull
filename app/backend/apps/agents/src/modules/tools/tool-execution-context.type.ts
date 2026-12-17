@@ -7,9 +7,13 @@ export interface ToolExecutionContext {
   taskId?: string;
   idempotencyKey?: string;
   auth?: {
-    mode?: 'agent-api-key';
+    mode?: 'agent-api-key' | 'relayed';
     /** bot key 解析出的 keyId（agent_api_keys._id）。 */
     keyId?: string;
+    /** relay 转发时 connector 的 employeeId（relayed 模式）。 */
+    employeeId?: string;
+    /** relay 转发时 connector 的 clientId（relayed 模式）。 */
+    connectorClientId?: string;
   };
   originSessionId?: string;
   actor?: {

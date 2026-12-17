@@ -89,9 +89,19 @@ export class McpService {
   ): { agentId: string; parameters: unknown; executionAuth: McpExecutionAuth } {
     return {
       agentId: auth.agentId,
-      parameters: args,
-      executionAuth: { mode: 'agent-api-key', keyId: auth.keyId },
+      parameters: this.stripBotSessionAuth(args),
+      executionAuth: auth.mode === 'relayed'
+        ? { mode: 'relayed', employeeId: auth.employeeId, connectorClientId: auth.connectorClientId }
+        : { mode: 'agent-api-key', keyId: auth.keyId },
     };
+  }
+
+  /** 剥离约定参数 `botSessionAuth`（仅 MCP 层识别，不进工具 schema/实现）。 */
+  private stripBotSessionAuth(args: unknown): unknown {
+    if (typeof args !== 'object' || args === null || Array.isArray(args)) return args;
+    const record: Record<string, unknown> = { ...(args as Record<string, unknown>) };
+    delete record.botSessionAuth;
+    return record;
   }
 
   /** 汇总鉴权上下文下的工具 id 集合（已并入 DB 全员内置工具 builtinForAllBots）。 */

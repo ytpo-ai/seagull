@@ -1,6 +1,8 @@
-import { Body, Controller, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { AgentApiKeyService } from '../agent-api-keys/agent-api-key.service';
+import { ConnectorClientService } from '../connectors/connector-client/connector-client.service';
+import { SeatClaimService } from '../connectors/seat-claim/seat-claim.service';
 import { McpService } from './mcp.service';
 import type { McpAuthContext } from './mcp.types';
 import { McpRpcError } from './mcp.types';
@@ -10,13 +12,16 @@ const AGENT_API_KEY_PREFIX = 'sk-agent-';
 /**
  * Seagull MCP 端点（REQ-0174）：`POST /api/v1/mcp`，Streamable HTTP / JSON-RPC 2.0。
  * 用 `@Res()` 直接写响应以绕过全局 ResponseInterceptor（返回原始 JSON-RPC）。
- * 鉴权只允许 bot key（`sk-agent-*`）→ `resolveAgentByKey`；project key / 内部上下文一律拒绝。
+ * 鉴权两条路径：bot key（`sk-agent-*`）→ `resolveAgentByKey`；relay 转发（`x-seagull-relayed: true` +
+ * connector key）→ 按 `x-seagull-agent-bot-id` 解析 bot（对齐 llm-proxy bot 路径鉴权）。
  */
 @Controller('v1/mcp')
 export class McpController {
   constructor(
     private readonly agentApiKeyService: AgentApiKeyService,
     private readonly mcpService: McpService,
+    private readonly connectorClientService: ConnectorClientService,
+    private readonly seatClaimService: SeatClaimService,
   ) {}
 
   @Post()
@@ -40,6 +45,10 @@ export class McpController {
     } catch (error) {
       if (error instanceof UnauthorizedException) {
         res.status(401).json({ error: { code: -32000, message: error.message } });
+        return;
+      }
+      if (error instanceof ForbiddenException) {
+        res.status(403).json({ error: { code: -32000, message: error.message } });
         return;
       }
       if (error instanceof McpRpcError) {
@@ -91,7 +100,34 @@ export class McpController {
       return { mode: 'agent-api-key', agentId: resolved.agentId, keyId: resolved.keyId };
     }
 
+    // relay 转发（D-034）：connector key 鉴权 + `x-seagull-agent-bot-id` 定位 bot，ownership 校验与 llm-proxy 一致。
+    if (String(req.headers['x-seagull-relayed'] ?? '').trim() === 'true') {
+      return this.resolveRelayedAuth(req, token);
+    }
+
     throw new UnauthorizedException('MCP requires a bot API key (sk-agent-*)');
+  }
+
+  /** Relay 转发鉴权：connector key → employee，`x-seagull-agent-bot-id` → 员工拥有的 bot。 */
+  private async resolveRelayedAuth(req: Request, connectorKey: string): Promise<McpAuthContext> {
+    const identity = connectorKey ? await this.connectorClientService.resolveClientByKey(connectorKey) : null;
+    if (!identity) {
+      throw new UnauthorizedException('Invalid connector key');
+    }
+    const agentBotId = String(req.headers['x-seagull-agent-bot-id'] ?? '').trim();
+    if (!agentBotId) {
+      throw new UnauthorizedException('Missing x-seagull-agent-bot-id');
+    }
+    const agentId = await this.seatClaimService.resolveAgentIdByIdentifier(agentBotId);
+    const ownedBotIds = await this.seatClaimService.listEmployeeBotIds(identity.employeeId);
+    if (!agentId || !ownedBotIds.includes(agentId)) {
+      throw new ForbiddenException(`Employee '${identity.employeeId}' does not own bot '${agentBotId}'`);
+    }
+    const active = await this.mcpService.isActiveAgent(agentId);
+    if (!active) {
+      throw new UnauthorizedException('Agent not found or inactive');
+    }
+    return { mode: 'relayed', agentId, employeeId: identity.employeeId, connectorClientId: identity.clientId };
   }
 
   private extractBearerToken(req: Request): string {

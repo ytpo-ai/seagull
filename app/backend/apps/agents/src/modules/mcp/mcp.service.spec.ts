@@ -94,4 +94,42 @@ describe('McpService', () => {
     expect(result.content[0].text).toBe('Tool not assigned: x');
   });
 
+  it('callTool（relayed）剥离 botSessionAuth 并传 relayed 鉴权上下文', async () => {
+    const executionService = { executeTool: jest.fn().mockResolvedValue({ toObject: () => ({ ok: 1 }) }) };
+    const service = new McpService({} as any, {} as any, executionService as any);
+
+    await service.callTool(
+      { mode: 'relayed', agentId: 'agent-1', employeeId: 'emp-a', connectorClientId: 'client-a' },
+      'builtin.x',
+      { botSessionAuth: '[SEAGULL-BOT-AUTH v1 project= bot=B0005 ts=1 sig=abc]', name: 'demo' },
+    );
+
+    expect(executionService.executeTool).toHaveBeenCalledWith(
+      'builtin.x',
+      'agent-1',
+      { name: 'demo' },
+      undefined,
+      { auth: { mode: 'relayed', employeeId: 'emp-a', connectorClientId: 'client-a' } },
+    );
+  });
+
+  it('callTool（agent-api-key）同样剥离 botSessionAuth', async () => {
+    const executionService = { executeTool: jest.fn().mockResolvedValue({ toObject: () => ({ ok: 1 }) }) };
+    const service = new McpService({} as any, {} as any, executionService as any);
+
+    await service.callTool(
+      { mode: 'agent-api-key', agentId: 'agent-1', keyId: 'k' },
+      'builtin.x',
+      { botSessionAuth: 'token', a: 1 },
+    );
+
+    expect(executionService.executeTool).toHaveBeenCalledWith(
+      'builtin.x',
+      'agent-1',
+      { a: 1 },
+      undefined,
+      { auth: { mode: 'agent-api-key', keyId: 'k' } },
+    );
+  });
+
 });

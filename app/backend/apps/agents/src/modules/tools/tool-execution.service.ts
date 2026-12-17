@@ -151,9 +151,10 @@ export class ToolExecutionService {
       throw error;
     }
   }
-  /** 工具执行只接受 bot key 解析出的 `agent-api-key` 上下文。 */
+  /** 工具执行只接受 bot key（`agent-api-key`）或 relay 转发（`relayed`）上下文。 */
   private assertBotKeyAuth(executionContext?: ToolExecutionContext): void {
     const mode = String(executionContext?.auth?.mode || '').trim().toLowerCase();
+    if (mode === 'relayed') return;
     const keyId = String(executionContext?.auth?.keyId || '').trim();
     if (mode !== 'agent-api-key' || !keyId) {
       throw new Error('Tool execution requires a bot API key (agent-api-key)');
