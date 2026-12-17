@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, isValidObjectId } from 'mongoose';
-import { resolveProviderEndpoints, WireProtocol } from '@libs/contracts';
+import { AIModel, resolveProviderEndpoints, WireProtocol } from '@libs/contracts';
 import { SeatClaim, SeatClaimDocument } from '../../../schemas/seat-claim.schema';
 import { Agent, AgentDocument } from '../../../schemas/agent.schema';
 import { AgentRole, AgentRoleDocument } from '../../../schemas/agent-role.schema';
@@ -38,6 +38,8 @@ export interface BotModelInfo {
   name?: string;
   /** Wire 协议列表（绑定渠道 endpoints 的 keys）；缺省/空表示无可用协议（如 gemini 仅出站）。 */
   supportedProtocols?: WireProtocol[];
+  /** bot 默认推理等级（`agent.model.reasoning`，缺省表示未配置）。 */
+  reasoning?: AIModel['reasoning'];
 }
 
 /** One employee's dedicated (exclusive) assistant bot, resolved for the Rock workbench. */
@@ -416,6 +418,7 @@ export class SeatClaimService {
       model: model.model,
       name: model.name,
       ...supportedProtocols === undefined ? {} : { supportedProtocols },
+      ...model.reasoning ? { reasoning: model.reasoning } : {},
     };
   }
 
