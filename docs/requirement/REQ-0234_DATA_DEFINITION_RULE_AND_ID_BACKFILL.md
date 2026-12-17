@@ -10,7 +10,6 @@
 | 所属项目 | Seagull |
 | Agent Name | lead（bot B0005 产品技术Leader） |
 | Agent Session | —（本次会话未取到 session id） |
-| 关联 Commit | `6a32fbc9 docs(plan): 新增 PLAN-0299 数据模型独立 id 字段统一计划` |
 | 状态 | done |
 | 创建日期 | 2026-12-15 |
 | 最后更新 | 2026-12-15 |

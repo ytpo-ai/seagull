@@ -11,7 +11,6 @@
 - 内部编号：2026-12-17-remove-lifescript-redirect-token-sso
 - Agent Name：lead
 - Agent Session：session-bd998f21-7f61-4ea4-ba94-be09ae39f9e7
-- 关联 Commit：`a0d7e6f7` refactor(auth): remove LifeScript/generic redirect-token SSO jump-login
 - 是否落盘（用户确认）：是（用户直接下达移除指令，按协议落盘追溯）
 
 ## 2. 问题现象

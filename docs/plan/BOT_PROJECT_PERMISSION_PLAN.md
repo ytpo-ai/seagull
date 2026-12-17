@@ -9,7 +9,6 @@
 | 所属项目 | Seagull + Rock |
 | Agent Name | dsh |
 | Agent Session | session-a707147b-6dc9-453b-ba53-87ea8833b1d3 |
-| 关联 Commit | `cb50d366` docs(plan): PLAN-0301 项目专属 bot 权限（工作目录 token 门禁） |
 | 状态 | done |
 | 优先级 | high |
 | 创建日期 | 2026-12-16 |

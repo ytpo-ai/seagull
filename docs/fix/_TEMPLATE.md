@@ -11,7 +11,6 @@
 - 内部编号：<!-- YYYY-MM-DD-<brief>（文件名即标识） -->
 - Agent Name：<!-- 当前 Agent 工具标识，用 agent-session-recording skill 获取 -->
 - Agent Session：<!-- 执行修复的 会话标识（session id），用 agent-session-recording skill 获取，必填 -->
-- 关联 Commit：<!-- fix 提交 `<hash> <subject>`，必填（commit 后回填） -->
 - 是否落盘（用户确认）：是 / 否
 
 ## 2. 问题现象

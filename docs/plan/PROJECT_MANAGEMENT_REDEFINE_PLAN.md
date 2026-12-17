@@ -14,7 +14,6 @@
 | 创建日期 | 2026-11-11 |
 | 最后更新 | 2026-12-15 |
 | Git 分支 | `PLAN-0199/refactor/project-management-ui-optimize`（enhance REQ-0237） |
-| 关联 Commit | `029e2ed1 docs(plan): PLAN-0199 enhance + REQ-0237 项目管理页 UI 优化`（REQ-0237） |
 
 ## 背景
 

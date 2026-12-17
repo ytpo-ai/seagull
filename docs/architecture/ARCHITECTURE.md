@@ -9,7 +9,7 @@
 | Agent Name | dsh |
 | Agent Session | session-67804ed4-af5b-471e-9ff7-0d2af41c76d4 |
 | 创建日期 | 2026-11-11 |
-| 最后更新 | 2026-12-06 |
+| 最后更新 | 2026-12-18 |
 
 ## 1. 定位
 
@@ -317,7 +317,45 @@ seagull/                          # 根仓库（云端）
     └── projects/                 # 项目工作区（news / onboarding / seagull）——执行目录
 ```
 
-## 10. 关联文档
+## 10. Bot 会话场景与身份能力（功能设计 plan 必读）
+
+> 🔒 **功能设计相关 plan 必读**：凡 plan 涉及 bot 会话、身份注入、工具可用性、项目/目录权限、LLM 链路改造，必须先读本节 + `docs/product/POSITIONING.md`，避免按错误的心智模型设计（如默认「选了 bot 渠道就有身份/工具」）。
+
+### 10.1 三种会话场景（A / B / C）
+
+一个 bot 的会话有且仅有三种启动方式，身份与工具可用性各不相同：
+
+| 场景 | 启动方式 | 是否有 bot 身份 | 工具是否可用 | 项目 token 要求 |
+|---|---|---|---|---|
+| **A** | Rock 派发任务（`rock-tasks.runTask` 拉起 session） | ✅ 是（`agentBotId` + `bot-{no}` 身份 skill） | ✅ 是 | 项目 bot：派发时注入 token；全局 bot：派到项目任务时注入 token（声明工作项目） |
+| **B** | 主动发起：激活 `bot-{no}` 身份 skill + 选该 bot 的 agent 渠道 | ✅ 是 | ✅ 是 | 项目 bot：身份 skill 第一步生成 token，relay 宽限 3 次 LLM 请求 |
+| **C** | 主动发起：只选该 bot 的 agent 渠道、**不激活**身份 skill | ❌ 否（纯 LLM 中转） | ❌ 否 | 项目 bot：relay 立即拒绝；全局 bot：无 token 放行 |
+
+- 身份 skill（`bot-{no}`，`perBotIdentity: true` + `deployToExecutor: true`）只在 A/B 场景存在；它既是「我是谁」的身份入口，也是 MCP 工具（`seagull-{no}`）挂载的前提。
+- C 场景没有身份 skill → 没有 bot 身份、没有工具，只是「借该 bot 的渠道走 LLM 中转」。
+
+### 10.2 全局 bot vs 项目专属 bot 能力矩阵
+
+| 归属 | 场景 A（Rock 派发） | 场景 B（身份 skill 主动发起） | 场景 C（仅渠道、无身份 skill） |
+|---|---|---|---|
+| **全局 bot**（`projectId` 空） | 可执行全局任务 + 任意项目任务；派项目任务时注入 token 声明工作项目 | 无需 token，身份 + 工具直接可用 | 放行（无身份 / 无工具的纯中转） |
+| **项目专属 bot**（`projectId` 非空） | 只能执行本项目任务（派发前归属校验，跨项目 / 全局任务拒绝）；派发时注入项目 token | 需先生成项目 token（身份 skill 默认第一步；relay 宽限 3 次 LLM 请求） | 被 relay 拒绝（`project_token_required` / `project_token_invalid`） |
+
+关键约束（详见 `docs/plan/BOT_PROJECT_PERMISSION_PLAN.md`（PLAN-0301）与 `REQ-0239~0242`）：
+
+- 项目 token = `[SEAGULL-BOT-AUTH v1 project=… bot=… ts=… sig=…]`，由项目 `botAuthKey` 派生的 HMAC-SHA256（TTL 24h、时钟容忍 ±5min）；由项目目录 `.seagull/project.json` 里的 key 生成，把「bot 能用」绑定到「会话在项目工作目录内」。
+- relay（`rock-llm-relay`）在转发前校验：项目 bot 无 token 且无身份 skill → 立即 401/403；有身份 skill → 宽限 3 次；全局 bot 无 token 放行、带 token 则校验并声明项目。
+
+### 10.3 红线：不修改 Agent 执行器逻辑
+
+> 产品定位 `docs/product/POSITIONING.md` §2.2 明确「不做」；`AGENTS.md`「功能边界」进一步收紧为强制。
+
+- **不修改 Agent 执行器代码**（DSH / Codex / OpenCode / Pi 等执行引擎本体）。
+- 所有功能只允许落在三处：**seagull 云端 + rock 本地工作台 + 执行器配置**（profile / config / skill 等部署配置）。
+- 权限 / 约束类需求先确认能否在这三处内闭环；不能闭环的回到设计层解决，**不得以「改执行器内核」作为实现方案**。
+- 典型正确落点：项目目录约束 → relay token 门禁（不碰执行器）；身份 / 工具 → 身份 skill + MCP 配置（不碰执行器）。
+
+## 11. 关联文档
 
 - 产品定位 / 认领模型：`docs/product/POSITIONING.md`、`docs/product/CONNECTOR_CLIENT_AND_GATEWAY.md`、`docs/product/DECISIONS.md`
 - 微服务迁移细节：`docs/architecture/MICROSERVICES_MIGRATION.md`

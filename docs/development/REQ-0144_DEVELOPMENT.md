@@ -50,16 +50,6 @@ Rock 端 bot 管理页补上「同步 + 模型变化提示 + 重新部署写新�
 | `tests/unify.spec.ts` | `modelId` 投影断言 |
 | `tests/llm-proxy-fields.client.spec.tsx` | checklist 补 `wireProtocol` 字段 |
 
-### 提交记录（Rock 仓库）
-
-| Commit | 内容 |
-|--------|------|
-| `f2ddc05420` | 刷新按钮 + 模型变化提示 + 重新部署写新模型 |
-| `9432f997db` | 刷新按钮改名为同步 |
-| `33e8b13cc1` | 部署协议选择 + 隐藏批量部署 |
-| `15ab950b79` | 协议选择从 SegmentedControl 改为 Pill |
-| `30c6dcc1ae` | 协议选择改为 Menu 下拉 + 同步反馈 |
-
 ## 4. 验证结果
 
 - [x] 单元测试通过（`rock-bot-manager` 10 文件、70 用例）

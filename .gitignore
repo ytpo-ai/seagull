@@ -46,3 +46,4 @@ app/playwright-report/
 app/blob-report/
 app/playwright/.cache/
 app/playwright/.auth/
+.seagull/

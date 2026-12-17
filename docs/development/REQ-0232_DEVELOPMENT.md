@@ -13,7 +13,6 @@
 | Agent Session | session-540ca4fd-098d-48c1-ac52-b28434a7a726 |
 | 开发日期 | 2026-12-14 |
 | 状态 | 后端已完成 / 前端待 PLAN-0297 跟进 |
-| 关联 Commit | `1032c839` fix(backend): relay 会话轨迹 step 号递增/回复不回退/计时补全（REQ-0232） |
 
 ## 2. 实现摘要
 

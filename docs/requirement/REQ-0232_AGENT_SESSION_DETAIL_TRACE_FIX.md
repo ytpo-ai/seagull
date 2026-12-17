@@ -10,7 +10,6 @@
 | 所属项目 | Seagull |
 | Agent Name | B0005（lead） |
 | Agent Session | session-5216f945-a6b7-47d8-8aee-f6a6ffea167c |
-| 关联 Commit | `f15c5d2e docs(plan): REQ-0232 Session 详情轨迹数据修复（relay step号/回复/计时）`；`1032c839 fix(backend): relay 会话轨迹 step 号递增/回复不回退/计时补全（REQ-0232）`；`b13ef3bd fix(frontend): derive.ts 防御（回复过滤/stepIndex 重排/轨迹瞬时标记，REQ-0232）` |
 | 状态 | draft |
 | 创建日期 | 2026-12-13 |
 | 最后更新 | 2026-12-14 |

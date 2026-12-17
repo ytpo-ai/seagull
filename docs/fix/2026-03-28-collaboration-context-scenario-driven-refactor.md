@@ -7,7 +7,6 @@
 - 负责人：AI Agent (review + 修复) / coder-van (实现)
 - 关联需求/会话：`docs/issue/TODO.md` — 优化系统提示词设计、注入时机和注入条件
 - 是否落盘（用户确认）：是
-- 关联 Commits：`e01a7cf`（主体实现）、`ff4e2fb`（review 修复 + 文档落盘）
 
 ## 2. 问题现象
 

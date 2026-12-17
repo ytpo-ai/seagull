@@ -1,6 +1,17 @@
 {
-  "version": 18,
+  "version": 19,
   "changelog": [
+    {
+      "version": 19,
+      "title": "gitignore/gitattributes 规范移入按需 skill",
+      "severity": "recommended",
+      "impact": "不升级：GIT_WORKFLOW.MD 的 .gitignore/.gitattributes 规范仍常驻文档，agent 每次读 GIT_WORKFLOW 都需加载该内容；不影响既有功能运行。",
+      "changes": [
+        "新增 seed 技能 git-ignore-attributes（.gitattributes LF/二进制标记 + 基础 .gitignore 模板，按需读取）",
+        "docs/rules/GIT_WORKFLOW.MD 移除 §6 .gitattributes / §7 .gitignore 章节",
+        "AGENTS.md 职责三改指向 git-ignore-attributes skill"
+      ]
+    },
     {
       "version": 18,
       "title": "新增 seagull-bot-token-install 技能 + 身份 skill token 步骤优化",

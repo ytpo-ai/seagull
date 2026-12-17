@@ -9,7 +9,6 @@
 | 所属项目 | Seagull |
 | Agent Name | B0005（lead） |
 | Agent Session | （待 agent-session-recording 记录） |
-| 关联 Commit | `99372b2c docs(plan): PLAN-0297 Agent Session 详情重构 plan + requirement + UI 文档` |
 | 状态 | done |
 | 优先级 | medium |
 | 创建日期 | 2026-12-13 |

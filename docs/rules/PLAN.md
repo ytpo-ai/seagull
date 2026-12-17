@@ -27,6 +27,9 @@ seagull 任务由 rock 分发 agent 执行，`plan → requirement → developme
 ### 2.2 标准流程（开始前 / 执行中 / 结束后）
 
 **开始前**：
+
+> 🔒 **功能设计必读**：先读 `docs/product/POSITIONING.md`（产品定位 + 「不做」3 条红线，尤其「不修改 Agent 执行器代码」）；涉及 bot 会话 / 身份 / 工具可用性 / 项目权限 / LLM 链路改造时，另读 `docs/architecture/ARCHITECTURE.md` §10「Bot 会话场景与身份能力」（三种会话场景 A/B/C + 全局/项目 bot 能力矩阵）。
+
 1. 读取 `docs/rules/INDEX.md`，确认文档维护规则
 2. 分配 plan 编号（见 §1：优先 `number.reserve({ kind:'plan', init:<_INDEX 下一个可用编号> })`；无工具回退 main 上 reservation），再切到 `PLAN-<NNNN>/...` plan 分支（见 `GIT_WORKFLOW.MD`）
 3. 查阅 `docs/guide/`、`docs/technical/` 获取技术上下文
@@ -40,7 +43,7 @@ seagull 任务由 rock 分发 agent 执行，`plan → requirement → developme
 9. 产品文档维护：
    - **新功能**：产出产品文档（`docs/product/`，描述如何设计到前端页面），并**询问是否生成 UI 文档**（`docs/product/ui/`）
    - **旧功能优化**：检查是否需要重新整理产品文档
-10. commit plan + requirement 文档到 `PLAN-<NNNN>/...` plan 分支；commit 后把 `<hash> <subject>` 回填到 plan / requirement 文档「基本信息」的「关联 Commit」字段
+10. commit plan + requirement 文档到 `PLAN-<NNNN>/...` plan 分支
 11. 维护 dailylog（plan / requirement 环节执行后）
 12. 「分段」模式到此为止；development 单独 session 执行，触发标准 Git workflow（主目录 checkout 回 main 后，对 plan 分支开 worktree，见 `GIT_WORKFLOW.MD`）
 
@@ -80,7 +83,7 @@ plan / requirement 的正文留在 `docs/`，`builtin.work.task.create` 的 `des
 
 - [ ] 一个 session 尽量维护一个 plan 文档（避免拆分为多个零散文档）
 - [ ] 文档文件名应稳定、可追踪，并在后续开发总结中复用同名文件名
-- [ ] 「基本信息」记录「关联 Commit」（plan / requirement 创建提交）+ `Agent Session`（必填，用 `agent-session-recording` skill 获取）
+- [ ] 「基本信息」记录 `Agent Session`（必填，用 `agent-session-recording` skill 获取）
 
 ## 6. 文件命名与模板
 
@@ -94,4 +97,3 @@ plan / requirement 的正文留在 `docs/`，`builtin.work.task.create` 的 `des
 - [ ] plan 文档「基本信息」是否已填写「内部编号」？
 - [ ] 是否已按 plan 拆解 requirement 并创建对应 `docs/requirement/` 文件？
 - [ ] 是否已在对应 feature 文档的**需求追溯表**中登记？
-- [ ] plan / requirement 文档是否已回填「关联 Commit」（`<hash> <subject>`）？

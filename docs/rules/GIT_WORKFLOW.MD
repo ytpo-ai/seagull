@@ -231,7 +231,7 @@ Plan Session (主工作目录, plan 分支)
   ▼
 Develop Session (worktree 中, 同一 plan 分支)
   │  主目录 git checkout main；git worktree add .worktrees/<brief> PLAN-<NNNN>/...
-  │  按 requirement 执行开发，commit 到 plan 分支
+  │  按 requirement 执行开发 → 落盘 development + dailylog 文档 → 统一 commit（代码+文档）到 plan 分支
   ▼
 Review Session (主工作目录, main 分支)
   │  review worktree 中的代码（git diff / git log）
@@ -252,84 +252,11 @@ Review Session (主工作目录, main 分支)
 | 紧急 hotfix | 可选，视复杂度 |
 | 多个 plan 并行 | 每个 plan 一个 worktree |
 
-### 5.3 commit 关联到文档（追溯）
+### 5.3 先落盘文档，再统一提交
 
-每个环节的 commit 必须回填到对应文档，保证「文档 ↔ commit」双向可追溯：
+- development 完成后，**先落盘 development + dailylog 文档，再统一提交代码 + 文档**到 plan 分支（一次 commit），不「先提交代码 → 再写文档 → 再提交」。
 
-| 环节 | 记录到哪 | 记录内容 |
-|---|---|---|
-| plan / requirement 创建提交 | plan / requirement 文档「基本信息」的「关联 Commit」字段 | `<hash> <subject>` |
-| development 代码提交 | development 文档「Commit 记录」表 | 每个代码 commit 的 `<hash> <subject>` + 一句话说明 |
-| fix 提交 | fix 文档「基本信息」的「关联 Commit」字段 | `<hash> <subject>` |
-
-- commit 后回填：`git log -1 --oneline`（或 `git rev-parse --short HEAD`）取 `<hash> <subject>`。
-- 一个 requirement 可能有多个代码 commit，development 文档按提交顺序列全。
 
 ---
 
-## 6. .gitattributes 规范
-
-项目根目录应配置 `.gitattributes` 确保跨平台一致性：
-
-```gitattributes
-# 文本文件强制 LF 换行
-*.ts text eol=lf
-*.tsx text eol=lf
-*.js text eol=lf
-*.jsx text eol=lf
-*.json text eol=lf
-*.md text eol=lf
-*.yml text eol=lf
-*.yaml text eol=lf
-*.css text eol=lf
-*.html text eol=lf
-*.sh text eol=lf
-
-# 显式标记二进制文件
-*.png binary
-*.jpg binary
-*.jpeg binary
-*.gif binary
-*.ico binary
-*.woff binary
-*.woff2 binary
-*.ttf binary
-*.eot binary
-```
-
----
-
-## 7. .gitignore 基础规范
-
-孵化项目的 `.gitignore` 应至少包含：
-
-```gitignore
-# 依赖
-node_modules/
-
-# 构建产物
-dist/
-build/
-
-# 环境配置
-.env
-.env.local
-.env.*.local
-
-# Worktree
-.worktrees/
-
-# IDE
-.idea/
-.vscode/
-*.swp
-*.swo
-
-# OS
-.DS_Store
-Thumbs.db
-
-# 日志
-*.log
-logs/
-```
+> `.gitattributes` / `.gitignore` 规范已移入 skill `git-ignore-attributes`，需要时按需读取。

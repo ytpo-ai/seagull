@@ -50,8 +50,3 @@ Rock「项目管理」面板项目卡片操作收敛为一个「设置」按钮�
 - [x] 受影响文件 oxlint 0 error / 0 warning。
 - [x] 卡片仅「设置」入口；部署不再抛 `rockBots/projectNotEnabled`；relay 不因 `enabled` 拒绝。
 
-## 5. Commit 记录
-
-| Commit | 说明 |
-|--------|------|
-| `6b287a07cb` | feat(rock): 项目卡片设置抽屉收敛 + 下架启用/停止/重置 + 部署默认可用 |

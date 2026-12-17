@@ -10,7 +10,6 @@
 | Agent Name | dsh |
 | Agent Session | session-662c31a5-472f-4d6d-a52f-04eddebf6eb5 |
 | 创建日期 | 2026-12-13 |
-| 关联 Commit | `9e0ed10345` refactor(rock): 工作区/数据目录锚点重构（两层解耦） |
 
 ## 2. 实现摘要
 

@@ -10,7 +10,6 @@
 | 所属项目 | Seagull |
 | Agent Name | lead（bot B0005 产品技术Leader） |
 | Agent Session | session-5c02f296-042f-48f0-96d9-c416cac03df9 |
-| 关联 Commit | `ac0cdbe3 docs(plan): PLAN-0300 项目卡片对齐 Bot 卡片 + 详情页 Agent→Bot（plan + REQ-0238）` |
 | 状态 | done |
 | 创建日期 | 2026-12-16 |
 | 最后更新 | 2026-12-16 |

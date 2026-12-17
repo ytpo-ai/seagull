@@ -11,7 +11,6 @@
 - 内部编号：2026-12-16-llm-proxy-bot-no-ownership（文件名即标识）
 - Agent Name：dsh
 - Agent Session：session-5e45f983-1297-48e3-9410-324469437c0f
-- 关联 Commit：`0adc4781 fix(backend): llm-proxy bot 端点同时接受工号 no 与内部 id`
 - 是否落盘（用户确认）：是
 
 ## 2. 问题现象

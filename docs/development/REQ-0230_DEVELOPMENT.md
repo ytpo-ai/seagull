@@ -14,17 +14,11 @@
 | 开发日期 | 2026-12-13 |
 | 状态 | 已完成 |
 
-## 2. Commit 记录
-
-| Commit | 说明 |
-|--------|------|
-| `dbf6f683` | feat(frontend): Agent Session 详情三 Tab 重构（对话/轨迹/统计） |
-
-## 3. 实现摘要
+## 2. 实现摘要
 
 将 Agent 详情页 Session 详情从「消息卡片堆叠」重构为「对话 / 轨迹 / 统计」三 Tab 视图 + 顶部汇总条，支持右侧抽屉（默认）与独立全屏页双形态。全部数据由前端从 `GET /agents/runtime/sessions/:id` 已返回的 `messages + parts` 派生（turn/step/tool 聚合、缓存命中率、汇总读数），后端零改动。
 
-## 4. 代码改动点
+## 3. 代码改动点
 
 ### 前端
 
@@ -50,20 +44,20 @@
 |------|------|
 | 无 | 后端零改动 |
 
-## 5. 验证结果
+## 4. 验证结果
 
 - [x] TypeCheck 通过（`npm run build` 内含 `tsc`，编译无错误）
 - [x] Build 通过（`npm run build`，vite 构建成功）
 - [ ] Lint 通过（前端未配置 ESLint / `lint` script，以 `tsc` 类型检查为准）
 - [ ] 功能验证通过（未跑 E2E；四态与三 Tab 逻辑已实现，待人工/集成验证）
 
-## 6. 踩坑记录
+## 5. 踩坑记录
 
 - 前端 `package.json` 无 `lint` script、无 ESLint 配置，验收中的「lint」以 `npm run build` 的 `tsc` 类型检查替代。
 - `parts` 未持久化 `toolName`，工具名展示由 `toolId`（canonical）取末段派生。
 - `step_start/step_finish` part 用于步级计时，缺失时退化用消息时间戳差值。
 
-## 7. 关联 Fix
+## 6. 关联 Fix
 
 | 日期 | 问题简述 | 文档 |
 |------|----------|------|

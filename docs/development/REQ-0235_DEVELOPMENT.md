@@ -14,17 +14,11 @@
 | 开发日期 | 2026-12-15 |
 | 状态 | 已完成 |
 
-## 2. Commit 记录
-
-| Commit | 说明 |
-|--------|------|
-| `1c1af342` | feat(db): 数据模型统一独立 id 字段（_id → id 全链路切换） |
-
-## 3. 实现摘要
+## 2. 实现摘要
 
 后端 API 响应序列化统一返回业务 `id`（UUID）而非 `_id.toString()`，并把客户端入参的查找从 ObjectId（`findById` / `{ _id }`）切换为 UUID（`findOne({ id })` / `{ id }`）。内部查询 / 聚合 / 内部更新（`$group: { _id }`、`{ _id: doc._id }`、权限 ObjectId 列表）保持不变。
 
-## 4. 代码改动点
+## 3. 代码改动点
 
 ### 后端
 
@@ -41,18 +35,18 @@
 | `app/backend/apps/channel/src/modules/channel/channel-config.service.ts` | `findOne({_id})`/`findOneAndDelete/Update({_id})`→`{ id }`；`id`/`configId` 用 `config.id` |
 | `app/backend/apps/channel/src/modules/inbound/channel-user-mapping.service.ts` | `findOneAndDelete({_id})`→`{ id }`；`id` 用 `doc.id` |
 
-## 5. 验证结果
+## 4. 验证结果
 
 - [x] TypeCheck 通过（`pnpm run build:all`）
 - [x] Lint 通过
 - [ ] 功能验证（未启动 DB 做端到端验证）
 
-## 6. 踩坑记录
+## 5. 踩坑记录
 
 - `projects.service.ts` 的 `getAccessibleProjectIds` 返回 ObjectId 列表用于 `find({ _id: { $in } })` 权限过滤，属内部逻辑，**保持 `_id` 不动**（plan §5.2 初稿建议改动，已纠正为不改）。
 - ChannelSession 的 `updateAgentSessionId({ _id: id })` 走跨服务 ObjectId 链路、非客户端接口，保持不动。
 
-## 7. 关联 Fix
+## 6. 关联 Fix
 
 | 日期 | 问题简述 | 文档 |
 |------|----------|------|

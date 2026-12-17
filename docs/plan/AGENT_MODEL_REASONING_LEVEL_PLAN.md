@@ -9,7 +9,6 @@
 | 所属项目 | Seagull + Rock |
 | Agent Name | B0008（全栈开发-Van@dev） |
 | Agent Session | session-be296251-5596-448d-84cb-19c1831b1b4c |
-| 关联 Commit | `9c598833` docs(plan): PLAN-0302 Bot 默认推理等级 + 执行器覆盖（plan + requirement）；`01d28f8d` feat(agent-bot): bot 默认推理等级；`f8f2853590` feat(rock): 执行器推理等级透传 |
 | 状态 | in-progress |
 | 优先级 | medium |
 | 创建日期 | 2026-12-17 |

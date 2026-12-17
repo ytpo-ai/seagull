@@ -9,7 +9,6 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | session-84cd816d-0671-421a-ba88-414c6a9755fd |
-| 关联 Commit | `8496b462` refactor(config): 统一 seagull 命名并整合 docker-compose 基础设施；`eb9f9766` chore(deploy): nginx 配置模板化并精简部署文档；`6bca910e` chore(docs): 部署指南改生产启动命令并清理废弃配置 |
 | 状态 | done |
 | 优先级 | medium |
 | 创建日期 | 2026-12-15 |

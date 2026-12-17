@@ -10,7 +10,6 @@
 | 所属项目 | Seagull |
 | Agent Name | B0008（全栈开发-Van@dev） |
 | Agent Session | session-be296251-5596-448d-84cb-19c1831b1b4c |
-| 关联 Commit | `01d28f8d` feat(agent-bot): PLAN-0302 bot 默认推理等级（前端选择器 + claim 下发 + llm-proxy 透传应用） |
 | 状态 | done |
 | 创建日期 | 2026-12-17 |
 | 最后更新 | 2026-12-17 |

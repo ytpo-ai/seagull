@@ -85,21 +85,6 @@
 | `app/data/official-presets.json` | 12 个官方渠道预设（连接配置 + provider + modelIds），data 驱动 |
 | `docs/technical/PROVIDER_WIRE_PROTOCOL_SUPPORT.MD` | 协议支持矩阵 + 模型类别 + 价格机制调研 |
 
-### 提交记录
-
-| Commit | 内容 |
-|--------|------|
-| `3cf037c` | 渠道多协议 endpoints + 预设默认协议 + 编辑抽屉交互 |
-| `2489b5e` | 官方渠道模型列表过时修正 |
-| `16448c2` | 千问旗舰更新为 qwen4-max |
-| `ecfe4c4` | 按 models.dev 价格缓存校正模型清单 |
-| `699da3a` | 模型库全量同步 models.dev + 废弃标记 |
-| `57f5c76` | bot 使用废弃模型提示 |
-| `a0f6ecb` | 模型选择器服务端分页/搜索 |
-| `b97d24d` | agent 模型选择器下拉限流 + 搜索 |
-| `6e1b73f` | 模型管理页服务端分页/搜索/排序 |
-| `f109c4a` | 官方渠道预设 JSON 化 + 模型跟随最新 |
-
 ## 4. 验证结果
 
 - [x] 后端 `tsc --noEmit` 通过（0 错误）

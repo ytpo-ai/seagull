@@ -14,17 +14,11 @@
 | 开发日期 | 2026-12-18 |
 | 状态 | 已完成 |
 
-## 2. Commit 记录
-
-| Commit | 说明 |
-|--------|------|
-| `01d28f8d` | feat(agent-bot): PLAN-0302 bot 默认推理等级（前端选择器 + claim 下发 + llm-proxy 透传应用） |
-
-## 3. 实现摘要
+## 2. 实现摘要
 
 seagull 云端侧：bot 编辑模型 tab 增「默认推理等级」选择器（复用 `agent.model.reasoning.effort`，档位 `none/minimal/low/medium/high/xhigh`，含「跟随模型」）；认领下发把 bot 的 `reasoning` 带进 `BotModelInfo`；llm-proxy 透传路径把 Rock 透传的扩展字段 `reasoning_effort` 转成上游各协议 reasoning 字段并删除扩展字段。
 
-## 4. 代码改动点
+## 3. 代码改动点
 
 ### 前端
 
@@ -39,7 +33,7 @@ seagull 云端侧：bot 编辑模型 tab 增「默认推理等级」选择器（
 | `app/backend/apps/agents/src/modules/connectors/seat-claim/seat-claim.service.ts` | `BotModelInfo` 增 `reasoning`；`toModelInfo` 透出 `model.reasoning` |
 | `app/backend/apps/agents/src/modules/connectors/llm-proxy/llm-proxy.service.ts` | 新增 `applyReasoningEffort`，透传路径把 `reasoning_effort` 转 chat-completions/responses 上游 reasoning 字段并删除扩展字段 |
 
-## 5. 验证结果
+## 4. 验证结果
 
 - [x] 单元测试通过（seat-claim + llm-proxy，47 passed）
 - [x] TypeScript 类型检查通过（`nest build agents`、前端 `tsc --noEmit`）

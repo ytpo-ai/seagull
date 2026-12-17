@@ -10,7 +10,6 @@
 | Agent Name | dsh |
 | Agent Session | session-1fee6edc-61ec-4641-bdb6-b6badae392c6 |
 | 创建日期 | 2026-12-13 |
-| 关联 Commit | `db4a10d8` fix(connector): relay 路径 user 轨迹重建修复（REQ-0229） |
 
 ## 2. 实现摘要
 

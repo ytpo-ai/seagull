@@ -14,17 +14,11 @@
 | 开发日期 | 2026-12-13 |
 | 状态 | 已完成 |
 
-## 2. Commit 记录
-
-| Commit | 说明 |
-|--------|------|
-| `97eb51c6` | feat(frontend): Agent 会话详情二轮 UI 优化（REQ-0231） |
-
-## 3. 实现摘要
+## 2. 实现摘要
 
 对 REQ-0230 三 Tab Session 详情做二轮 UI 优化，落地 8 点用户反馈：用户可见 `Session` 文案统一改中文「会话」；会话 ID 恢复为独立一行（全量 ID + 复制按钮）、抽屉 header 移除「详情 ID」pill；筛选区「仅看 LLM Proxy」toggle 改为「来源」下拉；汇总条去掉每项一个标签（计数/用量合并 + token 细节独立显示 + 总费用·最近活跃单独一行）；对话 Tab 用户气泡变淡并加高度限制滚动；「思考」默认折叠（新增 `ReasoningRow`，与工具一致）；LLM 回复去气泡外壳直接渲染 markdown；抽屉加宽到页面 2/3。纯前端改动，后端/API/数据库零改动。
 
-## 4. 代码改动点
+## 3. 代码改动点
 
 ### 前端
 
@@ -47,20 +41,20 @@
 |------|------|
 | 无 | 纯前端，后端/API/数据库零改动 |
 
-## 5. 验证结果
+## 4. 验证结果
 
 - [x] TypeCheck 通过（`pnpm build` 内含 `tsc`，编译无错误）
 - [x] Build 通过（`pnpm build`，vite 构建成功）
 - [ ] Lint 通过（前端未配置 ESLint / `lint` script，以 `tsc` 类型检查为准）
 - [ ] 功能验证通过（未跑 E2E；8 点 UI 改动已实现，待人工/集成验证）
 
-## 6. 踩坑记录
+## 5. 踩坑记录
 
 - 前端 `package.json` 无 `lint` script、无 ESLint 配置（仅 backend 有 `.eslintrc.cjs`），验收中的「lint」以 `pnpm build` 的 `tsc` 类型检查替代。
 - `SessionDetailPanel` 为抽屉与独立页共享面板，会话 ID 行放在面板（汇总条上方）后，独立页 header 原内联 ID 与面板重复，故一并移除独立页 header 的 ID（保留 Agent 名 + 刷新）。
 - `deriveSessionSummary` 此前已计算 `reasoningTokens` 但未写入返回对象，二轮汇总条 token 细节需要，补暴露即可。
 
-## 7. 关联 Fix
+## 6. 关联 Fix
 
 | 日期 | 问题简述 | 文档 |
 |------|----------|------|

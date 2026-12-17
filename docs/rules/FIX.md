@@ -14,7 +14,7 @@
 
 **结束后**：
 5. 修复完成后 commit + 分支收尾（见 `GIT_WORKFLOW.MD`，默认执行，无需询问）
-6. 提交后，将修复结果同步写入 fix 文档（若用户同意落盘），并回填 commit `<hash> <subject>` 到 fix 文档「关联 Commit」
+6. 提交后，将修复结果同步写入 fix 文档（若用户同意落盘）
 7. 如果 fix 关联某个 requirement，更新 requirement 文档的 fix 列表和 feature 追溯表
 8. 维护 dailylog（fix 环节执行后）
 
@@ -22,7 +22,7 @@
 
 - [ ] fix 场景需先询问是否落盘修复文档（`docs/fix/`）
 - [ ] 若用户同意落盘，修复完成后必须同步记录修复结果（现象、根因、修复动作、验证结果）
-- [ ] fix 文档「基本信息」记录「关联 Commit」（fix 提交 `<hash> <subject>`）+ `Agent Session`（必填）
+- [ ] fix 文档「基本信息」记录 `Agent Session`（必填）
 - [ ] 一个 session 尽量维护一个 fix 文档，文件名稳定、可追踪
 
 ## 3. 文件命名与模板
@@ -37,4 +37,3 @@
 - [ ] 用户同意落盘后，修复结果是否已同步写入 fix 文档（现象/根因/修复动作/验证结果）？
 - [ ] 若关联 requirement，是否已更新 requirement 的 fix 列表与 feature 追溯表？
 - [ ] 用户明确「不落盘 fix 文档」时，是否仅在回复中说明未落盘？
-- [ ] fix 文档是否已回填「关联 Commit」（`<hash> <subject>`）？

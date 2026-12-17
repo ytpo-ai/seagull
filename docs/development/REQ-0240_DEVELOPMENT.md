@@ -14,21 +14,14 @@
 | 开发日期 | 2026-12-16 |
 | 状态 | 已完成 |
 
-## 2. Commit 记录
-
-| Commit | 说明 |
-|--------|------|
-| `54a1e627` | feat(config): 项目 bot token 二进制与身份 skill token 步骤 |
-| `e407abb2` | feat(config): 新增 seagull-bot-token-install 技能并优化身份 skill token 步骤 |
-
-## 3. 实现摘要
+## 2. 实现摘要
 
 - 新增 Go 单二进制 `tools/seagull-bot-token`（仅标准库）：从 cwd 逐级向上查找 `.seagull/project.json`，校验 `schemaVersion`/`projectId`/`botAuthKey`，按 `HMAC-SHA256(botAuthKey, "<projectId>|<botNo>|<epochMs>")` 签名并输出单行 `[SEAGULL-BOT-AUTH v1 project=<projectId> bot=<no> ts=<epochMs> sig=<hex>]`；错目录/文件无效应以非 0 退出且 stderr 清晰提示，任何 stdout/stderr 都不输出 key；支持 `--version`。
 - 新增 `.github/workflows/release-bot-token.yml`：`bot-token-v*` tag 触发，构建 linux/darwin/windows × amd64/arm64 资产（Windows 为 `.exe`）并生成同名 `.sha256`，校验后发布 GitHub Releases。
 - 身份 skill 模板 `seagull-bot-identity.md` 增加 `{projectAuthSection}` 占位；`bot-identity.util.ts` 仅在 `projectId` 非空时渲染「默认第一步：生成项目 token」（含固定 release `bot-token-v1.0.0`、下载/校验/`chmod +x`、缓存路径、`--bot {no}`、原样放入会话消息、失败即停），全局 bot 渲染为空；seed manifest 版本 15 → 16 触发既有实例重灌该 skill。
 - 新增 seed 技能 `seagull-bot-token-install`（`builtinForAllBots: true` + `deployToExecutor: true`）：先检查、后安装固定 release、校验 `.sha256`、`chmod +x`/加入 PATH、缓存复用；身份 skill 的 `{projectAuthSection}` 改为「先检查工具是否存在 → 不存在按安装技能安装 → 运行 → 原样放入会话 → 失败即停」，seed manifest 版本 16 → 17。
 
-## 4. 代码改动点
+## 3. 代码改动点
 
 ### 工具 / CI
 
@@ -56,7 +49,7 @@
 |------|------|
 | — | 无 |
 
-## 5. 验证结果
+## 4. 验证结果
 
 - [x] Go 单元测试通过：`go test ./...`（9 用例）；`go vet ./...`、`gofmt -l .` 无输出；`CGO_ENABLED=0 go build` 成功并可执行
 - [x] 后端单元测试通过：`bot-identity.util.spec.ts`（9 用例，含项目/全局 bot 渲染差异）
@@ -68,12 +61,12 @@
   - 全量 `tsc --noEmit` 仅报已有的 `mcp-client.controller.ts` TS4053（未改文件、与本次无关）。
   - GitHub Releases 资产需推送 `bot-token-v*` tag 后由 Actions 实际产出（本地无法触发）；workflow 已做静态语法校验。
 
-## 6. 踩坑记录
+## 5. 踩坑记录
 
 - 本机 Go 默认 build cache 位于 `~/Library/Caches/go-build`，在 workspace-write 沙箱下不可写；测试时以 `GOCACHE=/tmp/...` 规避。
 - 身份 skill 的 `{projectAuthSection}` 由 `renderPlaceholders` 在最后统一替换，section 内部直接用已解析的 `no`，避免占位符二次替换。
 
-## 7. 关联 Fix
+## 6. 关联 Fix
 
 | 日期 | 问题简述 | 文档 |
 |------|----------|------|

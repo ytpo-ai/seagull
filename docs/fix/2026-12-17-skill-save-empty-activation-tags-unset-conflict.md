@@ -11,7 +11,6 @@
 - 内部编号：2026-12-17-skill-save-empty-activation-tags-unset-conflict
 - Agent Name：dsh
 - Agent Session：session-2b291805-477b-4dfc-931f-874d5b752100
-- 关联 Commit：1ebc7525 fix(backend): skill 保存空 activationTags/projectId/promptTemplateRef 时 $set 与 $unset 路径冲突导致 500
 - 是否落盘（用户确认）：是
 
 ## 2. 问题现象
