@@ -10,7 +10,7 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | session-f70edeac-fcce-4a78-a8aa-7d460040d76f |
-| 关联 Commit | （commit 后回填） |
+| 关联 Commit | be1a1781 docs(plan): PLAN-0303 Bot MCP 工具调用 Token 门禁（plan + requirement） |
 | 状态 | draft |
 | 创建日期 | 2026-12-18 |
 | 最后更新 | 2026-12-18 |
