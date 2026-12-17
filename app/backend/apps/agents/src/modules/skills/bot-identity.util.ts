@@ -1,7 +1,7 @@
 /**
  * 每 bot 身份 skill（`bot-{no}`，展示名 `Bot-{no}`）渲染工具：把带占位符的模板按 bot 数据实例化。
  * 占位符：`{no}` `{noLower}` `{name}` `{roleCode}` `{projectId}` `{projectSlug}` `{tools}` `{skills}` `{skillName}`
- * `{projectAuthSection}`（仅项目 bot 渲染 token 步骤，全局 bot 为空）。
+ * `{projectAuthSection}`（渲染 bot 身份 token 步骤 + 「调用工具带 `botSessionAuth`」指令，项目/全局 bot 均渲染）。
  */
 
 import { createHash } from 'node:crypto';
@@ -131,22 +131,26 @@ function renderPlaceholders(template: string, data: BotIdentityData): string {
 }
 
 /**
- * 项目 bot 的「默认先生成 token」步骤；全局 bot（无 projectId）返回空串，
- * 这样模板里 `{projectAuthSection}` 占位渲染后不出现任何 token 文案。
+ * 身份 skill 的「默认先生成 token」步骤：项目 bot 在项目目录内、全局 bot 在任意目录，
+ * 用 `seagull-bot-token` 生成 `[SEAGULL-BOT-AUTH v1 ...]` 标记并放入会话上下文，
+ * 再说明调用工具时在 `arguments` 带 `botSessionAuth`（relay 据此放行 `tools/call`）。
  */
 function buildProjectAuthSection(data: BotIdentityData): string {
-  if (!String(data.projectId || '').trim()) return '';
   const no = String(data.no || '').trim();
+  const isProjectBot = String(data.projectId || '').trim().length > 0;
+  const locationStep = isProjectBot
+    ? `3. 在**项目工作目录**（存在 \`.seagull/project.json\` 的目录或其子目录）运行：\`seagull-bot-token --bot ${no}\`。成功时 stdout 只有一行 \`[SEAGULL-BOT-AUTH v1 project=<projectId> bot=${no} ts=... sig=...]\`；不要打印、回显或记录任何 key。`
+    : `3. 在任意目录运行：\`seagull-bot-token --bot ${no}\`。成功时 stdout 只有一行 \`[SEAGULL-BOT-AUTH v1 project= bot=${no} ts=... sig=...]\`（全局 bot，\`project=\` 为空）；不要打印、回显或记录任何 key。`;
   return [
-    '## 默认第一步：生成项目 token（仅项目 bot）',
+    '## 默认第一步：生成 bot 身份 token',
     '',
-    '> 本项目已启用（存在 `.seagull/project.json`）。开始任何任务前，先生成项目 token 标记并放入会话上下文；失败即停止，不要跳过本步骤。',
+    '> 开始任何任务前，先生成 bot 身份 token 标记并放入会话上下文；失败即停止，不要跳过本步骤。',
     '',
     '1. 先检查工具是否存在：运行 `seagull-bot-token --version`（或 `command -v seagull-bot-token`）；存在且返回正常 → 直接进入第 3 步。',
     `2. 工具不存在 → 激活 \`seagull-bot-token-install\` 技能（全员内置、已部署到执行器），按其步骤下载固定 release \`${BOT_TOKEN_RELEASE_TAG}\`、校验 \`.sha256\`、\`chmod +x\`/加入 PATH 后安装；安装失败即停止并向用户报告。`,
-    `3. 在项目工作目录（或任意子目录）运行：\`seagull-bot-token --bot ${no}\`。成功时 stdout 只有一行 \`[SEAGULL-BOT-AUTH v1 project=... bot=${no} ts=... sig=...]\`；不要打印、回显或记录项目 key。`,
+    locationStep,
     '4. 把该整行标记**原样**写入本次会话的消息文本（例如你的首条回复），不要改写、拆行、省略或重复伪造。',
-    '5. 命令非 0 退出（找不到 `.seagull/project.json`、项目未启用、校验失败等）即视为当前目录不可用：立即停止任务并向用户报告错误，不要继续执行。',
+    '5. 调用 MCP 工具时，在 `arguments` 里带上 `botSessionAuth` 字段，值就是上面生成的整行标记（relay 据此放行 `tools/call`）。',
   ].join('\n');
 }
 
