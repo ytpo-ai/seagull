@@ -314,6 +314,7 @@ export class LlmProxyService {
 
     // 三种 wire 协议都是顶层 model 字段：把路由后的上游模型名写回原始请求体。
     body.model = model.model;
+    this.applyReasoningEffort(protocol, body);
 
     return {
       agent,
@@ -326,6 +327,19 @@ export class LlmProxyService {
       protocol,
       ...provenance === undefined ? {} : { provenance },
     };
+  }
+
+  /** 把 Rock 透传的 seagull 扩展字段 `reasoning_effort` 转成各协议的上游 reasoning 字段，并删除扩展字段避免泄漏。 */
+  private applyReasoningEffort(protocol: WireProtocol, body: Record<string, unknown>): void {
+    const effort = body.reasoning_effort;
+    delete body.reasoning_effort;
+    if (typeof effort !== 'string' || effort.length === 0) return;
+    if (protocol === 'chat-completions') {
+      body.reasoning = { enabled: true, effort, verbosity: 'medium' };
+    } else if (protocol === 'openai-responses') {
+      body.reasoning = { effort };
+    }
+    // anthropic-messages 原生走 thinking.budget_tokens（数值），effort 无法无损映射，v1 不注入。
   }
 
   /** 直通路径的会话确保（REQ-0111/0128）。REQ-0228：`relaySource==='llm-relay'` 时重建 user 轨迹并返回本轮 turn；其余路径消息由 connector-event 重建，不在此落。 */

@@ -2,7 +2,7 @@ import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { SeatClaimService } from './seat-claim.service';
 
 type Rec = { agentBotId: string; employeeId: string; claimedAt: string };
-type AgentRec = { id: string; no?: string; name: string; roleId: string; model?: { provider: string; model: string; name: string; providerId?: string }; projectId?: string };
+type AgentRec = { id: string; no?: string; name: string; roleId: string; model?: { provider: string; model: string; name: string; providerId?: string; reasoning?: { enabled: boolean; effort?: string; verbosity?: string } }; projectId?: string };
 type RoleRec = { id: string; name: string };
 type ProviderRec = { _id: string; id?: string; name: string; presetKey?: string; type: string; baseUrl: string; endpoints?: Record<string, { baseUrl: string }> };
 
@@ -235,6 +235,25 @@ describe('SeatClaimService', () => {
       model: { provider: 'deepseek', model: 'deepseek-chat', name: 'DeepSeek-V3' },
       projectId: 'proj-a',
     });
+  });
+
+  it('listByEmployee：附带 bot 默认推理等级', async () => {
+    const { service, agents } = buildService();
+    agents.set('bot-1', {
+      id: 'bot-1',
+      name: '前端开发助手',
+      roleId: 'role-frontend',
+      model: {
+        provider: 'deepseek',
+        model: 'deepseek-chat',
+        name: 'DeepSeek-V3',
+        reasoning: { enabled: true, effort: 'high', verbosity: 'medium' },
+      },
+    });
+
+    await service.claim('bot-1', 'emp-a');
+    const claims = await service.listByEmployee('emp-a');
+    expect(claims[0].model?.reasoning).toEqual({ enabled: true, effort: 'high', verbosity: 'medium' });
   });
 
   it('listByEmployee：模型绑定渠道时附带支持的 wire 协议（endpoints keys）', async () => {

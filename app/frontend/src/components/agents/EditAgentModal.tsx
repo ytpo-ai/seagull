@@ -28,6 +28,9 @@ import {
   normalizeTier,
 } from './utils';
 
+/** 模型推理等级档位（与 `AIModel.reasoning.effort` 对齐）。 */
+const REASONING_EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh'] as const;
+
 const arraysEqual = (a: string[] = [], b: string[] = []) => {
   if (a.length !== b.length) return false;
   const sortedA = [...a].sort();
@@ -57,6 +60,9 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
 
   const [activeTab, setActiveTab] = useState<'basic' | 'model' | 'tools' | 'skills'>('basic');
   const [selectedModelId, setSelectedModelId] = useState(agent.model?.id || '');
+  const [reasoningEffort, setReasoningEffort] = useState<string>(
+    agent.model?.reasoning?.enabled && agent.model?.reasoning?.effort ? agent.model.reasoning.effort : '',
+  );
   const [modelSearchKeyword, setModelSearchKeyword] = useState('');
   const [selectedProviderId, setSelectedProviderId] = useState((agent.model as any)?.providerId || '');
   const [selectedApiKeyId, setSelectedApiKeyId] = useState(agent.apiKeyId || '');
@@ -193,6 +199,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   const hasChanges =
     selectedModelId !== (agent.model?.id || '') ||
     selectedProviderId !== ((agent.model as any)?.providerId || '') ||
+    reasoningEffort !== (agent.model?.reasoning?.enabled ? agent.model.reasoning.effort || '' : '') ||
     selectedApiKeyId !== (agent.apiKeyId || '') ||
     projectId !== (agent.projectId || '') ||
     !arraysEqual(selectedTools, agent.tools || []) ||
@@ -274,11 +281,20 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
     }
     const selectedAllowedTools = selectedTools.filter((toolId) => allowedToolIds.has(toolId));
 
+    const model = {
+      ...selectedModel,
+      ...(selectedProviderId ? { providerId: selectedProviderId } : {}),
+    };
+    if (reasoningEffort) {
+      model.reasoning = {
+        enabled: true,
+        effort: reasoningEffort as NonNullable<AIModel['reasoning']>['effort'],
+        ...(selectedModel.reasoning?.verbosity ? { verbosity: selectedModel.reasoning.verbosity } : {}),
+      };
+    }
+
     onSave({
-      model: {
-        ...selectedModel,
-        ...(selectedProviderId ? { providerId: selectedProviderId } : {}),
-      },
+      model,
       apiKeyId: selectedApiKeyId || undefined,
       projectId: projectId.trim(),
       tools: selectedAllowedTools,
@@ -492,6 +508,29 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
                   当前没有已配置 API Key 的供应商可用，请先在 API Key 管理中启用供应商密钥。
                 </p>
               )}
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-2">默认推理等级</label>
+              <select
+                value={reasoningEffort}
+                onChange={(e) => {
+                  setReasoningEffort(e.target.value);
+                  setTestResult(null);
+                  setStreamingResponse('');
+                }}
+                className="block w-full border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+              >
+                <option value="">跟随模型（使用模型库默认）</option>
+                {REASONING_EFFORTS.map((effort) => (
+                  <option key={effort} value={effort}>
+                    {effort}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-muted-foreground">
+                覆盖该 bot 所选模型的默认推理档位；「跟随模型」时沿用模型库自身的 reasoning 配置。
+              </p>
             </div>
 
             {selectedModel && (

@@ -1,0 +1,39 @@
+# Development: REQ-0244_DEVELOPMENT
+
+## 1. 基本信息
+
+| 字段 | 值 |
+|------|-----|
+| 文档编号 | REQ-0244_DEVELOPMENT |
+| 关联 Requirement | [REQ-0244](../requirement/REQ-0244_EXECUTOR_REASONING_RELAY.md) |
+| 所属 Feature | [AGENT_BOT](../feature/AGENT_BOT.md) |
+| 所属 Plan | [AGENT_MODEL_REASONING_LEVEL_PLAN](../plan/AGENT_MODEL_REASONING_LEVEL_PLAN.md) |
+| 所属项目 | Rock |
+| Agent Name | B0008（全栈开发-Van@dev） |
+| Agent Session | session-be296251-5596-448d-84cb-19c1831b1b4c |
+| 开发日期 | 2026-12-18 |
+| 状态 | 已完成 |
+
+## 2. Commit 记录
+
+| Commit | 说明 |
+|--------|------|
+| `f8f2853590` | feat(rock): PLAN-0302 执行器推理等级透传（seagull-identity + rock-tasks + cloud-llm-adapter） |
+
+## 3. 实现摘要
+
+rock 端：`rock-bot-manager` 的 `BotModelInfo` 增 `reasoning`；`seagull-identity` 新增 `reasoningOf` 解析认领 bot 默认等级；`rock-tasks` 启动 bot 时把默认等级写入 `agentOptions.reasoningEffort`（enabled 时）；`cloud-llm-adapter` 声明 6 档推理等级并透传 `reasoning_effort`。执行器模型选择器改选等级即覆盖 bot 默认（依赖 DSH 原生覆盖能力）。
+
+## 4. 代码改动点
+
+| 文件 | 改动说明 |
+|------|----------|
+| `rock/packages/rock/rock-bot-manager/src/types.ts` | `BotModelInfo` 增 `reasoning?: { enabled; effort?; verbosity? }` |
+| `rock/packages/rock/seagull-identity/src/service.ts` | 新增 `reasoningOf(agentBotId)` |
+| `rock/packages/rock/rock-tasks/src/index.ts` | 新增 `resolveBotReasoning`；`launchSession` 设 `agentOptions.reasoningEffort` |
+| `rock/packages/rock/cloud-llm-adapter/src/adapter.ts` | 声明 6 档 `reasoning.efforts` + `defaultEffort`；三个 buildBody 透传 `reasoning_effort` |
+
+## 5. 验证结果
+
+- [x] 单元测试通过（cloud-llm-adapter + seagull-identity + rock-tasks，69 passed）
+- [x] TypeScript 类型检查通过（`pnpm run typecheck`，5 gates passed）
