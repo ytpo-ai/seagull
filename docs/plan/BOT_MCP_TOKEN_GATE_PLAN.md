@@ -7,7 +7,7 @@
 | 内部编号 | PLAN-0303 |
 | 所属 Feature | [AGENT_BOT](../feature/AGENT_BOT.md) |
 | 所属项目 | Seagull + Rock |
-| Agent Name | dsh |
+| Agent Name | B0008（全栈开发-Van@dev） |
 | Agent Session | session-f70edeac-fcce-4a78-a8aa-7d460040d76f |
 | 关联 Commit | be1a1781 docs(plan): PLAN-0303 Bot MCP 工具调用 Token 门禁（plan + requirement） |
 | 状态 | draft |
