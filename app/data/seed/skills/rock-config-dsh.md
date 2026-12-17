@@ -96,8 +96,9 @@ dsh 用 `@deepseek-ai/dsh-mcp-client` 挂外部 MCP server。在同一个 `cordi
 ```
 
 - `{no}` = checklist.no（工号）；`{mcpUrl}` = checklist.mcp.mcpUrl。
-- `{MCP_KEY_ENV}` = `ROCK_` + 大写 `no` + `_MCP_KEY`（如 `ROCK_B0004_MCP_KEY`）；bot key（`checklist.mcp.mcpApiKey`）写进同名环境变量（与 relay key 同一 shell / ecosystem env）。
+- `{MCP_KEY_ENV}` = `ROCK_` + 大写 `no` + `_MCP_KEY`（如 `ROCK_B0004_MCP_KEY`）；relay key（`checklist.mcp.mcpApiKey`）写进同名环境变量（与 relay key 同一 shell / ecosystem env）。
 - 工具名对外呈现为 `mcp__seagull-{no}__<tool>`。
+- MCP 经 relay（`/v1/bots/{no}/mcp`）转发到 seagull，relay 按 `botSessionAuth` 放行 `tools/call`；agent 调用工具需在 `arguments` 带 `botSessionAuth`（由身份 skill `bot-{no}` 生成并写入会话上下文）。
 
 ## 3. 重启 dsh + 收集新 token（关键）
 

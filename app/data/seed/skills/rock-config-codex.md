@@ -76,7 +76,8 @@ http_headers = { Authorization = "Bearer {mcpApiKey}" }
 ```
 
 - `{no}` = checklist.no（工号）；`{mcpUrl}` = checklist.mcp.mcpUrl；`{mcpApiKey}` = checklist.mcp.mcpApiKey。
-- codex remote MCP 用 `url` + `http_headers`（字面 header，bot key 明文落盘）；若确认 codex 版本支持 `env_http_headers` / `bearer_token_env_var`，可改 env 引用（变量名 `ROCK_<工号>_MCP_KEY`，key 写进该环境变量）。
+- codex remote MCP 用 `url` + `http_headers`（字面 header，relay key 明文落盘）；若确认 codex 版本支持 `env_http_headers` / `bearer_token_env_var`，可改 env 引用（变量名 `ROCK_<工号>_MCP_KEY`，key 写进该环境变量）。
+- MCP 经 relay（`/v1/bots/{no}/mcp`）转发到 seagull，relay 按 `botSessionAuth` 放行 `tools/call`；agent 调用工具需在 `arguments` 带 `botSessionAuth`（由身份 skill `bot-{no}` 生成并写入会话上下文）。
 
 ## 3. 重启 codex daemon
 

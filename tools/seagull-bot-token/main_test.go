@@ -2,6 +2,9 @@ package main
 
 import (
 	"bytes"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -101,20 +104,44 @@ func TestRunsFromNestedDirectoryAndPrintsOnlyMarker(t *testing.T) {
 	}
 }
 
-func TestFailsOutsideProjectWithoutLeakingKey(t *testing.T) {
+func TestGlobalBotFallbackWithoutProjectFile(t *testing.T) {
 	root := t.TempDir()
 	withWorkingDir(t, root)
 
 	var stdout, stderr bytes.Buffer
 	code := run([]string{"--bot", "B0005"}, &stdout, &stderr)
-	if code == 0 {
-		t.Fatal("expected non-zero exit outside a project directory")
+	if code != 0 {
+		t.Fatalf("exit code = %d, stderr = %s", code, stderr.String())
 	}
-	if stdout.Len() != 0 {
-		t.Fatalf("expected empty stdout, got %q", stdout.String())
+	if stderr.Len() != 0 {
+		t.Fatalf("expected empty stderr, got %q", stderr.String())
 	}
-	if stderr.Len() == 0 {
-		t.Fatal("expected a clear stderr message")
+	lines := strings.Split(strings.TrimSuffix(stdout.String(), "\n"), "\n")
+	if len(lines) != 1 {
+		t.Fatalf("expected exactly one stdout line, got %q", stdout.String())
+	}
+	globalPattern := `^\[SEAGULL-BOT-AUTH v1 project= bot=B0005 ts=\d+ sig=[0-9a-f]{64}\]$`
+	if !regexp.MustCompile(globalPattern).MatchString(lines[0]) {
+		t.Fatalf("unexpected global marker: %q", lines[0])
+	}
+	if strings.Contains(stdout.String(), "sk-proj-") {
+		t.Fatal("stdout must never contain the default key")
+	}
+}
+
+func TestGlobalBotMarkerSignatureUsesDefaultKey(t *testing.T) {
+	project := projectFile{SchemaVersion: supportedSchemaVersion, ProjectID: "", BotAuthKey: defaultGlobalBotAuthKey}
+	const ts = int64(1700000000123)
+	marker, err := buildMarker(project, "B0005", time.UnixMilli(ts))
+	if err != nil {
+		t.Fatalf("buildMarker: %v", err)
+	}
+	mac := hmac.New(sha256.New, []byte(defaultGlobalBotAuthKey))
+	_, _ = mac.Write([]byte("|B0005|1700000000123"))
+	want := hex.EncodeToString(mac.Sum(nil))
+	wantMarker := "[SEAGULL-BOT-AUTH v1 project= bot=B0005 ts=1700000000123 sig=" + want + "]"
+	if marker != wantMarker {
+		t.Fatalf("marker mismatch:\n got: %s\nwant: %s", marker, wantMarker)
 	}
 }
 

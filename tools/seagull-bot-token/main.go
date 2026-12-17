@@ -1,5 +1,4 @@
-// Command seagull-bot-token prints a project-scoped bot auth marker for the
-// current project directory.
+// Command seagull-bot-token prints a bot auth marker for the current directory.
 //
 // The tool walks up from the current working directory to find
 // .seagull/project.json (written by Rock when a project is enabled), signs
@@ -7,6 +6,12 @@
 // HMAC-SHA256, and writes exactly one marker line to stdout:
 //
 //	[SEAGULL-BOT-AUTH v1 project=<projectId> bot=<no> ts=<epochMs> sig=<hex>]
+//
+// When no .seagull/project.json exists (a global bot outside any project
+// directory), it signs the same payload with a fixed default key and an empty
+// project id, so the marker still proves bot identity for the relay gate:
+//
+//	[SEAGULL-BOT-AUTH v1 project= bot=<no> ts=<epochMs> sig=<hex>]
 //
 // The project key is never printed, including on errors.
 package main
@@ -35,6 +40,14 @@ const (
 	projectDirName         = ".seagull"
 	projectFileName        = "project.json"
 )
+
+// defaultGlobalBotAuthKey is the fallback HMAC key for a global bot with no
+// project file: a `sk-proj-` prefix followed by 64 zeroes (shared with the
+// rock-llm-relay verifier).
+var defaultGlobalBotAuthKey = "sk-proj-" + strings.Repeat("0", 64)
+
+// errNoProjectFile reports that no .seagull/project.json was found up the tree.
+var errNoProjectFile = errors.New("no .seagull/project.json found")
 
 // version is overridden at build time with:
 //
@@ -96,12 +109,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "%s: cannot determine the current directory\n", binaryName)
 		return 1
 	}
-	path, err := findProjectFile(cwd)
-	if err != nil {
-		fmt.Fprintf(stderr, "%s: %s\n", binaryName, err)
-		return 1
-	}
-	project, err := loadProjectFile(path)
+	project, err := resolveProjectFile(cwd)
 	if err != nil {
 		fmt.Fprintf(stderr, "%s: %s\n", binaryName, err)
 		return 1
@@ -113,6 +121,19 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprintln(stdout, marker)
 	return 0
+}
+
+// resolveProjectFile loads the project secret file, or falls back to a global
+// default (empty project id + fixed key) when no project file exists.
+func resolveProjectFile(startDir string) (projectFile, error) {
+	path, err := findProjectFile(startDir)
+	if err == nil {
+		return loadProjectFile(path)
+	}
+	if errors.Is(err, errNoProjectFile) {
+		return projectFile{SchemaVersion: supportedSchemaVersion, BotAuthKey: defaultGlobalBotAuthKey}, nil
+	}
+	return projectFile{}, err
 }
 
 // findProjectFile walks up from startDir looking for .seagull/project.json.
@@ -132,7 +153,7 @@ func findProjectFile(startDir string) (string, error) {
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
-			return "", errors.New("no .seagull/project.json found in the current directory or any parent; run inside a project enabled in Rock")
+			return "", errNoProjectFile
 		}
 		dir = parent
 	}
@@ -169,7 +190,7 @@ func loadProjectFile(path string) (projectFile, error) {
 
 // buildMarker returns the [SEAGULL-BOT-AUTH v1 ...] marker line.
 func buildMarker(project projectFile, botNo string, now time.Time) (string, error) {
-	if !projectIDPattern.MatchString(project.ProjectID) {
+	if project.ProjectID != "" && !projectIDPattern.MatchString(project.ProjectID) {
 		return "", errors.New("invalid projectId")
 	}
 	if !botNoPattern.MatchString(botNo) {

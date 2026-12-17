@@ -102,7 +102,8 @@ metadata:
 ```
 
 - `{no}` = checklist.no（工号）；`{mcpUrl}` = checklist.mcp.mcpUrl；`{mcpApiKey}` = checklist.mcp.mcpApiKey。
-- opencode 无官方 env 引用机制时，bot key 明文落进 `opencode.json`（风险已提示）；若确认支持 `{env:VAR}` 插值，可改 `"Authorization": "Bearer {env:ROCK_<工号>_MCP_KEY}"` 并把 key 写进该环境变量。
+- opencode 无官方 env 引用机制时，relay key 明文落进 `opencode.json`（风险已提示）；若确认支持 `{env:VAR}` 插值，可改 `"Authorization": "Bearer {env:ROCK_<工号>_MCP_KEY}"` 并把 key 写进该环境变量。
+- MCP 经 relay（`/v1/bots/{no}/mcp`）转发到 seagull，relay 按 `botSessionAuth` 放行 `tools/call`；agent 调用工具需在 `arguments` 带 `botSessionAuth`（由身份 skill `bot-{no}` 生成并写入会话上下文）。
 
 ## 3. 重启 opencode
 
