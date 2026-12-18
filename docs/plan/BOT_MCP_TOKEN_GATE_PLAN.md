@@ -80,6 +80,7 @@
 | REQ-0246 | Seagull MCP relayed 鉴权 + botSessionAuth 剥离 + 身份 skill 文案 | [链接](../requirement/REQ-0246_SEAGULL_MCP_RELAYED_AUTH.md) | done |
 | REQ-0247 | 显式 MCP 注册 + token 会话 id 绑定 + relay-session-info 索引（LLM 会话头/项目合规免扫 marker） | [链接](../requirement/REQ-0247_EXPLICIT_TOKEN_REGISTER_SESSION_INFO.md) | done |
 | REQ-0248 | Rock 自持源码 + 预编译 bin，workspace 建立时按 OS 复制到 ~/.cache（外部 agent 开箱可用） | [链接](../requirement/REQ-0248_TOKEN_BINARY_PROVISION.md) | done |
+| REQ-0249 | 修正 REQ-0248：install 移到部署 check-then-install + 身份 skill 绝对路径 | [链接](../requirement/REQ-0249_BOT_TOKEN_INSTALL_DEPLOY_ABSOLUTE_PATH.md) | draft |
 
 ## 7. 关键影响点
 
@@ -147,3 +148,15 @@
 | `tools/seagull-bot-token/`（根仓，删除） | 迁出后的 Go 源码 + `dist/` 删除 | 根仓不再有该工具 |
 | `.github/workflows/release-bot-token.yml`（删除/停用） | 退役 GitHub Releases 下载路径 | 不再依赖下载 |
 | `app/backend/apps/agents/src/modules/skills/bot-identity.util.ts` | 去掉 `BOT_TOKEN_RELEASE_TAG` pin；身份 skill 第 2 步「激活 seagull-bot-token-install」保留兜底 | 身份 skill 文案无 release pin |
+
+## 12. Fix：install 移到部署 check-then-install + 身份 skill 绝对路径（REQ-0249）
+
+> REQ-0249 修正 REQ-0248 两处：install 从 rock-workspace（onboarding）移到 bot 部署过程（check-then-install）；身份 skill 用绝对路径调用（DSH bot 会话 `bash -c` 非交互非 login，不做 PATH 注入）。
+
+### 12.1 文件级实施指导
+
+| 文件 | 改动要点 | 验收点 |
+|---|---|---|
+| `app/data/seed/skills/rock-config-{dsh,codex,opencode}.md` | 加 check-then-install：`test -x ~/.cache/seagull/bin/seagull-bot-token`，缺失则按 OS 从 rock exec_tools bin 复制 | 部署后 `~/.cache/seagull/bin/seagull-bot-token` 可执行 |
+| `app/backend/apps/agents/src/modules/skills/bot-identity.util.ts` | 绝对路径调用 `~/.cache/seagull/bin/seagull-bot-token`（Windows `%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe`），去掉 `command -v`/裸名 | 身份 skill 文案绝对路径 |
+| `rock/packages/rock/rock-workspace/src/service.ts` | 移除「复制到缓存」步骤（回归初始化职责） | rock-workspace 不再复制 bin |
