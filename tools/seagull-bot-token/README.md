@@ -8,16 +8,18 @@
 
 ```bash
 cd <项目工作目录>            # 任意子目录也可以，会向上查找
-seagull-bot-token --bot B0005
+seagull-bot-token --bot B0005                 # 不绑定会话
+seagull-bot-token --bot B0005 --session-id <agentSessionId>   # 绑定会话 id（可选）
 ```
 
 成功时 stdout 只输出一行：
 
 ```text
-[SEAGULL-BOT-AUTH v1 project=<projectId> bot=<no> ts=<epochMs> sig=<hex>]
+[SEAGULL-BOT-AUTH v1 project=<projectId> bot=<no> agentSessionId=<sessionId> ts=<epochMs> sig=<hex>]
 ```
 
-- `sig = hex(HMAC-SHA256(botAuthKey, "<projectId>|<botNo>|<epochMs>"))`（小写 hex）。
+- `sig = hex(HMAC-SHA256(botAuthKey, "<projectId>|<botNo>|<sessionId>|<epochMs>"))`（小写 hex）；`sessionId` 缺省为空，负载中对应段为空。
+- `--session-id` 用于把当前 Agent 会话 id（由 `agent-session-recording` 取）绑定进 token，供 relay 写入会话信息表并回填 `x-session-id` 头；不传时 `agentSessionId=` 为空。
 - TTL 24h，时钟容忍 ±5min（校验端策略）。
 - 找不到 `.seagull/project.json`、文件无效、缺少 `projectId`/`botAuthKey`、未启用或参数错误时以非 0 退出，错误写到 stderr。
 - 任何输出（stdout/stderr）都不会打印 `botAuthKey`。

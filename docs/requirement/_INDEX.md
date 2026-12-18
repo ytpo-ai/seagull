@@ -266,5 +266,6 @@
 | REQ-0244 | AGENT_BOT | [rock 执行器推理等级透传与覆盖（seagull-identity + rock-tasks + cloud-llm-adapter）](./REQ-0244_EXECUTOR_REASONING_RELAY.md) | done | [REQ-0244_DEVELOPMENT](../development/REQ-0244_DEVELOPMENT.md) | [AGENT_MODEL_REASONING_LEVEL_PLAN](../plan/AGENT_MODEL_REASONING_LEVEL_PLAN.md) |
 | REQ-0245 | AGENT_BOT | [Rock relay MCP token 门禁（转发 + 验签/查登记表 + 落盘 + token 生成默认 key + 专属停会话 + 部署配置）](./REQ-0245_RELAY_MCP_TOKEN_GATE.md) | done | [REQ-0245_DEVELOPMENT](../development/REQ-0245_DEVELOPMENT.md) | [BOT_MCP_TOKEN_GATE_PLAN](../plan/BOT_MCP_TOKEN_GATE_PLAN.md) |
 | REQ-0246 | AGENT_BOT | [Seagull MCP relayed 鉴权 + botSessionAuth 剥离 + 身份 skill 文案](./REQ-0246_SEAGULL_MCP_RELAYED_AUTH.md) | done | [REQ-0246_DEVELOPMENT](../development/REQ-0246_DEVELOPMENT.md) | [BOT_MCP_TOKEN_GATE_PLAN](../plan/BOT_MCP_TOKEN_GATE_PLAN.md) |
+| REQ-0247 | AGENT_BOT | [显式 MCP 注册 + token 会话 id 绑定 + relay-session-info 索引](./REQ-0247_EXPLICIT_TOKEN_REGISTER_SESSION_INFO.md) | done | [REQ-0247_DEVELOPMENT](../development/REQ-0247_DEVELOPMENT.md) | [BOT_MCP_TOKEN_GATE_PLAN](../plan/BOT_MCP_TOKEN_GATE_PLAN.md) |
 
-**合计**：246 条 requirement（REQ-0001 ~ REQ-0246）。下一个可用编号：`REQ-0247`。
+**合计**：247 条 requirement（REQ-0001 ~ REQ-0247）。下一个可用编号：`REQ-0248`。

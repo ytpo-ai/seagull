@@ -78,6 +78,7 @@
 |------|----------|------|------|
 | REQ-0245 | Rock relay MCP token 门禁（转发 + 验签/查登记表 + 落盘 + token 生成默认 key + 专属停会话 + 部署配置） | [链接](../requirement/REQ-0245_RELAY_MCP_TOKEN_GATE.md) | done |
 | REQ-0246 | Seagull MCP relayed 鉴权 + botSessionAuth 剥离 + 身份 skill 文案 | [链接](../requirement/REQ-0246_SEAGULL_MCP_RELAYED_AUTH.md) | done |
+| REQ-0247 | 显式 MCP 注册 + token 会话 id 绑定 + relay-session-info 索引（LLM 会话头/项目合规免扫 marker） | [链接](../requirement/REQ-0247_EXPLICIT_TOKEN_REGISTER_SESSION_INFO.md) | done |
 
 ## 7. 关键影响点
 
@@ -99,3 +100,35 @@
 - token 在 MCP 路径**不上传 seagull、seagull 也不存**；seagull 只信任 relay 的验签结果（connector key + provenance）。
 - `relay-session-auth.json` 主键是 `botSessionAuth`（token 串）；`relay-sessions.json` 仍为 `fingerprint → DerivedSession[]`，负责重启后由指纹找回 `rock-relay-<uuid>`。
 - grace 期（`projectTokenGraceRequests`）保留，为内存态，不进 `relay-session-auth.json`。
+
+## 10. Enhancement：显式注册 + 会话 id 绑定 + info 索引（REQ-0247）
+
+> 本增强在 PLAN-0303 已交付的「relay 登记表门禁」基础上，把「LLM 消息流隐式登记」改为「显式 MCP 注册」，并在 token 中绑定会话 id、新增按 `rock-session-id` 索引的会话信息表，解决登记脆弱性与 LLM 会话头/项目合规判定。
+
+### 10.1 变更点
+
+| 项 | 原（PLAN-0303） | 新（REQ-0247） |
+|---|---|---|
+| token 字段 | `project / bot / ts / sig` | 增 `agentSessionId`（可空）；sig 负载含 `<sessionId>` |
+| 登记方式 | LLM 路径扫 marker 隐式登记 | MCP `seagull_register_bot_session` 显式注册 |
+| 会话头 | 转传入站 `x-session-id` | 忽略入站，查 info 表补 `x-session-id` |
+| 项目合规判定 | 每次 LLM 扫 marker 验签 | 首次扫 marker 写 info，后续查 `info[rockSessionId]` |
+| 表结构 | 仅 `relay-session-auth.json`（token 键，含 isProjectAuthValidated） | auth 表（token 键，去 isProjectAuthValidated）+ 新增 info 表（rock-session-id 键，含 isProjectAuthValidated） |
+
+### 10.2 文件级实施指导
+
+#### Rock 侧（`rock/` 独立仓库）
+
+| 文件 | 改动要点 | 关键数据结构/接口契约 | 验收点 |
+|---|---|---|---|
+| `packages/rock/rock-llm-relay/src/store.ts` | 新增第二张持久化 Map `sessionInfo`（`rock-session-id` → 会话信息）；`load/persist` 覆盖 `relay-session-info.json` | 文件：`../.rock/relay-session-info.json` | 重启后 info 仍可查 |
+| `packages/rock/rock-llm-relay/src/types.ts` | `ProjectTokenClaim` 加 `sessionId`；`SessionAuthEntry` 去 `isProjectAuthValidated`；新增 `SessionInfoEntry`（含 `isProjectAuthValidated`） | `SessionInfoEntry = { sessionId, botNo, projectId, createTs, isProjectAuthValidated }` | 类型编译通过 |
+| `packages/rock/rock-llm-relay/src/relay.ts` | ① marker 正则/解析加 `agentSessionId`；② `verifyProjectTokenClaim` 负载含 `<sessionId>`；③ `/mcp` 拦截注册工具 `seagull_register_bot_session`（`tools/list` 注入 + `tools/call` 验签写 auth 表）；④ LLM 门禁改为「先查 `info[rockSessionId]`，命中即放行 + 补头；未命中扫 marker 验签写 info」；⑤ `sessionHeaders` 忽略入站 `x-session-id`、用 `info.sessionId` 覆写 | `rockSessionId = x-rock-session-id ?? fingerprint` | 注册后 MCP 工具可调；LLM 二次请求免扫 marker |
+
+#### Seagull 侧（根仓库）
+
+| 文件 | 改动要点 | 关键数据结构/接口契约 | 验收点 |
+|---|---|---|---|
+| `tools/seagull-bot-token/main.go` | `buildMarker` 增 `agentSessionId` 字段 + 负载含 `<sessionId>`；新增 `--session-id`（空默认） | `payload = "<projectId>|<botNo>|<sessionId>|<ts>"` | 带/不带 `--session-id` 均输出合法 marker |
+| `tools/seagull-bot-token/main_test.go` | 覆盖新负载 + `--session-id` | — | `go test ./...` 通过 |
+| `app/backend/apps/agents/src/modules/skills/bot-identity.util.ts` | 身份 skill 文案：生成 token 带 `--session-id`（`agent-session-recording` 取）、注册走 `seagull_register_bot_session`、调用工具带 `botSessionAuth` | — | 全局/项目 bot 文案均含注册步骤 |
