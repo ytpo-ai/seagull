@@ -69,4 +69,4 @@ REQ-0248 把 `seagull-bot-token` 从根仓迁到 rock 仓（源码 + 预编译 b
 | 仓库 | Commit |
 |------|--------|
 | Rock | `2e3d828f23` feat(rock-workspace): REQ-0248 自持 seagull-bot-token 源码+bin，workspace 建立时按 OS 复制到缓存 |
-| Seagull | 待回填 |
+| Seagull | `4255005c` feat(bot-token): REQ-0248 迁移 seagull-bot-token 到 rock 仓，退役 GitHub Release 下载 |
