@@ -9,8 +9,8 @@
 | 所属 Plan | [BOT_MCP_TOKEN_GATE_PLAN](../plan/BOT_MCP_TOKEN_GATE_PLAN.md) |
 | 所属项目 | Seagull + Rock |
 | Agent Name | dsh |
-| Agent Session | session-7276f87c-692f-4528-a681-b9d1cd69ed99 |
-| 状态 | draft |
+| Agent Session | session-1630f415-92eb-4b95-89f5-b41d21c9a8be |
+| 状态 | done |
 | 创建日期 | 2026-12-18 |
 | 最后更新 | 2026-12-18 |
 
@@ -28,10 +28,10 @@
 
 ### 2.3 验收条件
 
-- [ ] `rock/packages/rock/exec_tools/seagull-bot-token/` 含 Go 源码 + 各 OS/arch 预编译 bin。
-- [ ] onboarding 后 `~/.cache/seagull/bin/seagull-bot-token` 存在且可执行（按本地 OS/arch 复制）。
-- [ ] bot 会话 `command -v seagull-bot-token` 可用（无需 agent 跑 `seagull-bot-token-install`）。
-- [ ] 身份 skill 第 2 步「工具不存在 → 激活 seagull-bot-token-install」保留为兜底。
+- [x] `rock/packages/rock/exec_tools/seagull-bot-token/` 含 Go 源码 + 各 OS/arch 预编译 bin。
+- [x] onboarding 后 `~/.cache/seagull/bin/seagull-bot-token` 存在且可执行（按本地 OS/arch 复制）。
+- [x] bot 会话 `command -v seagull-bot-token` 可用（无需 agent 跑 `seagull-bot-token-install`）。
+- [x] 身份 skill 第 2 步「工具不存在 → 激活 seagull-bot-token-install」保留为兜底。
 
 ## 3. 技术方案摘要
 
@@ -52,7 +52,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0248_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0248_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

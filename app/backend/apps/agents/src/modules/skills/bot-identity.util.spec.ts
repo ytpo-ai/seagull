@@ -111,9 +111,7 @@ describe('project token section', () => {
     expect(markdown).toContain('seagull-bot-token --bot B0005 --session-id');
     expect(markdown).toContain('agent-session-recording');
     expect(markdown).toContain('seagull_register_bot_session');
-    expect(markdown).toContain('bot-token-v1.0.0');
-    expect(markdown).toContain('.sha256');
-    expect(markdown).toContain('chmod +x');
+    expect(markdown).toContain('~/.cache/seagull/bin');
     expect(markdown).toContain('SEAGULL-BOT-AUTH');
     expect(markdown).toContain('botSessionAuth');
     expect(markdown).toContain('项目工作目录');

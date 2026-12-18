@@ -6,9 +6,6 @@
 
 import { createHash } from 'node:crypto';
 
-/** 项目 token 二进制的固定 release tag（与 token 协议版本 v1 绑定，避免拉取不兼容版本）。 */
-export const BOT_TOKEN_RELEASE_TAG = 'bot-token-v1.0.0';
-
 /** bot 身份渲染所需的 bot 数据快照。 */
 export interface BotIdentityData {
   /** 工号，如 B0004。 */
@@ -149,7 +146,7 @@ function buildProjectAuthSection(data: BotIdentityData): string {
     '> 开始任何任务前，先生成 bot 身份 token 标记、放入会话上下文并通过 MCP 显式注册；失败即停止，不要跳过本步骤。',
     '',
     '1. 先检查工具是否存在：运行 `seagull-bot-token --version`（或 `command -v seagull-bot-token`）；存在且返回正常 → 直接进入第 3 步。',
-    `2. 工具不存在 → 激活 \`seagull-bot-token-install\` 技能（全员内置、已部署到执行器），按其步骤下载固定 release \`${BOT_TOKEN_RELEASE_TAG}\`、校验 \`.sha256\`、\`chmod +x\`/加入 PATH 后安装；安装失败即停止并向用户报告。`,
+    `2. 工具不存在 → 激活 \`seagull-bot-token-install\` 技能（全员内置、已部署到执行器），按其步骤从 Rock 随仓的预编译 bin 重新复制到 \`~/.cache/seagull/bin/\`（Windows \`%LOCALAPPDATA%\\seagull\\bin\\\`）；仍失败即停止并向用户报告。`,
     '3. 用 `agent-session-recording` 技能取当前会话 id（记为 `<agentSessionId>`），作为下面 `--session-id` 的值。',
     locationStep,
     '5. 把该整行标记**原样**写入本次会话的消息文本（例如你的首条回复），不要改写、拆行、省略或重复伪造。',
