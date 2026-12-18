@@ -329,11 +329,12 @@ export class LlmProxyService {
     };
   }
 
-  /** 把 Rock 透传的 seagull 扩展字段 `reasoning_effort` 转成各协议的上游 reasoning 字段，并删除扩展字段避免泄漏。 */
+  /** 把 Rock 透传的 seagull 扩展字段 `reasoning_effort` 转成各协议的上游 reasoning 字段，并删除扩展字段避免泄漏。DSH 档位 `off` 归一为云端词汇 `none`。 */
   private applyReasoningEffort(protocol: WireProtocol, body: Record<string, unknown>): void {
-    const effort = body.reasoning_effort;
+    const raw = body.reasoning_effort;
     delete body.reasoning_effort;
-    if (typeof effort !== 'string' || effort.length === 0) return;
+    if (typeof raw !== 'string' || raw.length === 0) return;
+    const effort = raw === 'off' ? 'none' : raw;
     if (protocol === 'chat-completions') {
       body.reasoning = { enabled: true, effort, verbosity: 'medium' };
     } else if (protocol === 'openai-responses') {

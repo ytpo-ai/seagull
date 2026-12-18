@@ -152,6 +152,25 @@ describe('LlmProxyService（全协议直通）', () => {
     expect(capturedBody.reasoning_effort).toBeUndefined();
   });
 
+  it('chat 直通：reasoning_effort=off 归一为云端词汇 none', async () => {
+    let capturedBody: any;
+    const service = buildService({
+      proxyService: {
+        passthrough: async (_provider: any, _protocol: any, body: any) => {
+          capturedBody = body;
+          return passthroughOk();
+        },
+      },
+    });
+    await service.completeForBot('employee-a', 'agent-1', {
+      messages: [{ role: 'user', content: 'hi' }],
+      reasoning_effort: 'off',
+    });
+
+    expect(capturedBody.reasoning).toEqual({ enabled: true, effort: 'none', verbosity: 'medium' });
+    expect(capturedBody.reasoning_effort).toBeUndefined();
+  });
+
   it('responses 直通：原始 input 透传（input_text 不拍平）', async () => {
     let capturedProtocol: any;
     let capturedBody: any;

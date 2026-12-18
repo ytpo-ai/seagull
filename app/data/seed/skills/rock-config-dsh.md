@@ -10,7 +10,7 @@ tags:
   - config
 metadata:
   author: opencode
-  version: "0.2.0"
+  version: "0.3.0"
   language: zh-CN
   applies_to:
     - connector
@@ -64,7 +64,7 @@ metadata:
           - id: {modelId}
             name: {modelName}
             reasoningEfforts:
-              none: none
+              off: off
               minimal: minimal
               low: low
               medium: medium
@@ -76,7 +76,7 @@ metadata:
 - **`api` 由 `checklist.wireProtocol` 映射**：`anthropic-messages` → `anthropic-messages`；`openai-responses` → `openai-responses`；`chat-completions` → `openai-completions`。
 - relay key 写进同名环境变量（启动 dsh 的同一 shell 里 export），**不落进 cordis 文件**。
 - 统一命名：provider `displayName` = `Rock/{no}`，模型 `name` = `{modelId}/{no}`。
-- **推理等级（仅当 `checklist.reasoning.enabled=true` 时写）**：provider 下加 `reasoning: {effort}`（取 `checklist.reasoning.effort`；effort 缺失则省略该行）；模型下加 `reasoningEfforts` 六档映射（档位名 = wire 值，恒为 none/minimal/low/medium/high/xhigh）。清单无 `reasoning` 或 `enabled=false` → 不写 `reasoning` 行、也不写 `reasoningEfforts`。
+- **推理等级（仅当 `checklist.reasoning.enabled=true` 时写）**：provider 下加 `reasoning: {effort}`（取 `checklist.reasoning.effort`；**云端档位 `none` 要写成 DSH 的 `off`**；effort 缺失则省略该行）；模型下加 `reasoningEfforts` 六档映射。**`@deepseek-ai/dsh-llm-pi-ai` 的档位键只接受 `off/minimal/low/medium/high/xhigh/max`（没有 `none`，写成 `none` 会被 schema 拒绝、整个 provider 失效）**：云端 `none` → 键 `off`、wire 值 `off`；其余 `minimal/low/medium/high/xhigh` 键名 = wire 值。清单无 `reasoning` 或 `enabled=false` → 不写 `reasoning` 行、也不写 `reasoningEfforts`。
 
 ## 2b. 写 MCP server 配置（仅 deployMcp=true）
 
