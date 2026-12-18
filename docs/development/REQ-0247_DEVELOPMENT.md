@@ -67,5 +67,5 @@ REQ-0247 把 PLAN-0303 的「LLM 消息流扫 marker 隐式登记」升级为「
 
 | 仓库 | Commit |
 |------|--------|
-| Rock | <!-- 提交后回填 --> |
-| Seagull | <!-- 提交后回填 --> |
+| Rock | `27519cb39d` feat(rock-llm-relay): REQ-0247 显式 MCP 注册 + token 会话 id 绑定 + session-info 索引 |
+| Seagull | `7d1d24b3` feat(bot-token): REQ-0247 token 会话 id 绑定 + 身份 skill 注册文案 |
