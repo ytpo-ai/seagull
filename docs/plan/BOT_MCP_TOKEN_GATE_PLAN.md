@@ -79,7 +79,7 @@
 | REQ-0245 | Rock relay MCP token 门禁（转发 + 验签/查登记表 + 落盘 + token 生成默认 key + 专属停会话 + 部署配置） | [链接](../requirement/REQ-0245_RELAY_MCP_TOKEN_GATE.md) | done |
 | REQ-0246 | Seagull MCP relayed 鉴权 + botSessionAuth 剥离 + 身份 skill 文案 | [链接](../requirement/REQ-0246_SEAGULL_MCP_RELAYED_AUTH.md) | done |
 | REQ-0247 | 显式 MCP 注册 + token 会话 id 绑定 + relay-session-info 索引（LLM 会话头/项目合规免扫 marker） | [链接](../requirement/REQ-0247_EXPLICIT_TOKEN_REGISTER_SESSION_INFO.md) | done |
-| REQ-0248 | 部署时预装 seagull-bot-token 二进制（外部 agent 开箱可用） | [链接](../requirement/REQ-0248_DEPLOY_TIME_TOKEN_BINARY_INSTALL.md) | draft |
+| REQ-0248 | Rock 自持源码 + 预编译 bin，workspace 建立时按 OS 复制到 ~/.cache（外部 agent 开箱可用） | [链接](../requirement/REQ-0248_TOKEN_BINARY_PROVISION.md) | draft |
 
 ## 7. 关键影响点
 
@@ -134,12 +134,16 @@
 | `tools/seagull-bot-token/main_test.go` | 覆盖新负载 + `--session-id` | — | `go test ./...` 通过 |
 | `app/backend/apps/agents/src/modules/skills/bot-identity.util.ts` | 身份 skill 文案：生成 token 带 `--session-id`（`agent-session-recording` 取）、注册走 `seagull_register_bot_session`、调用工具带 `botSessionAuth` | — | 全局/项目 bot 文案均含注册步骤 |
 
-## 11. Enhancement：部署时预装 seagull-bot-token 二进制（REQ-0248）
+## 11. Enhancement：Rock 自持 + workspace 建立时预装 seagull-bot-token（REQ-0248）
 
-> REQ-0248 在 REQ-0247 基础上，把 `seagull-bot-token` 的安装从「agent 首次用到时懒装（身份 skill 第 2 步）」前移到「Rock 部署 bot 时预装」，让外部 agent 开箱可用。
+> REQ-0248 把 `seagull-bot-token` 从根仓迁到 rock 仓（源码 + 预编译 bin），Rock 在 workspace 建立时按 OS 复制到执行器可见路径 `~/.cache/seagull/bin/`，取代 agent 懒装 / GitHub Releases 下载。
 
 ### 11.1 文件级实施指导
 
 | 文件 | 改动要点 | 验收点 |
 |---|---|---|
-| `app/data/seed/skills/rock-config-{dsh,codex,opencode}.md` | 增加「预装 seagull-bot-token 二进制」步骤：幂等检查（`command -v` / 缓存路径 `~/.cache/seagull/bin`），缺则按 `seagull-bot-token-install` 下载固定 `bot-token-v1.0.0`、校验 `.sha256`、`install -m 0755`，确保在 executor PATH | 部署完成后 bot 会话 `command -v seagull-bot-token` 可用 |
+| `rock/packages/rock/exec_tools/seagull-bot-token/`（新增） | 迁入 Go 源码 + `bin/` 预编译包（linux/darwin/windows × amd64/arm64） | 源码可编译 + bin 齐全 |
+| `rock/packages/rock/rock-onboarding/src/*`（或 `rock-workspace`） | onboarding 时按本地 OS/arch 选 bin → 复制到 `~/.cache/seagull/bin/seagull-bot-token`（Windows `%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe`） | onboarding 后 `command -v seagull-bot-token` 可用 |
+| `tools/seagull-bot-token/`（根仓，删除） | 迁出后的 Go 源码 + `dist/` 删除 | 根仓不再有该工具 |
+| `.github/workflows/release-bot-token.yml`（删除/停用） | 退役 GitHub Releases 下载路径 | 不再依赖下载 |
+| `app/backend/apps/agents/src/modules/skills/bot-identity.util.ts` | 去掉 `BOT_TOKEN_RELEASE_TAG` pin；身份 skill 第 2 步「激活 seagull-bot-token-install」保留兜底 | 身份 skill 文案无 release pin |
