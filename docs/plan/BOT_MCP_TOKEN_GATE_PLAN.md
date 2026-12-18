@@ -80,7 +80,7 @@
 | REQ-0246 | Seagull MCP relayed 鉴权 + botSessionAuth 剥离 + 身份 skill 文案 | [链接](../requirement/REQ-0246_SEAGULL_MCP_RELAYED_AUTH.md) | done |
 | REQ-0247 | 显式 MCP 注册 + token 会话 id 绑定 + relay-session-info 索引（LLM 会话头/项目合规免扫 marker） | [链接](../requirement/REQ-0247_EXPLICIT_TOKEN_REGISTER_SESSION_INFO.md) | done |
 | REQ-0248 | Rock 自持源码 + 预编译 bin，workspace 建立时按 OS 复制到 ~/.cache（外部 agent 开箱可用） | [链接](../requirement/REQ-0248_TOKEN_BINARY_PROVISION.md) | done |
-| REQ-0249 | 修正 REQ-0248：install 移到部署 check-then-install + 身份 skill 绝对路径 | [链接](../requirement/REQ-0249_BOT_TOKEN_INSTALL_DEPLOY_ABSOLUTE_PATH.md) | draft |
+| REQ-0249 | 修正 REQ-0248：install 移到部署 check-then-install + 身份 skill 绝对路径 | [链接](../requirement/REQ-0249_BOT_TOKEN_INSTALL_DEPLOY_ABSOLUTE_PATH.md) | done |
 
 ## 7. 关键影响点
 
