@@ -78,7 +78,7 @@
 |------|----------|------|------|
 | REQ-0245 | Rock relay MCP token 门禁（转发 + 验签/查登记表 + 落盘 + token 生成默认 key + 专属停会话 + 部署配置） | [链接](../requirement/REQ-0245_RELAY_MCP_TOKEN_GATE.md) | done |
 | REQ-0246 | Seagull MCP relayed 鉴权 + botSessionAuth 剥离 + 身份 skill 文案 | [链接](../requirement/REQ-0246_SEAGULL_MCP_RELAYED_AUTH.md) | done |
-| REQ-0247 | 显式 MCP 注册 + token 会话 id 绑定 + relay-session-info 索引（LLM 会话头/项目合规免扫 marker） | [链接](../requirement/REQ-0247_EXPLICIT_TOKEN_REGISTER_SESSION_INFO.md) | draft |
+| REQ-0247 | 显式 MCP 注册 + token 会话 id 绑定 + relay-session-info 索引（LLM 会话头/项目合规免扫 marker） | [链接](../requirement/REQ-0247_EXPLICIT_TOKEN_REGISTER_SESSION_INFO.md) | done |
 
 ## 7. 关键影响点
 

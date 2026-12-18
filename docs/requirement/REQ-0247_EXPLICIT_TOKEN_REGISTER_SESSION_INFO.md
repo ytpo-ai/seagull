@@ -10,7 +10,7 @@
 | 所属项目 | Seagull + Rock |
 | Agent Name | dsh |
 | Agent Session | session-7276f87c-692f-4528-a681-b9d1cd69ed99 |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-18 |
 | 最后更新 | 2026-12-18 |
 
@@ -55,7 +55,7 @@ PLAN-0303 已把 MCP 改走 relay + 登记表门禁，但 token 登记依赖「L
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0247_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0247_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

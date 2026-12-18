@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-const markerPattern = `^\[SEAGULL-BOT-AUTH v1 project=proj-1 bot=B0005 ts=\d+ sig=[0-9a-f]{64}\]$`
+const markerPattern = `^\[SEAGULL-BOT-AUTH v1 project=proj-1 bot=B0005 agentSessionId= ts=\d+ sig=[0-9a-f]{64}\]$`
 
 func writeProjectFile(t *testing.T, dir, content string) {
 	t.Helper()
@@ -46,11 +46,27 @@ func TestBuildMarkerFormatAndSignature(t *testing.T) {
 		ProjectID:     "proj-1",
 		BotAuthKey:    "sk-proj-secret",
 	}
-	marker, err := buildMarker(project, "B0005", time.UnixMilli(1700000000123))
+	marker, err := buildMarker(project, "B0005", "", time.UnixMilli(1700000000123))
 	if err != nil {
 		t.Fatalf("buildMarker: %v", err)
 	}
-	want := "[SEAGULL-BOT-AUTH v1 project=proj-1 bot=B0005 ts=1700000000123 sig=6e5db80f248b245b1ef3341734ce554c34de6b110e444c9ad5aedad75893fda9]"
+	want := "[SEAGULL-BOT-AUTH v1 project=proj-1 bot=B0005 agentSessionId= ts=1700000000123 sig=8a2d6115b3108a24fdb0ef0165c4207fef91ed51e38c3db9db6fe465cedc334f]"
+	if marker != want {
+		t.Fatalf("marker mismatch:\n got: %s\nwant: %s", marker, want)
+	}
+}
+
+func TestBuildMarkerBindsSessionId(t *testing.T) {
+	project := projectFile{
+		SchemaVersion: 1,
+		ProjectID:     "proj-1",
+		BotAuthKey:    "sk-proj-secret",
+	}
+	marker, err := buildMarker(project, "B0005", "session-abc-123", time.UnixMilli(1700000000123))
+	if err != nil {
+		t.Fatalf("buildMarker: %v", err)
+	}
+	want := "[SEAGULL-BOT-AUTH v1 project=proj-1 bot=B0005 agentSessionId=session-abc-123 ts=1700000000123 sig=73cc35b2455d0646c1d51b9520c671c8cf40bf83ecef62cf65f809d32ce0dfb7]"
 	if marker != want {
 		t.Fatalf("marker mismatch:\n got: %s\nwant: %s", marker, want)
 	}
@@ -59,18 +75,21 @@ func TestBuildMarkerFormatAndSignature(t *testing.T) {
 func TestBuildMarkerRejectsInvalidInputs(t *testing.T) {
 	valid := projectFile{SchemaVersion: 1, ProjectID: "proj-1", BotAuthKey: "sk-proj-secret"}
 
-	if _, err := buildMarker(valid, "B 0005", time.Now()); err == nil {
+	if _, err := buildMarker(valid, "B 0005", "", time.Now()); err == nil {
 		t.Fatal("expected invalid bot number to fail")
 	}
 	emptyKey := valid
 	emptyKey.BotAuthKey = ""
-	if _, err := buildMarker(emptyKey, "B0005", time.Now()); err == nil {
+	if _, err := buildMarker(emptyKey, "B0005", "", time.Now()); err == nil {
 		t.Fatal("expected missing key to fail")
 	}
 	badProject := valid
 	badProject.ProjectID = "proj 1]"
-	if _, err := buildMarker(badProject, "B0005", time.Now()); err == nil {
+	if _, err := buildMarker(badProject, "B0005", "", time.Now()); err == nil {
 		t.Fatal("expected invalid project id to fail")
+	}
+	if _, err := buildMarker(valid, "B0005", "bad session id", time.Now()); err == nil {
+		t.Fatal("expected invalid session id to fail")
 	}
 }
 
@@ -104,6 +123,39 @@ func TestRunsFromNestedDirectoryAndPrintsOnlyMarker(t *testing.T) {
 	}
 }
 
+func TestSessionIdFlagBindsIntoMarker(t *testing.T) {
+	root := t.TempDir()
+	writeProjectFile(t, root, `{"schemaVersion":1,"projectId":"proj-1","botAuthKey":"sk-proj-secret"}`)
+	withWorkingDir(t, root)
+
+	var stdout, stderr bytes.Buffer
+	code := run([]string{"--bot", "B0005", "--session-id", "session-abc-123"}, &stdout, &stderr)
+	if code != 0 {
+		t.Fatalf("exit code = %d, stderr = %s", code, stderr.String())
+	}
+	if stderr.Len() != 0 {
+		t.Fatalf("expected empty stderr, got %q", stderr.String())
+	}
+	pattern := `^\[SEAGULL-BOT-AUTH v1 project=proj-1 bot=B0005 agentSessionId=session-abc-123 ts=\d+ sig=[0-9a-f]{64}\]$`
+	if !regexp.MustCompile(pattern).MatchString(strings.TrimSpace(stdout.String())) {
+		t.Fatalf("unexpected marker: %q", stdout.String())
+	}
+}
+
+func TestRejectsInvalidSessionId(t *testing.T) {
+	root := t.TempDir()
+	writeProjectFile(t, root, `{"schemaVersion":1,"projectId":"proj-1","botAuthKey":"sk-proj-secret"}`)
+	withWorkingDir(t, root)
+
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"--bot", "B0005", "--session-id", "bad session id"}, &stdout, &stderr); code == 0 {
+		t.Fatal("expected non-zero exit for invalid --session-id")
+	}
+	if !strings.Contains(stderr.String(), "--session-id") {
+		t.Fatalf("expected an actionable error, got %q", stderr.String())
+	}
+}
+
 func TestGlobalBotFallbackWithoutProjectFile(t *testing.T) {
 	root := t.TempDir()
 	withWorkingDir(t, root)
@@ -120,7 +172,7 @@ func TestGlobalBotFallbackWithoutProjectFile(t *testing.T) {
 	if len(lines) != 1 {
 		t.Fatalf("expected exactly one stdout line, got %q", stdout.String())
 	}
-	globalPattern := `^\[SEAGULL-BOT-AUTH v1 project= bot=B0005 ts=\d+ sig=[0-9a-f]{64}\]$`
+	globalPattern := `^\[SEAGULL-BOT-AUTH v1 project= bot=B0005 agentSessionId= ts=\d+ sig=[0-9a-f]{64}\]$`
 	if !regexp.MustCompile(globalPattern).MatchString(lines[0]) {
 		t.Fatalf("unexpected global marker: %q", lines[0])
 	}
@@ -132,14 +184,14 @@ func TestGlobalBotFallbackWithoutProjectFile(t *testing.T) {
 func TestGlobalBotMarkerSignatureUsesDefaultKey(t *testing.T) {
 	project := projectFile{SchemaVersion: supportedSchemaVersion, ProjectID: "", BotAuthKey: defaultGlobalBotAuthKey}
 	const ts = int64(1700000000123)
-	marker, err := buildMarker(project, "B0005", time.UnixMilli(ts))
+	marker, err := buildMarker(project, "B0005", "", time.UnixMilli(ts))
 	if err != nil {
 		t.Fatalf("buildMarker: %v", err)
 	}
 	mac := hmac.New(sha256.New, []byte(defaultGlobalBotAuthKey))
-	_, _ = mac.Write([]byte("|B0005|1700000000123"))
+	_, _ = mac.Write([]byte("|B0005||1700000000123"))
 	want := hex.EncodeToString(mac.Sum(nil))
-	wantMarker := "[SEAGULL-BOT-AUTH v1 project= bot=B0005 ts=1700000000123 sig=" + want + "]"
+	wantMarker := "[SEAGULL-BOT-AUTH v1 project= bot=B0005 agentSessionId= ts=1700000000123 sig=" + want + "]"
 	if marker != wantMarker {
 		t.Fatalf("marker mismatch:\n got: %s\nwant: %s", marker, wantMarker)
 	}
