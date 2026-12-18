@@ -79,6 +79,16 @@ http_headers = { Authorization = "Bearer {mcpApiKey}" }
 - codex remote MCP 用 `url` + `http_headers`（字面 header，relay key 明文落盘）；若确认 codex 版本支持 `env_http_headers` / `bearer_token_env_var`，可改 env 引用（变量名 `ROCK_<工号>_MCP_KEY`，key 写进该环境变量）。
 - MCP 经 relay（`/v1/bots/{no}/mcp`）转发到 seagull，relay 按 `botSessionAuth` 放行 `tools/call`；agent 调用工具需在 `arguments` 带 `botSessionAuth`（由身份 skill `bot-{no}` 生成并写入会话上下文）。
 
+## 2c. 预装 seagull-bot-token 二进制
+
+保证 bot 会话生成 token 时工具已就位（幂等；身份 skill 用绝对路径 `~/.cache/seagull/bin/seagull-bot-token` 调用，不依赖 PATH）：
+
+1. 检查：`test -x ~/.cache/seagull/bin/seagull-bot-token`（Windows `%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe`）；已装 → 跳过。
+2. 未装 → 从 Rock 安装目录/仓库根的 `packages/rock/exec_tools/seagull-bot-token/bin/` 按本地 OS/arch 复制到缓存路径：
+   - Linux/macOS：`install -m 0755 <rock>/packages/rock/exec_tools/seagull-bot-token/bin/seagull-bot-token-<os>-<arch> ~/.cache/seagull/bin/seagull-bot-token`
+   - Windows：复制 `seagull-bot-token-windows-<arch>.exe` → `%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe`
+3. 复制后复验 `test -x`；失败即停止并回报。
+
 ## 3. 重启 codex daemon
 
 ```sh

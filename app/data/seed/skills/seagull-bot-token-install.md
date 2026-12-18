@@ -1,6 +1,6 @@
 ---
 name: seagull-bot-token-install
-description: 兜底恢复 bot token 工具 seagull-bot-token：先检查是否已由 Rock 在 workspace 建立时预装，缺失则从 Rock 随仓的预编译 bin 重新复制到缓存路径并 chmod +x（Linux/macOS/Windows）。
+description: 兜底恢复 bot token 工具 seagull-bot-token：先检查是否已由 Rock 在 bot 部署时预装，缺失则从 Rock 随仓的预编译 bin 重新复制到缓存路径并 chmod +x（Linux/macOS/Windows）。
 category: config
 tags:
   - seagull
@@ -21,7 +21,7 @@ metadata:
 
 # 恢复 seagull-bot-token（项目 bot token 工具）
 
-`seagull-bot-token` 已随 Rock 仓提交源码 + 预编译 bin（`packages/rock/exec_tools/seagull-bot-token/bin/`，覆盖 `linux`/`darwin`/`windows` × `amd64`/`arm64`），Rock 在 workspace 建立（onboarding）时会按本地 OS/arch 复制到执行器可见缓存路径。本技能是「先检查、后恢复」的兜底步骤：只有预装缺失时按此执行，无需联网下载。
+`seagull-bot-token` 已随 Rock 仓提交源码 + 预编译 bin（`packages/rock/exec_tools/seagull-bot-token/bin/`，覆盖 `linux`/`darwin`/`windows` × `amd64`/`arm64`），Rock 在 bot 部署时会按本地 OS/arch 复制到执行器可见缓存路径。本技能是「先检查、后恢复」的兜底步骤：只有预装缺失时按此执行，无需联网下载。
 
 ## 1. 先检查是否已安装（幂等，已装则直接复用）
 

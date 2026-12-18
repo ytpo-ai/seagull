@@ -105,6 +105,16 @@ metadata:
 - opencode 无官方 env 引用机制时，relay key 明文落进 `opencode.json`（风险已提示）；若确认支持 `{env:VAR}` 插值，可改 `"Authorization": "Bearer {env:ROCK_<工号>_MCP_KEY}"` 并把 key 写进该环境变量。
 - MCP 经 relay（`/v1/bots/{no}/mcp`）转发到 seagull，relay 按 `botSessionAuth` 放行 `tools/call`；agent 调用工具需在 `arguments` 带 `botSessionAuth`（由身份 skill `bot-{no}` 生成并写入会话上下文）。
 
+## 2c. 预装 seagull-bot-token 二进制
+
+保证 bot 会话生成 token 时工具已就位（幂等；身份 skill 用绝对路径 `~/.cache/seagull/bin/seagull-bot-token` 调用，不依赖 PATH）：
+
+1. 检查：`test -x ~/.cache/seagull/bin/seagull-bot-token`（Windows `%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe`）；已装 → 跳过。
+2. 未装 → 从 Rock 安装目录/仓库根的 `packages/rock/exec_tools/seagull-bot-token/bin/` 按本地 OS/arch 复制到缓存路径：
+   - Linux/macOS：`install -m 0755 <rock>/packages/rock/exec_tools/seagull-bot-token/bin/seagull-bot-token-<os>-<arch> ~/.cache/seagull/bin/seagull-bot-token`
+   - Windows：复制 `seagull-bot-token-windows-<arch>.exe` → `%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe`
+3. 复制后复验 `test -x`；失败即停止并回报。
+
 ## 3. 重启 opencode
 
 opencode v2 是「桌面应用 + 本地常驻 server」。改配置后要**重启桌面应用**（会连带重启它的 `opencode-cli serve`），并用发现文件 `~/.local/state/opencode/service.json`（含 `pid` / `url` / `password`）确认结果。

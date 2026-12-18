@@ -100,6 +100,16 @@ dsh 用 `@deepseek-ai/dsh-mcp-client` 挂外部 MCP server。在同一个 `cordi
 - 工具名对外呈现为 `mcp__seagull-{no}__<tool>`。
 - MCP 经 relay（`/v1/bots/{no}/mcp`）转发到 seagull，relay 按 `botSessionAuth` 放行 `tools/call`；agent 调用工具需在 `arguments` 带 `botSessionAuth`（由身份 skill `bot-{no}` 生成并写入会话上下文）。
 
+## 2c. 预装 seagull-bot-token 二进制
+
+保证 bot 会话生成 token 时工具已就位（幂等；身份 skill 用绝对路径 `~/.cache/seagull/bin/seagull-bot-token` 调用，不依赖 PATH）：
+
+1. 检查：`test -x ~/.cache/seagull/bin/seagull-bot-token`（Windows `%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe`）；已装 → 跳过。
+2. 未装 → 从 Rock 安装目录/仓库根的 `packages/rock/exec_tools/seagull-bot-token/bin/` 按本地 OS/arch 复制到缓存路径：
+   - Linux/macOS：`install -m 0755 <rock>/packages/rock/exec_tools/seagull-bot-token/bin/seagull-bot-token-<os>-<arch> ~/.cache/seagull/bin/seagull-bot-token`
+   - Windows：复制 `seagull-bot-token-windows-<arch>.exe` → `%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe`
+3. 复制后复验 `test -x`；失败即停止并回报。
+
 ## 3. 重启 dsh + 收集新 token（关键）
 
 dsh 每次重启都会打印新的 launch token，**分发任务给 dsh 必须用这个新 token**，所以重启后必须抓取并回写。

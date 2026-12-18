@@ -137,15 +137,19 @@ function renderPlaceholders(template: string, data: BotIdentityData): string {
 function buildProjectAuthSection(data: BotIdentityData): string {
   const no = String(data.no || '').trim();
   const isProjectBot = String(data.projectId || '').trim().length > 0;
+  // 执行器可见的 token 二进制绝对路径：DSH bot 会话 shell 是 `bash -c`（非交互、非 login，
+  // 不 source rc 文件、也未注入 PATH），因此用绝对路径调用，不依赖 `command -v` / PATH。
+  const tokenBin = '~/.cache/seagull/bin/seagull-bot-token';
+  const tokenBinWin = '%LOCALAPPDATA%\\seagull\\bin\\seagull-bot-token.exe';
   const locationStep = isProjectBot
-    ? `4. 在**项目工作目录**（存在 \`.seagull/project.json\` 的目录或其子目录）运行：\`seagull-bot-token --bot ${no} --session-id <agentSessionId>\`。成功时 stdout 只有一行 \`[SEAGULL-BOT-AUTH v1 project=<projectId> bot=${no} agentSessionId=<agentSessionId> ts=... sig=...]\`；不要打印、回显或记录任何 key。`
-    : `4. 在任意目录运行：\`seagull-bot-token --bot ${no} --session-id <agentSessionId>\`。成功时 stdout 只有一行 \`[SEAGULL-BOT-AUTH v1 project= bot=${no} agentSessionId=<agentSessionId> ts=... sig=...]\`（全局 bot，\`project=\` 为空）；不要打印、回显或记录任何 key。`;
+    ? `4. 在**项目工作目录**（存在 \`.seagull/project.json\` 的目录或其子目录）运行：\`${tokenBin} --bot ${no} --session-id <agentSessionId>\`（Windows 用 \`${tokenBinWin}\`）。成功时 stdout 只有一行 \`[SEAGULL-BOT-AUTH v1 project=<projectId> bot=${no} agentSessionId=<agentSessionId> ts=... sig=...]\`；不要打印、回显或记录任何 key。`
+    : `4. 在任意目录运行：\`${tokenBin} --bot ${no} --session-id <agentSessionId>\`（Windows 用 \`${tokenBinWin}\`）。成功时 stdout 只有一行 \`[SEAGULL-BOT-AUTH v1 project= bot=${no} agentSessionId=<agentSessionId> ts=... sig=...]\`（全局 bot，\`project=\` 为空）；不要打印、回显或记录任何 key。`;
   return [
     '## 默认第一步：生成并注册 bot 身份 token',
     '',
     '> 开始任何任务前，先生成 bot 身份 token 标记、放入会话上下文并通过 MCP 显式注册；失败即停止，不要跳过本步骤。',
     '',
-    '1. 先检查工具是否存在：运行 `seagull-bot-token --version`（或 `command -v seagull-bot-token`）；存在且返回正常 → 直接进入第 3 步。',
+    `1. 先检查工具是否存在：运行 \`${tokenBin} --version\`（Windows 为 \`${tokenBinWin} --version\`）；存在且返回正常 → 直接进入第 3 步。`,
     `2. 工具不存在 → 激活 \`seagull-bot-token-install\` 技能（全员内置、已部署到执行器），按其步骤从 Rock 随仓的预编译 bin 重新复制到 \`~/.cache/seagull/bin/\`（Windows \`%LOCALAPPDATA%\\seagull\\bin\\\`）；仍失败即停止并向用户报告。`,
     '3. 用 `agent-session-recording` 技能取当前会话 id（记为 `<agentSessionId>`），作为下面 `--session-id` 的值。',
     locationStep,

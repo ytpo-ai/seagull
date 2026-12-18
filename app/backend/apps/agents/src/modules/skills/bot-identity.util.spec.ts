@@ -106,9 +106,9 @@ describe('project token section', () => {
     const markdown = buildBotIdentitySkillMarkdown(TEMPLATE, DATA);
 
     expect(markdown).toContain('## 默认第一步：生成并注册 bot 身份 token');
-    expect(markdown).toContain('seagull-bot-token --version');
+    expect(markdown).toContain('~/.cache/seagull/bin/seagull-bot-token --version');
     expect(markdown).toContain('seagull-bot-token-install');
-    expect(markdown).toContain('seagull-bot-token --bot B0005 --session-id');
+    expect(markdown).toContain('~/.cache/seagull/bin/seagull-bot-token --bot B0005 --session-id');
     expect(markdown).toContain('agent-session-recording');
     expect(markdown).toContain('seagull_register_bot_session');
     expect(markdown).toContain('~/.cache/seagull/bin');
@@ -126,7 +126,7 @@ describe('project token section', () => {
     });
 
     expect(markdown).toContain('## 默认第一步：生成并注册 bot 身份 token');
-    expect(markdown).toContain('seagull-bot-token --bot B0005 --session-id');
+    expect(markdown).toContain('~/.cache/seagull/bin/seagull-bot-token --bot B0005 --session-id');
     expect(markdown).toContain('agent-session-recording');
     expect(markdown).toContain('seagull_register_bot_session');
     expect(markdown).toContain('SEAGULL-BOT-AUTH');
