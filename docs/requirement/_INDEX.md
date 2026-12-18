@@ -267,5 +267,6 @@
 | REQ-0245 | AGENT_BOT | [Rock relay MCP token 门禁（转发 + 验签/查登记表 + 落盘 + token 生成默认 key + 专属停会话 + 部署配置）](./REQ-0245_RELAY_MCP_TOKEN_GATE.md) | draft | [REQ-0245_DEVELOPMENT](../development/REQ-0245_DEVELOPMENT.md) | [BOT_MCP_TOKEN_GATE_PLAN](../plan/BOT_MCP_TOKEN_GATE_PLAN.md) |
 | REQ-0246 | AGENT_BOT | [Seagull MCP relayed 鉴权 + botSessionAuth 剥离 + 身份 skill 文案](./REQ-0246_SEAGULL_MCP_RELAYED_AUTH.md) | draft | [REQ-0246_DEVELOPMENT](../development/REQ-0246_DEVELOPMENT.md) | [BOT_MCP_TOKEN_GATE_PLAN](../plan/BOT_MCP_TOKEN_GATE_PLAN.md) |
 | REQ-0247 | AGENT_BOT | [显式 MCP 注册 + token 会话 id 绑定 + relay-session-info 索引](./REQ-0247_EXPLICIT_TOKEN_REGISTER_SESSION_INFO.md) | draft | [REQ-0247_DEVELOPMENT](../development/REQ-0247_DEVELOPMENT.md) | [BOT_MCP_TOKEN_GATE_PLAN](../plan/BOT_MCP_TOKEN_GATE_PLAN.md) |
+| REQ-0248 | AGENT_BOT | [部署时预装 seagull-bot-token 二进制](./REQ-0248_DEPLOY_TIME_TOKEN_BINARY_INSTALL.md) | draft | — | [BOT_MCP_TOKEN_GATE_PLAN](../plan/BOT_MCP_TOKEN_GATE_PLAN.md) |
 
-**合计**：247 条 requirement（REQ-0001 ~ REQ-0247）。下一个可用编号：`REQ-0248`。
+**合计**：248 条 requirement（REQ-0001 ~ REQ-0248）。下一个可用编号：`REQ-0249`。
