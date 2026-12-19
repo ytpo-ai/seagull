@@ -128,12 +128,14 @@ ToolExecutionService（工具实现，无感知 botSessionAuth）
 
 | 类型 | 字段 | 用途 |
 |------|------|------|
-| `SessionAuthEntry` | `{ sessionId, botNo, projectId, createTs }` | MCP 门禁（token 键；已去 `isProjectAuthValidated`） |
+| `SessionAuthEntry` | `{ sessionId, botNo, projectId, createTs, tokenFrom }` | MCP 门禁（token 键；已去 `isProjectAuthValidated`）；`tokenFrom` 记 token 发现来源 |
 | `SessionInfoEntry` | `{ sessionId, botNo, projectId, createTs, isProjectAuthValidated }` | LLM 项目合规缓存 + `x-session-id` 补头（rock-session-id 键） |
 | `DerivedSession` | `{ sessionId: 'rock-relay-<uuid>', replyHash?, maxMessageCount, createdAt }` | 指纹派生会话（fingerprint 键） |
 | `SessionBinding`（内存） | `{ validated, projectId?, sessionId?, pendingRequests }` | 项目 token 验签内存缓存（`agentBotId\0sessionKey` 键） |
 
 `isProjectAuthValidated = projectId.length > 0`：仅项目 bot 的 token 走真实项目 key 验签；全局 bot（projectId 空）走默认 key，记为 false。
+
+`tokenFrom ∈ { mcp, messages }`：`mcp` = 经 `seagull_register_bot_session` 显式注册；`messages` = LLM 路径扫消息发现。auth 表对同一 token **先到先得**（首次登记的来源不再被后续路径覆盖）。
 
 ### 4.3 会话指纹映射 `rock-relay-{uuid}`（REQ-0227）
 
@@ -178,7 +180,7 @@ ToolExecutionService（工具实现，无感知 botSessionAuth）
 
 1. 命中内存 `SessionBinding`（validated）→ 放行（带绑定 projectId / sessionId）。
 2. `rockSessionId` 有 info 条目（`relay-session-info.json`）→ 放行 + 补 `x-session-id`（**免扫 marker**）。
-3. 扫描前 30 条消息找 marker → 验签通过 → 写 info 表 + binding → 放行。
+3. 扫描前 30 条消息找 marker → 验签通过 → 写 info 表 + auth 表（`tokenFrom: messages`）+ binding → 放行。
 4. 无 marker：
    - **全局 bot**（`projectId` 空）→ 放行（`!isProjectBot → allowed`）。
    - **项目 bot** 无身份 skill → 拒绝 `project_token_required`。
@@ -218,7 +220,7 @@ Rock 派发（rock-tasks）
   → 归属校验（本项目任务）→ 注入 token 到会话上下文 → 拉起 session（绑 agentBotId + 身份 skill）
 执行器调 LLM → relay(:4090)/v1/bots/{botNo}/messages
   → 指纹派生 rockSessionId=rock-relay-<uuid> → 扫到 marker → 验签（项目 key）
-  → 写 relay-session-info[rockSessionId] + binding → 注入 x-rock-session-id / x-session-id
+  → 写 relay-session-info[rockSessionId] + relay-session-auth[token]（tokenFrom=messages）+ binding → 注入 x-rock-session-id / x-session-id
   → 转发云端 Proxy（connector key + 溯源头）
 后续 LLM 请求 → 命中 info 表 → 免扫 marker 放行 + 补 x-session-id
 执行器调 MCP → relay/v1/bots/{botNo}/mcp
@@ -230,8 +232,8 @@ Rock 派发（rock-tasks）
 
 ```text
 执行器激活 bot-{no} 身份 skill
-  → 身份 skill 第 1~7 步：取 agent-session-recording 会话 id
-  → seagull-bot-token --bot <no> --agent-name <name> --session-id <id> 生成 marker → 写入会话消息
+  → 身份 skill 第 1~6 步：取 agent-session-recording 会话 id
+  → seagull-bot-token --bot <no> --agent-name <name> --session-id <id> 生成 marker（stdout 进会话，供 LLM 门禁扫描）
   → 调 MCP seagull_register_bot_session { botSessionAuth: marker } → relay 验签写 auth 表
 后续工具调用 → 带 botSessionAuth → relay 查 auth 表放行
 （生成 token 前的若干次 LLM 请求由宽限 7 次覆盖）
@@ -282,7 +284,7 @@ Rock 派发（rock-tasks）
 2. **token 无 key、seagull 不存**：marker 只含签名；seagull 不重新验签、不落库，只在 `callTool` 剥离 `botSessionAuth`。
 3. **全局默认 key 公开**：全局 bot 的 token 只证明 bot 身份（不防伪造），符合「全局 bot 无项目范围」的定位；不得把全局默认 key 用于任何项目级授权。
 4. **三张表均为 Rock 本地 JSON**，非 seagull DB；TTL/FIFO 淘汰避免无限增长；`projectTokenGraceRequests` 与 `SessionBinding` 为内存态不落盘。
-5. **隐式登记已废弃**：PLAN-0303 初版「LLM 扫 marker 写 auth 表」已被 REQ-0247 改为「显式 MCP 注册写 auth 表」；LLM 路径只写 info 表（项目合规 + 会话头）。
+5. **token 发现来源可追溯**：auth 表（`SessionAuthEntry`）用 `tokenFrom` 记录 token 发现来源——`mcp`（`seagull_register_bot_session` 显式注册）或 `messages`（LLM 路径扫消息）；同一 token **先到先得**，后续路径不覆盖来源。显式 MCP 注册仍是可靠主路径（避免扫描窗口 / 顺序耦合），LLM 扫消息作补充登记（`tokenFrom: messages`），不取代显式注册。
 6. **存量执行器需重部署**：MCP `url` 从直连 seagull 改为 relay `/v1/bots/{no}/mcp`、key 改 relay key 后门禁才生效。
 7. **DSH bot 会话 shell 特殊性**：`bash -c` 非交互非 login，身份 skill 用绝对路径调用 `seagull-bot-token`，不依赖 `command -v`/PATH。
 

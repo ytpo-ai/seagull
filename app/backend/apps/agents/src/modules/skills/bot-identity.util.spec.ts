@@ -21,7 +21,16 @@ const TEMPLATE = {
     '- 工具：`{tools}`',
     '- 技能：`{skills}`',
     '',
-    '{projectAuthSection}',
+    '## 默认第一步：生成并注册 bot 身份 token',
+    '',
+    '> 开始任何任务前，先生成 bot 身份 token 标记、放入会话上下文并通过 MCP 显式注册；失败即停止，不要跳过本步骤。',
+    '',
+    '1. 先检查工具是否存在：运行 `~/.cache/seagull/bin/seagull-bot-token --version`；存在且返回正常 → 直接进入第 3 步。',
+    '2. 工具不存在 → 激活 `seagull-bot-token-install` 技能，按其步骤从 Rock 随仓的预编译 bin 重新复制到 `~/.cache/seagull/bin/`；仍失败即停止并向用户报告。',
+    '3. 用 `agent-session-recording` 技能取当前会话标识：Agent Name（记为 `<agentName>`，如 `dsh`）与 session id（记为 `<agentSessionId>`），分别作为下面 `--agent-name` / `--session-id` 的值。',
+    '4. 运行：`~/.cache/seagull/bin/seagull-bot-token --bot {no} --agent-name <agentName> --session-id <agentSessionId>`。',
+    '5. 调用 MCP 工具 `seagull_register_bot_session`，在 `arguments` 里带 `botSessionAuth` 字段（值为上面生成的整行标记）完成显式注册；注册成功后再调用其它工具。',
+    '6. 调用其它 MCP 工具时，在 `arguments` 里带上 `botSessionAuth` 字段，值就是上面生成的整行标记（relay 据此放行 `tools/call`）。',
     '',
     '输入 `/{skillName} 检查更新`。',
     '',
@@ -101,41 +110,19 @@ describe('renderBotIdentityMarkdown', () => {
   });
 });
 
-describe('project token section', () => {
-  it('renders the default token step for project bots', () => {
+describe('token section', () => {
+  it('renders the token step with the bot number and does not leak placeholders', () => {
     const markdown = buildBotIdentitySkillMarkdown(TEMPLATE, DATA);
 
     expect(markdown).toContain('## 默认第一步：生成并注册 bot 身份 token');
     expect(markdown).toContain('~/.cache/seagull/bin/seagull-bot-token --version');
     expect(markdown).toContain('seagull-bot-token-install');
-    expect(markdown).toContain('~/.cache/seagull/bin/seagull-bot-token --bot B0005 --agent-name <agentName> --session-id');
+    expect(markdown).toContain('~/.cache/seagull/bin/seagull-bot-token --bot B0005 --agent-name <agentName> --session-id <agentSessionId>');
     expect(markdown).toContain('agent-session-recording');
     expect(markdown).toContain('seagull_register_bot_session');
-    expect(markdown).toContain('~/.cache/seagull/bin');
-    expect(markdown).toContain('SEAGULL-BOT-AUTH');
-    expect(markdown).toContain('agentName=<agentName>');
     expect(markdown).toContain('botSessionAuth');
-    expect(markdown).toContain('项目工作目录');
     expect(markdown).not.toContain('{projectAuthSection}');
-  });
-
-  it('renders the global token step for global bots', () => {
-    const markdown = buildBotIdentitySkillMarkdown(TEMPLATE, {
-      ...DATA,
-      projectId: undefined,
-      projectSlug: undefined,
-    });
-
-    expect(markdown).toContain('## 默认第一步：生成并注册 bot 身份 token');
-    expect(markdown).toContain('~/.cache/seagull/bin/seagull-bot-token --bot B0005 --agent-name <agentName> --session-id');
-    expect(markdown).toContain('agent-session-recording');
-    expect(markdown).toContain('seagull_register_bot_session');
-    expect(markdown).toContain('SEAGULL-BOT-AUTH');
-    expect(markdown).toContain('agentName=<agentName>');
-    expect(markdown).toContain('botSessionAuth');
-    expect(markdown).toContain('全局 bot');
-    expect(markdown).not.toContain('项目工作目录');
-    expect(markdown).not.toContain('{projectAuthSection}');
+    expect(markdown).not.toContain('{no}');
   });
 });
 

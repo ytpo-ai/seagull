@@ -1,6 +1,16 @@
 {
-  "version": 19,
+  "version": 20,
   "changelog": [
+    {
+      "version": 20,
+      "title": "身份 skill token 步骤下沉到模板（去掉代码注入）",
+      "severity": "recommended",
+      "impact": "不升级：身份 skill 的「默认第一步：生成并注册 token」仍由后端代码注入、模板正文看不到完整流程，第 4 步文案较啰嗦（区分项目/全局）；不影响既有功能运行。",
+      "changes": [
+        "seagull-bot-identity 模板：{projectAuthSection} 占位替换为整段 token 步骤正文（第 4 步简化为一行运行命令，移除「写入回复」步骤，marker 经工具 stdout 进会话）",
+        "bot-identity.util：删除 buildProjectAuthSection 注入与 {projectAuthSection} 占位替换"
+      ]
+    },
     {
       "version": 19,
       "title": "gitignore/gitattributes 规范移入按需 skill",
