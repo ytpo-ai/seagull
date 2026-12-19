@@ -73,6 +73,9 @@
 | | [REQ-0242_PROJECT_CARD_SETTINGS_DRAWER](../requirement/REQ-0242_PROJECT_CARD_SETTINGS_DRAWER.md) | [开发记录](../development/REQ-0242_DEVELOPMENT.md) | — |
 | [BOT_MCP_TOKEN_GATE_PLAN](../plan/BOT_MCP_TOKEN_GATE_PLAN.md) | [REQ-0245_RELAY_MCP_TOKEN_GATE](../requirement/REQ-0245_RELAY_MCP_TOKEN_GATE.md) | [开发记录](../development/REQ-0245_DEVELOPMENT.md) | — |
 | | [REQ-0246_SEAGULL_MCP_RELAYED_AUTH](../requirement/REQ-0246_SEAGULL_MCP_RELAYED_AUTH.md) | [开发记录](../development/REQ-0246_DEVELOPMENT.md) | — |
+| | [REQ-0247_EXPLICIT_TOKEN_REGISTER_SESSION_INFO](../requirement/REQ-0247_EXPLICIT_TOKEN_REGISTER_SESSION_INFO.md) | [开发记录](../development/REQ-0247_DEVELOPMENT.md) | — |
+| | [REQ-0248_TOKEN_BINARY_PROVISION](../requirement/REQ-0248_TOKEN_BINARY_PROVISION.md) | [开发记录](../development/REQ-0248_DEVELOPMENT.md) | — |
+| | [REQ-0249_BOT_TOKEN_INSTALL_DEPLOY_ABSOLUTE_PATH](../requirement/REQ-0249_BOT_TOKEN_INSTALL_DEPLOY_ABSOLUTE_PATH.md) | [开发记录](../development/REQ-0249_DEVELOPMENT.md) | — |
 
 ---
 
@@ -106,6 +109,7 @@
 | 文件 | 说明 |
 |------|------|
 | `api/AGENTS_API.md` | Agent 创建/更新/查询接口口径 |
+| `technical/BOT_SESSION_AUTH_TOKEN_GATE.MD` | Bot 会话鉴权与 Token 门禁（token 签名 / relay MCP / 会话指纹 / 项目访问）技术设计 |
 
 ---
 

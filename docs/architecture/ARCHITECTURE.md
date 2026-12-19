@@ -328,7 +328,7 @@ seagull/                          # 根仓库（云端）
 | 场景 | 启动方式 | 是否有 bot 身份 | 工具是否可用 | 项目 token 要求 |
 |---|---|---|---|---|
 | **A** | Rock 派发任务（`rock-tasks.runTask` 拉起 session） | ✅ 是（`agentBotId` + `bot-{no}` 身份 skill） | ✅ 是 | 项目 bot：派发时注入 token；全局 bot：派到项目任务时注入 token（声明工作项目） |
-| **B** | 主动发起：激活 `bot-{no}` 身份 skill + 选该 bot 的 agent 渠道 | ✅ 是 | ✅ 是 | 项目 bot：身份 skill 第一步生成 token，relay 宽限 3 次 LLM 请求 |
+| **B** | 主动发起：激活 `bot-{no}` 身份 skill + 选该 bot 的 agent 渠道 | ✅ 是 | ✅ 是 | 项目 bot：身份 skill 第一步生成 token，relay 宽限 7 次 LLM 请求 |
 | **C** | 主动发起：只选该 bot 的 agent 渠道、**不激活**身份 skill | ❌ 否（纯 LLM 中转） | ❌ 否 | 项目 bot：relay 立即拒绝；全局 bot：无 token 放行 |
 
 - 身份 skill（`bot-{no}`，`perBotIdentity: true` + `deployToExecutor: true`）只在 A/B 场景存在；它既是「我是谁」的身份入口，也是 MCP 工具（`seagull-{no}`）挂载的前提。
@@ -338,13 +338,14 @@ seagull/                          # 根仓库（云端）
 
 | 归属 | 场景 A（Rock 派发） | 场景 B（身份 skill 主动发起） | 场景 C（仅渠道、无身份 skill） |
 |---|---|---|---|
-| **全局 bot**（`projectId` 空） | 可执行全局任务 + 任意项目任务；派项目任务时注入 token 声明工作项目 | 无需 token，身份 + 工具直接可用 | 放行（无身份 / 无工具的纯中转） |
-| **项目专属 bot**（`projectId` 非空） | 只能执行本项目任务（派发前归属校验，跨项目 / 全局任务拒绝）；派发时注入项目 token | 需先生成项目 token（身份 skill 默认第一步；relay 宽限 3 次 LLM 请求） | 被 relay 拒绝（`project_token_required` / `project_token_invalid`） |
+| **全局 bot**（`projectId` 空） | 可执行全局任务 + 任意项目任务；派项目任务时注入 token 声明工作项目 | LLM 无需 token 放行；MCP 工具仍需生成 token（默认 key）+ 显式注册 | 放行（无身份 / 无工具的纯中转） |
+| **项目专属 bot**（`projectId` 非空） | 只能执行本项目任务（派发前归属校验，跨项目 / 全局任务拒绝）；派发时注入项目 token | 需先生成项目 token（身份 skill 默认第一步；relay 宽限 7 次 LLM 请求） | 被 relay 拒绝（`project_token_required` / `project_token_invalid`） |
 
 关键约束（详见 `docs/plan/BOT_PROJECT_PERMISSION_PLAN.md`（PLAN-0301）与 `REQ-0239~0242`）：
 
-- 项目 token = `[SEAGULL-BOT-AUTH v1 project=… bot=… ts=… sig=…]`，由项目 `botAuthKey` 派生的 HMAC-SHA256（TTL 24h、时钟容忍 ±5min）；由项目目录 `.seagull/project.json` 里的 key 生成，把「bot 能用」绑定到「会话在项目工作目录内」。
-- relay（`rock-llm-relay`）在转发前校验：项目 bot 无 token 且无身份 skill → 立即 401/403；有身份 skill → 宽限 3 次；全局 bot 无 token 放行、带 token 则校验并声明项目。
+- 项目 token = `[SEAGULL-BOT-AUTH v1 project=… bot=… agentName=… agentSessionId=… ts=… sig=…]`，由项目 `botAuthKey` 派生的 HMAC-SHA256（负载 `<projectId>|<botNo>|<agentName>|<sessionId>|<ts>`，TTL 24h、时钟容忍 ±5min）；由项目目录 `.seagull/project.json` 里的 key 生成，把「bot 能用」绑定到「会话在项目工作目录内」。
+- relay（`rock-llm-relay`）在转发前校验：项目 bot 无 token 且无身份 skill → 立即 401/403；有身份 skill → 宽限 7 次；全局 bot 无 token 放行、带 token 则校验并声明项目。工具调用（MCP）改走 relay，须先经 `seagull_register_bot_session` 显式注册 token，再按 `botSessionAuth` 查登记表放行。
+- 完整机制（token 签名 / relay MCP / 会话指纹 `rock-relay-{uuid}` / 项目访问能力）见 `docs/technical/BOT_SESSION_AUTH_TOKEN_GATE.MD`。
 
 ### 10.3 红线：不修改 Agent 执行器逻辑
 

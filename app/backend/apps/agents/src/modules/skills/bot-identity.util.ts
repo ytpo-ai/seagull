@@ -129,7 +129,7 @@ function renderPlaceholders(template: string, data: BotIdentityData): string {
 
 /**
  * 身份 skill 的「默认先生成并注册 token」步骤：项目 bot 在项目目录内、全局 bot 在任意目录，
- * 用 `seagull-bot-token --bot <no> --session-id <agentSessionId>` 生成
+ * 用 `seagull-bot-token --bot <no> --agent-name <agentName> --session-id <agentSessionId>` 生成
  * `[SEAGULL-BOT-AUTH v1 ...]` 标记并放入会话上下文，再调用 MCP 工具
  * `seagull_register_bot_session` 显式注册；调用其它工具时在 `arguments` 带
  * `botSessionAuth`（relay 据此放行 `tools/call`）。
@@ -142,8 +142,8 @@ function buildProjectAuthSection(data: BotIdentityData): string {
   const tokenBin = '~/.cache/seagull/bin/seagull-bot-token';
   const tokenBinWin = '%LOCALAPPDATA%\\seagull\\bin\\seagull-bot-token.exe';
   const locationStep = isProjectBot
-    ? `4. 在**项目工作目录**（存在 \`.seagull/project.json\` 的目录或其子目录）运行：\`${tokenBin} --bot ${no} --session-id <agentSessionId>\`（Windows 用 \`${tokenBinWin}\`）。成功时 stdout 只有一行 \`[SEAGULL-BOT-AUTH v1 project=<projectId> bot=${no} agentSessionId=<agentSessionId> ts=... sig=...]\`；不要打印、回显或记录任何 key。`
-    : `4. 在任意目录运行：\`${tokenBin} --bot ${no} --session-id <agentSessionId>\`（Windows 用 \`${tokenBinWin}\`）。成功时 stdout 只有一行 \`[SEAGULL-BOT-AUTH v1 project= bot=${no} agentSessionId=<agentSessionId> ts=... sig=...]\`（全局 bot，\`project=\` 为空）；不要打印、回显或记录任何 key。`;
+    ? `4. 在**项目工作目录**（存在 \`.seagull/project.json\` 的目录或其子目录）运行：\`${tokenBin} --bot ${no} --agent-name <agentName> --session-id <agentSessionId>\`（Windows 用 \`${tokenBinWin}\`）。成功时 stdout 只有一行 \`[SEAGULL-BOT-AUTH v1 project=<projectId> bot=${no} agentName=<agentName> agentSessionId=<agentSessionId> ts=... sig=...]\`；不要打印、回显或记录任何 key。`
+    : `4. 在任意目录运行：\`${tokenBin} --bot ${no} --agent-name <agentName> --session-id <agentSessionId>\`（Windows 用 \`${tokenBinWin}\`）。成功时 stdout 只有一行 \`[SEAGULL-BOT-AUTH v1 project= bot=${no} agentName=<agentName> agentSessionId=<agentSessionId> ts=... sig=...]\`（全局 bot，\`project=\` 为空）；不要打印、回显或记录任何 key。`;
   return [
     '## 默认第一步：生成并注册 bot 身份 token',
     '',
@@ -151,7 +151,7 @@ function buildProjectAuthSection(data: BotIdentityData): string {
     '',
     `1. 先检查工具是否存在：运行 \`${tokenBin} --version\`（Windows 为 \`${tokenBinWin} --version\`）；存在且返回正常 → 直接进入第 3 步。`,
     `2. 工具不存在 → 激活 \`seagull-bot-token-install\` 技能（全员内置、已部署到执行器），按其步骤从 Rock 随仓的预编译 bin 重新复制到 \`~/.cache/seagull/bin/\`（Windows \`%LOCALAPPDATA%\\seagull\\bin\\\`）；仍失败即停止并向用户报告。`,
-    '3. 用 `agent-session-recording` 技能取当前会话 id（记为 `<agentSessionId>`），作为下面 `--session-id` 的值。',
+    '3. 用 `agent-session-recording` 技能取当前会话标识：Agent Name（记为 `<agentName>`，如 `dsh`）与 session id（记为 `<agentSessionId>`），分别作为下面 `--agent-name` / `--session-id` 的值。',
     locationStep,
     '5. 把该整行标记**原样**写入本次会话的消息文本（例如你的首条回复），不要改写、拆行、省略或重复伪造。',
     '6. 调用 MCP 工具 `seagull_register_bot_session`，在 `arguments` 里带 `botSessionAuth` 字段（值为上面生成的整行标记）完成显式注册；注册成功后再调用其它工具。',
