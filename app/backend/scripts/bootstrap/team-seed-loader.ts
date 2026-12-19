@@ -48,6 +48,8 @@ type DefaultModelSeed = {
   maxTokens?: number;
   temperature?: number;
   topP?: number;
+  /** 默认推理等级（模型能力含 reasoning 时默认开启）。 */
+  reasoning?: { enabled: boolean; effort?: string };
 };
 
 type BotSeed = { roleCode: string; name: string; seed?: boolean; isActive?: boolean };
@@ -215,6 +217,7 @@ export async function seedTeamBots(
         maxTokens: defaultModel.maxTokens || 4096,
         temperature: defaultModel.temperature ?? 0.7,
         topP: defaultModel.topP ?? 1,
+        ...(defaultModel.reasoning ? { reasoning: defaultModel.reasoning } : {}),
         ...(defaultProviderId ? { providerId: defaultProviderId } : {}),
       }
     : undefined;

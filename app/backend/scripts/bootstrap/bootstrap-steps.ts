@@ -355,6 +355,8 @@ type DefaultModelSeed = {
   maxTokens?: number;
   temperature?: number;
   topP?: number;
+  /** 默认推理等级：模型能力含 reasoning 时默认开启（effort=high）。 */
+  reasoning?: { enabled: boolean; effort?: string };
 };
 
 /** 按 defaultModelId 从模型库解析完整模型对象；未命中时按 `{provider}/{model}` 派生最小信息兜底。 */
@@ -365,6 +367,7 @@ async function resolveDefaultModel(
   if (!modelId) return undefined;
   const doc = await db.collection('agent_model_registry').findOne({ id: modelId });
   if (doc) {
+    const capabilities = Array.isArray(doc.capabilities) ? doc.capabilities.map(String) : [];
     return {
       id: String(doc.id || modelId),
       name: String(doc.name || modelId),
@@ -373,6 +376,7 @@ async function resolveDefaultModel(
       maxTokens: typeof doc.maxTokens === 'number' ? doc.maxTokens : undefined,
       temperature: typeof doc.temperature === 'number' ? doc.temperature : undefined,
       topP: typeof doc.topP === 'number' ? doc.topP : undefined,
+      ...capabilities.includes('reasoning') ? { reasoning: { enabled: true, effort: 'high' } } : {},
     };
   }
   const slash = modelId.indexOf('/');
