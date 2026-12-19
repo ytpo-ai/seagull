@@ -264,6 +264,11 @@ export class GatewayProxyService {
       || /^\/v1\/bots\/[^/]+\/(chat\/completions|responses|messages)$/.test(path);
   }
 
+  /** 是否为 relay 转发的 MCP 端点（D-034）：同样需要透传 relay 溯源头。 */
+  private isMcpRelayPath(path: string): boolean {
+    return path === '/api/v1/mcp';
+  }
+
   async forward(req: any, res: any): Promise<void> {
     const start = Date.now();
     const requestId = (req.headers['x-request-id'] as string) || randomUUID();
@@ -304,9 +309,9 @@ export class GatewayProxyService {
       ).toString('base64url');
     }
 
-    // 透传 Rock LLM 溯源/session 头（REQ-0136/0147/0148）：这些头只在 LLM Proxy 路径上有意义，
-    // gateway 若丢弃，llm_logs 的 rockSessionId / toolSessionId / relayed 等会缺失。
-    if (this.isLlmProxyPath(pathOnly)) {
+    // 透传 Rock LLM 溯源/session 头（REQ-0136/0147/0148）：这些头只在 LLM Proxy 路径与 relay MCP 路径上有意义，
+    // gateway 若丢弃，llm_logs 的 rockSessionId / toolSessionId / relayed 等会缺失，MCP 的 x-seagull-agent-bot-id 也会丢失。
+    if (this.isLlmProxyPath(pathOnly) || this.isMcpRelayPath(pathOnly)) {
       for (const name of LLM_PROVENANCE_HEADERS) {
         const value = req.headers?.[name];
         if (typeof value === 'string' && value.trim() !== '') {

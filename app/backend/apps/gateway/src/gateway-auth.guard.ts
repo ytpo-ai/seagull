@@ -28,6 +28,9 @@ const PROJECT_API_KEY_PREFIX = 'sk-proj-';
 /** Agent（bot）API Key 前缀标识（REQ-0167：透传给 agents 解析，网关不挂 DB 模型） */
 const AGENT_API_KEY_PREFIX = 'sk-agent-';
 
+/** Connector 客户端密钥前缀（sk-connector-*）：relay 转发（x-seagull-relayed）鉴权由 agents 解析，网关不挂 DB 模型 */
+const CONNECTOR_CLIENT_KEY_PREFIX = 'sk-connector-';
+
 const PUBLIC_PATHS = new Set([
   '/api/auth/login',
   '/api/auth/login/mfa',
@@ -83,6 +86,11 @@ export class GatewayAuthGuard implements CanActivate {
       return this.authenticateByAgentApiKeyPassthrough(req);
     }
 
+    // Connector 客户端密钥透传（sk-connector- 前缀）：relay 转发 MCP（x-seagull-relayed）鉴权由 agents 的 `resolveClientByKey` 完成
+    if (token.startsWith(CONNECTOR_CLIENT_KEY_PREFIX)) {
+      return this.authenticateByConnectorKeyPassthrough(req);
+    }
+
     // 员工 JWT 认证
     return this.authenticateByEmployeeJwt(req, token, path, method);
   }
@@ -106,6 +114,28 @@ export class GatewayAuthGuard implements CanActivate {
     } as GatewayUserContext;
 
     this.logger.log('Agent API Key passthrough to agents service');
+    return true;
+  }
+
+  // ==================== Connector 客户端密钥透传 ====================
+
+  /**
+   * 网关不解析 connector key（避免网关挂 connector_client DB 模型），
+   * 仅透传 Bearer 给下游 agents 服务，由 `resolveClientByKey` 解析员工身份。
+   */
+  private authenticateByConnectorKeyPassthrough(req: any): boolean {
+    (req as any).connectorKeyContext = {
+      authMode: 'connector-key',
+    };
+
+    req.userContext = {
+      employeeId: 'connector-key:passthrough',
+      role: 'connector-key',
+      issuedAt: Date.now(),
+      expiresAt: Date.now() + 3600 * 1000, // 1 小时有效
+    } as GatewayUserContext;
+
+    this.logger.log('Connector key passthrough to agents service');
     return true;
   }
 

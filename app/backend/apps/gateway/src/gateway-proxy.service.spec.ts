@@ -242,6 +242,42 @@ describe('GatewayProxyService', () => {
     }));
   });
 
+  it('forwards Rock provenance/session headers on the relay MCP path', async () => {
+    const service = createService();
+    const requestSpy = jest.spyOn(axios, 'request').mockResolvedValue({
+      status: 200,
+      headers: {},
+      data: { ok: true },
+    } as any);
+
+    const req: any = {
+      method: 'POST',
+      originalUrl: '/api/v1/mcp',
+      url: '/api/v1/mcp',
+      headers: {
+        'content-type': 'application/json',
+        'x-seagull-relayed': 'true',
+        'x-seagull-agent-bot-id': 'bot-1',
+        'x-seagull-employee-id': 'emp-1',
+        'x-seagull-connector-client-id': 'client-1',
+      },
+      query: {},
+      body: {},
+    };
+    const res = createRes();
+
+    await service.forward(req, res);
+
+    expect(requestSpy).toHaveBeenCalledWith(expect.objectContaining({
+      headers: expect.objectContaining({
+        'x-seagull-relayed': 'true',
+        'x-seagull-agent-bot-id': 'bot-1',
+        'x-seagull-employee-id': 'emp-1',
+        'x-seagull-connector-client-id': 'client-1',
+      }),
+    }));
+  });
+
   it('does not forward LLM provenance headers on non-LLM proxy paths', async () => {
     const service = createService();
     const requestSpy = jest.spyOn(axios, 'request').mockResolvedValue({

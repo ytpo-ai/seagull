@@ -134,4 +134,21 @@ describe('GatewayAuthGuard', () => {
 
     await expect(guard.canActivate(createContext(req))).rejects.toBeInstanceOf(UnauthorizedException);
   });
+
+  it('passes through connector client key (sk-connector-) to agents', async () => {
+    const guard = new GatewayAuthGuard(createEmployeeModel() as any, createProjectApiKeyModel() as any);
+    const req: any = {
+      originalUrl: '/api/v1/mcp',
+      headers: {
+        authorization: 'Bearer sk-connector-abc123def456',
+      },
+    };
+
+    await expect(guard.canActivate(createContext(req))).resolves.toBe(true);
+    expect(req.connectorKeyContext).toMatchObject({ authMode: 'connector-key' });
+    expect(req.userContext).toMatchObject({
+      employeeId: 'connector-key:passthrough',
+      role: 'connector-key',
+    });
+  });
 });
