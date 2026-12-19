@@ -200,7 +200,7 @@ ToolExecutionService（工具实现，无感知 botSessionAuth）
 
 ### 5.4 MCP 工具可用性（与 bot 归属无关，只看登记）
 
-- 工具可用 = **auth 表里有对应 `botSessionAuth` 条目**（`seagull_register_bot_session` 显式注册写入）。
+- 工具可用 = **auth 表里有对应 `botSessionAuth` 条目**（由 `seagull_register_bot_session` 显式注册写入 `tokenFrom: mcp`，或 LLM 扫消息写入 `tokenFrom: messages`）。
 - 全局 bot 同样走「生成 token（默认 key + `project=` 空）→ 注册 → 调工具带 `botSessionAuth`」流程。
 - 未登记即调工具 → 403 `bot_session_auth_required`；注册 token 非法 → 401 `bot_session_auth_invalid`。
 - 注册工具本地闭环（不转发云端），验签逻辑与 LLM 门禁一致（`verifyProjectClaims`）。
@@ -284,7 +284,7 @@ Rock 派发（rock-tasks）
 2. **token 无 key、seagull 不存**：marker 只含签名；seagull 不重新验签、不落库，只在 `callTool` 剥离 `botSessionAuth`。
 3. **全局默认 key 公开**：全局 bot 的 token 只证明 bot 身份（不防伪造），符合「全局 bot 无项目范围」的定位；不得把全局默认 key 用于任何项目级授权。
 4. **三张表均为 Rock 本地 JSON**，非 seagull DB；TTL/FIFO 淘汰避免无限增长；`projectTokenGraceRequests` 与 `SessionBinding` 为内存态不落盘。
-5. **token 发现来源可追溯**：auth 表（`SessionAuthEntry`）用 `tokenFrom` 记录 token 发现来源——`mcp`（`seagull_register_bot_session` 显式注册）或 `messages`（LLM 路径扫消息）；同一 token **先到先得**，后续路径不覆盖来源。显式 MCP 注册仍是可靠主路径（避免扫描窗口 / 顺序耦合），LLM 扫消息作补充登记（`tokenFrom: messages`），不取代显式注册。
+5. **token 发现来源可追溯**：auth 表（`SessionAuthEntry`）用 `tokenFrom` 记录 token 发现来源——`mcp`（`seagull_register_bot_session` 显式注册）或 `messages`（LLM 路径扫消息）；同一 token **先到先得**，后续路径不覆盖来源。LLM 扫消息在写 info 表的同时也会写 auth 表（`tokenFrom: messages`），使会话消息里的 token 无需再显式注册即可供 MCP 使用；显式 MCP 注册仍是确定性更高的主路径（不受 30 条扫描窗口 / 顺序耦合影响）。
 6. **存量执行器需重部署**：MCP `url` 从直连 seagull 改为 relay `/v1/bots/{no}/mcp`、key 改 relay key 后门禁才生效。
 7. **DSH bot 会话 shell 特殊性**：`bash -c` 非交互非 login，身份 skill 用绝对路径调用 `seagull-bot-token`，不依赖 `command -v`/PATH。
 
