@@ -1,6 +1,6 @@
 ---
 name: agent-session-recording
-description: 文档 Session ID 记录技能。创建/更新文档时，将当前 Agent 会话标识（Agent Name + Agent Session）写入「基本信息」，跨 Agent 工具通用（DSH / OpenCode / 未来其他工具）。
+description: 文档 Session ID 记录技能。创建/更新文档时，将当前 Agent 会话标识（Agent Name + Agent Session）写入「基本信息」，跨 Agent 工具通用（DSH / Codex / OpenCode / 未来其他工具）。
 tags:
   - session-id
   - agent-name
@@ -9,7 +9,7 @@ tags:
   - traceability
 metadata:
   author: dsh
-  version: "1.1.0"
+  version: "1.2.0"
   language: zh-CN
   applies_to:
     - requirement
@@ -29,7 +29,7 @@ metadata:
 
 创建/更新文档时，把当前 Agent 的会话标识写入「基本信息」的 `Agent Name` 与 `Agent Session` 字段，保证文档可回溯到产出它的 Agent 会话。
 
-> **跨 Agent 工具通用**：本技能不只针对 DSH / OpenCode 任一单一工具。后续接入其他 Agent 工具时，仅需在「§3 环境变量映射表」中补充对应条目即可，无需改动其余内容。
+> **跨 Agent 工具通用**：本技能不只针对 DSH / Codex / OpenCode 任一单一工具。后续接入其他 Agent 工具时，仅需在「§3 环境变量映射表」中补充对应条目即可，无需改动其余内容。
 
 ## 1. 触发场景
 
@@ -40,17 +40,20 @@ metadata:
 
 1. Agent 的 **session id 不会注入模型上下文**，只能通过 shell 工具读取环境变量获取。
 2. 「基本信息」统一维护两个字段，且 `Agent Name` 写在 `Agent Session` **之前**：
-   - **Agent Name**：当前 harness / Agent 工具标识（如 `dsh`、`opencode`、未来新增工具名）。
+   - **Agent Name**：当前 harness / Agent 工具标识（如 `codex`、`opencode`、`dsh`、未来新增工具名）。
    - **Agent Session**：当前会话标识（session id）；**必填**，优先用 shell 读环境变量获取；确实取不到时才留空并说明原因，不臆造。
 3. 各文档类型的「基本信息」规则不同，但都遵循统一结构：`内部编号/文档标识 + Agent Name + Agent Session`。
 4. 文档模板统一命名为 `_TEMPLATE.md`；新建文档以对应目录 `_TEMPLATE.md` 为骨架。
 
 ## 3. 环境变量映射表（跨工具，新增工具在此追加）
 
+> **检测顺序**：`Codex → OpenCode → DSH`，**DSH 放最后**。因为 rock 派发任务给执行器时会注入 `$DSH_SHELL`，若把 DSH 放前面，会把 codex / opencode 等执行器误判为 `dsh`。
+
 | Agent 工具 | 检测环境变量 | session id 环境变量 | Agent Name 取值 |
 |---|---|---|---|
-| DSH | `$DSH_SHELL`（=1）或 `$DSH_SESSION_ID` | `$DSH_SESSION_ID` | `dsh` |
+| Codex | `$CODEX_VERSION`（非空）或 `$CODEX_SESSION_ID` | `$CODEX_SESSION_ID` | `codex` |
 | OpenCode | `$OPENCODE`（=1） | 待补充 | `opencode` |
+| DSH | `$DSH_SHELL`（=1）或 `$DSH_SESSION_ID` | `$DSH_SESSION_ID` | `dsh` |
 | 未来其他工具 | 待补充 | 待补充 | 待补充 |
 
 ## 4. 执行步骤
@@ -58,10 +61,14 @@ metadata:
 1. 用 shell 判断当前 harness 并读取对应 session id：
 
    ```bash
-   if [ -n "$DSH_SHELL" ] || [ -n "$DSH_SESSION_ID" ]; then
-     AGENT_NAME=dsh; AGENT_SESSION="$DSH_SESSION_ID"
+   # 注意：DSH 放最后。rock 派发任务给执行器时会注入 $DSH_SHELL，
+   # 若先判 DSH 会把 codex / opencode 等执行器误识别为 dsh。
+   if [ -n "$CODEX_VERSION" ] || [ -n "$CODEX_SESSION_ID" ]; then
+     AGENT_NAME=codex; AGENT_SESSION="$CODEX_SESSION_ID"
    elif [ -n "$OPENCODE" ]; then
      AGENT_NAME=opencode; AGENT_SESSION="${OPENCODE_SESSION_ID:-}"
+   elif [ -n "$DSH_SHELL" ] || [ -n "$DSH_SESSION_ID" ]; then
+     AGENT_NAME=dsh; AGENT_SESSION="$DSH_SESSION_ID"
    else
      AGENT_NAME=unknown; AGENT_SESSION=""
    fi
