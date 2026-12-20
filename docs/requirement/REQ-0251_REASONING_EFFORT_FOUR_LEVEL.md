@@ -10,7 +10,7 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | session-12038eb8-e77a-4258-9836-4d531bf19778 |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-21 |
 | 最后更新 | 2026-12-21 |
 
@@ -28,12 +28,12 @@ REQ-0243 在 bot 编辑弹窗「模型设置」tab 提供「默认推理等级�
 
 ### 2.3 验收条件
 
-- [ ] 编辑弹窗「默认推理等级」下拉仅出现「跟随模型」+ `low/medium/high/xhigh`，不再出现 `none/minimal`。
-- [ ] 详情页「基础信息 → 模型」出现「推理等级」字段。
-- [ ] 选 `high` 保存后，详情页「推理等级」显示 `high`。
-- [ ] 历史数据 / 上游值 `effort = none` 或 `minimal` 时，详情页显示「跟随模型」。
-- [ ] 模型管理页 `Models.tsx` 的 Reasoning Effort 仍为 6 档（本次不改）。
-- [ ] 前端类型检查 / 构建通过；无后端、API、数据库、rock 执行器改动。
+- [x] 编辑弹窗「默认推理等级」下拉仅出现「跟随模型」+ `low/medium/high/xhigh`，不再出现 `none/minimal`。
+- [x] 详情页「基础信息 → 模型」出现「推理等级」字段。
+- [x] 选 `high` 保存后，详情页「推理等级」显示 `high`。
+- [x] 历史数据 / 上游值 `effort = none` 或 `minimal` 时，详情页显示「跟随模型」。
+- [x] 模型管理页 `Models.tsx` 的 Reasoning Effort 仍为 6 档（本次不改）。
+- [x] 前端类型检查 / 构建通过；无后端、API、数据库、rock 执行器改动。
 
 ## 3. 技术方案摘要
 
@@ -59,7 +59,7 @@ REQ-0243 在 bot 编辑弹窗「模型设置」tab 提供「默认推理等级�
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0251_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0251_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

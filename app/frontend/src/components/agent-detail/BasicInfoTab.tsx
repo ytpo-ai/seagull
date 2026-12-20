@@ -7,6 +7,7 @@ import { toolService } from '../../services/toolService';
 import { modelService } from '../../services/modelService';
 import { Badge } from '../ui';
 import { POSITION_OPTIONS } from '../agents/constants';
+import { formatReasoningEffortLabel } from '../agents/reasoning';
 import { extractDailyCostBudgetLimit, getToolKey, getToolNamespace, getToolNamespaceDisplay } from '../agents/utils';
 
 const POSITION_LABEL_MAP: Record<string, string> = POSITION_OPTIONS.reduce<Record<string, string>>((acc, option) => {
@@ -158,6 +159,7 @@ export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({ agent, roleName, tie
         <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
           <Field label="模型名称">{agent.model?.name}</Field>
           <Field label="模型 ID">{agent.model?.model}</Field>
+          <Field label="推理等级">{formatReasoningEffortLabel(agent.model?.reasoning?.enabled, agent.model?.reasoning?.effort)}</Field>
           <Field label="渠道">{channelName}</Field>
           <Field label="支持的协议">{channelProtocols === undefined || channelProtocols.length === 0 ? undefined : channelProtocols.map((p) => PROTOCOL_LABELS[p] ?? p).join(' / ')}</Field>
           <Field label="每日 Cost 额度">{dailyCostLimit ? `$${dailyCostLimit}` : '未设置'}</Field>

@@ -60,7 +60,7 @@ bot 的模型当前没有「推理等级」可配项：bot 编辑 UI 的「模�
 |------|----------|------|------|
 | REQ-0243 | seagull 云端 bot 默认推理等级（前端 UI + claim 下发 + llm-proxy 应用） | [链接](../requirement/REQ-0243_AGENT_MODEL_REASONING_LEVEL.md) | draft |
 | REQ-0244 | rock 执行器推理等级透传与覆盖（seagull-identity + rock-tasks + cloud-llm-adapter） | [链接](../requirement/REQ-0244_EXECUTOR_REASONING_RELAY.md) | draft |
-| REQ-0251 | bot 推理等级 4 档收敛 + 详情页展示默认推理等级（enhance） | [链接](../requirement/REQ-0251_REASONING_EFFORT_FOUR_LEVEL.md) | draft |
+| REQ-0251 | bot 推理等级 4 档收敛 + 详情页展示默认推理等级（enhance） | [链接](../requirement/REQ-0251_REASONING_EFFORT_FOUR_LEVEL.md) | done |
 
 ## 7. 关键影响点
 

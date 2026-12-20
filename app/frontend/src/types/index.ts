@@ -21,7 +21,7 @@ export interface AIModel {
   };
   reasoning?: {
     enabled: boolean;
-    effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
+    effort?: 'low' | 'medium' | 'high' | 'xhigh';
     verbosity?: 'low' | 'medium' | 'high';
   };
   providerId?: string; // 渠道 ID（ObjectId reference to Provider），新架构字段
