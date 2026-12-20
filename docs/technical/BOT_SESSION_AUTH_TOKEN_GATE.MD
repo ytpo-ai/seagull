@@ -195,7 +195,7 @@ ToolExecutionService（工具实现，无感知 botSessionAuth）
 | LLM 无 token | 放行（纯中转） | 有身份 skill → 宽限 7 次；无 → 拒绝 |
 | LLM 带 token | 校验（默认 key）+ 声明 bot 身份 | 校验（项目 key），`isProjectAuthValidated=true` |
 | MCP 工具 | 仍需生成 token + `seagull_register_bot_session` 注册，随后按 auth 表放行 | 同左（token 用项目 key 签） |
-| 派发约束 | 可派全局 + 任意项目任务（派项目任务时注入 token 声明工作项目） | 只能本项目任务（派发前归属校验）；无 `project.json` → `rock-tasks` 不拉起 session |
+| 派发约束 | 可派全局 + 任意项目任务（派项目任务时 ensureProjectFile 确保项目文件就位，身份 skill 生成 token 声明工作项目） | 只能本项目任务（派发前归属校验）；botAuthKey 不可读 → `rock-tasks` 不拉起 session |
 | 项目访问能力来源 | 无（可声明 `project=` 空，不绑定具体项目） | token 的 `projectId` 必须等于 bot 绑定项目，否则 `token project does not match bot project` |
 
 ### 5.4 MCP 工具可用性（与 bot 归属无关，只看登记）
@@ -217,14 +217,16 @@ ToolExecutionService（工具实现，无感知 botSessionAuth）
 
 ```text
 Rock 派发（rock-tasks）
-  → 归属校验（本项目任务）→ 注入 token 到会话上下文 → 拉起 session（绑 agentBotId + 身份 skill）
+  → 归属校验（本项目任务）→ ensureProjectFile（项目文件就位）→ 拉起 session（绑 agentBotId + 身份 skill）
+  → 首条提示词要求「先激活 bot-{no} 身份 skill」
+执行器激活身份 skill → seagull-bot-token 生成 marker（项目 key）→ 调 MCP seagull_register_bot_session 显式注册（tokenFrom=mcp）
 执行器调 LLM → relay(:4090)/v1/bots/{botNo}/messages
-  → 指纹派生 rockSessionId=rock-relay-<uuid> → 扫到 marker → 验签（项目 key）
+  → 指纹派生 rockSessionId=rock-relay-<uuid> → 扫到 marker（身份 skill stdout 进会话）→ 验签（项目 key）
   → 写 relay-session-info[rockSessionId] + relay-session-auth[token]（tokenFrom=messages）+ binding → 注入 x-rock-session-id / x-session-id
   → 转发云端 Proxy（connector key + 溯源头）
 后续 LLM 请求 → 命中 info 表 → 免扫 marker 放行 + 补 x-session-id
 执行器调 MCP → relay/v1/bots/{botNo}/mcp
-  → tools/call 带 botSessionAuth → 查 auth 表（若未注册先调 seagull_register_bot_session）
+  → tools/call 带 botSessionAuth → 查 auth 表（已由身份 skill 显式注册）
   → 命中放行 → 透传云端 /api/v1/mcp（relayed 鉴权）→ 剥离 botSessionAuth → 工具执行
 ```
 

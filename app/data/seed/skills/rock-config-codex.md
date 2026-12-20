@@ -156,7 +156,7 @@ SKILL_EOF
 1. relay 在听：`lsof -nP -iTCP:4090 -sTCP:LISTEN`。
 2. relay 冒烟（存活探测，非鉴权）：POST 一个最小请求到 `http://127.0.0.1:4090/v1/bots/{no}/chat/completions`，带 `Authorization: Bearer {apiKey}`，body `{"model":"seagull-relay","messages":[{"role":"user","content":"hi"}]}`。判定「存活」：HTTP 2xx；或 401/403 且响应体 `error.code` 为 `project_token_required` / `project_disabled`（说明 relay 已起来、门禁生效）。仅 404（未知 bot）、连接失败或 405 视为 relay 不可用。
 3. socket 存在 + daemon 版本可查。
-4. **真实 codex 调用冒烟**：清单含 `projectToken` 时用 `codex exec "<projectToken> 回复 ok"`，否则用 `codex exec "回复 ok"`（在同工作目录），确认 codex 能通过 relay 完成一次真实 LLM 调用；这一步能暴露「daemon 读不到 key」之类的问题，失败就回报失败。
+4. **真实 codex 调用冒烟**：用已部署的 `seagull-bot-token` 生成 token 后冒烟：`~/.cache/seagull/bin/seagull-bot-token --bot {no} > /tmp/seagull-token`，再 `codex exec "$(cat /tmp/seagull-token) 回复 ok"`（在同工作目录），确认 codex 能通过 relay 完成一次真实 LLM 调用；这一步能暴露「daemon 读不到 key」之类的问题，失败就回报失败。
 
 ## 6. 回报格式
 
