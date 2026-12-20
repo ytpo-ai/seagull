@@ -12,6 +12,7 @@
 | 状态 | in-progress |
 | 优先级 | medium |
 | 创建日期 | 2026-12-17 |
+| 最后更新 | 2026-12-20 |
 
 ## 2. 背景
 
@@ -41,16 +42,29 @@ bot 的模型当前没有「推理等级」可配项：bot 编辑 UI 的「模�
 | `rock/packages/rock/rock-tasks/src/index.ts` | `launchSession` 读 `reasoningOf(botId)`，`enabled` 时设 `agentOptions.reasoningEffort = effort` | `AgentOptions.reasoningEffort` | 启动时 agentOptions 带 reasoningEffort |
 | `rock/packages/rock/cloud-llm-adapter/src/adapter.ts` | `listModels`/`resolveModel` 声明 `reasoning: { efforts:[...6档], defaultEffort }`；`buildChatBody`/`buildResponsesBody`/`buildAnthropicBody` 透传 `options.reasoningEffort` 为 `reasoning_effort` | 声明 6 档 effort；请求体带 `reasoning_effort` | 执行器模型选择器显示 6 档；请求带 reasoning_effort |
 
+### 5.1 REQ-0251 Bot 推理等级 4 档收敛 + 详情页展示（enhance）
+
+> enhance 记录：2026-12-21 / B0008（全栈开发-Van@dev）/ dsh / session-12038eb8-e77a-4258-9836-4d531bf19778。
+> 背景：REQ-0243 的「默认推理等级」下拉暴露 6 档（`none/minimal/low/medium/high/xhigh`）；产品收敛为 4 档（`low/medium/high/xhigh`），去掉 `none/minimal`，「跟随模型」保留；同时补上 bot 详情页「基础信息 → 模型」的推理等级只读展示（原 REQ-0250 合并入本项）。范围仅 seagull 前端 bot 推理等级入口；模型管理页 `Models.tsx` 的 Reasoning Effort 与后端/rock 透传保持 6 档不变。
+
+| 文件（修改） | 改动要点 | 关键数据结构/接口契约 | 验收点 |
+|---|---|---|---|
+| `app/frontend/src/types/index.ts` | `AIModel['reasoning']['effort']` 类型从 6 档收敛为 4 档 | `effort?: 'low' \| 'medium' \| 'high' \| 'xhigh'` | 类型编译通过；无残留 6 档 effort 字面量 |
+| `app/frontend/src/components/agents/EditAgentModal.tsx` | `REASONING_EFFORTS` 收敛为 4 档；下拉渲染跟随数组，无需改 JSX | `REASONING_EFFORTS = ['low','medium','high','xhigh'] as const` | 下拉仅「跟随模型」+ low/medium/high/xhigh |
+| `app/frontend/src/components/agent-detail/BasicInfoTab.tsx` | 「模型」Section 的 `<dl>` 新增 `<Field label="推理等级">`；展示归一：effort 非 4 档（none/minimal 等历史值）显示「跟随模型」 | `label = effort && ['low','medium','high','xhigh'].includes(effort) ? effort : '跟随模型'` | 详情页出现「推理等级」字段；设置 high 显示 high；历史 none/minimal 显示「跟随模型」 |
+| `app/frontend/src/components/agents/agent-json.ts` | JSON 导入校验 effort 白名单收敛为 4 档（none/minimal 不写入 effort） | 白名单 `['low','medium','high','xhigh']` | 导入含 none/minimal 的 JSON 时 effort 被归一为空（跟随模型） |
+
 ## 6. Requirement 拆解
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
 | REQ-0243 | seagull 云端 bot 默认推理等级（前端 UI + claim 下发 + llm-proxy 应用） | [链接](../requirement/REQ-0243_AGENT_MODEL_REASONING_LEVEL.md) | draft |
 | REQ-0244 | rock 执行器推理等级透传与覆盖（seagull-identity + rock-tasks + cloud-llm-adapter） | [链接](../requirement/REQ-0244_EXECUTOR_REASONING_RELAY.md) | draft |
+| REQ-0251 | bot 推理等级 4 档收敛 + 详情页展示默认推理等级（enhance） | [链接](../requirement/REQ-0251_REASONING_EFFORT_FOUR_LEVEL.md) | done |
 
 ## 7. 关键影响点
 
-- **前端**：`EditAgentModal`（bot 编辑模型 tab）。
+- **前端**：`EditAgentModal`（bot 编辑模型 tab + 4 档收敛）、`agent-detail/BasicInfoTab.tsx`（详情页展示归一）、`types/index.ts`（effort 类型收敛）、`agents/agent-json.ts`（白名单收敛）。
 - **后端**：`seat-claim.service`（claim 下发）、`llm-proxy.service`（透传应用）。
 - **rock**：`seagull-identity`、`rock-tasks`、`cloud-llm-adapter`。
 - **API**：`/v1/connectors/claims` 返回体 `model.reasoning` 新增字段（向后兼容，缺省不变）。

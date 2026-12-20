@@ -16,6 +16,7 @@ import Toast from '../Toast';
 import { ModelTestPanel } from './ModelTestPanel';
 import { useAgentFormSync } from './hooks/useAgentFormSync';
 import { useAgentToolFilter } from './hooks/useAgentToolFilter';
+import { normalizeReasoningEffort, REASONING_EFFORTS } from './reasoning';
 import type { EditAgentModalProps } from './types';
 import {
   filterAndSortModelsByApiKeys,
@@ -27,9 +28,6 @@ import {
   isProviderCompatible,
   normalizeTier,
 } from './utils';
-
-/** 模型推理等级档位（与 `AIModel.reasoning.effort` 对齐）。 */
-const REASONING_EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh'] as const;
 
 const arraysEqual = (a: string[] = [], b: string[] = []) => {
   if (a.length !== b.length) return false;
@@ -61,7 +59,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   const [activeTab, setActiveTab] = useState<'basic' | 'model' | 'tools' | 'skills'>('basic');
   const [selectedModelId, setSelectedModelId] = useState(agent.model?.id || '');
   const [reasoningEffort, setReasoningEffort] = useState<string>(
-    agent.model?.reasoning?.enabled && agent.model?.reasoning?.effort ? agent.model.reasoning.effort : '',
+    normalizeReasoningEffort(agent.model?.reasoning?.enabled ? agent.model.reasoning.effort : ''),
   );
   const [modelSearchKeyword, setModelSearchKeyword] = useState('');
   const [selectedProviderId, setSelectedProviderId] = useState((agent.model as any)?.providerId || '');
@@ -199,7 +197,8 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   const hasChanges =
     selectedModelId !== (agent.model?.id || '') ||
     selectedProviderId !== ((agent.model as any)?.providerId || '') ||
-    reasoningEffort !== (agent.model?.reasoning?.enabled ? agent.model.reasoning.effort || '' : '') ||
+    reasoningEffort !==
+      normalizeReasoningEffort(agent.model?.reasoning?.enabled ? agent.model.reasoning.effort : '') ||
     selectedApiKeyId !== (agent.apiKeyId || '') ||
     projectId !== (agent.projectId || '') ||
     !arraysEqual(selectedTools, agent.tools || []) ||

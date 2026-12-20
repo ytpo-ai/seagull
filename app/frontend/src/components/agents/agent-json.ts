@@ -1,6 +1,7 @@
 import type { Agent, AIModel, Skill } from '../../types';
 import type { AgentBusinessRole, AgentTier } from '../../services/agentService';
 import type { CreateAgentPayload } from './types';
+import { isReasoningEffort } from './reasoning';
 import { getTierLabel, normalizeTier } from './utils';
 
 /**
@@ -229,14 +230,7 @@ const parseModel = (value: unknown, errors: string[]): CreateAgentPayload['model
       const verbosity = value.reasoning.verbosity;
       reasoning = {
         enabled: enabled === true,
-        ...(effort === 'none' ||
-        effort === 'minimal' ||
-        effort === 'low' ||
-        effort === 'medium' ||
-        effort === 'high' ||
-        effort === 'xhigh'
-          ? { effort }
-          : {}),
+        ...(isReasoningEffort(effort) ? { effort } : {}),
         ...(verbosity === 'low' || verbosity === 'medium' || verbosity === 'high'
           ? { verbosity }
           : {}),
