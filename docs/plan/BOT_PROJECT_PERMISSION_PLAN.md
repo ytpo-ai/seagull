@@ -103,6 +103,17 @@ bot 权限三轴（职级 / 归属 / 场景）中，**目录约束**目前缺失
 | `packages/rock/rock-llm-relay/src/{relay.ts,types.ts}` | `verifyProjectTokenClaim` 去 `enabled` 判断（key 缺失才拒绝）；移除 `project_disabled` 死分支 | `ProjectTokenRejectionCode` 收敛 | relay 不因 enabled 拒绝 |
 | 各包 `tests/` + README | 更新单测与 README（见 REQ-0242 §3.9/§3.10） | — | 受影响包单测 + lint + typecheck 通过 |
 
+### 5.6 REQ-0250 项目面板「启用/停用」恢复 + 目录重绑定复制 `.seagull` + key 自动收敛（enhance）
+
+> 背景：REQ-0242 下架「启用/停用/重置密钥」后，`.seagull/project.json` 失去手动生成入口。本次恢复「启用/停用」交互（卡片 footer「…」Menu 承载「启用/停用」+「目录设置」），并补「目录重绑定后复制 `.seagull`」与「云端 key 变更自动收敛」两处体验。**本次不做「重置密钥」**（用户明确排除）。文件级指导详见 REQ-0250 §3.1。
+
+| 文件（新增/修改） | 改动要点 | 关键数据结构/接口契约 | 验收点 |
+|---|---|---|---|
+| `packages/rock/rock-project-manager/src/index.ts` | `sync()` 尾部新增 `convergeProjectAuthFiles()`（仅改写「已存在文件且 key 不一致」的项目）；`resolver().isProjectEnabled` 改为文件存在判定；新增 `@Remote copySeagullDir` | `copySeagullDir(id, from, to): { copied: boolean }`；`convergeProjectAuthFiles(): void` | 停用不自动启用；key 不一致自动改写 |
+| `packages/rock/rock-project-manager/src/activation.ts` | 新增 `copySeagullDir(fromDir, toDir): boolean`（合并式递归复制 `.seagull`） | `copySeagullDir(from, to): boolean` | 源缺失 no-op |
+| `packages/rock/rock-project-manager/src/client/{ProjectsSection.tsx,locales.ts}` | footer 改 `Menu`（启用/停用 + 目录设置）；恢复启用状态 Tag；目录变化后弹复制确认框 | `remote.enableProject/disableProject/copySeagullDir` | 卡片仅「…」入口 |
+| `packages/rock/rock-project-manager/tests/` + `README.md` | 新增 copy/converge/enabled 用例；同步 README | — | 单测 + lint + typecheck 通过 |
+
 ## 6. Requirement 拆解
 
 | 编号 | 需求简述 | 文档 | 状态 |
@@ -110,7 +121,8 @@ bot 权限三轴（职级 / 归属 / 场景）中，**目录约束**目前缺失
 | REQ-0239 | 项目凭证（botAuthKey）与 `.seagull` 目录/迁移 | [链接](../requirement/REQ-0239_PROJECT_CREDENTIAL_AND_SEAGULL_DIR.md) | done |
 | REQ-0240 | 项目 token 二进制工具 + 身份 skill 文案 | [链接](../requirement/REQ-0240_PROJECT_TOKEN_BINARY_AND_SKILL.md) | done |
 | REQ-0241 | relay 项目 token 门禁 + A 场景派发校验/注入 | [链接](../requirement/REQ-0241_RELAY_PROJECT_TOKEN_GATE.md) | done |
-| REQ-0242 | 项目卡片「设置」抽屉收敛 + 下架启用/停止/重置 + 部署默认可用 | [链接](../requirement/REQ-0242_PROJECT_CARD_SETTINGS_DRAWER.md) | draft |
+| REQ-0242 | 项目卡片「设置」抽屉收敛 + 下架启用/停止/重置 + 部署默认可用 | [链接](../requirement/REQ-0242_PROJECT_CARD_SETTINGS_DRAWER.md) | done |
+| REQ-0250 | 项目面板「启用/停用」恢复 + 目录重绑定复制 `.seagull` + key 自动收敛 | [链接](../requirement/REQ-0250_PROJECT_ENABLE_COPY_CONVERGE.md) | in-progress |
 
 ## 7. 关键影响点
 
@@ -131,3 +143,4 @@ bot 权限三轴（职级 / 归属 / 场景）中，**目录约束**目前缺失
 
 - 全局 bot 不受目录约束：C 场景放行；A 场景被派到项目时同样带 token（用于声明工作项目）。
 - 项目管理者 / 项目成员在目录约束上等价，`projectRole` 只影响项目内数据权限（后续需求）。
+- enhance（2026-12-20，REQ-0250）：恢复 REQ-0242 下架的「启用/停用」交互入口，并补「目录重绑定复制 `.seagull`」与「云端 key 变更自动收敛」；「重置密钥」暂不做。

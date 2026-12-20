@@ -269,5 +269,6 @@
 | REQ-0247 | AGENT_BOT | [显式 MCP 注册 + token 会话 id 绑定 + relay-session-info 索引](./REQ-0247_EXPLICIT_TOKEN_REGISTER_SESSION_INFO.md) | done | [REQ-0247_DEVELOPMENT](../development/REQ-0247_DEVELOPMENT.md) | [BOT_MCP_TOKEN_GATE_PLAN](../plan/BOT_MCP_TOKEN_GATE_PLAN.md) |
 | REQ-0248 | AGENT_BOT | [Rock 自持源码 + 预编译 bin，workspace 建立时按 OS 复制到 ~/.cache](./REQ-0248_TOKEN_BINARY_PROVISION.md) | done | [REQ-0248_DEVELOPMENT](../development/REQ-0248_DEVELOPMENT.md) | [BOT_MCP_TOKEN_GATE_PLAN](../plan/BOT_MCP_TOKEN_GATE_PLAN.md) |
 | REQ-0249 | AGENT_BOT | [修正 REQ-0248：install 移到部署 check-then-install + 身份 skill 绝对路径](./REQ-0249_BOT_TOKEN_INSTALL_DEPLOY_ABSOLUTE_PATH.md) | done | [REQ-0249_DEVELOPMENT](../development/REQ-0249_DEVELOPMENT.md) | [BOT_MCP_TOKEN_GATE_PLAN](../plan/BOT_MCP_TOKEN_GATE_PLAN.md) |
+| REQ-0250 | AGENT_BOT | [项目面板「启用/停用」恢复 + 目录重绑定复制 .seagull + key 自动收敛](./REQ-0250_PROJECT_ENABLE_COPY_CONVERGE.md) | done | [REQ-0250_DEVELOPMENT](../development/REQ-0250_DEVELOPMENT.md) | [BOT_PROJECT_PERMISSION_PLAN](../plan/BOT_PROJECT_PERMISSION_PLAN.md) |
 
-**合计**：249 条 requirement（REQ-0001 ~ REQ-0249）。下一个可用编号：`REQ-0250`。
+**合计**：250 条 requirement（REQ-0001 ~ REQ-0250）。下一个可用编号：`REQ-0251`。
