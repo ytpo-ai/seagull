@@ -1,13 +1,13 @@
 ---
-name: rock-config-opencode
+name: rock-deploy-bot-opencode
 description: 专属助理部署 bot 到 opencode 执行器：动态获取 bot 的部署清单（不写死），写入 opencode 的 provider + agent 配置并重启 opencode。
-category: config
+category: bot-deploy
 tags:
   - rock
   - assistant
   - connector
   - opencode
-  - config
+  - deploy
 metadata:
   author: opencode
   version: "0.2.0"

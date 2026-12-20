@@ -48,8 +48,8 @@ metadata:
 | 任务意图 | 应检索的 skill |
 |---|---|
 | 入职引导（装好 agent 工具环境） | `rock-onboarding` |
-| 工具检测（探测各执行器安装 + 启动状态） | `rock-tool-detect` + 全部 `rock-runner-*` |
-| 工具调试（单个执行器服务通道冒烟） | 对应 `rock-runner-<tool>` |
+| 工具检测（探测各执行器安装 + 启动状态） | `rock-runner-detection` + 全部 `rock-runner-detection-*` |
+| 工具调试（单个执行器服务通道冒烟） | 对应 `rock-runner-detection-<tool>` |
 | 任务回执 | `rock-task-receipt` |
 
 ## 5. 回报格式

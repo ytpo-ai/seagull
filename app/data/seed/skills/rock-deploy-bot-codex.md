@@ -1,13 +1,13 @@
 ---
-name: rock-config-codex
+name: rock-deploy-bot-codex
 description: 专属助理部署 bot 到 codex 执行器：动态获取 bot 的部署清单（不写死），写入 codex config.toml 的 model_providers 并重启 codex app-server daemon。
-category: config
+category: bot-deploy
 tags:
   - rock
   - assistant
   - connector
   - codex
-  - config
+  - deploy
 metadata:
   author: opencode
   version: "0.1.0"

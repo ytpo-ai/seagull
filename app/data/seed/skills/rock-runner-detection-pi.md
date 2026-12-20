@@ -1,11 +1,12 @@
 ---
-name: rock-runner-pi
+name: rock-runner-detection-pi
 description: 专属助理调试 pi 执行器：安装检测、CLI 冒烟，以及按官方文档引导安装启动（pi 当前无长驻 daemon）。
 category: runner
 tags:
   - rock
   - assistant
   - pi
+  - detection
   - runner
 metadata:
   author: opencode
@@ -19,7 +20,7 @@ metadata:
 
 # pi 执行器：检测 / 调试 / 安装启动
 
-pi 当前**无长驻 daemon / server**，Rock 委派走一次性 CLI；「调试」= 安装检测 + 最小 CLI 冒烟。配合 `rock-tool-detect`（编排）使用。
+pi 当前**无长驻 daemon / server**，Rock 委派走一次性 CLI；「调试」= 安装检测 + 最小 CLI 冒烟。配合 `rock-runner-detection`（编排）使用。
 
 ## 1. 安装检测
 

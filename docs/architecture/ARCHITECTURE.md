@@ -240,7 +240,7 @@ Rock 有**三处相互独立的目录**，排查时别混淆：
 
 ### 7.2 路径 ② 外部执行器 loopback 中继
 
-- 外部执行器（Codex / DSH / OpenCode）的 provider `base_url` 被**部署技能**（`rock-config-codex/dsh/opencode`）写成 `http://127.0.0.1:4090/v1/bots/{agentBotId}`。
+- 外部执行器（Codex / DSH / OpenCode）的 provider `base_url` 被**部署技能**（`rock-deploy-bot-codex/dsh/opencode`）写成 `http://127.0.0.1:4090/v1/bots/{agentBotId}`。
 - `rock-llm-relay`（监听 4090）解析 `/v1/bots/{agentBotId}{pathSuffix}` → 查 `seagull-identity` 认领关系 → 注入 connector key + 溯源 header → 转发 `${cloudBaseUrl}/v1/bots/{agentBotId}{pathSuffix}` → SSE 透传回执行器。
 - 入站鉴权用 relay key（`sk-rock-...`，落 `relay-key.json`）；401 直接返回不写日志。
 

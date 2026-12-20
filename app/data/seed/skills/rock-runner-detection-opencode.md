@@ -1,5 +1,5 @@
 ---
-name: rock-runner-opencode
+name: rock-runner-detection-opencode
 description: 专属助理调试 opencode 执行器：安装检测、opencode v2 本地 server 运行监测、REST + Basic 鉴权的服务通道调试，以及按官方文档引导安装启动。
 category: runner
 tags:
@@ -7,6 +7,7 @@ tags:
   - assistant
   - connector
   - opencode
+  - detection
   - runner
 metadata:
   author: opencode

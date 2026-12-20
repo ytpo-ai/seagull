@@ -1,5 +1,5 @@
 ---
-name: rock-runner-dsh
+name: rock-runner-detection-dsh
 description: 专属助理调试 dsh 执行器：安装检测、`dsh web` 常驻 Host 运行监测、token→cookie→session 服务通道调试，以及按官方文档引导安装启动。
 category: runner
 tags:
@@ -7,6 +7,7 @@ tags:
   - assistant
   - connector
   - dsh
+  - detection
   - runner
 metadata:
   author: opencode

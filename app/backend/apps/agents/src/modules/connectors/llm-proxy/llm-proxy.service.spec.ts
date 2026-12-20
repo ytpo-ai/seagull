@@ -102,14 +102,14 @@ describe('LlmProxyService（全协议直通）', () => {
       skillModel: {
         findOne: (q: any) => ({
           lean: () => ({
-            exec: async () => (q.slug === 'rock-tool-detect'
-              ? { id: 'skill-1', name: '检测编排', slug: 'rock-tool-detect', content: '检测正文' }
+            exec: async () => (q.slug === 'rock-runner-detection'
+              ? { id: 'skill-1', name: '检测编排', slug: 'rock-runner-detection', content: '检测正文' }
               : null),
           }),
         }),
       },
     });
-    const skill = await service.getSkillForBot('employee-a', 'B0005', 'rock-tool-detect');
+    const skill = await service.getSkillForBot('employee-a', 'B0005', 'rock-runner-detection');
     expect(resolved).toBe('B0005');
     expect(skill.content).toBe('检测正文');
   });
@@ -771,14 +771,14 @@ describe('LlmProxyService（全协议直通）', () => {
       skillModel: {
         findOne: (q: any) => ({
           lean: () => ({
-            exec: async () => (q.slug === 'rock-tool-detect'
-              ? { id: 'skill-1', name: '检测编排', slug: 'rock-tool-detect', content: '检测正文' }
+            exec: async () => (q.slug === 'rock-runner-detection'
+              ? { id: 'skill-1', name: '检测编排', slug: 'rock-runner-detection', content: '检测正文' }
               : null),
           }),
         }),
       },
     });
-    const skill = await service.getSkillForBot('employee-a', 'agent-1', 'rock-tool-detect');
+    const skill = await service.getSkillForBot('employee-a', 'agent-1', 'rock-runner-detection');
     expect(skill.content).toBe('检测正文');
     await expect(service.getSkillForBot('employee-a', 'agent-1', 'unbound-slug')).rejects.toThrow(ForbiddenException);
   });
@@ -787,6 +787,6 @@ describe('LlmProxyService（全协议直通）', () => {
     const service = buildService({
       seatClaimService: { listEmployeeBotIds: async () => [], resolveAgentIdByIdentifier: async (id: string) => id },
     });
-    await expect(service.getSkillForBot('employee-a', 'agent-1', 'rock-tool-detect')).rejects.toThrow(ForbiddenException);
+    await expect(service.getSkillForBot('employee-a', 'agent-1', 'rock-runner-detection')).rejects.toThrow(ForbiddenException);
   });
 });

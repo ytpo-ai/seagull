@@ -1,5 +1,5 @@
 ---
-name: rock-runner-service-debug
+name: rock-runner-detection-service-debug
 description: 专属助理调试执行器（dsh / opencode）的「服务通信」通道：定位常驻 Host、按源码验证过的 Typert 协议跑 token→cookie→session 全链路冒烟，定位并修复 wire 格式、凭据、答案提取等问题。
 category: debugging
 tags:
@@ -8,6 +8,7 @@ tags:
   - connector
   - dsh
   - opencode
+  - detection
   - service-debug
 metadata:
   author: opencode

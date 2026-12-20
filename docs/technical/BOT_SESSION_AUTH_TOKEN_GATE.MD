@@ -60,7 +60,7 @@ ToolExecutionService（工具实现，无感知 botSessionAuth）
 ### 3.1 `seagull-bot-token`（签名生成）
 
 - 位置：`rock/packages/rock/exec_tools/seagull-bot-token/`（Go 源码 + 6 套 OS/arch 预编译 bin，随 Rock 仓提交）。
-- 安装点：`~/.cache/seagull/bin/seagull-bot-token`（Windows `%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe`）。部署技能 `rock-config-{dsh,codex,opencode}.md` 做 check-then-install（`test -x` 缺失才复制）；身份 skill 用**绝对路径**调用（DSH bot 会话 `bash -c` 非交互非 login，不做 PATH 注入）。
+- 安装点：`~/.cache/seagull/bin/seagull-bot-token`（Windows `%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe`）。部署技能 `rock-deploy-bot-{dsh,codex,opencode}.md` 做 check-then-install（`test -x` 缺失才复制）；身份 skill 用**绝对路径**调用（DSH bot 会话 `bash -c` 非交互非 login，不做 PATH 注入）。
 - 命令行：`seagull-bot-token --bot <no> [--agent-name <agentName>] [--session-id <agentSessionId>]`（另有 `--version`）。
 - 行为：
   1. 从当前目录**向上**查找 `.seagull/project.json`；找到 → 读 `projectId` + `botAuthKey`。

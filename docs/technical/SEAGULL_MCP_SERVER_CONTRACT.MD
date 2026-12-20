@@ -19,7 +19,7 @@
 
 REQ-0171 只做了「部署弹窗询问是否部署 MCP、默认不勾选」的**半截**：`deployMcp=true` 时，Rock 专属助理（走部署 skill 的 LLM agent）**不知道怎么写外部工具的 MCP 配置**。根因有二：
 
-1. `rock-config-{dsh,opencode,codex}.md` 三个 skill 只教「写 LLM provider」，没有「写 MCP server 配置」步骤。
+1. `rock-deploy-bot-{dsh,opencode,codex}.md` 三个 skill 只教「写 LLM provider」，没有「写 MCP server 配置」步骤。
 2. Seagull 后端目前没有真 MCP server 端点（gateway 只代理 `/api/*`、`/v1/*` 的 LLM/工具 REST，没有 streamable-http / SSE 的 MCP 协议端点）。
 
 本契约定义：**外部 agent（dsh / opencode / codex）通过标准 MCP（Streamable HTTP / JSON-RPC 2.0）连到 Seagull 的一个 MCP 端点**，该端点**内部复用现有工具执行链路**（`POST /api/tools/:id/execute` → `ToolExecutionService.executeTool` → dispatcher → `authorizeToolExecution`），鉴权**只允许 bot key（`sk-agent-*`）**（2026-12-15 起 project key 不再可调用 MCP / 工具执行）。

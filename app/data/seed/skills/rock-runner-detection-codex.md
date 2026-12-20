@@ -1,11 +1,12 @@
 ---
-name: rock-runner-codex
+name: rock-runner-detection-codex
 description: 专属助理调试 codex 执行器：app-server daemon 控制 socket 检测、JSON-RPC 服务通道调试，以及按官方文档引导安装启动。
 category: runner
 tags:
   - rock
   - assistant
   - codex
+  - detection
   - runner
 metadata:
   author: opencode
@@ -19,7 +20,7 @@ metadata:
 
 # codex 执行器：检测 / 调试 / 安装启动
 
-codex 走的是 app-server daemon 的**控制 unix socket**（JSON-RPC），不是一次性 CLI 子进程。配合 `rock-tool-detect`（编排）使用；本 skill 提供 codex 的具体检测方法与服务通道调试。
+codex 走的是 app-server daemon 的**控制 unix socket**（JSON-RPC），不是一次性 CLI 子进程。配合 `rock-runner-detection`（编排）使用；本 skill 提供 codex 的具体检测方法与服务通道调试。
 
 ## 1. 安装检测
 

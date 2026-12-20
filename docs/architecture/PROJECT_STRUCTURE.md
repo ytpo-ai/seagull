@@ -58,7 +58,7 @@ app/
 │   └── nest-cli.json             # 应用定义（5 个应用）
 ├── data/
 │   └── seed/
-│       ├── skills/               # 部署技能（rock-config-{codex,dsh,opencode}.md 等）
+│       ├── skills/               # 部署技能（rock-deploy-bot-{codex,dsh,opencode}.md 等）
 │       └── teams/software-team/  # 团队 seed（bot.json）
 ├── tests/                        # Playwright E2E
 ├── playwright.config.ts

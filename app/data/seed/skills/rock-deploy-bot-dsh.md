@@ -1,16 +1,16 @@
 ---
-name: rock-config-dsh
+name: rock-deploy-bot-dsh
 description: 专属助理部署 bot 到 dsh 执行器：动态获取 bot 的部署清单（不写死），写入 dsh profile 的 LLM provider，重启 dsh 并收集新 launch token 回写 Rock 配置。
-category: config
+category: bot-deploy
 tags:
   - rock
   - assistant
   - connector
   - dsh
-  - config
+  - deploy
 metadata:
   author: opencode
-  version: "0.3.0"
+  version: "0.3.1"
   language: zh-CN
   applies_to:
     - connector
@@ -114,11 +114,25 @@ dsh 用 `@deepseek-ai/dsh-mcp-client` 挂外部 MCP server。在同一个 `cordi
 
 dsh 每次重启都会打印新的 launch token，**分发任务给 dsh 必须用这个新 token**，所以重启后必须抓取并回写。
 
+**先解析 dsh 的执行目录**（取自 Rock 工具探测结果，**不要写死机器绝对路径**）：
+
+```sh
+# Rock 工作区根（读工作区指针；未初始化时默认 ~/Documents/SeagullWorkspace）
+ROOT=$(python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/.rock/storages/rock/workspace.json')))['rootPath'])")
+# dsh 工具连接配置（Rock 探测时写入）：rootDir = 执行器 checkout 目录；configRootDir = DSH 配置 home
+CONN="$ROOT/.rock/tool-connections.json"
+DSH_ROOT=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['dsh']['rootDir'])" "$CONN")
+DSH_HOME_DIR=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['dsh']['configRootDir'])" "$CONN")
+echo "ROOT=$ROOT DSH_ROOT=$DSH_ROOT DSH_HOME_DIR=$DSH_HOME_DIR"
+```
+
+> 下面命令里的 `$DSH_ROOT` / `$DSH_HOME_DIR` / `$CONN` / `$ROOT` 就是这里 `echo` 出的值。每条 bash 命令彼此独立、变量不跨调用保留：需要时把上面这段解析拼进同一条命令，或直接用 `echo` 出的绝对路径代入。
+
 ```sh
 # ── 方式 A（推荐，便于观察崩溃/自动拉起）：PM2 ──────────────────────────
 # 1) 把该 bot 的 ROCK_*_API_KEY（所有 bot 共用同一个 relay key）写进
-#    ~/.dsh/ecosystem.web.config.cjs 的 env，再让 PM2 启动/重载 dsh web。
-pm2 startOrReload /Users/van/.dsh/ecosystem.web.config.cjs
+#    "$DSH_HOME_DIR/ecosystem.web.config.cjs" 的 env，再让 PM2 启动/重载 dsh web。
+pm2 startOrReload "$DSH_HOME_DIR/ecosystem.web.config.cjs"
 
 # 2) 等它打印 token，抓出来（stdout 可能被 Node 缓冲，多等几秒，out/err 都查）
 sleep 8
@@ -130,11 +144,11 @@ pm2 status          # restart 次数 / uptime / status
 pm2 logs dsh-web    # 实时 stdout/stderr，崩溃栈会落在这里
 
 # ── 方式 B（简单兜底，无需 PM2）：nohup 直接起 ──────────────────────────
-# 必须清 DSH_HOME/DSH_PROFILE：rock 实例 shell 会继承 DSH_HOME=/Users/van/.rock，
+# 必须清 DSH_HOME/DSH_PROFILE：rock 实例 shell 会继承 DSH_HOME=$HOME/.rock，
 # 不清会让新进程找错 profile 报错。dsh 要求 node >=24.9，先切 nvm 到 v24。
 export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh" && nvm use 24
 lsof -ti:3080 | xargs kill
-cd /Users/van/Workspace/forks/deepseek-harness
+cd "$DSH_ROOT"
 nohup env -u DSH_HOME -u DSH_PROFILE pnpm dsh web >/tmp/dsh-web.log 2>&1 &
 
 # 抓 token
@@ -144,17 +158,29 @@ grep -oE 'token=[A-Za-z0-9_-]+' /tmp/dsh-web.log | tail -1 | cut -d= -f2
 
 把新 token（和 url）回写进 Rock 的 tool-connections 配置：
 
-- 文件：`../.rock/tool-connections.json`（相对 Rock 工作目录；`rockToolInventory.connectionsPath` 默认值）。
-- 结构：
+- 文件：`<workspaceRoot>/.rock/tool-connections.json`（`rockToolInventory.connectionsPath` 默认值 = `rockWorkspace.rockDataDir()`，即**工作区根下的 `.rock/tool-connections.json`**）。**不要写 `~/.rock/tool-connections.json`**——`~/.rock` 是 DSH harness home，不是 Rock 读的连接配置，写那儿会被忽略。
+- 工作区根 `rootPath` 从 Rock 的工作区指针取：`~/.rock/storages/rock/workspace.json` 里的 `rootPath` 字段（未初始化时默认 `~/Documents/SeagullWorkspace`）。
+- 写回用**读-合并-写回**（别覆盖丢其它 tool）：
 
-```json
-{
-  "dsh": { "url": "http://127.0.0.1:3080", "token": "<新 TOKEN>" }
-}
+```sh
+ROOT=$(python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/.rock/storages/rock/workspace.json')))['rootPath'])")
+P="$ROOT/.rock/tool-connections.json"
+python3 - "$P" <<'PY'
+import json, sys
+p = sys.argv[1]
+with open(p) as f:
+    data = json.load(f)
+d = data.setdefault("dsh", {})
+d["url"] = "http://127.0.0.1:3080"
+d["token"] = "<新 TOKEN>"
+with open(p, "w") as f:
+    json.dump(data, f, ensure_ascii=False, indent=2)
+    f.write("\n")
+PY
 ```
 
 - **文件有 watcher，只改文件即可自动进内存，无需重启 Rock**：`rockToolInventory` 启动时对 `connectionsPath` 挂了 chokidar watcher，文件一变就 `reloadConnections()` 重读到内存；`subagent-dsh-remote` 每次 start 都走 `rockToolInventory.connectionConfig('dsh')` 从内存取 token（取不到才回退插件静态 `config.token`）。所以写文件后约 200ms（`awaitWriteFinish` 稳定性窗口）内生效。
-- 注意 watcher 是**整文件重载**：直接覆盖写会丢掉其它 tool（opencode/pi 等）已存的连接条目。要么读-合并-写回完整 map，要么调 `setConnectionConfig('dsh', { url, token })`（@Remote，内存 + 文件一起更新、自动合并）。
+- 注意 watcher 是**整文件重载**：直接覆盖写会丢掉其它 tool（opencode/pi 等）已存的连接条目。务必读-合并-写回完整 map（如上），或调 `setConnectionConfig('dsh', { url, token })`（@Remote，内存 + 文件一起更新、自动合并）。
 
 > 方式 A 的 PM2 首次使用需先 `npm i -g pm2`（写 `~/.dsh`、`~/.pm2` 需 `danger-full-access`）；wrapper `~/.dsh/start-dsh-web.sh` 已固定 node v24（dsh 要求 `>=24.9`）。方式 B 无需 PM2。若 dsh 服务不是 `web` profile / 不是 3080，以实际 app 与端口为准，token 从对应日志 grep。
 

@@ -76,7 +76,7 @@
 
 ### 步骤 5：验证「成功」是不是真成功（⭐ 有效）
 
-- 读部署技能 `app/data/seed/skills/rock-config-codex.md`：健康检查第 4 步是 `curl` 打 relay（**内联 key**），
+- 读部署技能 `app/data/seed/skills/rock-deploy-bot-codex.md`：健康检查第 4 步是 `curl` 打 relay（**内联 key**），
   不是真实 codex 调用。
 - ⭐ 结论：所谓「部署成功」是**假阳性**——curl 通 ≠ codex 能跑通。
 - ⭐ 规则：**质疑一切「成功」**；health check / 冒烟是否覆盖了真实调用路径。
@@ -179,5 +179,5 @@
 | 19 | copy 后再打开 | `cp thread_history_1.sqlite /tmp; sqlite3 /tmp/...` | 成功读到 `thread_turns` / `thread_items` 表 | ⭐ 关键 |
 | 20 | 读持久化错误详情 | 查 `thread_turns.error_json` | `{"message":"Missing environment variable: DEEPSEEK_API_KEY","codexErrorInfo":"other"}` | ⭐⭐ 决定性证据 |
 | 21 | 确认 key 没落盘 | `grep -rn "sk-rock-82de..." ~/.zshrc ~/.config ...` | key 只在 `relay-key.json` / opencode.json，未进任何 shell profile | ⭐ 关键（根因闭环） |
-| 22 | 读部署技能 | `read app/data/seed/skills/rock-config-codex.md` | 健康检查是 `curl`（内联 key，假阳性）；`export`+`daemon restart` 无法把 key 传给常驻 daemon | ⭐⭐ 定位根因 |
+| 22 | 读部署技能 | `read app/data/seed/skills/rock-deploy-bot-codex.md` | 健康检查是 `curl`（内联 key，假阳性）；`export`+`daemon restart` 无法把 key 传给常驻 daemon | ⭐⭐ 定位根因 |
 | 23 | 尝试读 daemon 环境 | `ps eww -p <pid>` | 沙箱 `Operation not permitted` | ❌ 低效（应早放弃） |

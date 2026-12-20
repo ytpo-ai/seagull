@@ -62,7 +62,7 @@ Rock 把一个「云端 agent bot」接到本地外部执行器（codex / openco
 关键常量（`index.ts`）：
 - `TEST_PROVIDER = 'seagull-cloud'`、`TEST_MODEL = 'seagull-relay'`
 - `ASSISTANT_PRESET = 'assistant'`
-- `DEPLOY_SKILLS = { codex:'rock-config-codex', dsh:'rock-config-dsh', opencode:'rock-config-opencode' }`
+- `DEPLOY_SKILLS = { codex:'rock-deploy-bot-codex', dsh:'rock-deploy-bot-dsh', opencode:'rock-deploy-bot-opencode' }`
 
 ### 2.2 `packages/rock/seagull-identity/`（云端身份 / 绑定）
 
@@ -108,7 +108,7 @@ Rock 把一个「云端 agent bot」接到本地外部执行器（codex / openco
 
 > 本次「子智能体执行失败」就是 codex 报 `codexErrorInfo:"other"`（缺环境变量）→ `product-error`。
 
-### 2.6 `app/data/seed/skills/rock-config-codex.md`（部署技能）
+### 2.6 `app/data/seed/skills/rock-deploy-bot-codex.md`（部署技能）
 
 - 写 `~/.codex/config.toml`：`model` / `model_provider` + `[model_providers.X]`（`base_url`、`experimental_bearer_token`、`wire_api`）。
 - 重启 daemon、健康检查（curl relay 冒烟 + 真实 `codex exec`）。
@@ -149,7 +149,7 @@ deployBot(id, wireProtocol?, deployMcp?)
       agents.create(sessionId="bot-deploy-<uuid>", preset=assistant,
                     agentOptions={ provider:seagull-cloud, model:seagull-relay, agentId:assistantId })
       followup(deployPrompt)
-  → 助理用 skill_get 加载 rock-config-codex → 写 codex config.toml → 重启 daemon → 冒烟
+  → 助理用 skill_get 加载 rock-deploy-bot-codex → 写 codex config.toml → 重启 daemon → 冒烟
   → recordDeployEvent → settleDeploy → deployments.json（status: deployed/failed）
 ```
 
@@ -217,7 +217,7 @@ base bundle 注册 session-title-first-prompt-llm（automatic: first-prompt，�
 | `Product subagent failure (... category: product-error)` | codex turn 报 `codexErrorInfo ∈ {badRequest, other, threadRollbackFailed}` | `subagent-codex/src/wire.ts#failureInfo` |
 | codex turn `Missing environment variable: X` | daemon 读不到 `env_key` 引用的环境变量 | `~/.codex/thread_history_1.sqlite` 的 `thread_turns.error_json` |
 | 调试时 `llm-relay-logs.jsonl` 0 新请求 | codex 在发请求前失败（缺 key / 配置错） | 二分定位：relay 入站日志 vs codex 出站 |
-| 部署「成功」但调试失败 | 部署冒烟是 curl 不是真实 codex 调用（假阳性） | `app/data/seed/skills/rock-config-codex.md` 健康检查 |
+| 部署「成功」但调试失败 | 部署冒烟是 curl 不是真实 codex 调用（假阳性） | `app/data/seed/skills/rock-deploy-bot-codex.md` 健康检查 |
 
 ---
 
@@ -235,8 +235,8 @@ base bundle 注册 session-title-first-prompt-llm（automatic: first-prompt，�
 - `packages/session/session-title-llm/src/index.ts` — 标题生成（漏盖 agentId 的噪声源）
 
 **Seagull 仓库（根）**
-- `app/data/seed/skills/rock-config-codex.md` — codex 部署技能（写 config.toml + 重启 daemon + 冒烟）
-- `app/data/seed/skills/rock-config-{dsh,opencode}.md` — 其他执行器部署技能
+- `app/data/seed/skills/rock-deploy-bot-codex.md` — codex 部署技能（写 config.toml + 重启 daemon + 冒烟）
+- `app/data/seed/skills/rock-deploy-bot-{dsh,opencode}.md` — 其他执行器部署技能
 - `app/data/seed/teams/software-team/bot.json` — 云端 bot seed（「架构师」等）
 
 ---

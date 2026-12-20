@@ -1,6 +1,18 @@
 {
-  "version": 20,
+  "version": 21,
   "changelog": [
+    {
+      "version": 21,
+      "title": "部署/检测 seed skill 改名（语义收敛）",
+      "severity": "strong-recommended",
+      "impact": "不升级：专属助理仍按旧 skill 名（rock-config-<tool> / rock-runner-<tool>）检索部署与检测技能，改名后检索不到；不影响既有功能运行。",
+      "changes": [
+        "rock-config-codex/dsh/opencode → rock-deploy-bot-codex/dsh/opencode（name + 文件名），category config → bot-deploy，tag config → deploy",
+        "rock-runner-codex/dsh/opencode/pi/claude-code/service-debug → rock-runner-detection-*（name + 文件名），新增 tag detection",
+        "rock-tool-detect → rock-runner-detection（name + 文件名，检测编排 skill，tag detect → detection）",
+        "roles.json 专属助理 skills 绑定同步更新为上述新 slug"
+      ]
+    },
     {
       "version": 20,
       "title": "身份 skill token 步骤下沉到模板（去掉代码注入）",

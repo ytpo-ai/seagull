@@ -68,9 +68,9 @@
 | 场景 | 应检索的 skill |
 |------|---------------|
 | 入职引导（装工具环境） | `rock-onboarding` |
-| 工具检测（探测安装 + 启动） | `rock-tool-detect` + 全部 `rock-runner-*` |
-| 单工具服务通道调试 | 对应 `rock-runner-<tool>`（codex / dsh / opencode / pi / claude-code / service-debug） |
-| 部署 bot 到执行器 | `rock-config-<tool>`（codex / dsh / opencode） |
+| 工具检测（探测安装 + 启动） | `rock-runner-detection` + 全部 `rock-runner-detection-*` |
+| 单工具服务通道调试 | 对应 `rock-runner-detection-<tool>`（codex / dsh / opencode / pi / claude-code / service-debug） |
+| 部署 bot 到执行器 | `rock-deploy-bot-<tool>`（codex / dsh / opencode） |
 | 任务回执 | `rock-task-receipt` |
 
 核心工具：`bash`（直接跑 shell）、`ask-user`（需人工操作时请求）、`skill-get`（按 slug 取 skill 全文）。
