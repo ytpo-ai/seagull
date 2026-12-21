@@ -33,6 +33,7 @@
 | [NUMBER_RESERVE_TOOL_PLAN](../plan/NUMBER_RESERVE_TOOL_PLAN.md) | [REQ-0222 编号计数器 + number.reserve 工具](../requirement/REQ-0222_NUMBER_RESERVE_TOOL.md) | [开发记录](../development/REQ-0222_DEVELOPMENT.md) | — |
 | | [REQ-0223 规则文档回退协议更新](../requirement/REQ-0223_NUMBERING_FALLBACK_RULES.md) | [开发记录](../development/REQ-0223_DEVELOPMENT.md) | — |
 | [TASK_MANAGEMENT_OPTIMIZATION_PLAN](../plan/TASK_MANAGEMENT_OPTIMIZATION_PLAN.md) | [REQ-0255 任务编号（slug + 字母 + 数字）](../requirement/REQ-0255_TASK_NUMBERING.md) | [开发记录](../development/REQ-0255_DEVELOPMENT.md) | — |
+| | [REQ-0256 状态流转审计 + bot 自报完成](../requirement/REQ-0256_STATUS_TRANSITION_AUDIT.md) | [开发记录](../development/REQ-0256_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 
@@ -50,12 +51,12 @@
 | 任务 task | 规划后、清晰可执行的工作项 |
 | 工作队列 work queue | 承载需求 + 任务的持久队列 |
 
-关键字段：`type`（requirement/task）、`status`、`assignee`（负责人，人类员工）、`executorId`（执行者，task=agent Bot）、`parentId`（父子）、`history`（含 reason 备注）、`resolution`（done 子结果）、`skills`（关联 skill ID，供执行 Bot 拉取注入）。
+关键字段：`type`（requirement/task）、`status`、`assignee`（负责人，人类员工）、`executorId`（执行者，task=agent Bot）、`parentId`（父子）、`history`（含 `source`/`actorType`/`actorId`/`note` 审计四要素，`reason` 兼容）、`resolution`（done 子结果）、`skills`（关联 skill ID，供执行 Bot 拉取注入）。
 
 ### 1.3 状态机
 
 - 需求与任务统一：`pending → in-progress → bot-completed → awaiting-review → done`（accept/reject 写 `resolution`；`continue` 打回 in-progress）
-- `in-progress → bot-completed` 由 bot 的 `run.complete` 事件自动流转（bot 执行完成，待人工处理）；`submit` 仅允许 `bot-completed → awaiting-review`
+- `in-progress → bot-completed` 由执行 bot 经 `task.update(status=bot-completed, note=...)` 自报（note=任务完结证明，REQ-0256 移除 `run.complete` 自动流转）；`submit` 仅允许 `bot-completed → awaiting-review`
 - `blocked` 旁路；`cancelled` 软删除终态
 
 ### 1.4 任务分发与验收
