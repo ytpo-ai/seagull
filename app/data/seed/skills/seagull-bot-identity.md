@@ -54,16 +54,14 @@ metadata:
 - `plan` / `fix` / `enhance` → 激活 `seagull-bot-rd-worker` 技能，按其工作流执行（需求澄清 → plan → 建 task → 派发）。
 - 其它对话按当前项目上下文直接响应。
 
-## 4. 执行任务完工后自报（REQ-0256，必做）
+## 4. 工作场景与任务回执
 
-> 作为执行 bot，完成一个派发任务后，**必须**经 MCP 调用 `builtin.work.task.update` 自报完成（仅写本地回执文件不够）：
+本 bot 有两种启动场景，只有「执行任务」场景才需要写任务回执：
 
-```json
-{ "taskId": "<taskId>", "status": "bot-completed", "note": "<任务完结证明/结果摘要>" }
-```
+1. **rock 派发任务到 Agent 执行器**（任务执行）→ 需要写任务回执。
+2. **在 agent 中创建会话、激活本 skill**（对话 / 协助）→ 不一定是执行任务；仅当检测到「正在执行派发任务」时，才需要写任务回执。
 
-- `note` **必填** = 任务完结证明；不填会报错。
-- 系统已移除 `run.complete` 自动流转，不调用 `task.update(status=bot-completed, note=...)` 任务会滞留 `in-progress`。
+> 任务回执一律按照 `rock-task-receipt` skill 执行（含完工经 MCP 自报完成），此处不重复其内容。
 
 ## 5. 如何更新自己的 skill 内容
 
