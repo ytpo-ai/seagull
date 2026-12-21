@@ -10,6 +10,7 @@
 | draft | 草稿/未定 |
 | approved | 已确认/已批准 |
 | in-progress | 执行中 |
+| in-review | 评审中 |
 | done | 已完成 |
 | revoked | 已回退 |
 | deprecated | 已弃用/已过期 |
@@ -299,5 +300,6 @@
 | PLAN-0301 | [BOT_PROJECT_PERMISSION_PLAN.md](./BOT_PROJECT_PERMISSION_PLAN.md) | 项目专属 bot 权限（工作目录 token 门禁） | done |
 | PLAN-0302 | [AGENT_MODEL_REASONING_LEVEL_PLAN.md](./AGENT_MODEL_REASONING_LEVEL_PLAN.md) | Bot 默认推理等级 + 执行器覆盖（模型 reasoning.effort 透传） | in-progress |
 | PLAN-0303 | [BOT_MCP_TOKEN_GATE_PLAN.md](./BOT_MCP_TOKEN_GATE_PLAN.md) | Bot MCP 工具调用 Token 门禁（统一 SEAGULL-BOT-AUTH + relay 登记表） | done |
+| PLAN-0304 | [TASK_MANAGEMENT_OPTIMIZATION_PLAN.md](./TASK_MANAGEMENT_OPTIMIZATION_PLAN.md) | 任务功能优化（任务编号 + 状态流转审计 + 专属助理编排） | in-review |
 
-**合计**： 279 个计划文档。
+**合计**： 280 个计划文档。

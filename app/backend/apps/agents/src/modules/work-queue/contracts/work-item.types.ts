@@ -1,7 +1,19 @@
 import type {
+  WorkItemActorType,
+  WorkItemHistorySource,
   WorkItemStatus,
   WorkItemType,
 } from '../../../schemas/work-item.schema';
+
+/**
+ * 状态流转审计上下文（REQ-0256）：每次切换落「触发源 + 触发人/bot ID」。
+ * 人接口触发 = human-api + 触发人 ID；bot 经 MCP 触发 = bot-mcp + bot ID；系统自动 = system。
+ */
+export interface WorkItemAudit {
+  source: WorkItemHistorySource;
+  actorType: WorkItemActorType;
+  actorId?: string;
+}
 
 /** 领取/指派时的调用方角色上下文（用于职级衔接 D-005/D-032） */
 export interface ClaimContext {
@@ -34,6 +46,8 @@ export interface CreateWorkItemInput {
   tags?: string[];
   /** 关联的 skill ID 列表 */
   skills?: string[];
+  /** 创建动作的审计上下文（REQ-0256）：缺省 human-api + createdBy */
+  audit?: WorkItemAudit;
 }
 
 /** 编辑条目元信息（REQ-007）：不改变 status/executorId。 */

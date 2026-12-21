@@ -1,6 +1,22 @@
 import { WorkQueueService } from './work-queue.service';
 import type { WorkItemDocument } from '../../schemas/work-item.schema';
 
+/** REQ-0255：task 编号取号用的 InternalApiClient mock（缺省返回 seq=1、slug=proj-1）。 */
+function mockInternalApiClient(overrides: { reserveResult?: any } = {}) {
+  return {
+    reserveNumber: jest.fn().mockResolvedValue(
+      overrides.reserveResult ?? {
+        projectId: 'proj-1',
+        kind: 'task',
+        startSeq: 1,
+        endSeq: 1,
+        numbers: ['1'],
+        slug: 'proj-1',
+      },
+    ),
+  } as any;
+}
+
 function item(overrides: Record<string, unknown> = {}): WorkItemDocument {
   return {
     id: 'item-1',
@@ -58,7 +74,7 @@ function buildService(overrides: {
       return { ...doc, _id: 'msg-id' };
     },
   };
-  return new WorkQueueService(model, buildEventModel(), innerMessageModel, {} as any);
+  return new WorkQueueService(model, buildEventModel(), innerMessageModel, {} as any, mockInternalApiClient());
 }
 
 describe('WorkQueueService', () => {
@@ -109,6 +125,112 @@ describe('WorkQueueService', () => {
     });
     expect(doc.status).toBe('pending');
     expect(doc.executorId).toBeNull();
+  });
+
+  it('create：task 自动生成编号（REQ-0255，slug-A0001）', async () => {
+    let captured: any = null;
+    const model: any = {
+      create: async (doc: any) => {
+        captured = doc;
+        return { ...doc, _id: 'mongo-id' };
+      },
+      findOne: () => ({ exec: async () => null }),
+      find: () => chainableFind([]),
+      countDocuments: () => ({ exec: async () => 0 }),
+      findOneAndUpdate: () => ({ exec: async () => null }),
+      updateOne: () => ({ exec: async () => undefined }),
+    };
+    const service = new WorkQueueService(
+      model,
+      buildEventModel(),
+      { create: async () => undefined } as any,
+      {} as any,
+      mockInternalApiClient({ reserveResult: { startSeq: 1, slug: 'seagull' } }),
+    );
+    const doc = await service.create({ type: 'task', title: '实现登录', projectId: 'proj-1' });
+    expect(doc.number).toBe('seagull-A0001');
+    expect(captured.number).toBe('seagull-A0001');
+  });
+
+  it('create：requirement 不编号（REQ-0255）', async () => {
+    let captured: any = null;
+    const model: any = {
+      create: async (doc: any) => {
+        captured = doc;
+        return { ...doc, _id: 'mongo-id' };
+      },
+      findOne: () => ({ exec: async () => null }),
+      find: () => chainableFind([]),
+      countDocuments: () => ({ exec: async () => 0 }),
+      findOneAndUpdate: () => ({ exec: async () => null }),
+      updateOne: () => ({ exec: async () => undefined }),
+    };
+    const service = new WorkQueueService(
+      model,
+      buildEventModel(),
+      { create: async () => undefined } as any,
+      {} as any,
+      mockInternalApiClient(),
+    );
+    const doc = await service.create({ type: 'requirement', title: '搭建控制平面', projectId: 'proj-1' });
+    expect(doc.number).toBeUndefined();
+    expect(captured).not.toHaveProperty('number');
+  });
+
+  it('create：编号电子表进位（9999→A9999，10000→B0001）', async () => {
+    let captured: any = null;
+    const model: any = {
+      create: async (doc: any) => {
+        captured = doc;
+        return { ...doc, _id: 'mongo-id' };
+      },
+      findOne: () => ({ exec: async () => null }),
+      find: () => chainableFind([]),
+      countDocuments: () => ({ exec: async () => 0 }),
+      findOneAndUpdate: () => ({ exec: async () => null }),
+      updateOne: () => ({ exec: async () => undefined }),
+    };
+    const service = new WorkQueueService(
+      model,
+      buildEventModel(),
+      { create: async () => undefined } as any,
+      {} as any,
+      mockInternalApiClient({ reserveResult: { startSeq: 9999, slug: 'seagull' } }),
+    );
+    const a9999 = await service.create({ type: 'task', title: 't', projectId: 'proj-1' });
+    expect(a9999.number).toBe('seagull-A9999');
+
+    const service2 = new WorkQueueService(
+      model,
+      buildEventModel(),
+      { create: async () => undefined } as any,
+      {} as any,
+      mockInternalApiClient({ reserveResult: { startSeq: 10000, slug: 'seagull' } }),
+    );
+    const b0001 = await service2.create({ type: 'task', title: 't', projectId: 'proj-1' });
+    expect(b0001.number).toBe('seagull-B0001');
+    expect(captured.number).toBe('seagull-B0001');
+  });
+
+  it('create：编号容量超限报错（startSeq > 26×9999）', async () => {
+    const model: any = {
+      create: async (doc: any) => ({ ...doc, _id: 'mongo-id' }),
+      findOne: () => ({ exec: async () => null }),
+      find: () => chainableFind([]),
+      countDocuments: () => ({ exec: async () => 0 }),
+      findOneAndUpdate: () => ({ exec: async () => null }),
+      updateOne: () => ({ exec: async () => undefined }),
+    };
+    const service = new WorkQueueService(
+      model,
+      buildEventModel(),
+      { create: async () => undefined } as any,
+      {} as any,
+      mockInternalApiClient({ reserveResult: { startSeq: 26 * 9999 + 1, slug: 'seagull' } }),
+    );
+    await expect(service.create({ type: 'task', title: 't', projectId: 'proj-1' })).rejects.toThrow(
+      /capacity exceeded/,
+    );
   });
 
   it('claim：执行层不可领取需求（D-005/D-032）', async () => {
@@ -185,7 +307,7 @@ describe('WorkQueueService', () => {
       }),
       updateOne: () => ({ exec: async () => undefined }),
     };
-    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any);
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any, mockInternalApiClient());
     await service.reject('item-1', 'qa-1', '实现不符合规格');
     expect(capturedUpdate.$push.history.reason).toBe('实现不符合规格');
     expect(capturedUpdate.$set.resolution).toBe('rejected');
@@ -207,7 +329,7 @@ describe('WorkQueueService', () => {
       }),
       updateOne: () => ({ exec: async () => undefined }),
     };
-    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any);
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any, mockInternalApiClient());
     const result = await service.block('item-1', 'human-1', '依赖阻塞');
     expect(result.status).toBe('in-progress');
     expect(result.isBlocked).toBe(true);
@@ -233,7 +355,7 @@ describe('WorkQueueService', () => {
       }),
       updateOne: () => ({ exec: async () => undefined }),
     };
-    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any);
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any, mockInternalApiClient());
     const result = await service.unblock('item-1', 'human-1');
     expect(result.status).toBe('in-progress');
     expect(result.isBlocked).toBe(false);
@@ -270,7 +392,7 @@ describe('WorkQueueService', () => {
       }),
       updateOne: () => ({ exec: async () => undefined }),
     };
-    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any);
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any, mockInternalApiClient());
     await service.submit('item-1', 'qa-1');
     await service.accept('item-1', 'qa-1');
     await service.continue('item-1', 'qa-1');
@@ -321,6 +443,54 @@ describe('WorkQueueService', () => {
     await expect(service.markBotCompleted('item-1', 'bot-1')).rejects.toThrow(/Only task can be bot-completed/);
   });
 
+  it('markBotCompleted：note 与 bot-mcp 审计写入 history（REQ-0256）', async () => {
+    let capturedUpdate: any = null;
+    const target = item({ type: 'task', status: 'bot-completed', executorId: 'bot-1' });
+    const model: any = {
+      create: async (doc: any) => doc,
+      findOne: () => ({ exec: async () => item({ type: 'task', status: 'in-progress', executorId: 'bot-1' }) }),
+      find: () => chainableFind([]),
+      countDocuments: () => ({ exec: async () => 0 }),
+      findOneAndUpdate: (_q: any, update: any) => ({
+        exec: async () => {
+          capturedUpdate = update;
+          return target;
+        },
+      }),
+      updateOne: () => ({ exec: async () => undefined }),
+    };
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any, mockInternalApiClient());
+    await service.markBotCompleted('item-1', 'bot-1', '完成并自测', { source: 'bot-mcp', actorType: 'bot', actorId: 'bot-1' });
+    expect(capturedUpdate.$push.history.note).toBe('完成并自测');
+    expect(capturedUpdate.$push.history.source).toBe('bot-mcp');
+    expect(capturedUpdate.$push.history.actorType).toBe('bot');
+    expect(capturedUpdate.$push.history.actorId).toBe('bot-1');
+  });
+
+  it('accept：history 审计记 human-api + 触发人 ID（REQ-0256）', async () => {
+    let capturedUpdate: any = null;
+    const accepted = item({ type: 'task', status: 'done', assignee: 'qa-1', resolution: 'accepted' });
+    const model: any = {
+      create: async (doc: any) => doc,
+      findOne: () => ({ exec: async () => item({ type: 'task', status: 'awaiting-review', assignee: 'qa-1' }) }),
+      find: () => chainableFind([]),
+      countDocuments: () => ({ exec: async () => 0 }),
+      findOneAndUpdate: (_q: any, update: any) => ({
+        exec: async () => {
+          capturedUpdate = update;
+          return accepted;
+        },
+      }),
+      updateOne: () => ({ exec: async () => undefined }),
+    };
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any, mockInternalApiClient());
+    await service.accept('item-1', 'qa-1', '', { source: 'human-api', actorType: 'human', actorId: 'qa-1' });
+    expect(capturedUpdate.$push.history.source).toBe('human-api');
+    expect(capturedUpdate.$push.history.actorType).toBe('human');
+    expect(capturedUpdate.$push.history.actorId).toBe('qa-1');
+    expect(capturedUpdate.$push.history.note).toBe('');
+  });
+
   it('非法迁移被拒（pending → done）', async () => {
     const service = buildService({
       findOneResult: item({ type: 'task', status: 'pending' }),
@@ -344,7 +514,7 @@ describe('WorkQueueService', () => {
       }),
       updateOne: () => ({ exec: async () => undefined }),
     };
-    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any);
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any, mockInternalApiClient());
     const n = await service.sweepStalled();
     expect(n).toBe(1);
     expect(reassignCalled).toBe(true);
@@ -379,7 +549,7 @@ describe('WorkQueueService', () => {
       findOneAndUpdate: () => ({ exec: async () => null }),
       updateOne: () => ({ exec: async () => undefined }),
     };
-    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any);
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any, mockInternalApiClient());
     const result = await service.listForEmployee(['bot-1'], 'emp-a');
     expect(result).toHaveLength(3);
     expect(capturedQuery.status).toEqual({
@@ -409,7 +579,7 @@ describe('WorkQueueService', () => {
       findOneAndUpdate: () => ({ exec: async () => null }),
       updateOne: () => ({ exec: async () => undefined }),
     };
-    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any);
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any, mockInternalApiClient());
     const result = await service.listPoolTasks(['proj-1', 'proj-2']);
     expect(result).toHaveLength(1);
     expect(capturedQuery).toEqual({
@@ -494,7 +664,7 @@ describe('WorkQueueService', () => {
       }),
       updateOne: () => ({ exec: async () => undefined }),
     };
-    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any);
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any, mockInternalApiClient());
     const result = await service.update('item-1', {
       title: '新标题',
       description: '新描述',
@@ -540,7 +710,7 @@ describe('WorkQueueService', () => {
       findOneAndUpdate: () => ({ exec: async () => null }),
       updateOne: () => ({ exec: async () => undefined }),
     };
-    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any);
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any, mockInternalApiClient());
     await service.list({});
     expect(capturedQuery.status).toEqual({ $ne: 'cancelled' });
   });
@@ -558,7 +728,7 @@ describe('WorkQueueService', () => {
       findOneAndUpdate: () => ({ exec: async () => null }),
       updateOne: () => ({ exec: async () => undefined }),
     };
-    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any);
+    const service = new WorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any, mockInternalApiClient());
     await service.list({ unassigned: true });
     expect(capturedQuery.type).toBe('task');
     expect(capturedQuery.assignee).toEqual({ $in: [null, ''] });
@@ -570,7 +740,7 @@ describe('WorkQueueService', () => {
       { eventId: 'e1', sessionId: 's1', agentId: 'bot-1', type: 'tool.call', timestamp: '2026-11-16T10:00:00Z', payload: { toolId: 'x' } },
       { eventId: 'e2', sessionId: 's1', agentId: 'bot-1', type: 'tool.result', timestamp: '2026-11-16T10:00:01Z', payload: { ok: true } },
     ];
-    const service = new WorkQueueService({} as any, buildEventModel(events), { create: async () => undefined } as any, {} as any);
+    const service = new WorkQueueService({} as any, buildEventModel(events), { create: async () => undefined } as any, {} as any, mockInternalApiClient());
     const result = await service.listTaskEvents('task-1');
     expect(result.map((e) => e.type)).toEqual(['tool.call', 'tool.result']);
     expect(result[0].eventId).toBe('e1');
@@ -588,7 +758,7 @@ describe('WorkQueueService', () => {
         return chain;
       },
     };
-    const service = new WorkQueueService({} as any, buildEventModel(), {} as any, skillModel);
+    const service = new WorkQueueService({} as any, buildEventModel(), {} as any, skillModel, mockInternalApiClient());
     const names = await service.resolveSkillNames(['sk-1', 'sk-2', 'sk-3', '']);
     expect(names.get('sk-1')).toBe('Skill One');
     expect(names.get('sk-2')).toBe('sk-2');

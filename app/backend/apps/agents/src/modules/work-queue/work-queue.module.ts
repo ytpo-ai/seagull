@@ -6,6 +6,7 @@ import { InnerMessage, InnerMessageSchema } from '../../schemas/inner-message.sc
 import { Skill, SkillSchema } from '../../schemas/agent-skill.schema';
 import { WorkQueueService } from './work-queue.service';
 import { WorkQueueController } from './work-queue.controller';
+import { InternalApiClient } from '../tools/internal-api-client.service';
 
 @Module({
   imports: [
@@ -17,7 +18,7 @@ import { WorkQueueController } from './work-queue.controller';
     ]),
   ],
   controllers: [WorkQueueController],
-  providers: [WorkQueueService],
+  providers: [WorkQueueService, InternalApiClient],
   exports: [WorkQueueService],
 })
 export class WorkQueueModule {}

@@ -54,7 +54,18 @@ metadata:
 - `plan` / `fix` / `enhance` → 激活 `seagull-bot-rd-worker` 技能，按其工作流执行（需求澄清 → plan → 建 task → 派发）。
 - 其它对话按当前项目上下文直接响应。
 
-## 4. 如何更新自己的 skill 内容
+## 4. 执行任务完工后自报（REQ-0256，必做）
+
+> 作为执行 bot，完成一个派发任务后，**必须**经 MCP 调用 `builtin.work.task.update` 自报完成（仅写本地回执文件不够）：
+
+```json
+{ "taskId": "<taskId>", "status": "bot-completed", "note": "<任务完结证明/结果摘要>" }
+```
+
+- `note` **必填** = 任务完结证明；不填会报错。
+- 系统已移除 `run.complete` 自动流转，不调用 `task.update(status=bot-completed, note=...)` 任务会滞留 `in-progress`。
+
+## 5. 如何更新自己的 skill 内容
 
 输入 `/{skillName} 检查更新`：
 

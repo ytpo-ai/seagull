@@ -96,15 +96,15 @@ export class ProjectsController {
     return this.projectsService.rotateBotAuthKey(id, userContext);
   }
 
-  /** 编号分配（PLAN-0294）：agents 服务经内部签名调用；无签名视为内部调用兼容。 */
+  /** 编号分配（PLAN-0294 / REQ-0255）：agents 服务经内部签名调用；无签名视为内部调用兼容。 */
   @Post(':id/reserve-number')
   async reserveNumber(
     @Param('id') id: string,
-    @Body() body: { kind: 'plan' | 'requirement'; count?: number; init?: number },
+    @Body() body: { kind: 'plan' | 'requirement' | 'task'; count?: number; init?: number },
     @Req() req: any,
   ) {
-    if (body?.kind !== 'plan' && body?.kind !== 'requirement') {
-      throw new BadRequestException('kind must be plan or requirement');
+    if (body?.kind !== 'plan' && body?.kind !== 'requirement' && body?.kind !== 'task') {
+      throw new BadRequestException('kind must be plan, requirement or task');
     }
     return this.projectsService.reserveNumber(id, body.kind, body.count, body.init);
   }

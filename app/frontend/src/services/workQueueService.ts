@@ -23,6 +23,8 @@ export interface WorkItemHistoryEntry {
 export interface WorkItem {
   id: string;
   type: WorkItemType;
+  /** 人类可读编号（仅 task，REQ-0255）：`<项目slug>-<1位字母><4位数字>` */
+  number?: string;
   parentId?: string;
   title: string;
   description: string;

@@ -541,7 +541,7 @@ export const BUILTIN_TOOLS = [
       {
         id: TOOL_ID__TASK_UPDATE,
         name: 'Update Task',
-        debugInput: { taskId: '', title: '更新后的调试任务标题', status: 'in-progress', reason: '调试' },
+        debugInput: { taskId: '', title: '更新后的调试任务标题', status: 'in-progress', note: '调试' },
         description:
           'Update a work queue item: metadata (title / description / projectId / assignee / priority / dueAt / tags / skills) and/or status transition (in-progress / bot-completed / awaiting-review / cancelled)',
         type: 'api_call' as const,
@@ -568,7 +568,8 @@ export const BUILTIN_TOOLS = [
                 enum: ['in-progress', 'bot-completed', 'awaiting-review', 'cancelled'],
                 description: '可选：目标状态（传了才做状态流转）',
               },
-              reason: { type: 'string', description: '流转备注（仅 status 生效时有意义）' },
+              note: { type: 'string', description: '流转备注（status=bot-completed 时必填，作为任务完结证明）' },
+              reason: { type: 'string', description: '（已废弃，等价于 note）流转备注，保留兼容旧调用' },
             },
           },
         },

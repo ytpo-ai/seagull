@@ -21,6 +21,18 @@ metadata:
 
 任务执行完成后，向任务归档文件追加一行「任务回执」（一行 JSON，追加到文件末尾，不要覆盖）。
 
+## 完工自报状态（REQ-0256，必做）
+
+> 执行 bot 完工后，除写回执文件外，**必须**经 MCP 调用 `builtin.work.task.update` 自报完成：
+>
+> ```json
+> { "taskId": "<taskId>", "status": "bot-completed", "note": "<任务完结证明/结果摘要>" }
+> ```
+>
+> - `note` **必填**，作为任务完结证明；不填会报错。
+> - 系统已移除 `run.complete` 自动流转：不调 `task.update(status=bot-completed, note=...)`，任务将一直滞留 `in-progress`。
+> - 若执行结果失败，也应自报（note 里写明失败原因），避免任务滞留。
+
 ## 回执格式
 
 ```json
