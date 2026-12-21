@@ -98,7 +98,8 @@
     ],
     "tools": [
       "builtin.work.message.create",
-      "builtin.work.checkin.create"
+      "builtin.work.checkin.create",
+      "builtin.work.task.update"
     ],
     "permissions": [],
     "exposed": true,
@@ -118,7 +119,8 @@
     ],
     "tools": [
       "builtin.work.message.create",
-      "builtin.work.checkin.create"
+      "builtin.work.checkin.create",
+      "builtin.work.task.update"
     ],
     "permissions": [],
     "exposed": true,
@@ -138,7 +140,8 @@
     ],
     "tools": [
       "builtin.work.message.create",
-      "builtin.work.checkin.create"
+      "builtin.work.checkin.create",
+      "builtin.work.task.update"
     ],
     "permissions": [],
     "exposed": true,
