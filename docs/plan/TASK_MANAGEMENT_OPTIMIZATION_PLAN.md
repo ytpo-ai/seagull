@@ -9,7 +9,7 @@
 | 所属项目 | Seagull + Rock |
 | Agent Name | dsh |
 | Agent Session | session-183bb82d-a2df-40e8-adec-d83a256e5990 |
-| 状态 | approved |
+| 状态 | in-review |
 | 优先级 | high |
 | 创建日期 | 2026-12-22 |
 
