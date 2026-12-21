@@ -20,6 +20,7 @@ import {
 import { ConnectorEvent, ConnectorEventDocument } from '../../schemas/connector-event.schema';
 import { InnerMessage, InnerMessageDocument } from '../../schemas/inner-message.schema';
 import { Skill, SkillDocument } from '../../schemas/agent-skill.schema';
+import { InternalApiClient } from '../tools/internal-api-client.service';
 import {
   CreateWorkItemInput,
   ListWorkItemsFilter,
@@ -27,6 +28,7 @@ import {
   WORK_ITEM_TRANSITIONS,
   canClaim,
   claimTargetStatus,
+  WorkItemAudit,
 } from './contracts/work-item.types';
 
 /**
@@ -43,6 +45,7 @@ export class WorkQueueService {
     @InjectModel(ConnectorEvent.name) private readonly connectorEventModel: Model<ConnectorEventDocument>,
     @InjectModel(InnerMessage.name) private readonly innerMessageModel: Model<InnerMessageDocument>,
     @InjectModel(Skill.name) private readonly skillModel: Model<SkillDocument>,
+    private readonly internalApiClient: InternalApiClient,
   ) {}
 
   async create(input: CreateWorkItemInput): Promise<WorkItemDocument> {
@@ -55,9 +58,17 @@ export class WorkQueueService {
     }
     const executorId = isTask ? input.executorId || null : null;
     const hasExecutor = isTask && !!input.executorId;
+    // REQ-0255：任务自动生成人类可读编号（requirement 不编号），并发取号 + 项目 slug 拼接。
+    const number = isTask ? await this.assignTaskNumber(String(input.projectId)) : undefined;
+    const audit: WorkItemAudit = input.audit ?? {
+      source: 'human-api',
+      actorType: 'human',
+      actorId: input.createdBy || '',
+    };
     const doc = await this.workItemModel.create({
       id: randomUUID(),
       type: input.type,
+      ...(number ? { number } : {}),
       title: input.title,
       description: input.description || '',
       status: 'pending' as WorkItemStatus,
@@ -78,6 +89,10 @@ export class WorkQueueService {
           to: executorId || '',
           action: hasExecutor ? ('assigned' as WorkItemAction) : ('created' as WorkItemAction),
           at: now,
+          source: audit.source,
+          actorType: audit.actorType,
+          actorId: audit.actorId || '',
+          note: '',
         },
       ],
     });
@@ -203,25 +218,29 @@ export class WorkQueueService {
   }
 
   /** 领取（pull，仅 agent 侧，需 roleTier）：pending → in-progress，原子条件更新防双领；人/HR 用 assign */
-  async claim(id: string, ctx: { executorId: string; roleTier?: string }): Promise<WorkItemDocument> {
+  async claim(
+    id: string,
+    ctx: { executorId: string; roleTier?: string },
+    audit?: WorkItemAudit,
+  ): Promise<WorkItemDocument> {
     const item = await this.get(id);
     if (!canClaim(item.type, ctx.roleTier)) {
       throw new ForbiddenException(`Role tier '${ctx.roleTier || 'unknown'}' cannot claim ${item.type}`);
     }
     const targetStatus = claimTargetStatus();
-    return this.transition(item, targetStatus, 'claimed', ctx.executorId, ctx.executorId, { requireUnowned: true });
+    return this.transition(item, targetStatus, 'claimed', ctx.executorId, ctx.executorId, { requireUnowned: true, audit });
   }
 
   /** 强制指派兜底：人/HR 覆盖执行者（不管是否已领取） */
-  async assign(id: string, executorId: string, by = ''): Promise<WorkItemDocument> {
+  async assign(id: string, executorId: string, by = '', audit?: WorkItemAudit): Promise<WorkItemDocument> {
     const item = await this.get(id);
-    const updated = await this.transition(item, item.status, 'assigned', by, executorId, { allowSameOwner: true });
+    const updated = await this.transition(item, item.status, 'assigned', by, executorId, { allowSameOwner: true, audit });
     await this.notifyExecutor(updated, 'task.assigned');
     return updated;
   }
 
   /** 执行：把任务分配给执行 bot 并进入 in-progress（可覆盖原执行者实现换 bot）。 */
-  async run(id: string, executorId: string): Promise<WorkItemDocument> {
+  async run(id: string, executorId: string, audit?: WorkItemAudit): Promise<WorkItemDocument> {
     const item = await this.get(id);
     if (item.type !== 'task') {
       throw new ConflictException(`Only task can be run, got ${item.type}`);
@@ -231,12 +250,24 @@ export class WorkQueueService {
       throw new ConflictException(`Task in status '${item.status}' cannot be run: ${item.id}`);
     }
     const now = new Date().toISOString();
+    const a: WorkItemAudit = audit ?? { source: 'human-api', actorType: 'human', actorId: '' };
     const updated = await this.workItemModel
       .findOneAndUpdate(
         { id: item.id, status: { $in: runnable } },
         {
           $set: { status: 'in-progress' as WorkItemStatus, executorId },
-          $push: { history: { from: item.executorId || '', to: executorId, action: 'assigned' as WorkItemAction, at: now } },
+          $push: {
+            history: {
+              from: item.executorId || '',
+              to: executorId,
+              action: 'assigned' as WorkItemAction,
+              at: now,
+              source: a.source,
+              actorType: a.actorType,
+              actorId: a.actorId || '',
+              note: '',
+            },
+          },
         },
         { new: true },
       )
@@ -249,30 +280,34 @@ export class WorkQueueService {
   }
 
   /** 义务交接：换执行者 */
-  async handoff(id: string, from: string, to: string): Promise<WorkItemDocument> {
+  async handoff(id: string, from: string, to: string, audit?: WorkItemAudit): Promise<WorkItemDocument> {
     const item = await this.get(id);
     if (from && item.executorId && item.executorId !== from) {
       throw new ConflictException(`Work item is owned by ${item.executorId}, not ${from}`);
     }
-    return this.transition(item, item.status, 'handoff', from, to, { allowSameOwner: true });
+    return this.transition(item, item.status, 'handoff', from, to, { allowSameOwner: true, audit });
   }
 
   /**
    * 提交验收：bot-completed → awaiting-review（严格：先 bot 完成再提交，in-progress 直接提交被状态机拒绝）。
    * 提交不是归属转移：执行者保持执行该任务的 bot，提交人只记入 history。
    */
-  async submit(id: string, by = ''): Promise<WorkItemDocument> {
+  async submit(id: string, by = '', audit?: WorkItemAudit): Promise<WorkItemDocument> {
     const item = await this.get(id);
     if (item.type !== 'task') {
       throw new ConflictException(`Only task can be submitted, got ${item.type}`);
     }
     return this.transition(item, 'awaiting-review', 'submitted', by, item.executorId || by, {
       keepExecutor: true,
+      audit,
     });
   }
 
-  /** bot 执行完成（run.complete 事件驱动）：in-progress → bot-completed；幂等（非 in-progress 不流转，重复上报不回退） */
-  async markBotCompleted(id: string, by = ''): Promise<WorkItemDocument> {
+  /**
+   * bot 执行完成（REQ-0256：只认执行 bot 经 task.update 自报，不再由 run.complete 自动流转）：
+   * in-progress → bot-completed；note = 任务完结证明；幂等（非 in-progress 不流转，重复上报不回退）。
+   */
+  async markBotCompleted(id: string, by = '', note = '', audit?: WorkItemAudit): Promise<WorkItemDocument> {
     const item = await this.get(id);
     if (item.type !== 'task') {
       throw new ConflictException(`Only task can be bot-completed, got ${item.type}`);
@@ -281,33 +316,38 @@ export class WorkQueueService {
       // 幂等：已 submit/accept/blocked 等不再回退
       return item;
     }
-    return this.transition(item, 'bot-completed', 'bot-completed', item.executorId || by || '', item.executorId || '');
+    return this.transition(item, 'bot-completed', 'bot-completed', item.executorId || by || '', item.executorId || '', {
+      note,
+      audit,
+    });
   }
 
   /**
    * 验收通过：awaiting-review → done（resolution=accepted）；仅命名验收人可 accept；可携带验收备注。
    * 验收不转移归属：执行者保持执行该任务的 bot，验收人记入 history。
    */
-  async accept(id: string, by: string, reason = ''): Promise<WorkItemDocument> {
+  async accept(id: string, by: string, reason = '', audit?: WorkItemAudit): Promise<WorkItemDocument> {
     const item = await this.get(id);
     this.assertAssignee(item, by);
     const accepted = await this.transition(item, 'done', 'accepted', by, item.executorId || by, {
       extraSet: { resolution: 'accepted' as WorkItemResolution },
       reason: reason || undefined,
       keepExecutor: true,
+      audit,
     });
     await this.recomputeRequirementDone(item);
     return accepted;
   }
 
   /** 验收驳回：awaiting-review → done（resolution=rejected，完成）；仅命名验收人可 reject；不转移归属 */
-  async reject(id: string, by: string, reason = ''): Promise<WorkItemDocument> {
+  async reject(id: string, by: string, reason = '', audit?: WorkItemAudit): Promise<WorkItemDocument> {
     const item = await this.get(id);
     this.assertAssignee(item, by);
     return this.transition(item, 'done', 'rejected', by, item.executorId || by, {
       extraSet: { resolution: 'rejected' as WorkItemResolution },
       reason: reason || undefined,
       keepExecutor: true,
+      audit,
     });
   }
 
@@ -315,7 +355,7 @@ export class WorkQueueService {
    * 需继续：awaiting-review → in-progress（打回执行，history action=continued）；可携带打回备注。
    * 打回不转移归属：执行者保持原 bot，继续由该 bot 重跑。
    */
-  async continue(id: string, by = '', reason = ''): Promise<WorkItemDocument> {
+  async continue(id: string, by = '', reason = '', audit?: WorkItemAudit): Promise<WorkItemDocument> {
     const item = await this.get(id);
     if (item.type !== 'task') {
       throw new ConflictException(`Only task can be continued, got ${item.type}`);
@@ -323,14 +363,16 @@ export class WorkQueueService {
     return this.transition(item, 'in-progress', 'continued', by, item.executorId || by, {
       reason: reason || undefined,
       keepExecutor: true,
+      audit,
     });
   }
 
   /** 阻塞（方案 A）：只翻转 isBlocked 标志，status 保留进度（卡片原地标红）；幂等：已阻塞不重复 */
-  async block(id: string, by = '', reason = ''): Promise<WorkItemDocument> {
+  async block(id: string, by = '', reason = '', audit?: WorkItemAudit): Promise<WorkItemDocument> {
     const item = await this.get(id);
     if (item.isBlocked) return item;
     const now = new Date().toISOString();
+    const a: WorkItemAudit = audit ?? { source: 'human-api', actorType: 'human', actorId: by || '' };
     const updated = await this.workItemModel
       .findOneAndUpdate(
         { id: item.id, isBlocked: { $ne: true } },
@@ -342,6 +384,10 @@ export class WorkQueueService {
               to: item.executorId || '',
               action: 'blocked' as WorkItemAction,
               at: now,
+              source: a.source,
+              actorType: a.actorType,
+              actorId: a.actorId || '',
+              note: reason || '',
               ...(reason ? { reason } : {}),
             },
           },
@@ -356,10 +402,11 @@ export class WorkQueueService {
   }
 
   /** 解除阻塞（方案 A）：只翻转 isBlocked 标志，status 不变；幂等：未阻塞不重复 */
-  async unblock(id: string, by = ''): Promise<WorkItemDocument> {
+  async unblock(id: string, by = '', audit?: WorkItemAudit): Promise<WorkItemDocument> {
     const item = await this.get(id);
     if (!item.isBlocked) return item;
     const now = new Date().toISOString();
+    const a: WorkItemAudit = audit ?? { source: 'human-api', actorType: 'human', actorId: by || '' };
     const updated = await this.workItemModel
       .findOneAndUpdate(
         { id: item.id, isBlocked: true },
@@ -371,6 +418,10 @@ export class WorkQueueService {
               to: item.executorId || '',
               action: 'unblocked' as WorkItemAction,
               at: now,
+              source: a.source,
+              actorType: a.actorType,
+              actorId: a.actorId || '',
+              note: '',
             },
           },
         },
@@ -384,9 +435,9 @@ export class WorkQueueService {
   }
 
   /** 软删除（REQ-008）：非终态 → cancelled（终态，保留历史，默认列表隐藏）。 */
-  async cancel(id: string, by = ''): Promise<WorkItemDocument> {
+  async cancel(id: string, by = '', audit?: WorkItemAudit): Promise<WorkItemDocument> {
     const item = await this.get(id);
-    return this.transition(item, 'cancelled', 'cancelled', by, '');
+    return this.transition(item, 'cancelled', 'cancelled', by, '', { audit });
   }
 
   /**
@@ -413,6 +464,10 @@ export class WorkQueueService {
                 to: '',
                 action: 'stalled-reassign' as WorkItemAction,
                 at: now,
+                source: 'system' as const,
+                actorType: 'system' as const,
+                actorId: '',
+                note: '',
               },
             },
           },
@@ -425,6 +480,27 @@ export class WorkQueueService {
   }
 
   // ---- helpers ----
+
+  /**
+   * REQ-0255：为 task 生成人类可读编号 `<项目slug>-<1位字母><4位数字>`（电子表格式，A0001…A9999→B0001）。
+   * 经 InternalApiClient 调 root backend projects 计数器端点原子取号（`kind: 'task'`），
+   * 项目内并发不撞号；单项目容量上限 26×9999（letterIndex > 25 报错）。
+   */
+  private async assignTaskNumber(projectId: string): Promise<string> {
+    const reserved = await this.internalApiClient.reserveNumber(projectId, { kind: 'task' });
+    const n = Number(reserved?.startSeq);
+    if (!Number.isFinite(n) || n < 1) {
+      throw new Error('task number reserve returned invalid sequence');
+    }
+    const letterIndex = Math.floor((n - 1) / 9999);
+    if (letterIndex > 25) {
+      throw new BadRequestException('Task number capacity exceeded for this project (max 26×9999)');
+    }
+    const letter = String.fromCharCode(65 + letterIndex);
+    const digits = String(((n - 1) % 9999) + 1).padStart(4, '0');
+    const slug = String(reserved?.slug || '').trim() || projectId;
+    return `${slug}-${letter}${digits}`;
+  }
 
   private async findById(id: string): Promise<WorkItemDocument | null> {
     const lookup = isValidObjectId(id) ? { $or: [{ _id: id }, { id }] } : { id };
@@ -476,6 +552,8 @@ export class WorkQueueService {
       extraSet?: Record<string, unknown>;
       reason?: string;
       keepExecutor?: boolean;
+      audit?: WorkItemAudit;
+      note?: string;
     } = {},
   ): Promise<WorkItemDocument> {
     if (to !== item.status && !WORK_ITEM_TRANSITIONS[item.status].includes(to)) {
@@ -487,6 +565,13 @@ export class WorkQueueService {
     if (opts.requireUnowned) {
       guard.$or = [{ executorId: null }, { executorId: { $exists: false } }];
     }
+    // 审计四要素（REQ-0256）：reason 归一为 note，reason 保留兼容旧读取方。
+    const audit: WorkItemAudit = opts.audit ?? {
+      source: 'human-api',
+      actorType: 'human',
+      actorId: from || '',
+    };
+    const note = opts.note ?? opts.reason ?? '';
 
     const updated = await this.workItemModel
       .findOneAndUpdate(
@@ -497,7 +582,19 @@ export class WorkQueueService {
             ...(opts.keepExecutor ? {} : { executorId: toExecutor || null }),
             ...(opts.extraSet || {}),
           },
-          $push: { history: { from: from || '', to: toExecutor || '', action, at: now, ...(opts.reason ? { reason: opts.reason } : {}) } },
+          $push: {
+            history: {
+              from: from || '',
+              to: toExecutor || '',
+              action,
+              at: now,
+              source: audit.source,
+              actorType: audit.actorType,
+              actorId: audit.actorId || '',
+              note,
+              ...(opts.reason ? { reason: opts.reason } : {}),
+            },
+          },
         },
         { new: true },
       )

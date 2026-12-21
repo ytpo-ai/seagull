@@ -535,19 +535,28 @@ export class ProjectsService {
   }
 
   /**
-   * 分配 plan / requirement 全局编号（PLAN-<NNNN> / REQ-<NNNN>）。
-   * 原子自增 `projects` 集合的 `planSeq` / `reqSeq` 字段（pipeline update），跨 workspace 唯一单调。
+   * 分配 plan / requirement / task 全局编号（PLAN-<NNNN> / REQ-<NNNN> / <slug>-<字母><数字>）。
+   * 原子自增 `projects` 集合的 `planSeq` / `reqSeq` / `taskSeq` 字段（pipeline update），跨 workspace 唯一单调。
    * - `init` = 当前可用值（下一个要分配的编号）：`init` 大于已用最大编号时以 `init` 为起点（回填/追赶），
    *   否则从已用最大编号 +1 继续（幂等安全，不倒退）。缺省从 0001 起。
    * - `count` 缺省 1、上限 100。
+   * - `kind === 'task'` 时额外返回 `slug`（项目 slug，缺省由调用方回退 projectId），
+   *   `numbers` 为原始序号字符串（最终 `<slug>-<字母><数字>` 由 work-queue 服务拼接）。
    */
   async reserveNumber(
     projectId: string,
-    kind: 'plan' | 'requirement',
+    kind: 'plan' | 'requirement' | 'task',
     count = 1,
     init?: number,
-  ): Promise<{ projectId: string; kind: string; startSeq: number; endSeq: number; numbers: string[] }> {
-    const field = kind === 'plan' ? 'planSeq' : 'reqSeq';
+  ): Promise<{
+    projectId: string;
+    kind: string;
+    startSeq: number;
+    endSeq: number;
+    numbers: string[];
+    slug?: string;
+  }> {
+    const field = kind === 'plan' ? 'planSeq' : kind === 'requirement' ? 'reqSeq' : 'taskSeq';
     const n = Math.max(1, Math.min(100, Math.floor(Number(count) || 1)));
     const initValue = typeof init === 'number' && Number.isFinite(init) ? init : 0;
 
@@ -576,9 +585,14 @@ export class ProjectsService {
 
     const endSeq = Number((project as any)[field] || 0);
     const startSeq = endSeq - n + 1;
-    const numbers = Array.from({ length: n }, (_, i) => formatReservedNumber(kind, startSeq + i));
+    const numbers =
+      kind === 'task'
+        ? Array.from({ length: n }, (_, i) => String(startSeq + i))
+        : Array.from({ length: n }, (_, i) => formatReservedNumber(kind, startSeq + i));
 
-    return { projectId, kind, startSeq, endSeq, numbers };
+    const slug = kind === 'task' ? (String((project as any).slug || '').trim() || undefined) : undefined;
+
+    return { projectId, kind, startSeq, endSeq, numbers, ...(slug ? { slug } : {}) };
   }
 
   // ==================== Bot Auth Key（REQ-0239） ====================

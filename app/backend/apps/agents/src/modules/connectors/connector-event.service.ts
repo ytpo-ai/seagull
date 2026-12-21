@@ -8,7 +8,6 @@ import { AgentMessage, AgentMessageDocument } from '../../schemas/agent-message.
 import { AgentPart, AgentPartDocument } from '../../schemas/agent-part.schema';
 import { AgentSession, AgentSessionDocument } from '../../schemas/agent-session.schema';
 import { ConnectorSessionService } from './connector-session.service';
-import { WorkQueueService } from '../work-queue/work-queue.service';
 import type { ConnectorEventProvenance, IngestResult } from './contracts/connector-event.types';
 
 const FLUSH_WINDOW_MS = 30_000;
@@ -38,7 +37,6 @@ export class ConnectorEventService {
 
   constructor(
     private readonly connectorSessionService: ConnectorSessionService,
-    private readonly workQueueService: WorkQueueService,
     @InjectModel(ConnectorEvent.name) private readonly connectorEventModel: Model<ConnectorEventDocument>,
     @InjectModel(AgentActionLog.name) private readonly actionLogModel: Model<AgentActionLogDocument>,
     @InjectModel(AgentMessage.name) private readonly agentMessageModel: Model<AgentMessageDocument>,
@@ -68,7 +66,7 @@ export class ConnectorEventService {
         continue;
       }
 
-      await this.routeEvent(agentId, sessionId, session.scenario, event, session.taskId);
+      await this.routeEvent(agentId, sessionId, session.scenario, event);
       result.accepted += 1;
       result.eventIds.push(event.eventId);
     }
@@ -115,7 +113,6 @@ export class ConnectorEventService {
     sessionId: string,
     scenario: string,
     event: { eventId: string; type: string; payload?: Record<string, unknown> },
-    taskId?: string,
   ): Promise<void> {
     try {
       if (event.type === 'tool.call' || event.type === 'tool.result') {
@@ -138,12 +135,9 @@ export class ConnectorEventService {
       } else if (event.type === 'turn.complete' || event.type === 'run.complete') {
         this.scheduleRunFlush(agentId, sessionId, event.eventId);
         // REQ-0079：rock 任务会话（scenario=task-execution）在 complete 时收尾，供「执行中任务数」统计。
+        // REQ-0256：bot 完成不再由 run.complete 自动流转；执行 bot 须经 task.update(status=bot-completed, note=...) 自报。
         if (scenario === 'task-execution') {
           await this.connectorSessionService.completeSession(agentId, sessionId);
-          // REQ-0099：bot 执行完成 → 工作队列条目 in-progress → bot-completed（幂等，仅 in-progress 生效）
-          if (taskId) {
-            await this.workQueueService.markBotCompleted(taskId, agentId);
-          }
         }
       }
       // 其余 session.* / step.* / llm.request / llm.routed：仅落原始事件，供 M4 下游消费

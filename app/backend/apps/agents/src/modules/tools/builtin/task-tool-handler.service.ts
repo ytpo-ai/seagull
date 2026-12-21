@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { WorkQueueService } from '../../work-queue/work-queue.service';
+import type { WorkItemAudit } from '../../work-queue/contracts/work-item.types';
 
 type WorkItemType = 'task' | 'requirement';
 type TaskTargetStatus = 'in-progress' | 'bot-completed' | 'awaiting-review' | 'cancelled';
@@ -46,6 +47,7 @@ export class TaskToolHandler {
       skills: Array.isArray(parameters?.skills) ? parameters.skills.map(String) : undefined,
       executorId: parameters?.executorId,
       createdBy: agentId || '',
+      audit: this.botAudit(agentId),
     });
     return this.toSummary(item);
   }
@@ -97,8 +99,16 @@ export class TaskToolHandler {
       throw new Error(`task.update unsupported status: ${status}`);
     }
 
+    // 流转备注：优先 note，兼容旧 reason（REQ-0256 归一为 note）。
+    const note = String(parameters?.note ?? parameters?.reason ?? '').trim();
+    // bot-completed 强制 note 非空：备注 = 任务完结证明。
+    if (status === 'bot-completed' && !note) {
+      throw new Error('task.update bot-completed requires non-empty note (完结证明)');
+    }
+
     const current = await this.workQueueService.get(taskId);
     const by = agentId || '';
+    const audit: WorkItemAudit = this.botAudit(agentId);
 
     const metadataKeys = ['title', 'description', 'projectId', 'assignee', 'priority', 'dueAt', 'tags', 'skills'];
     const hasMetadataUpdate = metadataKeys.some((key) =>
@@ -128,7 +138,7 @@ export class TaskToolHandler {
     }
 
     if (status) {
-      await this.applyStatusTransition(taskId, status as TaskTargetStatus, by);
+      await this.applyStatusTransition(taskId, status as TaskTargetStatus, by, note, audit);
     }
 
     this.logger.log(
@@ -138,24 +148,35 @@ export class TaskToolHandler {
     return this.toSummary(latest);
   }
 
-  /** 状态流转：复用 work-queue 的既有动作，保证状态机约束不被绕过。 */
-  private async applyStatusTransition(taskId: string, status: TaskTargetStatus, by: string): Promise<void> {
+  /** 状态流转：复用 work-queue 的既有动作，保证状态机约束不被绕过；携带 bot-mcp 审计与备注。 */
+  private async applyStatusTransition(
+    taskId: string,
+    status: TaskTargetStatus,
+    by: string,
+    note: string,
+    audit: WorkItemAudit,
+  ): Promise<void> {
     switch (status) {
       case 'in-progress':
-        await this.workQueueService.run(taskId, by);
+        await this.workQueueService.run(taskId, by, audit);
         return;
       case 'bot-completed':
-        await this.workQueueService.markBotCompleted(taskId, by);
+        await this.workQueueService.markBotCompleted(taskId, by, note, audit);
         return;
       case 'awaiting-review':
-        await this.workQueueService.submit(taskId, by);
+        await this.workQueueService.submit(taskId, by, audit);
         return;
       case 'cancelled':
-        await this.workQueueService.cancel(taskId, by);
+        await this.workQueueService.cancel(taskId, by, audit);
         return;
       default:
         throw new Error(`task.update unsupported status: ${status}`);
     }
+  }
+
+  /** bot 经 MCP 调用：审计记 bot-mcp + bot ID。 */
+  private botAudit(agentId?: string): WorkItemAudit {
+    return { source: 'bot-mcp', actorType: 'bot', actorId: agentId || '' };
   }
 
   private toSummary(item: any): Record<string, unknown> {
@@ -163,6 +184,7 @@ export class TaskToolHandler {
     return {
       id: String(doc?.id || ''),
       type: doc?.type,
+      number: doc?.number,
       title: doc?.title,
       description: doc?.description,
       status: doc?.status,

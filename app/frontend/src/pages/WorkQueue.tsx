@@ -256,6 +256,11 @@ const BoardCard: React.FC<{
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 flex-wrap">
           <Badge variant="neutral">{TYPE_LABELS[item.type]}</Badge>
+          {item.number && (
+            <span className="font-mono text-xs text-muted-foreground" title="任务编号">
+              {item.number}
+            </span>
+          )}
           {item.priority && (
             <Badge variant={priorityVariant(item.priority)}>{PRIORITY_LABELS[item.priority] || item.priority}</Badge>
           )}
@@ -1146,6 +1151,7 @@ const TaskDetailModal: React.FC<{
         )}
 
         <div className="text-xs text-muted-foreground mb-3 space-y-1">
+          {item.number && <p className="font-mono">编号：{item.number}</p>}
           <p>负责人：{nameOf(item.assignee) || '未分配'}</p>
           <p>执行Bot：{nameOfBot(item.executorId) || '未分配'}</p>
           {item.projectId && <p>项目：{nameOfProject(item.projectId)}</p>}

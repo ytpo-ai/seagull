@@ -39,6 +39,10 @@ export class Project {
   @Prop({ default: 0 })
   reqSeq: number;
 
+  /** task 编号计数器（<slug>-<字母><数字>），已用最大编号（REQ-0255 / PLAN-0304）。 */
+  @Prop({ default: 0 })
+  taskSeq: number;
+
   @Prop({ default: true })
   isActive: boolean;
 

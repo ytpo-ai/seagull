@@ -1,5 +1,45 @@
 import { ProjectsService } from './projects.service';
 
+describe('ProjectsService.reserveNumber (REQ-0255 task kind)', () => {
+  const createService = (findOneAndUpdateResult: any) => {
+    const projectModel = {
+      findOneAndUpdate: jest.fn().mockResolvedValue(findOneAndUpdateResult),
+    } as any;
+    const service = new ProjectsService(projectModel, {} as any, {} as any, {} as any);
+    return { service, projectModel };
+  };
+
+  it('kind=task 原子自增 taskSeq 并返回 slug + 原始序号', async () => {
+    const { service } = createService({ slug: 'seagull', taskSeq: 1 });
+
+    const result = await service.reserveNumber('proj-1', 'task');
+
+    expect(result.kind).toBe('task');
+    expect(result.startSeq).toBe(1);
+    expect(result.endSeq).toBe(1);
+    expect(result.numbers).toEqual(['1']);
+    expect(result.slug).toBe('seagull');
+  });
+
+  it('kind=task 无 slug 时不返回 slug（调用方回退 projectId）', async () => {
+    const { service } = createService({ taskSeq: 2 });
+
+    const result = await service.reserveNumber('proj-1', 'task');
+
+    expect(result.slug).toBeUndefined();
+    expect(result.startSeq).toBe(2);
+  });
+
+  it('kind=plan 沿用 PLAN 前缀格式化、不返回 slug', async () => {
+    const { service } = createService({ planSeq: 5 });
+
+    const result = await service.reserveNumber('proj-1', 'plan');
+
+    expect(result.numbers).toEqual(['PLAN-0005']);
+    expect(result.slug).toBeUndefined();
+  });
+});
+
 describe('ProjectsService.getAllProjects botCount', () => {
   const createService = (agentsImpl: jest.Mock) => {
     const projectModel = {

@@ -3,7 +3,6 @@ import { ConnectorEventService } from './connector-event.service';
 describe('ConnectorEventService', () => {
   function buildService(overrides: {
     sessionService?: any;
-    workQueueService?: any;
     eventModel?: any;
     actionLogModel?: any;
     messageModel?: any;
@@ -13,9 +12,6 @@ describe('ConnectorEventService', () => {
     const sessionService = overrides.sessionService || {
       assertOwnedSession: async () => ({ sessionId: 's1', agentId: 'agent-1', scenario: 'plan' }),
       completeSession: async () => undefined,
-    };
-    const workQueueService = overrides.workQueueService || {
-      markBotCompleted: async () => ({}),
     };
     const eventModel = overrides.eventModel || {
       create: async (doc: any) => doc,
@@ -37,7 +33,6 @@ describe('ConnectorEventService', () => {
     };
     return new ConnectorEventService(
       sessionService,
-      workQueueService,
       eventModel,
       actionLogModel,
       messageModel,
@@ -122,16 +117,12 @@ describe('ConnectorEventService', () => {
     expect(result.rejected).toBe(1);
   });
 
-  it('run.complete（task-execution + taskId）自动 markBotCompleted', async () => {
-    const calls: Array<{ id: string; by: string }> = [];
+  it('run.complete（task-execution）只收尾会话，不再 markBotCompleted（REQ-0256）', async () => {
     let completed = false;
     const service = buildService({
       sessionService: {
         assertOwnedSession: async () => ({ sessionId: 's1', agentId: 'agent-1', scenario: 'task-execution', taskId: 'task-1' }),
         completeSession: async () => { completed = true; },
-      },
-      workQueueService: {
-        markBotCompleted: async (id: string, by: string) => { calls.push({ id, by }); },
       },
     });
     const result = await service.ingest('agent-1', 's1', [
@@ -139,7 +130,6 @@ describe('ConnectorEventService', () => {
     ]);
     expect(result.accepted).toBe(1);
     expect(completed).toBe(true);
-    expect(calls).toEqual([{ id: 'task-1', by: 'agent-1' }]);
   });
 
   it('一条完整 DSH 事件流回放 → messages/parts 与事件一一对应', async () => {

@@ -31,6 +31,12 @@ export type WorkItemAction =
   | 'cancelled'
   | 'stalled-reassign';
 
+/** 状态流转触发源（REQ-0256 审计四要素）：人接口 / bot MCP / 系统自动。 */
+export type WorkItemHistorySource = 'human-api' | 'bot-mcp' | 'system';
+
+/** 触发人类型（REQ-0256）：人 / bot / 系统。 */
+export type WorkItemActorType = 'human' | 'bot' | 'system';
+
 export class WorkItemHistoryEntry {
   @Prop({ required: true })
   from: string;
@@ -44,7 +50,23 @@ export class WorkItemHistoryEntry {
   @Prop({ required: true })
   at: string;
 
-  /** 驳回 / 阻塞等动作的理由（可选，历史可读） */
+  /** 触发源：human-api（人接口）/ bot-mcp（bot MCP 自报）/ system（系统自动） */
+  @Prop({ required: true, enum: ['human-api', 'bot-mcp', 'system'] })
+  source: WorkItemHistorySource;
+
+  /** 触发人类型：human / bot / system */
+  @Prop({ required: true, enum: ['human', 'bot', 'system'] })
+  actorType: WorkItemActorType;
+
+  /** 触发人 / bot ID（system 触发时为空字符串） */
+  @Prop({ default: '' })
+  actorId: string;
+
+  /** 流转备注（bot-completed 时 = 任务完结证明；其余动作可为空） */
+  @Prop({ default: '' })
+  note: string;
+
+  /** 驳回 / 阻塞等动作的理由（可选，历史可读；兼容旧字段，已归一为 note） */
   @Prop()
   reason?: string;
 }
@@ -60,6 +82,10 @@ export class WorkItem {
 
   @Prop({ required: true, enum: ['requirement', 'task'], index: true })
   type: WorkItemType;
+
+  /** 人类可读编号（仅 task，REQ-0255）：`<项目slug>-<1位字母><4位数字>`；requirement 不编号。 */
+  @Prop()
+  number?: string;
 
   /** task 指向所属 requirement（父子关系） */
   @Prop({ index: true })
@@ -156,3 +182,5 @@ WorkItemSchema.index({ projectId: 1, type: 1, status: 1 });
 WorkItemSchema.index({ status: 1, updatedAt: 1 });
 // 父子关系
 WorkItemSchema.index({ parentId: 1, status: 1 });
+// 任务人类可读编号唯一（稀疏：requirement 无 number，REQ-0255）
+WorkItemSchema.index({ number: 1 }, { unique: true, sparse: true });

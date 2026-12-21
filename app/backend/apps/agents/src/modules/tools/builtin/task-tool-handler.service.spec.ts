@@ -53,7 +53,11 @@ describe('TaskToolHandler.update', () => {
 
     await handler.update({ taskId: 'task-1', status: 'in-progress' }, 'bot-1');
 
-    expect(workQueueService.run).toHaveBeenCalledWith('task-1', 'bot-1');
+    expect(workQueueService.run).toHaveBeenCalledWith('task-1', 'bot-1', {
+      source: 'bot-mcp',
+      actorType: 'bot',
+      actorId: 'bot-1',
+    });
     expect(workQueueService.update).not.toHaveBeenCalled();
   });
 
@@ -63,8 +67,51 @@ describe('TaskToolHandler.update', () => {
     await handler.update({ taskId: 'task-1', status: 'awaiting-review' });
     await handler.update({ taskId: 'task-1', status: 'cancelled' });
 
-    expect(workQueueService.submit).toHaveBeenCalledWith('task-1', '');
-    expect(workQueueService.cancel).toHaveBeenCalledWith('task-1', '');
+    expect(workQueueService.submit).toHaveBeenCalledWith('task-1', '', {
+      source: 'bot-mcp',
+      actorType: 'bot',
+      actorId: '',
+    });
+    expect(workQueueService.cancel).toHaveBeenCalledWith('task-1', '', {
+      source: 'bot-mcp',
+      actorType: 'bot',
+      actorId: '',
+    });
+  });
+
+  it('status=bot-completed 无 note 报错（REQ-0256 完结证明必填）', async () => {
+    const { handler, workQueueService } = createHandler();
+
+    await expect(
+      handler.update({ taskId: 'task-1', status: 'bot-completed' }, 'bot-1'),
+    ).rejects.toThrow(/bot-completed requires non-empty note/);
+    expect(workQueueService.markBotCompleted).not.toHaveBeenCalled();
+  });
+
+  it('status=bot-completed 携带 note 时经 markBotCompleted 自报（带 bot-mcp 审计）', async () => {
+    const { handler, workQueueService } = createHandler();
+
+    await handler.update({ taskId: 'task-1', status: 'bot-completed', note: '已实现并自测通过' }, 'bot-1');
+
+    expect(workQueueService.markBotCompleted).toHaveBeenCalledWith(
+      'task-1',
+      'bot-1',
+      '已实现并自测通过',
+      { source: 'bot-mcp', actorType: 'bot', actorId: 'bot-1' },
+    );
+  });
+
+  it('note 兼容旧 reason 字段（归一为 note）', async () => {
+    const { handler, workQueueService } = createHandler();
+
+    await handler.update({ taskId: 'task-1', status: 'bot-completed', reason: '旧字段完结说明' }, 'bot-1');
+
+    expect(workQueueService.markBotCompleted).toHaveBeenCalledWith(
+      'task-1',
+      'bot-1',
+      '旧字段完结说明',
+      { source: 'bot-mcp', actorType: 'bot', actorId: 'bot-1' },
+    );
   });
 
   it('非法 status 直接报错且不写任何数据', async () => {

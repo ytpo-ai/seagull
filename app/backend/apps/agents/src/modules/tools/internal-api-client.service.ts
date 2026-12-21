@@ -133,10 +133,10 @@ export class InternalApiClient {
     return Array.isArray(result) ? result : [];
   }
 
-  /** PLAN-0294：按项目原子分配 plan/requirement 编号（root backend projects 计数器端点）。 */
+  /** PLAN-0294 / REQ-0255：按项目原子分配 plan/requirement/task 编号（root backend projects 计数器端点）。 */
   async reserveNumber(
     projectId: string,
-    body: { kind: 'plan' | 'requirement'; count?: number; init?: number },
+    body: { kind: 'plan' | 'requirement' | 'task'; count?: number; init?: number },
   ): Promise<any> {
     return this.callApi({
       system: 'Projects',
