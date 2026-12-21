@@ -55,4 +55,33 @@ describe('AgentMasterToolHandler', () => {
       ],
     });
   });
+
+  it('showAgentByMcp 忽略传入 agentId，只看鉴权上下文中的自身 agentId', async () => {
+    const findOne = jest.fn().mockReturnValue({
+      lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+    });
+    const agentModel = { findOne } as any;
+    const handler = new AgentMasterToolHandler(
+      { find: jest.fn() } as any,
+      agentModel as any,
+      {
+        findOne: jest.fn().mockReturnValue({ select: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }) }) }),
+      } as any,
+      {} as any,
+      { find: jest.fn() } as any,
+      { isReady: jest.fn().mockReturnValue(false) } as any,
+      {} as any,
+      {} as any,
+      {
+        getFirstMemoContentMapByKind: jest.fn().mockResolvedValue(new Map()),
+      } as any,
+    );
+
+    // 传入他人的 agentId，应被忽略；仍按自身 agentId 查询（查询结果为 null → 报 bot not found: self-1）。
+    await expect(handler.showAgentByMcp({ agentId: 'other-1' }, 'self-1')).rejects.toThrow(
+      'bot not found: self-1',
+    );
+
+    expect(agentModel.findOne).toHaveBeenCalledWith({ id: 'self-1' });
+  });
 });

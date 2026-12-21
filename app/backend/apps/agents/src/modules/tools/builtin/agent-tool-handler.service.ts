@@ -204,7 +204,8 @@ export class AgentMasterToolHandler {
     params: { agentId?: string; withTemplate?: boolean } = {},
     agentId?: string,
   ): Promise<any> {
-    const targetAgentId = String(params?.agentId || agentId || '').trim();
+    // 只看自己：忽略调用方传入的 agentId，始终以鉴权上下文里的自身 agentId 为准。
+    const targetAgentId = String(agentId || '').trim();
     if (!targetAgentId) {
       throw new Error('builtin.agent.bot.show requires agentId');
     }

@@ -147,8 +147,8 @@ export const BUILTIN_TOOLS = [
         id: TOOL_ID__AGENT_SHOW,
         name: 'Show Bot',
         debugInput: {},
-        description: '返回当前 bot 的身份（工号/名称/角色/项目/技能/工具）；withTemplate=true 时额外返回 Bot-{no} 身份 skill 的完整渲染 markdown（含 frontmatter，name 为小写 bot-{no}）',
-        prompt: `当需要确认“我是谁 / 我的工号 / 我的项目 / 我的工具与技能”时，优先调用 ${TOOL_ID__AGENT_SHOW}（agent-api-key 模式下无需传参）获取自身身份，不要靠 List Bots 全量查找。`,
+        description: '返回当前 bot 的身份（工号/名称/角色/项目/技能/工具），只看自己、不返回他人；withTemplate=true 时额外返回 Bot-{no} 身份 skill 的完整渲染 markdown（含 frontmatter，name 为小写 bot-{no}）',
+        prompt: `当需要确认“我是谁 / 我的工号 / 我的项目 / 我的工具与技能”时，优先调用 ${TOOL_ID__AGENT_SHOW}（无需传参）获取自身身份，不要靠 List Bots 全量查找。`,
         type: 'data_analysis' as const,
         category: 'System Intelligence',
         builtinForAllBots: true,
@@ -156,7 +156,7 @@ export const BUILTIN_TOOLS = [
         tokenCost: 2,
         implementation: {
           type: 'built_in' as const,
-          parameters: { agentId: 'string', withTemplate: 'boolean' },
+          parameters: { withTemplate: 'boolean' },
         },
       },
       {
@@ -599,7 +599,7 @@ export const BUILTIN_TOOLS = [
         name: 'Reserve Number',
         debugInput: { kind: 'requirement', count: 1 },
         description:
-          '按项目原子分配 plan/requirement 全局编号（PLAN-<NNNN>/REQ-<NNNN>），只能对自己绑定项目 reserve；无 seagull 工具时回退 _INDEX.md 文件登记',
+          '按项目原子分配 plan/requirement 全局编号（PLAN-<NNNN>/REQ-<NNNN>）；项目专属 bot 只能对自己绑定项目 reserve，全局 bot 需显式指定 projectId；无 seagull 工具时回退 _INDEX.md 文件登记',
         type: 'api_call' as const,
         category: 'Task Management',
         builtinForAllBots: true,
@@ -614,7 +614,7 @@ export const BUILTIN_TOOLS = [
               kind: { type: 'string', enum: ['plan', 'requirement'], description: '编号类型' },
               count: { type: 'number', description: '分配个数，默认 1，上限 100' },
               init: { type: 'number', description: '可选：当前可用值（下一个要分配的编号）。init 大于已用最大编号时以 init 为起点（回填/追赶），否则从已用最大编号 +1 继续；缺省从 0001 起' },
-              projectId: { type: 'string', description: '可选：目标项目，缺省用调用方绑定项目；与绑定项目不一致则拒绝' },
+              projectId: { type: 'string', description: '可选：目标项目。项目专属 bot 缺省用绑定项目、传非本项目则拒绝；全局 bot 必须显式指定' },
             },
           },
         },
