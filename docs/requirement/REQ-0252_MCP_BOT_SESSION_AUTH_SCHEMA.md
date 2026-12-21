@@ -50,7 +50,7 @@ REQ-0246 的原始决策是「`botSessionAuth` 不进工具 schema，仅作为�
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0252_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0252_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

@@ -41,6 +41,10 @@ export interface ToolInputContract {
   schema: Record<string, unknown>;
 }
 
+/** REQ-0252：注入到 MCP 投影层 inputSchema 的可选字段 `botSessionAuth` 的固定 description。 */
+export const BOT_SESSION_AUTH_DESCRIPTION =
+  'Bot 会话鉴权标记（seagull-bot-token 生成，见 bot-{no} 身份 skill）。可选，仅 MCP 层识别并剥离，不进工具实现。';
+
 @Injectable()
 export class ToolRegistryService {
   private readonly logger = new Logger(ToolRegistryService.name);
@@ -525,7 +529,7 @@ export class ToolRegistryService {
     if (!schema) return null;
     return {
       toolId: String(tool.canonicalId || tool.id || '').trim(),
-      schema,
+      schema: this.injectBotSessionAuth(schema),
     };
   }
   /**
@@ -542,7 +546,30 @@ export class ToolRegistryService {
     return {
       name,
       description: String(tool.description || '').trim(),
-      inputSchema,
+      inputSchema: this.injectBotSessionAuth(inputSchema),
+    };
+  }
+  /**
+   * 向 MCP 投影层的 inputSchema 注入可选字段 `botSessionAuth`（REQ-0252）。
+   * 仅出现在 tools/list 与 show-schema 契约，不进工具存储 schema / 实现参数；
+   * `mcp.service` 在 callTool 前剥离该字段，工具实现无感知。不改 `required`。
+   */
+  private injectBotSessionAuth(schema: Record<string, unknown>): Record<string, unknown> {
+    const source = schema && typeof schema === 'object' ? schema : {};
+    const sourceProperties =
+      source.properties && typeof source.properties === 'object'
+        ? (source.properties as Record<string, unknown>)
+        : {};
+    return {
+      ...source,
+      type: source.type || 'object',
+      properties: {
+        ...sourceProperties,
+        botSessionAuth: {
+          type: 'string',
+          description: BOT_SESSION_AUTH_DESCRIPTION,
+        },
+      },
     };
   }
   async getToolsByIds(toolIds: string[]): Promise<Tool[]> {
