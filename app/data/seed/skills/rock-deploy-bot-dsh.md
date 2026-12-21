@@ -38,7 +38,7 @@ metadata:
 | `botName` | bot 显示名 | 仅展示/描述用（稳定键用工号 no） |
 | `providerId` | checklist.providerId（= `rock-{no}`） | provider 的 key |
 | `baseUrl` | checklist.baseUrl（= `http://127.0.0.1:4090/v1/bots/{no}`） | provider 的 baseURL |
-| `apiKey` | checklist.apiKey（relay key） | 写进环境变量 |
+| `apiKey` | checklist.apiKey（relay key） | 写进 `ROCK_KEY` 环境变量 |
 | `wireProtocol` | checklist.wireProtocol | provider 的 `api` 取值（见下） |
 | `modelId` | checklist.modelId（bot 绑定模型） | 模型 id |
 | `modelName` | checklist.modelName（= `{modelId}/{no}`） | 模型显示名 |
@@ -56,7 +56,7 @@ metadata:
 ```yaml
       {providerId}:
         displayName: Rock/{no}
-        apiKeyEnv: {API_KEY_ENV}
+        apiKeyEnv: ROCK_KEY
         api: {api}
         baseURL: {baseUrl}
         reasoning: {reasoning.effort}
@@ -72,9 +72,9 @@ metadata:
               xhigh: xhigh
 ```
 
-- `API_KEY_ENV` = `ROCK_` + 大写 `no`（工号本身即大写）+ `_API_KEY`（如 `ROCK_B0004_API_KEY`）。
+- `apiKeyEnv` 统一填 `ROCK_KEY`（LLM provider 与 MCP 共用同一个 relay key，不再按工号拆成 `ROCK_<no>_API_KEY`）。
 - **`api` 由 `checklist.wireProtocol` 映射**：`anthropic-messages` → `anthropic-messages`；`openai-responses` → `openai-responses`；`chat-completions` → `openai-completions`。
-- relay key 写进同名环境变量（启动 dsh 的同一 shell 里 export），**不落进 cordis 文件**。
+- relay key 写进 `ROCK_KEY` 环境变量（启动 dsh 的同一 shell 里 export），**不落进 cordis 文件**。
 - 统一命名：provider `displayName` = `Rock/{no}`，模型 `name` = `{modelId}/{no}`。
 - **推理等级（仅当 `checklist.reasoning.enabled=true` 时写）**：provider 下加 `reasoning: {effort}`（取 `checklist.reasoning.effort`；**云端档位 `none` 要写成 DSH 的 `off`**；effort 缺失则省略该行）；模型下加 `reasoningEfforts` 六档映射。**`@deepseek-ai/dsh-llm-pi-ai` 的档位键只接受 `off/minimal/low/medium/high/xhigh/max`（没有 `none`，写成 `none` 会被 schema 拒绝、整个 provider 失效）**：云端 `none` → 键 `off`、wire 值 `off`；其余 `minimal/low/medium/high/xhigh` 键名 = wire 值。清单无 `reasoning` 或 `enabled=false` → 不写 `reasoning` 行、也不写 `reasoningEfforts`。
 
@@ -82,21 +82,24 @@ metadata:
 
 **仅当清单含 `mcp` 字段（`deployMcp=true`）时执行**；否则跳过本节，直接进入重启。
 
-dsh 用 `@deepseek-ai/dsh-mcp-client` 挂外部 MCP server。在同一个 `cordis.patch.yml` 追加一行（bot key 走 env 引用，**不落文件**）：
+dsh 用 `@deepseek-ai/dsh-mcp-client` 挂外部 MCP server。在同一个 `cordis.patch.yml` 用 **`insert:` 形式**追加（MCP 是「新增 row」，必须走 `insert`，不能用 `id:` 定位式——否则 loader 找不到同名 row 会 warn + skip、连接不生效；relay key 走 env 引用，**不落文件**）：
 
 ```yaml
-- id: mcp-seagull-{no}
-  name: '@deepseek-ai/dsh-mcp-client'
-  config:
-    serverName: seagull-{no}
-    transport: streamable-http
-    url: {mcpUrl}
-    headers:
-      Authorization: !!js '`Bearer ${process.env.{MCP_KEY_ENV}}`'
+- insert:
+    - id: mcp-seagull-{no}
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: seagull-{no}
+        transport: streamable-http
+        url: {mcpUrl}
+        headers:
+          Authorization: !!js '`Bearer ${process.env.ROCK_KEY}`'
+        failOnStartupError: true
 ```
 
 - `{no}` = checklist.no（工号）；`{mcpUrl}` = checklist.mcp.mcpUrl。
-- `{MCP_KEY_ENV}` = `ROCK_` + 大写 `no` + `_MCP_KEY`（如 `ROCK_B0004_MCP_KEY`）；relay key（`checklist.mcp.mcpApiKey`）写进同名环境变量（与 relay key 同一 shell / ecosystem env）。
+- `failOnStartupError: true`：连接失败时让 dsh 显式报错（否则 MCP 静默不生效、工具不可见）。
+- MCP 与 LLM provider 共用同一个 `ROCK_KEY`（relay key，`checklist.mcp.mcpApiKey` 与 `checklist.apiKey` 同值，同一 shell / ecosystem env，**不落文件**）。
 - 工具名对外呈现为 `mcp__seagull-{no}__<tool>`。
 - MCP 经 relay（`/v1/bots/{no}/mcp`）转发到 seagull，relay 按 `botSessionAuth` 放行 `tools/call`；agent 调用工具需在 `arguments` 带 `botSessionAuth`（由身份 skill `bot-{no}` 生成并写入会话上下文）。
 
@@ -130,7 +133,7 @@ echo "ROOT=$ROOT DSH_ROOT=$DSH_ROOT DSH_HOME_DIR=$DSH_HOME_DIR"
 
 ```sh
 # ── 方式 A（推荐，便于观察崩溃/自动拉起）：PM2 ──────────────────────────
-# 1) 把该 bot 的 ROCK_*_API_KEY（所有 bot 共用同一个 relay key）写进
+# 1) 把 ROCK_KEY（所有 bot 共用同一个 relay key）写进
 #    "$DSH_HOME_DIR/ecosystem.web.config.cjs" 的 env，再让 PM2 启动/重载 dsh web。
 pm2 startOrReload "$DSH_HOME_DIR/ecosystem.web.config.cjs"
 

@@ -179,20 +179,22 @@ Rock 专属助理（部署流 launchDeploy）
 
 > opencode / codex 的字段名以目标工具官方配置参考为准，实施时用真实客户端校验一次再固化进 skill。
 
-**dsh**（`~/.dsh/profiles/<profile>/cordis.patch.yml`，新增 `@deepseek-ai/dsh-mcp-client` 行；bot key 走 env 引用，不落文件）：
+**dsh**（`~/.dsh/profiles/<profile>/cordis.patch.yml`，用 **`insert:` 形式**新增 `@deepseek-ai/dsh-mcp-client` 行；bot key 走 env 引用，不落文件。MCP 是「新增 row」，必须走 `insert`，不能用 `id:` 定位式，否则 loader 找不到同名 row 会 warn + skip、连接不生效）：
 
 ```yaml
-- id: mcp-seagull-{agentBotId}
-  name: '@deepseek-ai/dsh-mcp-client'
-  config:
-    serverName: seagull-{agentBotId}
-    transport: streamable-http
-    url: {mcpUrl}
-    headers:
-      Authorization: !!js '`Bearer ${process.env.{MCP_KEY_ENV}}`'
+- insert:
+    - id: mcp-seagull-{agentBotId}
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: seagull-{agentBotId}
+        transport: streamable-http
+        url: {mcpUrl}
+        headers:
+          Authorization: !!js '`Bearer ${process.env.ROCK_KEY}`'
+        failOnStartupError: true
 ```
 
-- `{MCP_KEY_ENV}` = `ROCK_<AGENTBOTID 大写>_MCP_KEY`，bot key 写进同名环境变量（与 relay key 同一 shell / ecosystem env，**不落 cordis 文件**）。
+- MCP 与 LLM provider 共用同一个 `ROCK_KEY` 环境变量（**不落 cordis 文件**）。
 - 工具名对外呈现为 `mcp__seagull-{agentBotId}__<rawName>`（dsh-mcp-client 的 server-qualified 命名）。
 
 **opencode**（`~/.config/opencode/opencode.json`，`mcp` 键下追加）：

@@ -1,6 +1,16 @@
 {
-  "version": 21,
+  "version": 22,
   "changelog": [
+    {
+      "version": 22,
+      "title": "rock key 环境变量统一为 ROCK_KEY",
+      "severity": "recommended",
+      "impact": "不升级：专属助理部署仍按旧 env 命名（ROCK_<no>_API_KEY / ROCK_<no>_MCP_KEY）写入执行器配置；key 值相同、功能正常，仅命名未统一。",
+      "changes": [
+        "rock-deploy-bot-dsh：LLM provider 的 apiKeyEnv 与 MCP header 的 key 环境变量统一为 ROCK_KEY（去掉按工号拆分的 ROCK_<no>_API_KEY / ROCK_<no>_MCP_KEY）",
+        "rock-deploy-bot-codex / rock-deploy-bot-opencode：env 引用备注里的 ROCK_<工号>_MCP_KEY 统一为 ROCK_KEY"
+      ]
+    },
     {
       "version": 21,
       "title": "部署/检测 seed skill 改名（语义收敛）",
