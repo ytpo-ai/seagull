@@ -1,5 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { createHash } from 'crypto';
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import type { Response } from 'express';
 import { Model, Types } from 'mongoose';
 import { Agent, AgentDocument } from '../../schemas/agent.schema';
 import { ToolRegistryService } from '../tools/tool-registry.service';
@@ -10,20 +12,65 @@ import { McpRpcError } from './mcp.types';
 /** `initialize` 协商时回显的协议版本（不含未知版本）。 */
 const SUPPORTED_PROTOCOL_VERSIONS = ['2024-11-05', '2025-03-26', '2025-06-18'];
 
+/** SSE 指纹 poll 间隔（主动检测全局工具投影变化，REQ-0253）。 */
+const FINGERPRINT_POLL_INTERVAL_MS = 30_000;
+
+/** SSE 心跳间隔（保持连接、穿透代理空闲超时）。 */
+const SSE_HEARTBEAT_INTERVAL_MS = 15_000;
+
 /**
  * Seagull MCP 端点（REQ-0174）领域服务：JSON-RPC 方法实现 + 工具集合/执行委托。
  * 复用 `ToolRegistryService`（工具投影）与 `ToolExecutionService`（执行 + 鉴权），
  * 鉴权上下文由 controller 预先解析后传入。
  */
 @Injectable()
-export class McpService {
+export class McpService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(McpService.name);
   private readonly serverInfo = { name: 'seagull', version: '1.0.0' };
+
+  /** SSE 连接表：agentId → 活跃的 SSE `Response` 集合（REQ-0253）。 */
+  private readonly sseConnections = new Map<string, Set<Response>>();
+
+  /** 全局工具投影指纹（上一次 poll 结果），用于检测投影层变更。 */
+  private lastFingerprint?: string;
+
+  /** 指纹 poll 定时器句柄。 */
+  private pollTimer?: NodeJS.Timeout;
 
   constructor(
     @InjectModel(Agent.name) private readonly agentModel: Model<AgentDocument>,
     private readonly toolRegistryService: ToolRegistryService,
     private readonly toolExecutionService: ToolExecutionService,
   ) {}
+
+  onModuleInit(): void {
+    // 订阅工具 CRUD 变更：成功后广播 `tools/list_changed`。
+    this.toolRegistryService.toolsChanged.on('changed', () => this.notifyToolsChanged());
+    // 主动 poll：重算全局工具投影指纹，变化时广播（覆盖 relay 隔离 / 重启后投影变化）。
+    this.pollTimer = setInterval(() => {
+      void this.pollFingerprint();
+    }, FINGERPRINT_POLL_INTERVAL_MS);
+    // 建立初始指纹基线（避免启动后首次 poll 误报）。
+    void this.pollFingerprint();
+  }
+
+  onModuleDestroy(): void {
+    if (this.pollTimer) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = undefined;
+    }
+    this.toolRegistryService.toolsChanged.removeAllListeners('changed');
+    for (const [, connections] of this.sseConnections) {
+      for (const res of connections) {
+        try {
+          res.end();
+        } catch {
+          // 忽略已关闭连接。
+        }
+      }
+    }
+    this.sseConnections.clear();
+  }
 
   /** `initialize`：协议版本协商 + 能力声明（本版仅 `tools`）。 */
   initialize(params?: { protocolVersion?: string }): Record<string, unknown> {
@@ -81,6 +128,92 @@ export class McpService {
   async isActiveAgent(agentId: string): Promise<boolean> {
     const agent = await this.loadAgent(agentId);
     return agent?.isActive === true;
+  }
+
+  /**
+   * 注册一条 SSE 连接（`GET /api/v1/mcp`，REQ-0253）：
+   * 写 SSE 响应头 → 加入连接表 → 立即发一次 `tools/list_changed` → 启动心跳 → close 时清理。
+   * 该方法保持连接不关闭，由 `res.on('close')` 释放。
+   */
+  registerSseConnection(auth: McpAuthContext, res: Response): void {
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    });
+    res.flushHeaders();
+
+    let connections = this.sseConnections.get(auth.agentId);
+    if (!connections) {
+      connections = new Set<Response>();
+      this.sseConnections.set(auth.agentId, connections);
+    }
+    connections.add(res);
+
+    // 连接建立时立即广播一次（覆盖 seagull 重启后客户端重连 SSE 的场景）。
+    this.sendToolsListChanged(res);
+
+    const heartbeat = setInterval(() => {
+      if (!res.writableEnded && !res.destroyed) {
+        res.write(': ping\n\n');
+      }
+    }, SSE_HEARTBEAT_INTERVAL_MS);
+
+    res.on('close', () => {
+      clearInterval(heartbeat);
+      connections.delete(res);
+      if (connections.size === 0) {
+        this.sseConnections.delete(auth.agentId);
+      }
+    });
+  }
+
+  /**
+   * 向已连接的 SSE 客户端广播 `notifications/tools/list_changed`。
+   * 不传 `agentId` 广播所有连接；传则仅广播该 agent 的连接。
+   */
+  notifyToolsChanged(agentId?: string): void {
+    const agentIds = agentId ? [agentId] : [...this.sseConnections.keys()];
+    for (const id of agentIds) {
+      const connections = this.sseConnections.get(id);
+      if (!connections) continue;
+      for (const res of connections) {
+        this.sendToolsListChanged(res);
+      }
+    }
+  }
+
+  /** 向单条连接写一帧 `notifications/tools/list_changed`。 */
+  private sendToolsListChanged(res: Response): void {
+    if (res.writableEnded || res.destroyed) return;
+    res.write('event: notifications/tools/list_changed\ndata: {}\n\n');
+  }
+
+  /** 重算全局工具投影指纹并比对，变化时广播（REQ-0253 主动 poll）。 */
+  private async pollFingerprint(): Promise<void> {
+    try {
+      const fingerprint = await this.computeGlobalFingerprint();
+      if (this.lastFingerprint !== undefined && fingerprint !== this.lastFingerprint) {
+        this.notifyToolsChanged();
+      }
+      this.lastFingerprint = fingerprint;
+    } catch (error) {
+      this.logger.warn(`MCP 工具投影指纹 poll 失败: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  /**
+   * 全局工具投影指纹：`builtinForAllBots` 工具集 → `toMcpTool` 投影 → 按 `name` 排序 → SHA-256。
+   * 用 `builtinForAllBots` 集合做代表，因为投影层代码变化是全局注入、影响所有工具。
+   */
+  private async computeGlobalFingerprint(): Promise<string> {
+    const ids = await this.toolRegistryService.getBuiltinForAllBotsToolIds();
+    const tools = await this.toolRegistryService.getToolsByIds([...ids]);
+    const projection = tools
+      .map((tool) => this.toolRegistryService.toMcpTool(tool))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    return createHash('sha256').update(JSON.stringify(projection)).digest('hex');
   }
 
   private resolveCallTarget(

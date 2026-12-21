@@ -1,4 +1,4 @@
-import { Body, Controller, ForbiddenException, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { AgentApiKeyService } from '../agent-api-keys/agent-api-key.service';
 import { ConnectorClientService } from '../connectors/connector-client/connector-client.service';
@@ -14,6 +14,8 @@ const AGENT_API_KEY_PREFIX = 'sk-agent-';
  * 用 `@Res()` 直接写响应以绕过全局 ResponseInterceptor（返回原始 JSON-RPC）。
  * 鉴权两条路径：bot key（`sk-agent-*`）→ `resolveAgentByKey`；relay 转发（`x-seagull-relayed: true` +
  * connector key）→ 按 `x-seagull-agent-bot-id` 解析 bot（对齐 llm-proxy bot 路径鉴权）。
+ * `GET /api/v1/mcp`（REQ-0253）：streamable-http SSE 通道，鉴权复用 `resolveAuth`，
+ * 建立后由 `McpService.registerSseConnection` 接管，广播 `notifications/tools/list_changed`。
  */
 @Controller('v1/mcp')
 export class McpController {
@@ -23,6 +25,26 @@ export class McpController {
     private readonly connectorClientService: ConnectorClientService,
     private readonly seatClaimService: SeatClaimService,
   ) {}
+
+  @Get()
+  async sse(@Req() req: Request, @Res() res: Response): Promise<void> {
+    try {
+      const auth = await this.resolveAuth(req);
+      this.mcpService.registerSseConnection(auth, res);
+    } catch (error) {
+      if (error instanceof UnauthorizedException) {
+        res.status(401).json({ error: { code: -32000, message: error.message } });
+        return;
+      }
+      if (error instanceof ForbiddenException) {
+        res.status(403).json({ error: { code: -32000, message: error.message } });
+        return;
+      }
+      res.status(500).json({
+        error: { code: -32000, message: error instanceof Error ? error.message : 'Internal error' },
+      });
+    }
+  }
 
   @Post()
   async handle(@Req() req: Request, @Res() res: Response, @Body() body: any): Promise<void> {

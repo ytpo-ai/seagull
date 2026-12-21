@@ -1,3 +1,4 @@
+import { EventEmitter } from 'events';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -48,6 +49,13 @@ export const BOT_SESSION_AUTH_DESCRIPTION =
 @Injectable()
 export class ToolRegistryService {
   private readonly logger = new Logger(ToolRegistryService.name);
+
+  /**
+   * 工具 CRUD 变更事件（REQ-0253）：create/update/delete 成功落库后 emit `'changed'`，
+   * 供 `McpService` 订阅并向已连接的 SSE 客户端广播 `notifications/tools/list_changed`。
+   * 事件无载荷；订阅方收到后重算工具投影并广播。
+   */
+  readonly toolsChanged = new EventEmitter();
 
   constructor(
     @InjectModel(Tool.name) private readonly toolModel: Model<ToolDocument>,
@@ -602,15 +610,24 @@ export class ToolRegistryService {
       inputSchema: toolData.inputSchema || toolData.implementation?.parameters || {},
       outputSchema: toolData.outputSchema || {},
     });
-    return newTool.save();
+    const saved = await newTool.save();
+    this.toolsChanged.emit('changed');
+    return saved;
   }
   async updateTool(toolId: string, updates: Partial<Tool>): Promise<Tool | null> {
-    return this.toolModel
+    const updated = await this.toolModel
       .findOneAndUpdate({ $or: [{ id: toolId }, { canonicalId: toolId }] }, { ...updates, updatedAt: new Date() }, { new: true })
       .exec();
+    if (updated) {
+      this.toolsChanged.emit('changed');
+    }
+    return updated;
   }
   async deleteTool(toolId: string): Promise<boolean> {
     const result = await this.toolModel.findOneAndDelete({ $or: [{ id: toolId }, { canonicalId: toolId }] }).exec();
+    if (result) {
+      this.toolsChanged.emit('changed');
+    }
     return !!result;
   }
   async getToolExecutions(agentId?: string, toolId?: string): Promise<any[]> {

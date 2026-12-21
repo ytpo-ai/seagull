@@ -10,7 +10,7 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | session-e1819d2d-81ac-4a19-9bc2-84b2dff7518d |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-22 |
 | 最后更新 | 2026-12-22 |
 
@@ -69,7 +69,7 @@ REQ-0252 把 `botSessionAuth` 显式注入到每个工具的 `inputSchema`，但
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0253_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0253_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

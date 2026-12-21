@@ -1,3 +1,4 @@
+import { EventEmitter } from 'events';
 import { McpService } from './mcp.service';
 
 /** 构造一个最小可用的 mongoose-like model mock（findOne / find 链式）。 */
@@ -132,4 +133,141 @@ describe('McpService', () => {
     );
   });
 
+});
+
+describe('McpService SSE（REQ-0253）', () => {
+  /** 构造一个可写的 SSE `Response` mock，`emitClose()` 模拟连接关闭。 */
+  function mockResponse() {
+    const listeners: Record<string, () => void> = {};
+    const res = {
+      writableEnded: false,
+      destroyed: false,
+      writeHead: jest.fn(),
+      flushHeaders: jest.fn(),
+      write: jest.fn(),
+      end: jest.fn(),
+      on: jest.fn((event: string, cb: () => void) => {
+        listeners[event] = cb;
+      }),
+    };
+    return { res: res as any, listeners };
+  }
+
+  /** 构造含 `toolsChanged` 的最小工具注册服务 mock。 */
+  function registryMock() {
+    return {
+      toolsChanged: new EventEmitter(),
+      getBuiltinForAllBotsToolIds: jest.fn().mockResolvedValue([]),
+      getToolsByIds: jest.fn().mockResolvedValue([]),
+      toMcpTool: jest.fn(),
+    };
+  }
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('registerSseConnection 写 SSE 头、立即广播 list_changed，close 时移除连接', () => {
+    jest.useFakeTimers();
+    const service = new McpService({} as any, {} as any, {} as any);
+    const { res, listeners } = mockResponse();
+
+    service.registerSseConnection({ mode: 'agent-api-key', agentId: 'agent-1', keyId: 'k' }, res);
+
+    expect(res.writeHead).toHaveBeenCalledWith(
+      200,
+      expect.objectContaining({
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+      }),
+    );
+    expect(res.flushHeaders).toHaveBeenCalled();
+    expect(res.write).toHaveBeenCalledWith('event: notifications/tools/list_changed\ndata: {}\n\n');
+
+    // 连接在表内：全局广播会再写一帧。
+    service.notifyToolsChanged();
+    expect(res.write).toHaveBeenCalledTimes(2);
+
+    // close 后从表移除，不再广播。
+    listeners.close();
+    service.notifyToolsChanged();
+    expect(res.write).toHaveBeenCalledTimes(2);
+  });
+
+  it('notifyToolsChanged(agentId) 仅广播指定 agent 的连接', () => {
+    jest.useFakeTimers();
+    const service = new McpService({} as any, {} as any, {} as any);
+    const a = mockResponse();
+    const b = mockResponse();
+
+    service.registerSseConnection({ mode: 'agent-api-key', agentId: 'agent-1', keyId: 'k' }, a.res);
+    service.registerSseConnection({ mode: 'agent-api-key', agentId: 'agent-2', keyId: 'k' }, b.res);
+
+    // 各连接建立时已各自写一帧。
+    expect(a.res.write).toHaveBeenCalledTimes(1);
+    expect(b.res.write).toHaveBeenCalledTimes(1);
+
+    service.notifyToolsChanged('agent-1');
+    expect(a.res.write).toHaveBeenCalledTimes(2);
+    expect(b.res.write).toHaveBeenCalledTimes(1);
+
+    a.listeners.close();
+    b.listeners.close();
+  });
+
+  it('工具 CRUD 触发 toolsChanged 时广播 list_changed', () => {
+    jest.useFakeTimers();
+    const registry = registryMock();
+    const service = new McpService({} as any, registry as any, {} as any);
+    service.onModuleInit();
+    const { res, listeners } = mockResponse();
+
+    service.registerSseConnection({ mode: 'agent-api-key', agentId: 'agent-1', keyId: 'k' }, res);
+    expect(res.write).toHaveBeenCalledTimes(1);
+
+    registry.toolsChanged.emit('changed');
+    expect(res.write).toHaveBeenCalledTimes(2);
+
+    listeners.close();
+    service.onModuleDestroy();
+  });
+
+  it('主动 poll 指纹变化时广播 list_changed', async () => {
+    jest.useFakeTimers();
+    const registry = registryMock();
+    registry.getBuiltinForAllBotsToolIds.mockResolvedValue(['t1']);
+    registry.getToolsByIds.mockResolvedValue([
+      { canonicalId: 't1', description: 'd', inputSchema: { type: 'object' } },
+    ]);
+    registry.toMcpTool.mockImplementation((t: any) => ({
+      name: t.canonicalId,
+      description: t.description,
+      inputSchema: { type: 'object' },
+    }));
+    const service = new McpService({} as any, registry as any, {} as any);
+    const { res, listeners } = mockResponse();
+
+    service.registerSseConnection({ mode: 'agent-api-key', agentId: 'agent-1', keyId: 'k' }, res);
+    expect(res.write).toHaveBeenCalledTimes(1);
+
+    // 首次 poll 建立基线：不广播。
+    await (service as any).pollFingerprint();
+    expect(res.write).toHaveBeenCalledTimes(1);
+
+    // 投影变化 → 指纹变化 → 广播一帧。
+    registry.toMcpTool.mockImplementation((t: any) => ({
+      name: t.canonicalId,
+      description: t.description,
+      inputSchema: { type: 'object', properties: { botSessionAuth: { type: 'string' } } },
+    }));
+    await (service as any).pollFingerprint();
+    expect(res.write).toHaveBeenCalledTimes(2);
+
+    // 无变化 → 不广播。
+    await (service as any).pollFingerprint();
+    expect(res.write).toHaveBeenCalledTimes(2);
+
+    listeners.close();
+  });
 });

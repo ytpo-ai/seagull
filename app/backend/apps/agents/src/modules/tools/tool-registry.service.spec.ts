@@ -137,3 +137,94 @@ describe('ToolRegistryService', () => {
     });
   });
 });
+
+describe('ToolRegistryService CRUD 事件（REQ-0253）', () => {
+  it('createTool 成功落库后触发 toolsChanged', async () => {
+    class FakeToolModel {
+      save() {
+        return Promise.resolve({ id: 'new-tool' });
+      }
+    }
+    const service = new ToolRegistryService(FakeToolModel as any, {} as any, {} as any, {} as any);
+    const changed = jest.fn();
+    service.toolsChanged.on('changed', changed);
+
+    await service.createTool({ name: 'x', canonicalId: 'builtin.work.message.create' } as any);
+
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
+  it('updateTool 命中并更新后触发 toolsChanged', async () => {
+    const findOneAndUpdate = jest.fn().mockReturnValue({
+      exec: jest.fn().mockResolvedValue({ id: 't1' }),
+    });
+    const service = new ToolRegistryService(
+      { findOneAndUpdate } as any,
+      {} as any,
+      {} as any,
+      {} as any,
+    );
+    const changed = jest.fn();
+    service.toolsChanged.on('changed', changed);
+
+    await service.updateTool('t1', { name: 'renamed' } as any);
+
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
+  it('updateTool 未命中（null）不触发 toolsChanged', async () => {
+    const findOneAndUpdate = jest.fn().mockReturnValue({
+      exec: jest.fn().mockResolvedValue(null),
+    });
+    const service = new ToolRegistryService(
+      { findOneAndUpdate } as any,
+      {} as any,
+      {} as any,
+      {} as any,
+    );
+    const changed = jest.fn();
+    service.toolsChanged.on('changed', changed);
+
+    await service.updateTool('missing', {} as any);
+
+    expect(changed).not.toHaveBeenCalled();
+  });
+
+  it('deleteTool 删除命中后触发 toolsChanged', async () => {
+    const findOneAndDelete = jest.fn().mockReturnValue({
+      exec: jest.fn().mockResolvedValue({ id: 't1' }),
+    });
+    const service = new ToolRegistryService(
+      { findOneAndDelete } as any,
+      {} as any,
+      {} as any,
+      {} as any,
+    );
+    const changed = jest.fn();
+    service.toolsChanged.on('changed', changed);
+
+    const deleted = await service.deleteTool('t1');
+
+    expect(deleted).toBe(true);
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
+  it('deleteTool 未命中不触发 toolsChanged', async () => {
+    const findOneAndDelete = jest.fn().mockReturnValue({
+      exec: jest.fn().mockResolvedValue(null),
+    });
+    const service = new ToolRegistryService(
+      { findOneAndDelete } as any,
+      {} as any,
+      {} as any,
+      {} as any,
+    );
+    const changed = jest.fn();
+    service.toolsChanged.on('changed', changed);
+
+    const deleted = await service.deleteTool('missing');
+
+    expect(deleted).toBe(false);
+    expect(changed).not.toHaveBeenCalled();
+  });
+});

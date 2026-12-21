@@ -5,7 +5,7 @@ import { McpController } from './mcp.controller';
 interface ControllerHarness {
   controller: McpController;
   agentApiKeyService: { resolveAgentByKey: jest.Mock };
-  mcpService: { isActiveAgent: jest.Mock; initialize: jest.Mock };
+  mcpService: { isActiveAgent: jest.Mock; initialize: jest.Mock; registerSseConnection: jest.Mock };
   connectorClientService: { resolveClientByKey: jest.Mock };
   seatClaimService: { resolveAgentIdByIdentifier: jest.Mock; listEmployeeBotIds: jest.Mock };
 }
@@ -15,6 +15,7 @@ function makeController(): ControllerHarness {
   const mcpService = {
     isActiveAgent: jest.fn(),
     initialize: jest.fn().mockReturnValue({ protocolVersion: '2024-11-05', capabilities: { tools: {} }, serverInfo: { name: 'seagull', version: '1.0.0' } }),
+    registerSseConnection: jest.fn(),
   };
   const connectorClientService = { resolveClientByKey: jest.fn() };
   const seatClaimService = { resolveAgentIdByIdentifier: jest.fn(), listEmployeeBotIds: jest.fn() };
@@ -82,5 +83,47 @@ describe('McpController relayed auth', () => {
     await expect(
       (c.controller as any).resolveRelayedAuth(req({ 'x-seagull-agent-bot-id': 'bot-1' }), 'sk-connector'),
     ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+});
+
+describe('McpController GET SSE（REQ-0253）', () => {
+  function res() {
+    return { status: jest.fn().mockReturnThis(), json: jest.fn() } as any;
+  }
+
+  it('鉴权通过后注册 SSE 连接', async () => {
+    const c = makeController();
+    c.agentApiKeyService.resolveAgentByKey.mockResolvedValue({ agentId: 'agent-1', keyId: 'k' });
+    c.mcpService.isActiveAgent.mockResolvedValue(true);
+    const response = res();
+
+    await (c.controller as any).sse(req({ authorization: 'Bearer sk-agent-xxx' }), response);
+
+    expect(c.mcpService.registerSseConnection).toHaveBeenCalledWith(
+      { mode: 'agent-api-key', agentId: 'agent-1', keyId: 'k' },
+      response,
+    );
+  });
+
+  it('无效 bearer token 返回 401', async () => {
+    const c = makeController();
+    const response = res();
+
+    await (c.controller as any).sse(req({}), response);
+
+    expect(response.status).toHaveBeenCalledWith(401);
+    expect(c.mcpService.registerSseConnection).not.toHaveBeenCalled();
+  });
+
+  it('inactive agent 返回 401', async () => {
+    const c = makeController();
+    c.agentApiKeyService.resolveAgentByKey.mockResolvedValue({ agentId: 'agent-1', keyId: 'k' });
+    c.mcpService.isActiveAgent.mockResolvedValue(false);
+    const response = res();
+
+    await (c.controller as any).sse(req({ authorization: 'Bearer sk-agent-xxx' }), response);
+
+    expect(response.status).toHaveBeenCalledWith(401);
+    expect(c.mcpService.registerSseConnection).not.toHaveBeenCalled();
   });
 });
