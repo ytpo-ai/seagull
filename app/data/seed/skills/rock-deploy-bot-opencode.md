@@ -96,12 +96,15 @@ metadata:
   "seagull-{no}": {
     "type": "remote",
     "url": "{mcpUrl}",
+    "oauth": false,
     "headers": { "Authorization": "Bearer {mcpApiKey}" }
   }
 }
 ```
 
 - `{no}` = checklist.no（工号）；`{mcpUrl}` = checklist.mcp.mcpUrl；`{mcpApiKey}` = checklist.mcp.mcpApiKey。
+- `"oauth": false` 必填：opencode V2 的 remote MCP 默认走 OAuth；本 relay 用 `Authorization: Bearer` 头鉴权、不走 OAuth，不关掉会触发一次多余的 OAuth 发现/登录流程。
+- **不要写 `enabled` 字段**：opencode V2 的 MCP server 没有 `enabled` 字段（那是 V1 遗留），开关字段是 `disabled`（默认 `false`，即「配置即自动连接」）。因此无需任何「开启」标记，缺省即连接。
 - opencode 无官方 env 引用机制时，relay key 明文落进 `opencode.json`（风险已提示）；若确认支持 `{env:VAR}` 插值，可改 `"Authorization": "Bearer {env:ROCK_KEY}"` 并把 key 写进该环境变量。
 - MCP 经 relay（`/v1/bots/{no}/mcp`）转发到 seagull，relay 按 `botSessionAuth` 放行 `tools/call`；agent 调用工具需在 `arguments` 带 `botSessionAuth`（由身份 skill `bot-{no}` 生成并写入会话上下文）。
 

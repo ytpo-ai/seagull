@@ -1,6 +1,17 @@
 {
-  "version": 22,
+  "version": 23,
   "changelog": [
+    {
+      "version": 23,
+      "title": "身份 skill 注册步骤跨执行器通用化 + agent-session-recording 执行器判定修正 + opencode MCP 部署配置补 oauth:false",
+      "severity": "strong-recommended",
+      "impact": "不升级：bot 身份 skill 仍用 DSH 专用文案（写死 mcp__seagull-{no}__seagull_register_bot_session），在 opencode 等执行器下 agent 找不到 MCP 工具时无兜底指引，可能卡住；agent-session-recording 缺 deployToExecutor 不会被部署到执行器本地，且 opencode 判定仍用 $OPENCODE(=1) 而非更可靠的 $OPENCODE_SESSION_ID；rock 部署 opencode MCP 时未写 oauth:false，remote server 在 opencode V2 默认走 OAuth 会触发多余 OAuth 流程。",
+      "changes": [
+        "seagull-bot-identity 模板：token 注册步骤改为跨执行器通用（以 server 名 seagull-{no} 为锚点、工具名 seagull_register_bot_session），新增第 6 步兜底 HTTP 直连 relay（POST /v1/bots/{no}/mcp）；「我有哪些能力」MCP 提示改为「只调用自己的工具、arguments 带 botSessionAuth」",
+        "agent-session-recording：OpenCode 检测变量由 $OPENCODE(=1) 改为 $OPENCODE_SESSION_ID（非空），session id 环境变量补全；metadata 新增 deployToExecutor: true（部署到执行 Agent）",
+        "rock-deploy-bot-opencode：MCP server 配置补 oauth:false（Bearer 头鉴权不走 OAuth），并注明 opencode V2 无 enabled 字段（开关是 disabled，默认 false 即自动连接），避免误写 enabled:true"
+      ]
+    },
     {
       "version": 22,
       "title": "rock key 环境变量统一为 ROCK_KEY",

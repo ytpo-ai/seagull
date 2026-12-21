@@ -23,6 +23,7 @@ metadata:
     - dailylog
   risk_level: low
   builtinForAllBots: true
+  deployToExecutor: true
 ---
 
 # Agent Session Recording（文档 Session ID 记录）
@@ -47,12 +48,12 @@ metadata:
 
 ## 3. 环境变量映射表（跨工具，新增工具在此追加）
 
-> **检测顺序**：`Codex → OpenCode → DSH`，**DSH 放最后**。因为 rock 派发任务给执行器时会注入 `$DSH_SHELL`，若把 DSH 放前面，会把 codex / opencode 等执行器误判为 `dsh`。
+> **检测顺序**：`Codex → OpenCode → DSH`，**DSH 放最后**。因为 rock 派发任务给执行器时会注入 `$DSH_SHELL`（父环境/进程链最外层常是 dsh），若把 DSH 放前面，会把 codex / opencode 等执行器误判为 `dsh`。opencode 用 `$OPENCODE_SESSION_ID`（非空）判定：它是 opencode 自设的特有变量，比布尔变量 `$OPENCODE` 更可靠，也不受父环境 dsh 变量影响。
 
 | Agent 工具 | 检测环境变量 | session id 环境变量 | Agent Name 取值 |
 |---|---|---|---|
 | Codex | `$CODEX_VERSION`（非空）或 `$CODEX_SESSION_ID` | `$CODEX_SESSION_ID` | `codex` |
-| OpenCode | `$OPENCODE`（=1） | 待补充 | `opencode` |
+| OpenCode | `$OPENCODE_SESSION_ID`（非空） | `$OPENCODE_SESSION_ID` | `opencode` |
 | DSH | `$DSH_SHELL`（=1）或 `$DSH_SESSION_ID` | `$DSH_SESSION_ID` | `dsh` |
 | 未来其他工具 | 待补充 | 待补充 | 待补充 |
 
@@ -61,12 +62,13 @@ metadata:
 1. 用 shell 判断当前 harness 并读取对应 session id：
 
    ```bash
-   # 注意：DSH 放最后。rock 派发任务给执行器时会注入 $DSH_SHELL，
+   # 注意：DSH 放最后。rock 派发任务给执行器时会注入 $DSH_SHELL（父环境/进程链最外层常是 dsh），
    # 若先判 DSH 会把 codex / opencode 等执行器误识别为 dsh。
+   # opencode 用 $OPENCODE_SESSION_ID 判定：opencode 自设的特有变量，比 $OPENCODE 布尔变量更可靠。
    if [ -n "$CODEX_VERSION" ] || [ -n "$CODEX_SESSION_ID" ]; then
      AGENT_NAME=codex; AGENT_SESSION="$CODEX_SESSION_ID"
-   elif [ -n "$OPENCODE" ]; then
-     AGENT_NAME=opencode; AGENT_SESSION="${OPENCODE_SESSION_ID:-}"
+   elif [ -n "$OPENCODE_SESSION_ID" ]; then
+     AGENT_NAME=opencode; AGENT_SESSION="$OPENCODE_SESSION_ID"
    elif [ -n "$DSH_SHELL" ] || [ -n "$DSH_SESSION_ID" ]; then
      AGENT_NAME=dsh; AGENT_SESSION="$DSH_SESSION_ID"
    else
