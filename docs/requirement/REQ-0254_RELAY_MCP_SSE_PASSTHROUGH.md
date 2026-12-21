@@ -10,7 +10,7 @@
 | 所属项目 | Rock |
 | Agent Name | dsh |
 | Agent Session | session-e1819d2d-81ac-4a19-9bc2-84b2dff7518d |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-22 |
 | 最后更新 | 2026-12-22 |
 
@@ -29,10 +29,10 @@ REQ-0253 在 seagull 侧实现了 streamable-http 的 GET SSE 通道。但 DSH �
 
 ### 2.3 验收条件
 
-- [ ] `GET /v1/bots/{no}/mcp`（鉴权通过）转发到 seagull `/api/v1/mcp`，响应 `text/event-stream` 原样流式透传。
-- [ ] 转发请求带 provenance 头（`x-seagull-agent-bot-id` / `x-seagull-relayed: true` / connector key 等），与现有 `forwardMcp` POST 一致。
-- [ ] 现有 MCP `tools/list`、`tools/call`、`seagull_register_bot_session` 门禁不回归。
-- [ ] rock-llm-relay 单测全绿（`tests/apply.spec.ts`）。
+- [x] `GET /v1/bots/{no}/mcp`（鉴权通过）转发到 seagull `/api/v1/mcp`，响应 `text/event-stream` 原样流式透传。
+- [x] 转发请求带 provenance 头（`x-seagull-agent-bot-id` / `x-seagull-relayed: true` / connector key 等），与现有 `forwardMcp` POST 一致。
+- [x] 现有 MCP `tools/list`、`tools/call`、`seagull_register_bot_session` 门禁不回归。
+- [x] rock-llm-relay 单测全绿（`tests/apply.spec.ts`）。
 
 ## 3. 技术方案摘要
 
@@ -62,7 +62,7 @@ REQ-0253 在 seagull 侧实现了 streamable-http 的 GET SSE 通道。但 DSH �
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0254_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0254_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
