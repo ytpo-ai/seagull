@@ -32,6 +32,7 @@
 | [SKILL_MD_EDITOR_PLAN](../plan/SKILL_MD_EDITOR_PLAN.md) | [REQ-0218 任务描述编辑 Markdown 化](../requirement/REQ-0218_TASK_DESCRIPTION_MD_EDITOR.md) | [开发记录](../development/REQ-0218_DEVELOPMENT.md) | — |
 | [NUMBER_RESERVE_TOOL_PLAN](../plan/NUMBER_RESERVE_TOOL_PLAN.md) | [REQ-0222 编号计数器 + number.reserve 工具](../requirement/REQ-0222_NUMBER_RESERVE_TOOL.md) | [开发记录](../development/REQ-0222_DEVELOPMENT.md) | — |
 | | [REQ-0223 规则文档回退协议更新](../requirement/REQ-0223_NUMBERING_FALLBACK_RULES.md) | [开发记录](../development/REQ-0223_DEVELOPMENT.md) | — |
+| [TASK_MANAGEMENT_OPTIMIZATION_PLAN](../plan/TASK_MANAGEMENT_OPTIMIZATION_PLAN.md) | [REQ-0255 任务编号（slug + 字母 + 数字）](../requirement/REQ-0255_TASK_NUMBERING.md) | [开发记录](../development/REQ-0255_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 
