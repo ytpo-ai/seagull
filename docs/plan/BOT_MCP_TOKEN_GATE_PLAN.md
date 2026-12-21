@@ -181,3 +181,24 @@
 | `app/backend/apps/agents/src/modules/tools/tool-registry.service.spec.ts` | 更新 3 个 `getToolInputContract` 用例断言（`properties` 多 `botSessionAuth`，第 2 个用例 `length` 4→5）；新增 `toMcpTool` 注入用例（断言 `properties.botSessionAuth` 存在、`required` 不含） | — | jest 全绿 |
 
 > 注意：注入仅在 MCP 投影层，工具存储 `inputSchema` 与实现参数不注入；`mcp.service.stripBotSessionAuth` 剥离逻辑不动（现有 `mcp.service.spec.ts` 剥离用例不回归）。
+
+## 14. Enhancement：MCP SSE tools/list_changed 通知链路（REQ-0253 + REQ-0254）
+
+> 修订 REQ-0252 的「仅注入 schema、不通知客户端」局限：seagull 实现 streamable-http 的 GET SSE 通道，在工具 schema 变更时广播 `notifications/tools/list_changed`；relay 透传 GET SSE 双向流。让已连接的 DSH 客户端自动刷新工具列表，无需手动重连/重启。
+
+### 14.1 变更点
+
+| 项 | 原（REQ-0252） | 新（REQ-0253 + REQ-0254） |
+|---|---|---|
+| schema 变更通知 | 无（仅注入 inputSchema） | seagull 广播 `tools/list_changed` |
+| SSE 通道 | 无（仅 POST 请求-响应） | seagull GET SSE + relay 透传双向流 |
+| 客户端刷新 | 需手动重连/重启 | 收到通知自动 `refreshTools` |
+
+### 14.2 拆分
+
+| REQ | 仓库 | 交付 |
+|---|---|---|
+| REQ-0253 | seagull 主仓 | GET SSE + `tools/list_changed` 广播（被动 CRUD + 主动 poll + 连接建立时） |
+| REQ-0254 | rock 仓 | relay 透传 GET SSE 双向流 |
+
+> 文件级实施指导见各 requirement 文档。
