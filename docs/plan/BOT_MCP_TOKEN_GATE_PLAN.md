@@ -160,3 +160,24 @@
 | `app/data/seed/skills/rock-config-{dsh,codex,opencode}.md` | 加 check-then-install：`test -x ~/.cache/seagull/bin/seagull-bot-token`，缺失则按 OS 从 rock exec_tools bin 复制 | 部署后 `~/.cache/seagull/bin/seagull-bot-token` 可执行 |
 | `app/backend/apps/agents/src/modules/skills/bot-identity.util.ts` | 绝对路径调用 `~/.cache/seagull/bin/seagull-bot-token`（Windows `%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe`），去掉 `command -v`/裸名 | 身份 skill 文案绝对路径 |
 | `rock/packages/rock/rock-workspace/src/service.ts` | 移除「复制到缓存」步骤（回归初始化职责） | rock-workspace 不再复制 bin |
+
+## 13. Enhancement：botSessionAuth 进工具 schema（REQ-0252）
+
+> REQ-0252 修订 REQ-0246 的「`botSessionAuth` 不进工具 schema」决策：把该字段显式注入到每个 seagull 工具的 inputSchema（可空、不 required），让 agent 在工具 schema 里直接看到它、按契约传参，避免首次调用漏传触发 relay 403。`callTool` 的剥离逻辑不变。
+
+### 13.1 变更点
+
+| 项 | 原（REQ-0246） | 新（REQ-0252） |
+|---|---|---|
+| botSessionAuth 在 schema | 不进 schema，仅 MCP 层约定参数 | 注入到 inputSchema（可空、不 required） |
+| 注入位置 | — | `ToolRegistryService.toMcpTool` + `getToolInputContract` |
+| callTool 剥离 | 保留 | 保留（不变） |
+
+### 13.2 文件级实施指导
+
+| 文件（修改） | 改动要点 | 关键数据结构/接口契约 | 验收点 |
+|---|---|---|---|
+| `app/backend/apps/agents/src/modules/tools/tool-registry.service.ts` | 新增 private `injectBotSessionAuth(schema)`：向 `properties` 注入 `botSessionAuth: { type:'string', description:'Bot 会话鉴权标记（seagull-bot-token 生成，见 bot-{no} 身份 skill）。可选，仅 MCP 层识别并剥离，不进工具实现。' }`，不改 `required`；`toMcpTool` 与 `getToolInputContract` 返回前调用 | `schema.properties.botSessionAuth` 为 `{ type:'string', description }`；`required` 不变 | `tools/list` 与 `show-schema` 的 inputSchema 均含 `botSessionAuth` |
+| `app/backend/apps/agents/src/modules/tools/tool-registry.service.spec.ts` | 更新 3 个 `getToolInputContract` 用例断言（`properties` 多 `botSessionAuth`，第 2 个用例 `length` 4→5）；新增 `toMcpTool` 注入用例（断言 `properties.botSessionAuth` 存在、`required` 不含） | — | jest 全绿 |
+
+> 注意：注入仅在 MCP 投影层，工具存储 `inputSchema` 与实现参数不注入；`mcp.service.stripBotSessionAuth` 剥离逻辑不动（现有 `mcp.service.spec.ts` 剥离用例不回归）。

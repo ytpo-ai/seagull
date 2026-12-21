@@ -57,4 +57,5 @@ seagull MCP 端点支持 relayed 鉴权（从 `x-seagull-agent-bot-id` 解析 bo
 
 ## 5. 备注
 
-- seagull 信任 relay 已验签（connector key + provenance）；`botSessionAuth` 不在工具 schema 中，仅作为约定参数由 MCP 层剥离。
+- seagull 信任 relay 已验签（connector key + provenance）；`botSessionAuth` 由 MCP 层在 `callTool` 剥离（工具实现无感知）。
+- 原决策「`botSessionAuth` 不进工具 schema」已被 REQ-0252 修订：该字段现显式注入到每个工具 inputSchema（可空、不 required），供 agent 按契约传参；`callTool` 剥离逻辑不变。

@@ -106,6 +106,7 @@ ToolExecutionService（工具实现，无感知 botSessionAuth）
 
 - `mcp.controller.resolveAuth`：`sk-agent-*` → agent key 路径；否则若 `x-seagull-relayed: true` → relayed 路径（connector key 解析 employee + `x-seagull-agent-bot-id` 经 seat-claim 校验归属 + agent active）。
 - `mcp.service.callTool`：`arguments` 顶层取 `botSessionAuth` 后删除，其余参数交给 `ToolExecutionService.executeTool`（不重新验签，信任 relay）。
+- `tool-registry.service`（REQ-0252）：`toMcpTool` / `getToolInputContract` 向工具 inputSchema 注入 `botSessionAuth`（可空、不 required），让 agent 按 schema 看到该字段；`callTool` 仍剥离。
 
 ## 4. 数据模型与算法
 
@@ -283,7 +284,7 @@ Rock 派发（rock-tasks）
 ## 8. 边界与约束
 
 1. **不修改执行器内核**：门禁全部落在 relay + MCP 配置 + seagull 鉴权层；执行器只需改 MCP `url`/`Authorization`（指向 relay）与 provider base_url。
-2. **token 无 key、seagull 不存**：marker 只含签名；seagull 不重新验签、不落库，只在 `callTool` 剥离 `botSessionAuth`。
+2. **token 无 key、seagull 不存**：marker 只含签名；seagull 不重新验签、不落库，只在 `callTool` 剥离 `botSessionAuth`；同时把 `botSessionAuth` 注入工具 inputSchema（可空、不 required，见 REQ-0252）供 agent 按契约传参。
 3. **全局默认 key 公开**：全局 bot 的 token 只证明 bot 身份（不防伪造），符合「全局 bot 无项目范围」的定位；不得把全局默认 key 用于任何项目级授权。
 4. **三张表均为 Rock 本地 JSON**，非 seagull DB；TTL/FIFO 淘汰避免无限增长；`projectTokenGraceRequests` 与 `SessionBinding` 为内存态不落盘。
 5. **token 发现来源可追溯**：auth 表（`SessionAuthEntry`）用 `tokenFrom` 记录 token 发现来源——`mcp`（`seagull_register_bot_session` 显式注册）或 `messages`（LLM 路径扫消息）；同一 token **先到先得**，后续路径不覆盖来源。LLM 扫消息在写 info 表的同时也会写 auth 表（`tokenFrom: messages`），使会话消息里的 token 无需再显式注册即可供 MCP 使用；显式 MCP 注册仍是确定性更高的主路径（不受 30 条扫描窗口 / 顺序耦合影响）。
