@@ -6,7 +6,7 @@
 
 | 职责 | 规则文档 |
 |---|---|
-| 1. 工作意图识别与标准流程 | `PLAN.md`、`FIX.md` |
+| 1. 工作意图识别与标准流程 | `PLAN.md`、`ENHANCE.md`、`FIX.md` |
 | 2. 文档系统维护 | 本索引 + `docs/README.md` |
 | 3. Git 与 Git Worktree 标准 | `GIT_WORKFLOW.MD` |
 | 4. 项目设计规则约束 | `TECH_STACK.md` |
@@ -23,6 +23,7 @@
 | `FEATURE.md` | 功能文档维护规范及协议 | 功能文档层级结构、内容要求、需求追溯表、开发规范 |
 | `REQUIREMENT.md` | 需求文档管理规范及协议 | 全局编号规则、文件命名、关联约定、状态定义 |
 | `PLAN.md` | Plan 管理规范及协议 | 全局编号规则、执行流程、输出要求、文档要求 |
+| `ENHANCE.md` | Enhance 增强规范及协议 | 补充已有 plan、复用同一分支、新增 requirement |
 | `FIX.md` | Fix 修复记录规范及协议 | 执行流程、记录要求、文件命名与模板 |
 | `DAILYLOG.md` | 日常进度记录规范及协议 | 工作日志记录规范 |
 | `GIT_WORKFLOW.MD` | Git 工作流规范（per-plan 分支） | 分支/提交/协作规范 |

@@ -13,15 +13,15 @@
 4. 触发标准 Git workflow：创建 fix 分支（`fix/<module>-<brief>`，归属 plan 则 `PLAN-<NNNN>/fix/...`）+ worktree 隔离开发，执行修复开发与验证（见 `GIT_WORKFLOW.MD`）
 
 **结束后**：
-5. 修复完成后 commit + 分支收尾（见 `GIT_WORKFLOW.MD`，默认执行，无需询问）
-6. 提交后，将修复结果同步写入 fix 文档（若用户同意落盘）
-7. 如果 fix 关联某个 requirement，更新 requirement 文档的 fix 列表和 feature 追溯表
-8. 维护 dailylog（fix 环节执行后）
+5. 将修复结果同步写入 fix 文档（现象、根因、修复动作、验证结果）
+6. 如果 fix 关联某个 requirement，更新 requirement 文档的 fix 列表和 feature 追溯表
+7. 维护 dailylog（fix 环节执行后）
+8. 统一 commit（代码 + fix 文档一次提交）+ 分支收尾（见 `GIT_WORKFLOW.MD`，默认执行，无需询问）
 
 ## 2. Fix 记录要求
 
 - [ ] fix 场景需先询问是否落盘修复文档（`docs/fix/`）
-- [ ] 若用户同意落盘，修复完成后必须同步记录修复结果（现象、根因、修复动作、验证结果）
+- [ ] 修复完成后必须同步记录修复结果（现象、根因、修复动作、验证结果）
 - [ ] fix 文档「基本信息」记录 `Agent Session`（必填）
 - [ ] 一个 session 尽量维护一个 fix 文档，文件名稳定、可追踪
 

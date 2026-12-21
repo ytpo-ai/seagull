@@ -5,6 +5,7 @@
 - 标题：
 - 日期：YYYY-MM-DD
 - 负责人：
+- 关联 Plan：<!-- [PLAN-NNN](../plan/<PLAN_NAME>_PLAN.md)，无则留空 -->
 - 关联 Requirement：<!-- [REQ-NNN](../requirement/<MODULE>_REQ-<NNN>_<BRIEF>.md)，无则留空 -->
 - 所属 Feature：<!-- [<FEATURE>](../feature/<MODULE>.md)，无则留空 -->
 - 所属项目：<!-- 可填多个项目，用 + 分隔（如 Seagull + Rock），可选 -->

@@ -142,7 +142,7 @@ pnpm test  # 或对应测试命令
 
 完成 requirement 的开发和 review 后，向用户提供以下选项：
 
-1. **Merge 到主分支** — 本地 merge
+1. **Merge 到主分支或开发验证分支** — 本地 merge
 2. **Push 并创建 PR** — 推送到远端，创建 Pull Request
 3. **保留分支** — 不做操作，后续继续
 4. **丢弃工作** — 删除分支和 worktree（需用户确认）
@@ -153,9 +153,9 @@ pnpm test  # 或对应测试命令
 # 1. 回到主工作目录
 cd "$(git rev-parse --show-toplevel)"
 
-# 2. 切到主分支，拉取最新
-git checkout main
-git pull origin main
+# 2. 切到目标分支，拉取最新（main 或开发验证分支 development，二选一）
+git checkout main          # 或 git checkout development
+git pull origin main       # 或 git pull origin development
 
 # 3. Merge plan 分支（同时带入 plan 文档 + requirement + 代码）
 git merge PLAN-0288/feat/agent-skill-batch-import
@@ -233,9 +233,9 @@ Develop Session (worktree 中, 同一 plan 分支)
   │  主目录 git checkout main；git worktree add .worktrees/<brief> PLAN-<NNNN>/...
   │  按 requirement 执行开发 → 落盘 development + dailylog 文档 → 统一 commit（代码+文档）到 plan 分支
   ▼
-Review Session (主工作目录, main 分支)
+Review Session (主工作目录, development 分支)
   │  review worktree 中的代码（git diff / git log）
-  │  通过 → merge plan 分支 → main（一次带入文档 + 代码）+ 清理 worktree
+  │  通过 → merge plan 分支 → development（一次带入文档 + 代码）+ 清理 worktree
   │  不通过 → 回到 develop session 修复
   ▼
 收尾

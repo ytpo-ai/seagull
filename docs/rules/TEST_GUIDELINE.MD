@@ -49,21 +49,6 @@
 
 ## 2. 服务启动：最小启动集合
 
-### 教训
-
-首轮测试时只启动了 3001 和 3002，忘记启动 3100 gateway，导致所有 curl 请求超时，浪费了排查时间。
-
-### 正确做法
-
-根据测试场景确定最小启动集合：
-
-| 测试场景 | 必须启动的服务 |
-|----------|---------------|
-| Orchestration Plan 创建与编排 | gateway(3100) + legacy(3001) + agents(3002) |
-| Prompt Registry 操作 | gateway(3100) + agents(3002) |
-| Agent 执行与工具调用 | gateway(3100) + agents(3002) |
-| 全功能集成测试 | gateway(3100) + legacy(3001) + agents(3002) + ws(3003) |
-
 启动命令：
 ```bash
 cd backend
@@ -91,62 +76,5 @@ bash start.sh development -p 3002   # agents
    strings backend/dist/apps/legacy/src/modules/orchestration/planner.service.js | grep "<关键特征字符串>"
    ```
 3. **不要依赖 `autoGenerate=true` 的异步触发来测试**——plan 创建后编排会立即启动，如果代码未热更新完毕，编排可能在旧代码上跑完。
-
----
-
-## 4. 理解需求：区分"直接执行"与"通过编排系统执行"
-
-### 教训
-
-用户要求"通过创建 Plan 来测试增量编排能力"，但第一轮误解为"直接写脚本执行导入"，浪费了一整轮编写导入脚本的时间。
-
-### 正确做法
-
-- 用户说"测试计划编排"/"验证编排能力" → 通过 **Orchestration API 创建 Plan**，让系统自动编排
-- 用户说"执行导入"/"直接做" → 写脚本或直接调 API 完成任务
-- 不确定时**先问**，不要假设
-
----
-
-## 5. API 响应解析：处理含控制字符的 JSON
-
-### 教训
-
-用 Python `json.loads()` 解析 API 响应时，因 `sourcePrompt` 字段包含 `\n` 等控制字符导致 `JSONDecodeError: Invalid control character`。
-
-### 正确做法
-
-- 用 `python3 -c "import json; json.loads(open('/dev/stdin').read())"` 时，对含控制字符的响应改用 `strict=False`：
-  ```python
-  json.loads(sys.stdin.read(), strict=False)
-  ```
-- 或直接用 Node.js 脚本通过 mongoose 查 MongoDB，绕过 curl + JSON 解析问题：
-  ```bash
-  cd backend && pnpm exec node -e "const mongoose = require('mongoose'); ..."
-  ```
-
----
-
-## 6. Agent 行为验证：日志 + 数据库双通道排查
-
-### 教训
-
-首次发现 planner agent 返回自然语言时，只看 `/tmp/seagull-logs/` 日志文件，日志中只记录了 `responseLength` 但不含实际响应内容，无法判断 agent 究竟返回了什么。
-
-### 正确做法
-
-排查 agent 行为问题的标准路径：
-
-1. **日志文件** (`/tmp/seagull-logs/agents-app.log`) — 看 `responseLength`、`status`、`durationMs`
-2. **MongoDB `agent_messages` 集合** — 看 agent 的实际输入输出内容：
-   ```javascript
-   db.collection('agent_messages').find({
-     sessionId: { $regex: /task-<taskId片段>/ }
-   }).sort({ createdAt: -1 }).limit(10)
-   ```
-3. **MongoDB `orchestration_tasks` 集合** — 看任务状态、执行结果
-4. **MongoDB `orchestration_plans` 集合** — 看 `generationState` 字段的实时变化
-
-日志和数据库结合才能完整还原编排过程。
 
 ---

@@ -63,7 +63,7 @@ Agent 承担 5 项核心职责，其中 1~3 为**通用职责**（跨项目一�
 每种场景都有标准流程：**开始前**做好上下文准备，**结束后**做好收尾与追溯。详细步骤：
 
 - Plan 流程（分段为标准）→ `docs/rules/PLAN.md`
-- Enhance 流程 → 复用 `docs/rules/PLAN.md`（不新建 plan，在已有 plan 中增补 + 新增 requirement）
+- Enhance 流程 → `docs/rules/ENHANCE.md`（不新建 plan，在已有 plan 中增补 + 新增 requirement）
 - Fix 流程 → `docs/rules/FIX.md`
 
 共性要求：

@@ -49,10 +49,9 @@ seagull 任务由 rock 分发 agent 执行，`plan → requirement → developme
 
 **结束后**：
 13. 测试验收（见 `TEST_GUIDELINE.MD`）
-14. Git 提交 + 分支收尾（见 `GIT_WORKFLOW.MD`）
-15. 询问是否落盘开发总结到 `docs/development/`
-16. 更新 feature 追溯表与 requirement 状态
-17. 维护 dailylog（development 环节执行后）
+14. 更新 feature 追溯表与 requirement 状态（`_INDEX.md` 状态 → done）
+15. 维护 dailylog（development 环节执行后）
+16. 统一 commit（代码 + development + dailylog 文档一次提交）+ 分支收尾（见 `GIT_WORKFLOW.MD` §3）
 
 ## 3. Plan 输出要求
 
