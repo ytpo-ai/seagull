@@ -114,6 +114,20 @@ bot 权限三轴（职级 / 归属 / 场景）中，**目录约束**目前缺失
 | `packages/rock/rock-project-manager/src/client/{ProjectsSection.tsx,locales.ts}` | footer 改 `Menu`（启用/停用 + 目录设置）；恢复启用状态 Tag；目录变化后弹复制确认框 | `remote.enableProject/disableProject/copySeagullDir` | 卡片仅「…」入口 |
 | `packages/rock/rock-project-manager/tests/` + `README.md` | 新增 copy/converge/enabled 用例；同步 README | — | 单测 + lint + typecheck 通过 |
 
+### 5.7 REQ-0258 执行任务弹窗 bot 选择优化（enhance）
+
+> 背景：PLAN-0301 已在后端落地 A 场景派发归属校验（`botMayRunTask`/`assertDispatchAllowed`/`requireBotProjectAuth`），但 Rock 端「执行任务」弹窗的 bot 选择 UI 未同步：仅对「未绑定工具」disable，未按项目归属过滤、未展示 bot 完整信息，且弹窗偏小。本次补齐 UI 层：仅「项目专属（本项目）+ 全局」bot 可选，其余 disabled 并显示原因；弹窗放大、bot 列表改长列表并展示 `{bot名}-{bot id}{执行工具}{模型名}{不可用原因}`。任务必绑定项目（无全局任务场景）。
+
+| 文件（新增/修改） | 改动要点 | 关键数据结构/接口契约 | 验收点 |
+|---|---|---|---|
+| `packages/rock/rock-tasks/src/types.ts` | `TaskBot` 增 `no?`/`projectId?`/`projectName?`/`model?`/`modelId?` | `TaskBot { id; name; no?; toolType?; source; projectId?; projectName?; model?; modelId? }` | typecheck 通过 |
+| `packages/rock/rock-tasks/src/index.ts` | `listBots()` 内联 service 类型放宽为 `BotRow`（`import type { BotRow } from '@ytpo-ai/rock-bot-manager'`），投影 `no/projectId/projectName/modelId`，`model = row.llm?.modelName ?? row.llm?.model ?? row.modelId ?? ''` | `listBots(): Promise<TaskBot[]>` 带全字段 | 单测覆盖新投影 |
+| `packages/rock/rock-tasks/src/project-token.ts` | 新增纯函数 `botSelectionBlock(bot, taskProjectId)`：`toolType===undefined → 'unbound'`；`!botMayRunTask(projectId, taskProjectId) → 'other-project'`；否则 `undefined` | `export type BotSelectionBlock = 'unbound' \| 'other-project'` | 单测覆盖三分支 |
+| `packages/rock/rock-tasks/src/client/TasksSection.tsx` | 去掉 run 弹窗的 `Menu`/`botMenu`，改弹窗内 `<ul role="listbox">` 单选列表；每行 `<button disabled={reason!==undefined}>` 展示 `{name}-{no ?? id}` + `Tag(工具)` + 模型名 + 不可用原因 Tag；Modal 加 `className={css.runModal}` `contentClassName={css.runModalContent}` | `onSelect`→`setSelectedBot`；`selectedBot` 状态不变 | 不可选 bot disabled 且显示原因；可选 bot 可点选 |
+| `packages/rock/rock-tasks/src/client/locales.ts` | 增 `run.reason.unbound`/`run.reason.otherProject`（中英）；`run.unbound` 可保留 | `RockTasksKey` 增 2 key | `verify-client-ui-i18n` 通过、无硬编码文案 |
+| `packages/rock/rock-tasks/src/client/rock-tasks.module.css` | 增 `.runModal`（`width: min(560px,100%); max-height:100%`）、`.runModalContent`（`min-height:0; overflow-y:auto`）、`.botList/.botRow/.botRowSelected/.botRowDisabled/.botRowIdentity/.botRowModel/.botRowBlock`（参照 `rock-bot-manager` 的 deploy 弹窗模式） | — | 弹窗放大、列表可滚动 |
+| `packages/rock/rock-tasks/tests/rock-tasks.spec.ts` + `tests/project-token.spec.ts` | 补 listBots 投影用例 + `botSelectionBlock` 三分支用例 | — | 单测全绿 |
+
 ## 6. Requirement 拆解
 
 | 编号 | 需求简述 | 文档 | 状态 |
@@ -123,6 +137,7 @@ bot 权限三轴（职级 / 归属 / 场景）中，**目录约束**目前缺失
 | REQ-0241 | relay 项目 token 门禁 + A 场景派发校验/注入 | [链接](../requirement/REQ-0241_RELAY_PROJECT_TOKEN_GATE.md) | done |
 | REQ-0242 | 项目卡片「设置」抽屉收敛 + 下架启用/停止/重置 + 部署默认可用 | [链接](../requirement/REQ-0242_PROJECT_CARD_SETTINGS_DRAWER.md) | done |
 | REQ-0250 | 项目面板「启用/停用」恢复 + 目录重绑定复制 `.seagull` + key 自动收敛 | [链接](../requirement/REQ-0250_PROJECT_ENABLE_COPY_CONVERGE.md) | in-progress |
+| REQ-0258 | 执行任务弹窗 bot 选择优化（项目/全局过滤 + 大弹窗信息列表） | [链接](../requirement/REQ-0258_RUN_DIALOG_BOT_SELECTION.md) | draft |
 
 ## 7. 关键影响点
 
@@ -144,3 +159,4 @@ bot 权限三轴（职级 / 归属 / 场景）中，**目录约束**目前缺失
 - 全局 bot 不受目录约束：C 场景放行；A 场景被派到项目时同样带 token（用于声明工作项目）。
 - 项目管理者 / 项目成员在目录约束上等价，`projectRole` 只影响项目内数据权限（后续需求）。
 - enhance（2026-12-20，REQ-0250）：恢复 REQ-0242 下架的「启用/停用」交互入口，并补「目录重绑定复制 `.seagull`」与「云端 key 变更自动收敛」；「重置密钥」暂不做。
+- enhance（2026-12-22，REQ-0258）：Rock 端「执行任务」弹窗 bot 选择补齐「项目专属（本项目）+ 全局」过滤 + 大弹窗信息列表展示（UI 层对齐 PLAN-0301 已落地的派发归属校验）。
