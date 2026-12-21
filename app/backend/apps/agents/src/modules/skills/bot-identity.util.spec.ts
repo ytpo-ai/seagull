@@ -21,6 +21,8 @@ const TEMPLATE = {
     '- 工具：`{tools}`',
     '- 技能：`{skills}`',
     '',
+    '> 你的 MCP server：`seagull-{no}` **只用你自己的 MCP 工具**：只调用 `mcp__seagull-{no}__*` 前缀的工具。其它 bot 的 MCP 工具（`mcp__seagull-<其它工号>__*`）即使出现在工具列表里，你也**没有调用权限**，不要尝试调用它们。',
+    '',
     '## 默认第一步：生成并注册 bot 身份 token',
     '',
     '> 开始任何任务前，先生成 bot 身份 token 标记、放入会话上下文并通过 MCP 显式注册；失败即停止，不要跳过本步骤。',
@@ -29,7 +31,7 @@ const TEMPLATE = {
     '2. 工具不存在 → 激活 `seagull-bot-token-install` 技能，按其步骤从 Rock 随仓的预编译 bin 重新复制到 `~/.cache/seagull/bin/`；仍失败即停止并向用户报告。',
     '3. 用 `agent-session-recording` 技能取当前会话标识：Agent Name（记为 `<agentName>`，如 `dsh`）与 session id（记为 `<agentSessionId>`），分别作为下面 `--agent-name` / `--session-id` 的值。',
     '4. 运行：`~/.cache/seagull/bin/seagull-bot-token --bot {no} --agent-name <agentName> --session-id <agentSessionId>`。',
-    '5. 调用 MCP 工具 `seagull_register_bot_session`，在 `arguments` 里带 `botSessionAuth` 字段（值为上面生成的整行标记）完成显式注册；注册成功后再调用其它工具。',
+    '5. 调用**你自己的** MCP 注册工具完成显式注册（DSH 里名字是 `mcp__seagull-{no}__seagull_register_bot_session`），在 `arguments` 里带 `botSessionAuth` 字段（值为上面生成的整行标记）完成显式注册；注册成功后再调用其它工具。',
     '6. 调用其它 MCP 工具时，在 `arguments` 里带上 `botSessionAuth` 字段，值就是上面生成的整行标记（relay 据此放行 `tools/call`）。',
     '',
     '输入 `/{skillName} 检查更新`。',
@@ -75,6 +77,9 @@ describe('buildBotIdentitySkillMarkdown', () => {
     expect(markdown).toContain('bot-b0005（产品技术Leader）身份与工作入口');
     expect(markdown).toContain('工号：`B0005`');
     expect(markdown).toContain('项目：`seagull`');
+    expect(markdown).toContain('你的 MCP server：`seagull-B0005`');
+    expect(markdown).toContain('mcp__seagull-B0005__*');
+    expect(markdown).toContain('只用你自己的 MCP 工具');
     expect(markdown).toContain('builtin.work.task.create, builtin.agent.bot.show');
     expect(markdown).toContain('seagull-bot-rd-worker, rock-task-receipt');
     expect(markdown).toContain('/bot-b0005 检查更新');
@@ -120,6 +125,7 @@ describe('token section', () => {
     expect(markdown).toContain('~/.cache/seagull/bin/seagull-bot-token --bot B0005 --agent-name <agentName> --session-id <agentSessionId>');
     expect(markdown).toContain('agent-session-recording');
     expect(markdown).toContain('seagull_register_bot_session');
+    expect(markdown).toContain('mcp__seagull-B0005__seagull_register_bot_session');
     expect(markdown).toContain('botSessionAuth');
     expect(markdown).not.toContain('{projectAuthSection}');
     expect(markdown).not.toContain('{no}');

@@ -30,7 +30,7 @@ metadata:
 2. 工具不存在 → 激活 `seagull-bot-token-install` 技能（全员内置、已部署到执行器），按其步骤从 Rock 随仓的预编译 bin 重新复制到 `~/.cache/seagull/bin/`（Windows `%LOCALAPPDATA%\seagull\bin\`）；仍失败即停止并向用户报告。
 3. 用 `agent-session-recording` 技能取当前会话标识：Agent Name（记为 `<agentName>`，如 `dsh`）与 session id（记为 `<agentSessionId>`），分别作为下面 `--agent-name` / `--session-id` 的值。
 4. 运行：`~/.cache/seagull/bin/seagull-bot-token --bot {no} --agent-name <agentName> --session-id <agentSessionId>`（Windows 用 `%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe`）。
-5. 调用 MCP 工具 `seagull_register_bot_session`，在 `arguments` 里带 `botSessionAuth` 字段（值为上面生成的整行标记）完成显式注册；注册成功后再调用其它工具。
+5. 调用**你自己的** MCP 注册工具完成显式注册（DSH 里名字是 `mcp__seagull-{no}__seagull_register_bot_session`），在 `arguments` 里带 `botSessionAuth` 字段（值为上面生成的整行标记）；注册成功后再调用其它工具。
 6. 调用其它 MCP 工具时，在 `arguments` 里带上 `botSessionAuth` 字段，值就是上面生成的整行标记（relay 据此放行 `tools/call`）。
 
 ## 1. 我是谁
@@ -46,6 +46,8 @@ metadata:
 
 - 工具：`{tools}`
 - 技能：`{skills}`
+
+> 你的 MCP server：`seagull-{no}` **只用你自己的 MCP 工具**：只调用 `mcp__seagull-{no}__*` 前缀的工具。其它 bot 的 MCP 工具（`mcp__seagull-<其它工号>__*`）即使出现在工具列表里，你也**没有调用权限**，不要尝试调用它们。
 
 ## 3. 场景路由
 
