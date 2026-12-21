@@ -10,7 +10,7 @@
 | 所属项目 | Rock |
 | Agent Name | dsh |
 | Agent Session | session-183bb82d-a2df-40e8-adec-d83a256e5990 |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-22 |
 | 最后更新 | 2026-12-22 |
 
@@ -26,9 +26,9 @@ thin-relay「壳」由「个人专属助理」（每员工一名）启动；不�
 
 ### 2.3 验收条件
 
-- [ ] 点击执行后，thin-relay 壳会话以个人专属助理身份启动（非执行 bot）。
-- [ ] 子执行器的实际执行身份仍为执行 bot（LLM 用量/记忆记执行 bot）。
-- [ ] 任务事件仍能关联 taskId + 执行 bot，任务详情可查执行轨迹。
+- [x] 点击执行后，thin-relay 壳会话以个人专属助理身份启动（非执行 bot）。
+- [x] 子执行器的实际执行身份仍为执行 bot（LLM 用量/记忆记执行 bot）。
+- [x] 任务事件仍能关联 taskId + 执行 bot，任务详情可查执行轨迹。
 
 ## 3. 技术方案摘要
 
@@ -45,7 +45,7 @@ thin-relay「壳」由「个人专属助理」（每员工一名）启动；不�
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0257_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0257_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
