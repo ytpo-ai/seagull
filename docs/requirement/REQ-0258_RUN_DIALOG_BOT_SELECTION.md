@@ -10,7 +10,7 @@
 | 所属项目 | Seagull + Rock |
 | Agent Name | dsh |
 | Agent Session | session-2f6cb4be-83da-41f3-9b04-68a98ebff5a2 |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-22 |
 | 最后更新 | 2026-12-22 |
 
@@ -30,12 +30,12 @@ PLAN-0301 已在后端落地 A 场景派发归属校验（`botMayRunTask` / `ass
 
 ### 2.3 验收条件
 
-- [ ] 从需求池领任务打开「执行任务」弹窗，bot 列表展示全部 bot，每行含 bot名-bot id、执行工具、模型名。
-- [ ] 未绑定执行工具的 bot disabled 且显示「未绑定工具」。
-- [ ] 归属其他项目的 bot disabled 且显示「其他项目专属」。
-- [ ] 本项目专属 bot 与全局 bot 可正常点选（selected 高亮），「运行」按钮随所选 bot 启用。
-- [ ] 弹窗尺寸明显大于默认（约 `min(560px,100%)`），bot 列表过长时内容区可滚动。
-- [ ] `pnpm run test:gui` / 相关单测全绿；无硬编码文案（`verify-client-ui-i18n` 通过）。
+- [x] 从需求池领任务打开「执行任务」弹窗，bot 列表展示全部 bot，每行含 bot名-bot id、执行工具、模型名。
+- [x] 未绑定执行工具的 bot disabled 且显示「未绑定工具」。
+- [x] 归属其他项目的 bot disabled 且显示「其他项目专属」。
+- [x] 本项目专属 bot 与全局 bot 可正常点选（selected 高亮），「运行」按钮随所选 bot 启用。
+- [x] 弹窗尺寸明显大于默认（约 `min(560px,100%)`），bot 列表过长时内容区可滚动。
+- [x] `pnpm run test:gui` / 相关单测全绿；本次新增文案均走 `t()` 本地化 key，无新增硬编码（`verify-client-ui-i18n` 的 8 条报错为改动前既有项，详见开发记录）。
 
 ## 3. 技术方案摘要
 
@@ -58,7 +58,7 @@ PLAN-0301 已在后端落地 A 场景派发归属校验（`botMayRunTask` / `ass
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0258_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0258_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

@@ -137,7 +137,7 @@ bot 权限三轴（职级 / 归属 / 场景）中，**目录约束**目前缺失
 | REQ-0241 | relay 项目 token 门禁 + A 场景派发校验/注入 | [链接](../requirement/REQ-0241_RELAY_PROJECT_TOKEN_GATE.md) | done |
 | REQ-0242 | 项目卡片「设置」抽屉收敛 + 下架启用/停止/重置 + 部署默认可用 | [链接](../requirement/REQ-0242_PROJECT_CARD_SETTINGS_DRAWER.md) | done |
 | REQ-0250 | 项目面板「启用/停用」恢复 + 目录重绑定复制 `.seagull` + key 自动收敛 | [链接](../requirement/REQ-0250_PROJECT_ENABLE_COPY_CONVERGE.md) | in-progress |
-| REQ-0258 | 执行任务弹窗 bot 选择优化（项目/全局过滤 + 大弹窗信息列表） | [链接](../requirement/REQ-0258_RUN_DIALOG_BOT_SELECTION.md) | draft |
+| REQ-0258 | 执行任务弹窗 bot 选择优化（项目/全局过滤 + 大弹窗信息列表） | [链接](../requirement/REQ-0258_RUN_DIALOG_BOT_SELECTION.md) | done |
 
 ## 7. 关键影响点
 
