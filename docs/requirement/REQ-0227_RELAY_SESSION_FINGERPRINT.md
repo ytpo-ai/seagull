@@ -51,8 +51,8 @@ PLAN-0296 的目标是让 Seagull 的 `llm_logs` / `agent_sessions` 按「会话
 详见 [LLM_LOG_FORWARD_LOG.MD](../technical/LLM_LOG_FORWARD_LOG.MD) 与 `rock/packages/rock/rock-llm-relay/README.md`。
 
 - **指纹**：`relayModelInfo()` 从请求 body 取首条 user message + 原始 model，`fingerprintOf()` 算 sha256。
-- **回复**：`firstAssistantText()` 取请求历史里首条 assistant 文本，`replyHashOf()` 算 sha256（后续请求的 `messages` 本就带首条回复，无需解析 SSE）。
-- **缓存**：`derivedSessions: Map<fingerprint, DerivedSession[]>`，匹配优先级「replyHash 命中 → 无回复的 pending 会话 → 水位判定」。
+- **二级键**：`firstAssistantToolUse()` 取请求历史里首条 assistant 的第一个 `tool_use` 块，`toolUseHashOf()` 序列化 `{id,name,input}` 后算 sha256（tool_use 会随历史回传，无需解析 SSE）。
+- **缓存**：`derivedSessions: Map<fingerprint, DerivedSession[]>`，匹配优先级「toolUseHash 命中 → 无工具调用的 pending 会话 → 水位判定」。
 - **id**：`startDerivedSession()` 生成 `rock-relay-${randomUUID()}`。
 - **注入**：`sessionHeaders()` 在无入站 `x-rock-session-id` 时补上派生 id。
 - **网关**：`app/backend/apps/gateway/src/gateway-proxy.service.ts` 对 LLM Proxy 路径透传溯源头。
@@ -78,12 +78,14 @@ PLAN-0296 的目标是让 Seagull 的 `llm_logs` / `agent_sessions` 按「会话
 | 日期 | 问题简述 | 文档 |
 |------|----------|------|
 | 2026-12-13 | gateway 丢溯源/session 头、relay 默认值、relay 指纹补全演进 | [fix](../fix/2026-12-13-llm-log-provenance-header-missing.md) |
+| 2026-12-22 | 首条 assistant 回复常为空导致二级键失效，改用首条 tool_use 序列化 hash | [fix](../fix/2026-12-22-relay-session-fingerprint-tooluse.md) |
 
 ## 5. 备注
 
 - **已知限制**：
-  - 同输入、同首条回复概率极低，但理论上有碰撞可能。
+  - 同输入、同首条工具调用概率极低（tool_use 的 `id` 随机），但理论上有碰撞可能。
   - relay 不解析响应流，响应按 +1 条 assistant 估算；失败/空响应会多算 1。
-  - 缓存为内存态：relay 重启后水位/回复映射清零，进行中的会话可能被拆分（后续可持久化）。
-  - 若执行器不携带完整历史（首条 assistant 被压缩掉），退回消息数判据。
+  - 缓存为内存态：relay 重启后水位/工具调用映射清零，进行中的会话可能被拆分（后续可持久化）。
+  - 若执行器不携带完整历史（首条 assistant 的 tool_use 被压缩掉），退回消息数判据。
+  - 纯文本回复（无 tool_use）的会话仍依赖水位判定；reasoning（思考）哈希可作后续增强（需 relay 旁路解析响应流）。
 - **依赖**：PLAN-0296（session trace 归并口径）、REQ-0147/0148（会话头透传基础）。
