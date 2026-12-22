@@ -2038,8 +2038,8 @@ interface RelayToolResult {
   isError: boolean;
 }
 
-/** DSH 注入的 runtime-context 快照前缀（这些不是真实用户输入）。 */
-const RUNTIME_CONTEXT_PREFIXES = ['<system-reminder', '<skill_content', '<available_skills', 'Time sampled while preparing'] as const;
+/** DSH/OpenCode 注入的 runtime-context 快照前缀（这些不是真实用户输入）。 */
+const RUNTIME_CONTEXT_PREFIXES = ['<system-reminder', '<skill_content', '<available_skills', 'Time sampled while preparing', 'Instructions from:'] as const;
 
 /** 判断文本块是否为 DSH 注入的 runtime-context 快照（system-reminder / skill_content / Time sampled 头）。 */
 function isRuntimeContextSnapshot(text: string): boolean {
@@ -2047,7 +2047,7 @@ function isRuntimeContextSnapshot(text: string): boolean {
   return RUNTIME_CONTEXT_PREFIXES.some((prefix) => head.startsWith(prefix));
 }
 
-/** 从 user 消息 content 提取「真实用户文本」：跳过 tool_result 块与 runtime-context 快照。 */
+/** 从 user 消息 content 提取「真实用户文本」：跳过 tool_result 块、synthetic 合成块与 runtime-context 快照。 */
 function relayRealUserText(content: unknown): string {
   if (typeof content === 'string') return isRuntimeContextSnapshot(content) ? '' : content;
   if (Array.isArray(content)) {
@@ -2056,6 +2056,9 @@ function relayRealUserText(content: unknown): string {
         if (!part || typeof part !== 'object') return '';
         const p = part as Record<string, unknown>;
         if (p.type === 'tool_result') return '';
+        // OpenCode 会在 user content 里注入「工具执行说明 / 继续提示」等 synthetic 合成块（synthetic: true），
+        // 以及部分执行器用 type:'synthetic' 表示合成消息；这些不是真实用户输入，不应触发新轮。
+        if (p.synthetic === true || p.type === 'synthetic') return '';
         if (typeof p.text === 'string') return isRuntimeContextSnapshot(p.text) ? '' : p.text;
         return '';
       })

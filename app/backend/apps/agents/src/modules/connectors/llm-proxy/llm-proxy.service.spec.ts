@@ -567,6 +567,101 @@ describe('LlmProxyService（全协议直通）', () => {
     expect(userMsg.turn).toBe(1);
   });
 
+  it('anthropic relay：synthetic 合成块不当作 user 轮、不自增 turn', async () => {
+    const messages: any[] = [];
+    const sessionState: { metadata: Record<string, any> } = { metadata: {} };
+    const service = buildService({
+      agentMessageModel: { create: async (doc: any) => { messages.push(doc); return doc; }, aggregate: async () => [] },
+      agentPartModel: { create: async (doc: any) => doc, findOne: () => ({ lean: () => ({ exec: async () => null }) }) },
+      agentSessionModel: {
+        findOne: () => ({ lean: () => ({ exec: async () => sessionState }) }),
+        findOneAndUpdate: (_q: any, update: any) => {
+          if (update?.$inc?.['metadata.relayTurn']) sessionState.metadata.relayTurn = (sessionState.metadata.relayTurn ?? 0) + update.$inc['metadata.relayTurn'];
+          if (update?.$set?.['metadata.relayLastUser'] !== undefined) sessionState.metadata.relayLastUser = update.$set['metadata.relayLastUser'];
+          return { lean: () => ({ exec: async () => ({ metadata: sessionState.metadata }) }), exec: async () => ({ metadata: sessionState.metadata }) };
+        },
+        updateOne: () => ({ exec: async () => undefined }),
+      },
+      proxyService: {
+        passthrough: async () => ({
+          ok: true,
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+          body: null,
+          text: async () => JSON.stringify({ type: 'message', role: 'assistant', content: [{ type: 'text', text: '好的' }] }),
+        }),
+      },
+    });
+
+    const provenance = { relaySource: 'llm-relay', rockSessionId: 'relay-synthetic', relayed: true, agentBotId: 'agent-1' } as any;
+    // 第 1 轮：真实 user → turn 1
+    await service.completeForBotAnthropic('employee-a', 'agent-1', {
+      messages: [{ role: 'user', content: '帮我查天气' }],
+      max_tokens: 64,
+    }, provenance);
+    // 工具续跑：末位 user 只有 synthetic 合成块 → 不当作新 user、不自增 turn
+    await service.completeForBotAnthropic('employee-a', 'agent-1', {
+      messages: [
+        { role: 'user', content: '帮我查天气' },
+        { role: 'assistant', content: [{ type: 'tool_use', id: 'call_1', name: 'web_search', input: { queries: ['天气'] } }] },
+        { role: 'user', content: [{ type: 'text', text: 'The following tool was executed by the user', synthetic: true }] },
+      ],
+      max_tokens: 64,
+    }, provenance);
+
+    const userMsgs = messages.filter((m) => m.role === 'user');
+    expect(userMsgs).toHaveLength(1);
+    expect(userMsgs[0].content).toBe('帮我查天气');
+    expect(sessionState.metadata.relayTurn).toBe(1);
+  });
+
+  it('anthropic relay：Instructions from 前缀的 AGENTS.md 注入不当作 user 轮', async () => {
+    const messages: any[] = [];
+    const sessionState: { metadata: Record<string, any> } = { metadata: {} };
+    const service = buildService({
+      agentMessageModel: { create: async (doc: any) => { messages.push(doc); return doc; }, aggregate: async () => [] },
+      agentPartModel: { create: async (doc: any) => doc, findOne: () => ({ lean: () => ({ exec: async () => null }) }) },
+      agentSessionModel: {
+        findOne: () => ({ lean: () => ({ exec: async () => sessionState }) }),
+        findOneAndUpdate: (_q: any, update: any) => {
+          if (update?.$inc?.['metadata.relayTurn']) sessionState.metadata.relayTurn = (sessionState.metadata.relayTurn ?? 0) + update.$inc['metadata.relayTurn'];
+          if (update?.$set?.['metadata.relayLastUser'] !== undefined) sessionState.metadata.relayLastUser = update.$set['metadata.relayLastUser'];
+          return { lean: () => ({ exec: async () => ({ metadata: sessionState.metadata }) }), exec: async () => ({ metadata: sessionState.metadata }) };
+        },
+        updateOne: () => ({ exec: async () => undefined }),
+      },
+      proxyService: {
+        passthrough: async () => ({
+          ok: true,
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+          body: null,
+          text: async () => JSON.stringify({ type: 'message', role: 'assistant', content: [{ type: 'text', text: '收到' }] }),
+        }),
+      },
+    });
+
+    const provenance = { relaySource: 'llm-relay', rockSessionId: 'relay-instructions', relayed: true, agentBotId: 'agent-1' } as any;
+    await service.completeForBotAnthropic('employee-a', 'agent-1', {
+      messages: [{ role: 'user', content: '开始执行任务' }],
+      max_tokens: 64,
+    }, provenance);
+    // 末位 user 是 read 工具带出的 AGENTS.md 指令内容（Instructions from 前缀）→ 不当作新 user
+    await service.completeForBotAnthropic('employee-a', 'agent-1', {
+      messages: [
+        { role: 'user', content: '开始执行任务' },
+        { role: 'assistant', content: [{ type: 'tool_use', id: 'call_1', name: 'read', input: { path: 'AGENTS.md' } }] },
+        { role: 'user', content: [{ type: 'text', text: 'Instructions from: /repo/AGENTS.md\n# AGENTS.md\n规则正文...' }] },
+      ],
+      max_tokens: 64,
+    }, provenance);
+
+    const userMsgs = messages.filter((m) => m.role === 'user');
+    expect(userMsgs).toHaveLength(1);
+    expect(userMsgs[0].content).toBe('开始执行任务');
+    expect(sessionState.metadata.relayTurn).toBe(1);
+  });
+
   it('anthropic relay：tool_result 落 part、不当作 user 轮、不自增 turn', async () => {
     const messages: any[] = [];
     const partStore: any[] = [];
