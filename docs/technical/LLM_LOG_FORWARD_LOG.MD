@@ -80,8 +80,8 @@
 执行器（Codex / DSH）经 `rock-llm-relay` 调 LLM 时不携带自己的 session id，且不能修改执行器源码。relay 侧按请求内容派生并注入 `x-rock-session-id`：
 
 - **会话指纹**：`sha256(首条 user message + 请求 model)`。
-- **首条回复二级匹配**：`sha256(首条 assistant 回复)`；有回复后按「指纹, 回复 hash」匹配，不再依赖消息数（首条回复概率性，同输入两会话几乎不会相同）。
-- **首轮水位**：尚无回复时按「请求消息数 + 响应新增 1 条 assistant」判新会话（会话结束后同输入再发 → 首请求数低于水位 → 新会话）。
+- **首条工具调用二级匹配**：`sha256(首条 assistant 的 tool_use 序列化 {id,name,input})`；有工具调用后按「指纹, 工具调用 hash」匹配，不再依赖消息数（tool_use 的 `id` 随机，同输入两会话几乎不会相同）。
+- **首轮水位**：尚无工具调用时按「请求消息数 + 响应新增 1 条 assistant」判新会话（会话结束后同输入再发 → 首请求数低于水位 → 新会话）。
 - **id 格式**：`rock-relay-{UUID}`。
 - **链路**：relay 注入 → gateway 对 `/v1/*` LLM Proxy 路径透传 → `llm_logs.rockSessionId` / `sessionId` 归并。
 
