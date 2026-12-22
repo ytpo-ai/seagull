@@ -1,6 +1,17 @@
 {
-  "version": 23,
+  "version": 24,
   "changelog": [
+    {
+      "version": 24,
+      "title": "bot token 要求 --session-id 且 ts=0 固定；身份/安装/部署技能校验 1.1.0",
+      "severity": "recommended",
+      "impact": "不升级：旧版 seagull-bot-token 1.0.0 在传入 --session-id 时仍能通过 relay，但 marker 带真实时间戳、同一会话每次生成都会变化，压缩后沿用 [x-rock-session-id] 标记的稳定性下降；身份 skill 也不会自动把缓存里的旧 bin 更新到 1.1.0。",
+      "changes": [
+        "seagull-bot-identity：检查 seagull-bot-token 版本，低于 1.1.0 时走安装技能覆盖；要求 agentSessionId 非空并说明 ts=0 的稳定 marker",
+        "seagull-bot-token-install：版本低于 1.1.0 视为需要更新，重新从 Rock 随仓 bin 复制覆盖",
+        "rock-deploy-bot-dsh/codex/opencode：预装检查补 --version ≥ 1.1.0，低于则覆盖；codex 冒烟命令补 --session-id"
+      ]
+    },
     {
       "version": 23,
       "title": "身份 skill 注册步骤跨执行器通用化 + agent-session-recording 执行器判定修正 + opencode MCP 部署配置补 oauth:false",

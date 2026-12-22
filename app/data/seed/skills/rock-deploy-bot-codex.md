@@ -83,11 +83,11 @@ http_headers = { Authorization = "Bearer {mcpApiKey}" }
 
 保证 bot 会话生成 token 时工具已就位（幂等；身份 skill 用绝对路径 `~/.cache/seagull/bin/seagull-bot-token` 调用，不依赖 PATH）：
 
-1. 检查：`test -x ~/.cache/seagull/bin/seagull-bot-token`（Windows `%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe`）；已装 → 跳过。
-2. 未装 → 从 Rock 安装目录/仓库根的 `packages/rock/exec_tools/seagull-bot-token/bin/` 按本地 OS/arch 复制到缓存路径：
+1. 检查：`test -x ~/.cache/seagull/bin/seagull-bot-token` 且 `~/.cache/seagull/bin/seagull-bot-token --version` 返回 `1.1.0` 或更高（Windows 对应 `%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe`）；满足 → 跳过。
+2. 未装或版本低于 `1.1.0` → 从 Rock 安装目录/仓库根的 `packages/rock/exec_tools/seagull-bot-token/bin/` 按本地 OS/arch 复制覆盖到缓存路径：
    - Linux/macOS：`install -m 0755 <rock>/packages/rock/exec_tools/seagull-bot-token/bin/seagull-bot-token-<os>-<arch> ~/.cache/seagull/bin/seagull-bot-token`
    - Windows：复制 `seagull-bot-token-windows-<arch>.exe` → `%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe`
-3. 复制后复验 `test -x`；失败即停止并回报。
+3. 复制后复验 `test -x` 与 `--version`；失败即停止并回报。
 
 ## 3. 重启 codex daemon
 
@@ -156,7 +156,7 @@ SKILL_EOF
 1. relay 在听：`lsof -nP -iTCP:4090 -sTCP:LISTEN`。
 2. relay 冒烟（存活探测，非鉴权）：POST 一个最小请求到 `http://127.0.0.1:4090/v1/bots/{no}/chat/completions`，带 `Authorization: Bearer {apiKey}`，body `{"model":"seagull-relay","messages":[{"role":"user","content":"hi"}]}`。判定「存活」：HTTP 2xx；或 401/403 且响应体 `error.code` 为 `project_token_required` / `project_disabled`（说明 relay 已起来、门禁生效）。仅 404（未知 bot）、连接失败或 405 视为 relay 不可用。
 3. socket 存在 + daemon 版本可查。
-4. **真实 codex 调用冒烟**：用已部署的 `seagull-bot-token` 生成 token 后冒烟：`~/.cache/seagull/bin/seagull-bot-token --bot {no} > /tmp/seagull-token`，再 `codex exec "$(cat /tmp/seagull-token) 回复 ok"`（在同工作目录），确认 codex 能通过 relay 完成一次真实 LLM 调用；这一步能暴露「daemon 读不到 key」之类的问题，失败就回报失败。
+4. **真实 codex 调用冒烟**：用已部署的 `seagull-bot-token` 生成 token 后冒烟：`~/.cache/seagull/bin/seagull-bot-token --bot {no} --session-id smoke-12345 > /tmp/seagull-token`，再 `codex exec "$(cat /tmp/seagull-token) 回复 ok"`（在同工作目录），确认 codex 能通过 relay 完成一次真实 LLM 调用；这一步能暴露「daemon 读不到 key」之类的问题，失败就回报失败。
 
 ## 6. 回报格式
 

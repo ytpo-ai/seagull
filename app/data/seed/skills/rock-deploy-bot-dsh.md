@@ -107,11 +107,11 @@ dsh 用 `@deepseek-ai/dsh-mcp-client` 挂外部 MCP server。在同一个 `cordi
 
 保证 bot 会话生成 token 时工具已就位（幂等；身份 skill 用绝对路径 `~/.cache/seagull/bin/seagull-bot-token` 调用，不依赖 PATH）：
 
-1. 检查：`test -x ~/.cache/seagull/bin/seagull-bot-token`（Windows `%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe`）；已装 → 跳过。
-2. 未装 → 从 Rock 安装目录/仓库根的 `packages/rock/exec_tools/seagull-bot-token/bin/` 按本地 OS/arch 复制到缓存路径：
+1. 检查：`test -x ~/.cache/seagull/bin/seagull-bot-token` 且 `~/.cache/seagull/bin/seagull-bot-token --version` 返回 `1.1.0` 或更高（Windows 对应 `%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe`）；满足 → 跳过。
+2. 未装或版本低于 `1.1.0` → 从 Rock 安装目录/仓库根的 `packages/rock/exec_tools/seagull-bot-token/bin/` 按本地 OS/arch 复制覆盖到缓存路径：
    - Linux/macOS：`install -m 0755 <rock>/packages/rock/exec_tools/seagull-bot-token/bin/seagull-bot-token-<os>-<arch> ~/.cache/seagull/bin/seagull-bot-token`
    - Windows：复制 `seagull-bot-token-windows-<arch>.exe` → `%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe`
-3. 复制后复验 `test -x`；失败即停止并回报。
+3. 复制后复验 `test -x` 与 `--version`；失败即停止并回报。
 
 ## 3. 重启 dsh + 收集新 token（关键）
 

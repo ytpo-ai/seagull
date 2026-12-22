@@ -21,16 +21,16 @@ metadata:
 
 # 恢复 seagull-bot-token（项目 bot token 工具）
 
-`seagull-bot-token` 已随 Rock 仓提交源码 + 预编译 bin（`packages/rock/exec_tools/seagull-bot-token/bin/`，覆盖 `linux`/`darwin`/`windows` × `amd64`/`arm64`），Rock 在 bot 部署时会按本地 OS/arch 复制到执行器可见缓存路径。本技能是「先检查、后恢复」的兜底步骤：只有预装缺失时按此执行，无需联网下载。
+`seagull-bot-token` 已随 Rock 仓提交源码 + 预编译 bin（`packages/rock/exec_tools/seagull-bot-token/bin/`，覆盖 `linux`/`darwin`/`windows` × `amd64`/`arm64`），Rock 在 bot 部署时会按本地 OS/arch 复制到执行器可见缓存路径。本技能是「先检查、后恢复/更新」的兜底步骤：只有预装缺失或版本低于 `1.1.0` 时按此执行，无需联网下载。
 
 ## 1. 先检查是否已安装（幂等，已装则直接复用）
 
 - `command -v seagull-bot-token`（或直接 `seagull-bot-token --version`）。
-- 已安装且 `--version` 返回正常 → 无需恢复，直接返回。
+- 已安装且 `--version` 返回 `1.1.0` 或更高版本 → 无需恢复，直接返回；低于 `1.1.0` → 视为需要更新，按第 2 步复制覆盖。
 - 检查缓存路径是否已有可用版本：
   - Linux/macOS：`~/.cache/seagull/bin/seagull-bot-token`
   - Windows：`%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe`
-  - 存在且可执行 → 加入 PATH 后直接使用。
+  - 存在且可执行且版本 ≥ `1.1.0` → 加入 PATH 后直接使用；版本低于 `1.1.0` → 按第 2 步覆盖。
 
 ## 2. 从 Rock 随仓 bin 重新复制（不联网下载）
 

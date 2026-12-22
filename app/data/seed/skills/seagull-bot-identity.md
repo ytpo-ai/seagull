@@ -26,10 +26,10 @@ metadata:
 
 > 开始任何任务前，先生成 bot 身份 token 标记、放入会话上下文并通过 MCP 显式注册；失败即停止，不要跳过本步骤。
 
-1. 先检查工具是否存在：运行 `~/.cache/seagull/bin/seagull-bot-token --version`（Windows 为 `%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe --version`）；存在且返回正常 → 直接进入第 3 步。
-2. 工具不存在 → 激活 `seagull-bot-token-install` 技能（全员内置、已部署到执行器），按其步骤从 Rock 随仓的预编译 bin 重新复制到 `~/.cache/seagull/bin/`（Windows `%LOCALAPPDATA%\seagull\bin\`）；仍失败即停止并向用户报告。
-3. 用 `agent-session-recording` 技能取当前会话标识：Agent Name（记为 `<agentName>`，如 `dsh`）与 session id（记为 `<agentSessionId>`），分别作为下面 `--agent-name` / `--session-id` 的值。
-4. 运行：`~/.cache/seagull/bin/seagull-bot-token --bot {no} --agent-name <agentName> --session-id <agentSessionId>`（Windows 用 `%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe`）。
+1. 先检查工具是否可用：运行 `~/.cache/seagull/bin/seagull-bot-token --version`（Windows 为 `%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe --version`）；返回 `1.1.0` 或更高版本 → 直接进入第 3 步。
+2. 工具不存在或版本低于 `1.1.0` → 激活 `seagull-bot-token-install` 技能（全员内置、已部署到执行器），按其步骤从 Rock 随仓的预编译 bin 重新复制到 `~/.cache/seagull/bin/`（Windows `%LOCALAPPDATA%\seagull\bin\`）；仍失败即停止并向用户报告。
+3. 用 `agent-session-recording` 技能取当前会话标识：Agent Name（记为 `<agentName>`，如 `dsh`）与 session id（记为 `<agentSessionId>`），分别作为下面 `--agent-name` / `--session-id` 的值。`<agentSessionId>` 必须非空；取不到即停止并报告。
+4. 运行：`~/.cache/seagull/bin/seagull-bot-token --bot {no} --agent-name <agentName> --session-id <agentSessionId>`（Windows 用 `%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe`）。`--session-id` 必填（token 的 `agentSessionId` 是会话绑定键）；当前版本输出固定 `ts=0`，同一会话重复生成得到同一个 marker。
 5. 在**你自己的 MCP server**（`seagull-{no}`）上完成显式注册：
    - 在你的工具列表里按 server 名 `seagull-{no}` 检索，找到注册工具 `seagull_register_bot_session`（不同执行器前缀不同，如 DSH/opencode 里是 `mcp__seagull-{no}__seagull_register_bot_session`）。
    - 在 `arguments` 里带 `botSessionAuth` 字段（值为上面生成的整行标记）；注册成功后再调其它工具。

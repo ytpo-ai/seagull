@@ -61,12 +61,12 @@ ToolExecutionService（工具实现，无感知 botSessionAuth）
 
 - 位置：`rock/packages/rock/exec_tools/seagull-bot-token/`（Go 源码 + 6 套 OS/arch 预编译 bin，随 Rock 仓提交）。
 - 安装点：`~/.cache/seagull/bin/seagull-bot-token`（Windows `%LOCALAPPDATA%\seagull\bin\seagull-bot-token.exe`）。部署技能 `rock-deploy-bot-{dsh,codex,opencode}.md` 做 check-then-install（`test -x` 缺失才复制）；身份 skill 用**绝对路径**调用（DSH bot 会话 `bash -c` 非交互非 login，不做 PATH 注入）。
-- 命令行：`seagull-bot-token --bot <no> [--agent-name <agentName>] [--session-id <agentSessionId>]`（另有 `--version`）。
+- 命令行：`seagull-bot-token --bot <no> --session-id <agentSessionId> [--agent-name <agentName>]`（另有 `--version`）；`--session-id` 必填。
 - 行为：
   1. 从当前目录**向上**查找 `.seagull/project.json`；找到 → 读 `projectId` + `botAuthKey`。
   2. 找不到 → 退化为**全局 bot**：`projectId=''` + 默认 key `sk-proj-` + 64 个 `0`，不再非 0 退出。
   3. 生成 marker（见 §4.1），stdout 只输出一行 marker；**永不打印 key**。
-- 校验：`--bot` 必填（`[A-Za-z0-9][A-Za-z0-9._-]{0,63}`）；`--agent-name` 可选（`[A-Za-z0-9][A-Za-z0-9._-]{0,31}`，执行器名如 `dsh`/`codex`/`opencode`）；`--session-id` 可选（`[A-Za-z0-9][A-Za-z0-9._:-]{0,127}`），均防注入 `]`/`|`/空白。
+- 校验：`--bot` 必填（`[A-Za-z0-9][A-Za-z0-9._-]{0,63}`）；`--agent-name` 可选（`[A-Za-z0-9][A-Za-z0-9._-]{0,31}`，执行器名如 `dsh`/`codex`/`opencode`）；`--session-id` 必填（`[A-Za-z0-9][A-Za-z0-9._:-]{0,127}`），均防注入 `]`/`|`/空白。
 
 ### 3.2 `rock-llm-relay`（LLM 分支 + MCP 分支 + 落盘 store）
 
@@ -113,14 +113,14 @@ ToolExecutionService（工具实现，无感知 botSessionAuth）
 ### 4.1 marker 与签名（`[SEAGULL-BOT-AUTH v1 ...]`）
 
 ```text
-[SEAGULL-BOT-AUTH v1 project=<projectId> bot=<no> agentName=<agentName> agentSessionId=<sessionId> ts=<epochMs> sig=<hex>]
+[SEAGULL-BOT-AUTH v1 project=<projectId> bot=<no> agentName=<agentName> agentSessionId=<sessionId> ts=0 sig=<hex>]
 ```
 
-- 负载：`<projectId>|<botNo>|<agentName>|<sessionId>|<ts>`（项目/会话 id 与 agent 名均可为空；全局 bot `project=` 空）。
+- 负载：`<projectId>|<botNo>|<agentName>|<sessionId>|<ts>`（项目 id 与 agent 名可为空；`sessionId` 必填；全局 bot `project=` 空）。
 - 签名：`sig = HMAC-SHA256(key, payload)`，小写 hex（64 字符）。
   - 项目 bot：`key = project.botAuthKey`（来自 `.seagull/project.json`）。
   - 全局 bot：`key = "sk-proj-" + "0"*64`。
-- `ts`：`UnixMilli`；验签窗口 TTL 24h + 时钟容忍 ±5min。
+- `ts`：固定 `0`（不写时间），同一会话重复生成得到同一个 marker；校验端把 `ts=0` 视为无时间戳（不过期），旧版带真实时间戳的 marker 仍按 TTL 24h + 时钟容忍 ±5min 校验。
 - 解析正则（relay 侧）：`\[SEAGULL-BOT-AUTH v1 project=([^\s\]]*) bot=([^\s\]]+) agentName=([^\s\]]*) agentSessionId=([^\s\]]*) ts=(\d+) sig=([0-9a-fA-F]{64})\]`。
 
 对应类型 `ProjectTokenClaim = { projectId, botNo, agentName, sessionId, ts, sig, raw }`（`raw` 为整行 marker，作为 token 登记键）。
@@ -160,7 +160,7 @@ ToolExecutionService（工具实现，无感知 botSessionAuth）
 | 项 | 值 |
 |----|----|
 | 登记/auth/info TTL | 24h（`DEFAULT_SESSION_AUTH_TTL_MS`） |
-| token 生命周期 | 24h + skew 5min |
+| token 生命周期 | `ts=0` 不过期；旧版真实时间戳按 24h + skew 5min |
 | marker 扫描窗口 | 前 30 条消息文本（`projectTokenScanMessages`） |
 | 项目 bot 宽限请求 | 7 次（`projectTokenGraceRequests`，内存态，不落盘） |
 | auth 表上限 | 2000（FIFO 淘汰最旧） |
@@ -254,7 +254,7 @@ Rock 派发（rock-tasks）
 
 ### 7.1 marker 契约
 
-见 §4.1。`sig = HMAC-SHA256(key, "<projectId>|<botNo>|<agentName>|<sessionId>|<ts>")`；`--agent-name` / `--session-id` 缺省空字符串。
+见 §4.1。`sig = HMAC-SHA256(key, "<projectId>|<botNo>|<agentName>|<sessionId>|0")`；`--session-id` 必填，`--agent-name` 缺省空字符串。
 
 ### 7.2 relay MCP 注册工具 `seagull_register_bot_session`
 
