@@ -10,6 +10,7 @@ import { agentService } from '../services/agentService';
 import { Input, Select, Button, Badge, BadgeVariant } from '../components/ui';
 import { SearchableSelect, SearchableOption } from '../components/ui/SearchableSelect';
 import { getToolKey } from '../components/agents/tool-utils';
+import { queryKeys } from '../lib/queryKeys';
 
 const DEFAULT_PAGE_SIZE = 20;
 
@@ -61,10 +62,10 @@ const ToolCallLogs: React.FC = () => {
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { data: agents = [] } = useQuery(['tool-call-logs-options', 'agents'], () =>
+  const { data: agents = [] } = useQuery(queryKeys.agents.all, () =>
     agentService.getAgents(),
   );
-  const { data: tools = [] } = useQuery(['tool-call-logs-options', 'tools'], () =>
+  const { data: tools = [] } = useQuery(queryKeys.tools.registry, () =>
     toolService.getToolRegistry(),
   );
 
@@ -99,7 +100,7 @@ const ToolCallLogs: React.FC = () => {
 
   const query: ToolExecutionPageQuery = { ...filters };
   const { data, isLoading, isFetching, refetch, error } = useQuery(
-    ['tool-executions-page', query],
+    queryKeys.logs.toolExecutions(query),
     () => toolService.getToolExecutionsPage(query),
     { keepPreviousData: true },
   );

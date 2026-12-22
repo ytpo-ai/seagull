@@ -14,6 +14,7 @@ import {
 
 import { ApiKey } from '../services/apiKeyService';
 import { confirmDialog } from '../stores/confirmStore';
+import { queryKeys, invalidate } from '../lib/queryKeys';
 
 const PROVIDERS = [
   { id: 'openai', name: 'OpenAI', color: '#10a37f', category: 'LLM' },
@@ -37,13 +38,12 @@ const ApiKeys: React.FC = () => {
   const [selectedProvider, setSelectedProvider] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<'LLM' | 'OTHER' | 'all'>('all');
 
-  const { data: apiKeys, isLoading } = useQuery('api-keys', () => apiKeyService.getAllApiKeys());
-  const { data: stats } = useQuery('api-key-stats', () => apiKeyService.getApiKeyStats());
+  const { data: apiKeys, isLoading } = useQuery(queryKeys.apiKeys.all, () => apiKeyService.getAllApiKeys());
+  const { data: stats } = useQuery(queryKeys.apiKeys.stats, () => apiKeyService.getApiKeyStats());
 
   const createMutation = useMutation(apiKeyService.createApiKey, {
     onSuccess: () => {
-      queryClient.invalidateQueries('api-keys');
-      queryClient.invalidateQueries('api-key-stats');
+      void invalidate.apiKeys(queryClient);
       setIsModalOpen(false);
     }
   });
@@ -52,7 +52,7 @@ const ApiKeys: React.FC = () => {
     ({ id, data }: { id: string; data: Partial<ApiKey> }) => apiKeyService.updateApiKey(id, data),
     {
       onSuccess: () => {
-        queryClient.invalidateQueries('api-keys');
+        void invalidate.apiKeys(queryClient);
         setIsModalOpen(false);
         setEditingKey(null);
       }
@@ -61,8 +61,7 @@ const ApiKeys: React.FC = () => {
 
   const deleteMutation = useMutation(apiKeyService.deleteApiKey, {
     onSuccess: () => {
-      queryClient.invalidateQueries('api-keys');
-      queryClient.invalidateQueries('api-key-stats');
+      void invalidate.apiKeys(queryClient);
     }
   });
 

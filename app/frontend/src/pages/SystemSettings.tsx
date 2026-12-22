@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from 'react-query';
 import { systemSettingService } from '../services/systemSettingService';
 import { ShieldCheckIcon, InformationCircleIcon } from '@heroicons/react/24/outline';
+import { queryKeys, invalidate } from '../lib/queryKeys';
 
 const SystemSettings: React.FC = () => {
   const queryClient = useQueryClient();
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const { data, isLoading } = useQuery('system-settings', () =>
+  const { data, isLoading } = useQuery(queryKeys.settings.system, () =>
     systemSettingService.getSystemSettings(),
   );
 
@@ -18,7 +19,7 @@ const SystemSettings: React.FC = () => {
       onSuccess: () => {
         setError('');
         setSuccess('设置已保存');
-        queryClient.invalidateQueries('system-settings');
+        void invalidate.settings(queryClient);
       },
       onError: (err: any) => {
         setError(err?.response?.data?.message || '保存失败，请稍后重试');

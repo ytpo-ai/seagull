@@ -12,6 +12,7 @@ import projectService from '../../services/projectService';
 import type { AgentTier } from '../../services/agentService';
 import { useAgentFormSync } from './hooks/useAgentFormSync';
 import { useAgentToolFilter } from './hooks/useAgentToolFilter';
+import { queryKeys } from '../../lib/queryKeys';
 import { ImportAgentPanel } from './ImportAgentPanel';
 import type { CreateAgentModalProps } from './types';
 import type { AIModel, Project } from '../../types';
@@ -76,9 +77,9 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
     projectId: '',
   });
 
-  const { data: apiKeys = [] } = useQuery<ApiKey[]>('api-keys', () => apiKeyService.getAllApiKeys());
-  const { data: activeProviders = [] } = useQuery('providers-active', providerService.listActive);
-  const { data: projects = [] } = useQuery<Project[]>('projects', projectService.getProjects);
+  const { data: apiKeys = [] } = useQuery<ApiKey[]>(queryKeys.apiKeys.all, () => apiKeyService.getAllApiKeys());
+  const { data: activeProviders = [] } = useQuery(queryKeys.providers.active, providerService.listActive);
+  const { data: projects = [] } = useQuery<Project[]>(queryKeys.projects.all, projectService.getProjects);
   const selectedProvider = activeProviders.find((p) => p.id === formData.providerId);
 
   // 模型 id → 内部渠道名（Provider 名称）映射，用于模型选项「内部渠道」展示（REQ-0201）。

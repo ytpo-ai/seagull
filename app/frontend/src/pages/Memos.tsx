@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from 'react-query';
 import { BeakerIcon, EyeIcon, PaperAirplaneIcon, XMarkIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { agentService } from '../services/agentService';
 import { memoService } from '../services/memoService';
+import { queryKeys, invalidate } from '../lib/queryKeys';
 import { AgentMemo } from '../types';
 
 const memoTypeOptions: Array<AgentMemo['memoType']> = ['knowledge', 'standard'];
@@ -34,10 +35,10 @@ const Memos: React.FC = () => {
   const [testMessages, setTestMessages] = useState<TestMessage[]>([]);
   const [selectedMemo, setSelectedMemo] = useState<AgentMemo | null>(null);
 
-  const { data: agents = [] } = useQuery('agents', () => agentService.getAgents());
+  const { data: agents = [] } = useQuery(queryKeys.agents.all, () => agentService.getAgents());
 
   const { data: memoPaged, isLoading } = useQuery(
-    ['memos', agentId, memoType, memoKind, search],
+    queryKeys.memos.paged([agentId, memoType, memoKind, search]),
     () =>
       memoService.getMemos({
         agentId: agentId || undefined,
@@ -51,7 +52,7 @@ const Memos: React.FC = () => {
   );
 
   const monitorMemosQuery = useQuery(
-    ['memo-monitor-docs', testAgentId],
+    queryKeys.memos.monitorDocs(testAgentId),
     () => memoService.getMemos({ agentId: testAgentId || undefined, page: 1, pageSize: 20 }),
     {
       enabled: drawerOpen && !!testAgentId,
@@ -60,7 +61,7 @@ const Memos: React.FC = () => {
   );
 
   const aggregationStatusQuery = useQuery(
-    ['memo-aggregation-status', testAgentId],
+    queryKeys.memos.aggregationStatus(testAgentId),
     () => memoService.getAggregationStatus(testAgentId || undefined),
     {
       enabled: drawerOpen,
@@ -92,31 +93,26 @@ const Memos: React.FC = () => {
             createdAt: new Date().toISOString(),
           },
         ]);
-        queryClient.invalidateQueries('memos');
-        queryClient.invalidateQueries('memo-monitor-docs');
+        void invalidate.memos(queryClient);
       },
     },
   );
 
   const flushMutation = useMutation((id?: string) => memoService.flushEvents(id), {
     onSuccess: () => {
-      queryClient.invalidateQueries('memos');
-      queryClient.invalidateQueries('memo-monitor-docs');
-      queryClient.invalidateQueries('memo-aggregation-status');
+      void invalidate.memos(queryClient);
     },
   });
 
   const aggregateIdentityMutation = useMutation((agentId: string) => memoService.aggregateIdentity(agentId), {
     onSuccess: () => {
-      queryClient.invalidateQueries('memos');
-      queryClient.invalidateQueries('memo-monitor-docs');
+      void invalidate.memos(queryClient);
     },
   });
 
   const aggregateEvaluationMutation = useMutation((agentId: string) => memoService.aggregateEvaluation(agentId), {
     onSuccess: () => {
-      queryClient.invalidateQueries('memos');
-      queryClient.invalidateQueries('memo-monitor-docs');
+      void invalidate.memos(queryClient);
     },
   });
 

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from 'react-query';
 import { toolService, ToolExecutionSummary } from '../services/toolService';
 import { agentService } from '../services/agentService';
+import { queryKeys, invalidate } from '../lib/queryKeys';
 import {
   NAMESPACE_OPTIONS,
   getNamespaceLabel,
@@ -98,12 +99,12 @@ const Tools: React.FC = () => {
   const [searchKeyword, setSearchKeyword] = useState('');
   const [copyFeedback, setCopyFeedback] = useState<{ toolId: string; ok: boolean } | null>(null);
 
-  const { data: tools, isLoading, refetch: refetchTools } = useQuery(['tool-registry'], () => toolService.getToolRegistry());
+  const { data: tools, isLoading, refetch: refetchTools } = useQuery(queryKeys.tools.registry, () => toolService.getToolRegistry());
   const { data: summary, refetch: refetchSummary } = useQuery<ToolExecutionSummary>(
-    'tool-execution-summary',
+    queryKeys.tools.execSummary,
     toolService.getToolExecutionSummary,
   );
-  const { data: agents } = useQuery('agents', () => agentService.getAgents());
+  const { data: agents } = useQuery(queryKeys.agents.all, () => agentService.getAgents());
 
   useEffect(() => {
     if (activeTab === 'tools') {
@@ -116,8 +117,7 @@ const Tools: React.FC = () => {
     ({ toolId, updates }: { toolId: string; updates: Partial<Tool> }) => toolService.updateTool(toolId, updates),
     {
       onSuccess: () => {
-        queryClient.invalidateQueries(['tool-registry']);
-        queryClient.invalidateQueries('tool-execution-summary');
+        void invalidate.tools(queryClient);
         setActiveTool(null);
       },
     },
@@ -475,7 +475,7 @@ const ToolActionDrawer: React.FC<{
 }> = ({ tool, agents, tab, onTabChange, onClose, onSave, isSaving, saveError }) => {
   const toolKey = getToolKey(tool);
   const { data: toolDetail } = useQuery(
-    ['tool-detail', toolKey],
+    queryKeys.tools.detail(toolKey),
     () => toolService.getTool(toolKey),
     {
       enabled: Boolean(toolKey),

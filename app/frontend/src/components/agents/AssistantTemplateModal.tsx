@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from 'react-query';
 import { Modal, Button } from '../ui';
 import { agentService } from '../../services/agentService';
+import { queryKeys, invalidate } from '../../lib/queryKeys';
 import { useToast } from '../../hooks/useToast';
 import { POSITION_OPTIONS } from './constants';
 import type { Agent } from '../../types';
@@ -36,7 +37,7 @@ export const AssistantTemplateModal: React.FC<AssistantTemplateModalProps> = ({
     setCurrentPosition(agent.assistantTemplatePosition);
   }, [agent.id, agent.assistantTemplateScope, agent.assistantTemplatePosition]);
 
-  const { data: occupancy, isLoading } = useQuery('assistant-templates', agentService.listAssistantTemplates);
+  const { data: occupancy, isLoading } = useQuery(queryKeys.employees.assistantTemplates, agentService.listAssistantTemplates);
 
   const setMutation = useMutation(
     ({ scope, position }: { scope: 'global' | 'position'; position?: string }) =>
@@ -46,7 +47,7 @@ export const AssistantTemplateModal: React.FC<AssistantTemplateModalProps> = ({
         showToast('success', '助理模版设置成功');
         setCurrentScope(variables.scope);
         setCurrentPosition(variables.scope === 'position' ? variables.position : undefined);
-        queryClient.invalidateQueries('assistant-templates');
+        void invalidate.employees(queryClient);
         onChanged();
       },
       onError: (error) => showToast('error', getErrorMessage(error, '设置模版失败')),
@@ -58,7 +59,7 @@ export const AssistantTemplateModal: React.FC<AssistantTemplateModalProps> = ({
       showToast('success', '已解绑模版');
       setCurrentScope(undefined);
       setCurrentPosition(undefined);
-      queryClient.invalidateQueries('assistant-templates');
+      void invalidate.employees(queryClient);
       onChanged();
     },
     onError: (error) => showToast('error', getErrorMessage(error, '解绑模版失败')),

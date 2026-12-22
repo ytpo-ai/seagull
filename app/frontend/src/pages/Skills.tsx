@@ -15,6 +15,7 @@ import { skillService, SkillDocChange, SkillPagedResponse } from '../services/sk
 import { agentService } from '../services/agentService';
 import { promptRegistryService } from '../services/promptRegistryService';
 import projectService from '../services/projectService';
+import { queryKeys, invalidate } from '../lib/queryKeys';
 import { Project, Skill } from '../types';
 import { Button } from '../components/ui/Button';
 import { Badge, BadgeVariant } from '../components/ui/Badge';
@@ -540,10 +541,10 @@ const Skills: React.FC = () => {
     return { field, order };
   }, [sortValue]);
 
-  const { data: agents = [] } = useQuery('agents', () => agentService.getAgents());
-  const { data: roles = [] } = useQuery('agent-roles', () => agentService.getRoles('all'));
-  const { data: projects = [] } = useQuery('projects', () => projectService.getProjects());
-  const { data: allSkillAgents = {} } = useQuery('all-skill-agents', () => skillService.getAllSkillAgents());
+  const { data: agents = [] } = useQuery(queryKeys.agents.all, () => agentService.getAgents());
+  const { data: roles = [] } = useQuery(queryKeys.roles.all, () => agentService.getRoles('all'));
+  const { data: projects = [] } = useQuery(queryKeys.projects.all, () => projectService.getProjects());
+  const { data: allSkillAgents = {} } = useQuery(queryKeys.skills.allAgents, () => skillService.getAllSkillAgents());
 
   const roleNameMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -555,7 +556,7 @@ const Skills: React.FC = () => {
   }, [roles]);
 
   const { data: skillsPagedRaw, isLoading: skillsLoading, isError: skillsError, error: skillsErrorDetail, refetch: refetchSkills } = useQuery(
-    ['skills-paged', statusFilter, projectFilter, debouncedSearchKeyword, currentPage, pageSize, sort.field, sort.order],
+    queryKeys.skills.paged([statusFilter, projectFilter, debouncedSearchKeyword, currentPage, pageSize, sort.field, sort.order]),
     () => skillService.getSkillsPaged({
       status: statusFilter || undefined,
       projectId: projectFilter || undefined,
@@ -581,9 +582,9 @@ const Skills: React.FC = () => {
   const hasActiveSkillFilters = Boolean(statusFilter || projectFilter || searchKeyword.trim());
 
   const { data: activeSkillDetail, isFetching: activeSkillLoading } = useQuery(
-    ['skill-detail', activeSkillId],
+    queryKeys.skills.detail(activeSkillId),
     () => skillService.getSkillById(activeSkillId as string, { includeContent: true, includeMetadata: true }),
-    { enabled: !!activeSkillId },
+    { enabled: !!activeSkillId, staleTime: 0, refetchOnMount: 'always' },
   );
 
   useEffect(() => {
@@ -612,8 +613,7 @@ const Skills: React.FC = () => {
 
   const createSkillMutation = useMutation(skillService.createSkill, {
     onSuccess: () => {
-      queryClient.invalidateQueries('skills-paged');
-      queryClient.invalidateQueries('skills-all');
+      void invalidate.skills(queryClient);
       setIsCreateOpen(false);
       showToast('success', 'Skill 创建成功');
     },
@@ -627,31 +627,29 @@ const Skills: React.FC = () => {
     ({ id, updates }: { id: string; updates: Partial<Skill> }) => skillService.updateSkill(id, updates),
     {
       onMutate: async ({ id, updates }) => {
-        await queryClient.cancelQueries('skills-paged');
-        await queryClient.cancelQueries(['skill-detail', id]);
-        const pagedSnapshots = queryClient.getQueriesData<any>('skills-paged');
-        const detailSnapshot = queryClient.getQueryData<Skill>(['skill-detail', id]);
+        await queryClient.cancelQueries(queryKeys.skills.pagedBase);
+        await queryClient.cancelQueries(queryKeys.skills.detail(id));
+        const pagedSnapshots = queryClient.getQueriesData<any>(queryKeys.skills.pagedBase);
+        const detailSnapshot = queryClient.getQueryData<Skill>(queryKeys.skills.detail(id));
         pagedSnapshots.forEach(([queryKey, cached]) => {
           queryClient.setQueryData(queryKey, patchSkillInCache(cached, id, updates));
         });
-        queryClient.setQueryData(['skill-detail', id], detailSnapshot ? { ...detailSnapshot, ...updates } : detailSnapshot);
+        queryClient.setQueryData(queryKeys.skills.detail(id), detailSnapshot ? { ...detailSnapshot, ...updates } : detailSnapshot);
         return { pagedSnapshots, detailSnapshot };
       },
       onError: (_error, _variables, context) => {
         context?.pagedSnapshots.forEach(([queryKey, snapshot]: [any, any]) => queryClient.setQueryData(queryKey, snapshot));
-        queryClient.setQueryData(['skill-detail', _variables.id], context?.detailSnapshot);
+        queryClient.setQueryData(queryKeys.skills.detail(_variables.id), context?.detailSnapshot);
       },
-      onSettled: (_result, _error, variables) => {
-        queryClient.invalidateQueries('skills-paged');
-        queryClient.invalidateQueries(['skill-detail', variables.id]);
+      onSettled: () => {
+        void invalidate.skills(queryClient);
       },
     },
   );
 
   const deleteSkillMutation = useMutation(skillService.deleteSkill, {
     onSuccess: () => {
-      queryClient.invalidateQueries('skills-paged');
-      queryClient.invalidateQueries('skills-all');
+      void invalidate.skills(queryClient);
       if (activeSkillId) setActiveSkillId(null);
       showToast('success', 'Skill 已删除');
     },
@@ -666,8 +664,7 @@ const Skills: React.FC = () => {
       skillService.assignSkillToAgent({ agentId, skillId, enabled }),
     {
       onSuccess: (_result, variables) => {
-        queryClient.invalidateQueries('all-skill-agents');
-        queryClient.invalidateQueries(['skill-detail', variables.skillId]);
+        void invalidate.skills(queryClient);
         showToast('success', variables.enabled ? '已绑定' : '已解绑');
       },
       onError: (error) => {
@@ -679,6 +676,7 @@ const Skills: React.FC = () => {
 
   const detectChangesMutation = useMutation(skillService.detectDocChanges, {
     onSuccess: (result) => {
+      void invalidate.skills(queryClient);
       if (!result.changes.length) {
         showToast('success', 'seed skills 已是最新');
         return;
@@ -695,9 +693,7 @@ const Skills: React.FC = () => {
   const syncDocsMutation = useMutation((slugs: string[]) => skillService.syncDocs(slugs), {
     onSuccess: (result) => {
       showToast('success', `同步完成：新增 ${result.inserted}，更新 ${result.updated}，跳过 ${result.skipped}，失败 ${result.failed}`);
-      queryClient.invalidateQueries('skills-paged');
-      queryClient.invalidateQueries('skills-all');
-      queryClient.invalidateQueries('all-skill-agents');
+      void invalidate.skills(queryClient);
       setPendingChanges(null);
       setSelectedChangeSlugs([]);
     },
@@ -711,8 +707,7 @@ const Skills: React.FC = () => {
     ({ skillId, action }: { skillId: string; action: 'promote' | 'reject' }) => skillService.reviewSkill(skillId, action),
     {
       onSuccess: (_result, variables) => {
-        queryClient.invalidateQueries('skills-paged');
-        queryClient.invalidateQueries(['skill-detail', variables.skillId]);
+        void invalidate.skills(queryClient);
         showToast('success', variables.action === 'promote' ? '已审核通过' : '已驳回');
         setLifecycleAction(null);
       },
@@ -727,9 +722,8 @@ const Skills: React.FC = () => {
   const deprecateSkillMutation = useMutation(
     (skillId: string) => skillService.deprecateSkill(skillId),
     {
-      onSuccess: (_result, skillId) => {
-        queryClient.invalidateQueries('skills-paged');
-        queryClient.invalidateQueries(['skill-detail', skillId]);
+      onSuccess: () => {
+        void invalidate.skills(queryClient);
         showToast('success', '已弃用');
         setLifecycleAction(null);
       },
@@ -1441,7 +1435,7 @@ const SkillCreateWizard: React.FC<{
   const [selectedScene, setSelectedScene] = useState('');
   const [selectedRole, setSelectedRole] = useState('');
 
-  const { data: promptFilters } = useQuery('prompt-template-filters', () => promptRegistryService.listTemplateFilters(), { staleTime: 60_000, enabled: open });
+  const { data: promptFilters } = useQuery(queryKeys.prompts.filters, () => promptRegistryService.listTemplateFilters(), { staleTime: 60_000, enabled: open });
 
   useEffect(() => {
     if (!open) return;

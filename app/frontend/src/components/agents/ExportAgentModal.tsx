@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { useQuery } from 'react-query';
+import { queryKeys } from '../../lib/queryKeys';
 import { ArrowDownTrayIcon, ClipboardDocumentIcon } from '@heroicons/react/24/outline';
 import { Modal } from '../ui';
 import { useToast } from '../../hooks/useToast';
@@ -23,7 +24,7 @@ export const ExportAgentModal: React.FC<ExportAgentModalProps> = ({ agent, onClo
   const { toast, showToast, clearToast } = useToast();
   // 导出时把 skill id 换成 slug，便于在目标环境中重新匹配技能。
   const { data: skills = [], isLoading: isLoadingSkills } = useQuery<Skill[]>(
-    'skills-all',
+    queryKeys.skills.all,
     () => skillService.getSkills(),
   );
   const skillSlugMap = useMemo(() => {

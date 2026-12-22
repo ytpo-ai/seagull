@@ -18,6 +18,7 @@ import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Select';
 import Toast from '../components/Toast';
 import { useToast } from '../hooks/useToast';
+import { queryKeys } from '../lib/queryKeys';
 
 type StatusFilter = 'all' | 'active' | 'inactive';
 type SortOrder = 'desc' | 'asc';
@@ -31,10 +32,10 @@ const ProjectList: React.FC = () => {
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
 
   const { data: projects, isLoading, error, refetch } = useQuery(
-    'projects',
+    queryKeys.projects.all,
     () => projectService.getProjects(),
   );
-  const { data: currentUser } = useQuery('current-user', () => authService.getCurrentUser());
+  const { data: currentUser } = useQuery(queryKeys.auth.currentUser, () => authService.getCurrentUser());
 
   const handleExternalLinkClick = (e: React.MouseEvent, externalLink: string) => {
     e.stopPropagation();

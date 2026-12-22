@@ -13,6 +13,7 @@ import type { AIModel, Project, PromptTemplateRef, Skill } from '../../types';
 import { Sheet, ConfirmDialog } from '../ui';
 import { useToast } from '../../hooks/useToast';
 import Toast from '../Toast';
+import { queryKeys } from '../../lib/queryKeys';
 import { ModelTestPanel } from './ModelTestPanel';
 import { useAgentFormSync } from './hooks/useAgentFormSync';
 import { useAgentToolFilter } from './hooks/useAgentToolFilter';
@@ -83,10 +84,10 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
   const [showPromptPicker, setShowPromptPicker] = useState(false);
 
-  const { data: apiKeys = [] } = useQuery<ApiKey[]>('api-keys', () => apiKeyService.getAllApiKeys());
-  const { data: activeProviders = [] } = useQuery('providers-active', providerService.listActive);
-  const { data: skills = [] } = useQuery<Skill[]>('skills-active', () => skillService.getSkills({ status: 'active' }));
-  const { data: projects = [] } = useQuery<Project[]>('projects', projectService.getProjects);
+  const { data: apiKeys = [] } = useQuery<ApiKey[]>(queryKeys.apiKeys.all, () => apiKeyService.getAllApiKeys());
+  const { data: activeProviders = [] } = useQuery(queryKeys.providers.active, providerService.listActive);
+  const { data: skills = [] } = useQuery<Skill[]>(queryKeys.skills.active, () => skillService.getSkills({ status: 'active' }));
+  const { data: projects = [] } = useQuery<Project[]>(queryKeys.projects.all, projectService.getProjects);
   const projectNameMap = useMemo(() => {
     const map = new Map<string, string>();
     for (const project of projects) {

@@ -4,6 +4,7 @@ import { hrService, HRAgentRole } from '../services/hrService';
 import { agentService, AgentToolPermissionSet } from '../services/agentService';
 import type { AgentTier } from '../types';
 import { toolService } from '../services/toolService';
+import { queryKeys, invalidate } from '../lib/queryKeys';
 import ToolPermissionSetEditor, { ToolPermissionSetEditorData } from '../components/agents/ToolPermissionSetEditor';
 import { toast } from '../stores/toastStore';
 import { confirmDialog } from '../stores/confirmStore';
@@ -46,12 +47,12 @@ const HRManagement: React.FC = () => {
     tools: [],
   });
 
-  const { data: teamHealth } = useQuery('team-health', hrService.calculateTeamHealth);
-  const { data: lowPerformers } = useQuery('low-performers', hrService.identifyLowPerformers);
-  const { data: hiringRecommendations } = useQuery('hiring-recommendations', hrService.recommendHiring);
-  const { data: roles } = useQuery('hr-agent-roles', () => hrService.getRoles());
-  const { data: toolPermissionSets } = useQuery('agentToolPermissionSets', agentService.getToolPermissionSets);
-  const { data: availableTools } = useQuery(['tool-registry'], () => toolService.getToolRegistry(), {
+  const { data: teamHealth } = useQuery(queryKeys.hr.teamHealth, hrService.calculateTeamHealth);
+  const { data: lowPerformers } = useQuery(queryKeys.hr.lowPerformers, hrService.identifyLowPerformers);
+  const { data: hiringRecommendations } = useQuery(queryKeys.hr.hiringRecommendations, hrService.recommendHiring);
+  const { data: roles } = useQuery(queryKeys.roles.hr, () => hrService.getRoles());
+  const { data: toolPermissionSets } = useQuery(queryKeys.roles.toolPermissionSets, agentService.getToolPermissionSets);
+  const { data: availableTools } = useQuery(queryKeys.tools.registry, () => toolService.getToolRegistry(), {
     enabled: isRoleModalOpen,
   });
 
@@ -133,7 +134,7 @@ const HRManagement: React.FC = () => {
 
   const deleteRoleMutation = useMutation(hrService.deleteRole, {
     onSuccess: () => {
-      queryClient.invalidateQueries('hr-agent-roles');
+      void invalidate.roles(queryClient);
       if (editingRoleId) {
         resetRoleForm();
       }
@@ -172,10 +173,7 @@ const HRManagement: React.FC = () => {
         });
       }
 
-      await Promise.all([
-        queryClient.invalidateQueries('hr-agent-roles'),
-        queryClient.invalidateQueries('agentToolPermissionSets'),
-      ]);
+      await invalidate.roles(queryClient);
 
       resetRoleForm();
       setIsRoleModalOpen(false);

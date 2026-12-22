@@ -32,11 +32,11 @@
 
 ## 4. 执行步骤
 
-1. [ ] 新增 `src/lib/queryKeys.ts`：域分层查询 key 常量 + `invalidate.<domain>` 资源域失效工具（基于 react-query v3 前缀匹配：域前缀 = key 首段）。
-2. [ ] `src/App.tsx`：全局 `staleTime` 由 5 分钟收紧为 60 秒；详情/编辑类查询显式 `staleTime: 0`（`refetchOnMount: 'always'`）。
-3. [ ] 迁移各页 `useQuery` 到 `queryKeys` 常量（按 §5 映射表统一「同域同前缀」）。
-4. [ ] 迁移各页 `useMutation` 的失效调用到 `invalidate.<domain>` 工具，补齐已知缺失失效（A/B/C1-C10，见 §5）。
-5. [ ] 质量检查：`pnpm build`（tsc + vite build）通过；按验收清单手测关键链路无回归。
+1. [x] 新增 `src/lib/queryKeys.ts`：域分层查询 key 常量 + `invalidate.<domain>` 资源域失效工具（基于 react-query v3 前缀匹配：域前缀 = key 首段）。
+2. [x] `src/App.tsx`：全局 `staleTime` 由 5 分钟收紧为 60 秒；详情/编辑类查询显式 `staleTime: 0`（`refetchOnMount: 'always'`）。
+3. [x] 迁移各页 `useQuery` 到 `queryKeys` 常量（按 §5 映射表统一「同域同前缀」）。
+4. [x] 迁移各页 `useMutation` 的失效调用到 `invalidate.<domain>` 工具，补齐已知缺失失效（A/B/C1-C10，见 §5）。
+5. [x] 质量检查：`pnpm build`（tsc + vite build）通过；按验收清单手测关键链路无回归。
 
 ## 5. 文件级实施指导
 
@@ -163,7 +163,7 @@ export function invalidateApiKeys(qc) { qc.invalidateQueries('api-keys'); }
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0259 | 前端查询缓存失效统一治理（query key 常量 + 资源域失效 + staleTime 收紧 + 补齐缺失失效） | [链接](../requirement/REQ-0259_FRONTEND_QUERY_CACHE_INVALIDATION.md) | draft |
+| REQ-0259 | 前端查询缓存失效统一治理（query key 常量 + 资源域失效 + staleTime 收紧 + 补齐缺失失效） | [链接](../requirement/REQ-0259_FRONTEND_QUERY_CACHE_INVALIDATION.md) | done |
 
 ## 7. 关键影响点
 

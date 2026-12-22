@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
 import { modelService } from '../services/modelService';
 import { providerService } from '../services/providerService';
+import { queryKeys, invalidate } from '../lib/queryKeys';
 import { AIModel } from '../types';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { Sheet } from '../components/ui/Sheet';
@@ -152,13 +153,13 @@ const Models: React.FC = () => {
     return () => clearTimeout(t);
   }, [searchQuery]);
 
-  const { data: providerOptions = [] } = useQuery('model-providers', () => modelService.getModelProviders());
-  const { data: familyOptions = [] } = useQuery('model-families', modelService.getModelFamilies);
-  const { data: internalChannels = [] } = useQuery('internal-channels', providerService.list);
-  const { data: whitelistData = { providers: [] } } = useQuery('provider-whitelist', modelService.getProviderWhitelist);
+  const { data: providerOptions = [] } = useQuery(queryKeys.models.providers(), () => modelService.getModelProviders());
+  const { data: familyOptions = [] } = useQuery(queryKeys.models.families, modelService.getModelFamilies);
+  const { data: internalChannels = [] } = useQuery(queryKeys.providers.internalChannels, providerService.list);
+  const { data: whitelistData = { providers: [] } } = useQuery(queryKeys.models.whitelist, modelService.getProviderWhitelist);
 
   const { data: searchResult, isLoading, isFetching, refetch } = useQuery(
-    ['model-search', selectedProvider, familyFilter, internalChannelFilter, accessedOnly, whitelistOnly, debouncedSearch, sortKey, sortDir, page, pageSize],
+    queryKeys.models.search([selectedProvider, familyFilter, internalChannelFilter, accessedOnly, whitelistOnly, debouncedSearch, sortKey, sortDir, page, pageSize]),
     () =>
       modelService.searchModels({
         keyword: debouncedSearch || undefined,
@@ -209,19 +210,18 @@ const Models: React.FC = () => {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   const createModelMutation = useMutation(modelService.createModel, {
-    onSuccess: () => { queryClient.invalidateQueries('model-search'); setIsModalOpen(false); resetForm(); },
+    onSuccess: () => { void invalidate.models(queryClient); setIsModalOpen(false); resetForm(); },
   });
   const updateModelMutation = useMutation(
     ({ id, data }: { id: string; data: Partial<AIModel> }) => modelService.updateModel(id, data),
-    { onSuccess: () => { queryClient.invalidateQueries('model-search'); setIsModalOpen(false); setEditingModel(null); resetForm(); } },
+    { onSuccess: () => { void invalidate.models(queryClient); setIsModalOpen(false); setEditingModel(null); resetForm(); } },
   );
   const deleteModelMutation = useMutation(modelService.deleteModel, {
-    onSuccess: () => { queryClient.invalidateQueries('model-search'); },
+    onSuccess: () => { void invalidate.models(queryClient); },
   });
   const setWhitelistMutation = useMutation(modelService.setProviderWhitelist, {
     onSuccess: () => {
-      queryClient.invalidateQueries('provider-whitelist');
-      queryClient.invalidateQueries('model-search');
+      void invalidate.models(queryClient);
     },
   });
 

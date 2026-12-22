@@ -9,6 +9,7 @@ import {
   MemoDraft,
   standardMemoKinds,
 } from '../constants';
+import { invalidate } from '../../../lib/queryKeys';
 import { toast } from '../../../stores/toastStore';
 
 export const useMemoState = (agentId: string) => {
@@ -42,7 +43,7 @@ export const useMemoState = (agentId: string) => {
     (payload: Parameters<typeof memoService.createMemo>[0]) => memoService.createMemo(payload),
     {
       onSuccess: () => {
-        queryClient.invalidateQueries(AGENT_DETAIL_QUERY_KEYS.memosBase(agentId));
+        void invalidate.memos(queryClient);
         setMemoEditorOpen(false);
         setEditingMemo(null);
       },
@@ -53,7 +54,7 @@ export const useMemoState = (agentId: string) => {
     ({ memoId, payload }: { memoId: string; payload: Partial<AgentMemo> }) => memoService.updateMemo(memoId, payload),
     {
       onSuccess: () => {
-        queryClient.invalidateQueries(AGENT_DETAIL_QUERY_KEYS.memosBase(agentId));
+        void invalidate.memos(queryClient);
         setMemoEditorOpen(false);
         setEditingMemo(null);
       },
@@ -62,7 +63,7 @@ export const useMemoState = (agentId: string) => {
 
   const deleteMemoMutation = useMutation((memoId: string) => memoService.deleteMemo(memoId), {
     onSuccess: () => {
-      queryClient.invalidateQueries(AGENT_DETAIL_QUERY_KEYS.memosBase(agentId));
+      void invalidate.memos(queryClient);
     },
   });
 

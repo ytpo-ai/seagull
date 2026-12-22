@@ -1,5 +1,6 @@
 import { AgentActionLogItem } from '../../services/agentActionLogService';
 import { AgentMemo } from '../../types';
+import { queryKeys } from '../../lib/queryKeys';
 
 export const DEFAULT_MEMO_PAGE_SIZE = 30;
 export const DEFAULT_LOG_PAGE_SIZE = 20;
@@ -172,13 +173,16 @@ export const memoTypeOptions: Array<NonNullable<AgentMemo['memoType']>> = ['know
 export const todoStatusOptions: Array<NonNullable<AgentMemo['todoStatus']>> = ['pending', 'in_progress', 'completed', 'cancelled'];
 
 export const AGENT_DETAIL_QUERY_KEYS = {
-  detail: (agentId: string) => ['agent-detail', agentId] as const,
-  roles: ['agent-detail', 'roles'] as const,
-  memosBase: (agentId: string) => ['agent-memos', agentId] as const,
+  // detail 统一归入 agents 域（[:agents, 'detail', id]），invalidateAgents 一并覆盖；
+  // 保留该别名重导出，避免 agent-detail 内部引用大范围改动（PLAN-0305）。
+  detail: (agentId: string) => queryKeys.agents.detail(agentId),
+  roles: queryKeys.roles.all,
+  memosBase: (agentId: string) => queryKeys.memos.agentBase(agentId),
   memos: (agentId: string, memoSearch: string, memoPage: number, memoCategory: 'standard' | 'topic') =>
-    ['agent-memos', agentId, memoSearch, memoPage, memoCategory] as const,
-  logs: (agentId: string, filters: unknown) => ['agent-logs', agentId, filters] as const,
-  runtimeRun: (runId: string) => ['agent-runtime-run', runId] as const,
-  sessions: (agentId: string, keyword: string, page: number, source: string) => ['agent-runtime-sessions', agentId, keyword, page, source] as const,
-  sessionDetail: (sessionId: string) => ['agent-runtime-session-detail', sessionId] as const,
+    queryKeys.memos.agentDetail(agentId, memoSearch, memoPage, memoCategory),
+  logs: (agentId: string, filters: unknown) => queryKeys.agents.logs(agentId, filters),
+  runtimeRun: (runId: string) => queryKeys.agents.runtimeRun(runId),
+  sessions: (agentId: string, keyword: string, page: number, source: string) =>
+    queryKeys.agents.sessions(agentId, keyword, page, source),
+  sessionDetail: (sessionId: string) => queryKeys.agents.sessionDetail(sessionId),
 };

@@ -19,6 +19,7 @@ import {
   PowerIcon,
 } from '@heroicons/react/24/outline';
 import { providerService } from '../services/providerService';
+import { queryKeys, invalidate } from '../lib/queryKeys';
 import { modelService } from '../services/modelService';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { Provider, ProviderType, OfficialPreset, TestProviderResult, WireProtocol } from '../types';
@@ -79,11 +80,11 @@ const Providers: React.FC = () => {
   const [deleteTarget, setDeleteTarget] = useState<Provider | null>(null);
 
   // 全量列表（仅用于统计卡片；渠道为配置类实体、数量少）
-  const { data: allProviders = [] } = useQuery('providers', providerService.list);
-  const { data: presets = [] } = useQuery('provider-presets', providerService.getPresets);
+  const { data: allProviders = [] } = useQuery(queryKeys.providers.all, providerService.list);
+  const { data: presets = [] } = useQuery(queryKeys.providers.presets, providerService.getPresets);
 
   const pagedQuery = useQuery(
-    ['providers-paged', statusFilter, debouncedSearch, sort, order, page, pageSize],
+    queryKeys.providers.paged([statusFilter, debouncedSearch, sort, order, page, pageSize]),
     () => providerService.listPaged({
       status: statusFilter || undefined,
       search: debouncedSearch || undefined,
@@ -109,10 +110,8 @@ const Providers: React.FC = () => {
     setPage(1);
   }, [statusFilter, debouncedSearch, pageSize]);
 
-  const invalidate = () => {
-    queryClient.invalidateQueries('providers');
-    queryClient.invalidateQueries('providers-paged');
-    queryClient.invalidateQueries('provider-presets');
+  const invalidateProviderQueries = () => {
+    void invalidate.providers(queryClient);
   };
 
   const toggleMutation = useMutation(
@@ -120,7 +119,7 @@ const Providers: React.FC = () => {
       status === 'active' ? providerService.enable(id) : providerService.disable(id),
     {
       onSuccess: (_data, variables) => {
-        invalidate();
+        invalidateProviderQueries();
         showToast('success', variables.status === 'active' ? '渠道已启用' : '渠道已禁用');
       },
       onError: (error) => {
@@ -131,7 +130,7 @@ const Providers: React.FC = () => {
 
   const deleteMutation = useMutation(providerService.remove, {
     onSuccess: () => {
-      invalidate();
+      invalidateProviderQueries();
       setDeleteTarget(null);
       setEditingProvider(null);
       showToast('success', '渠道已删除');
@@ -144,7 +143,7 @@ const Providers: React.FC = () => {
   const activeCount = allProviders.filter((p) => p.status === 'active').length;
   // 与模型管理页「共 N 个模型」同口径：已接入（有 Key 渠道 supportedModels 去重）模型数
   const { data: accessedModelCount = 0 } = useQuery(
-    'accessed-model-count',
+    queryKeys.models.accessedCount,
     () => modelService.searchModels({ accessed: true, page: 1, pageSize: 1 }).then((r) => r.total),
   );
 
@@ -426,7 +425,7 @@ const Providers: React.FC = () => {
           onClose={() => setIsCreateOpen(false)}
           onCreated={() => {
             setIsCreateOpen(false);
-            invalidate();
+            invalidateProviderQueries();
           }}
         />
       )}
@@ -439,11 +438,11 @@ const Providers: React.FC = () => {
           onClose={() => setEditingProvider(null)}
           onSaved={() => {
             setEditingProvider(null);
-            invalidate();
+            invalidateProviderQueries();
           }}
           onUnbound={() => {
             setEditingProvider((prev) => (prev ? { ...prev, presetKey: undefined } : prev));
-            invalidate();
+            invalidateProviderQueries();
           }}
           onRequestDelete={() => setDeleteTarget(editingProvider)}
         />
@@ -505,13 +504,13 @@ const ModelMultiSelect: React.FC<{
   }, [searchInput]);
 
   const { data: providerOptions = [] } = useQuery(
-    ['model-providers', familyFilter],
+    queryKeys.models.providers(familyFilter),
     () => modelService.getModelProviders(familyFilter === 'all' ? undefined : familyFilter),
   );
-  const { data: familyOptions = [] } = useQuery('model-families', modelService.getModelFamilies);
+  const { data: familyOptions = [] } = useQuery(queryKeys.models.families, modelService.getModelFamilies);
 
   const { data: selectedModels = [] } = useQuery(
-    ['models-by-ids', selectedIds],
+    queryKeys.models.byIds(selectedIds),
     () => modelService.getModelsByIds(selectedIds),
     { enabled: selectedIds.length > 0 },
   );
@@ -536,7 +535,7 @@ const ModelMultiSelect: React.FC<{
 
   const pageSize = 20;
   const { data: searchResult, isFetching } = useQuery(
-    ['model-search', familyFilter, providerFilter, debouncedSearch, page],
+    queryKeys.models.search([familyFilter, providerFilter, debouncedSearch, page]),
     () =>
       modelService.searchModels({
         keyword: debouncedSearch || undefined,
@@ -1056,7 +1055,7 @@ const ProviderEditDrawer: React.FC<{
 
   // 解析已选模型名称（用于连通性测试下拉回显）
   const { data: testModels = [] } = useQuery(
-    ['models-by-ids', supportedModels],
+    queryKeys.models.byIds(supportedModels),
     () => modelService.getModelsByIds(supportedModels),
     { enabled: supportedModels.length > 0 },
   );

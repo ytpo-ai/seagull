@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from 'react-query';
 import { ArrowRightIcon, CheckCircleIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { agentService, AgentHandoverReason } from '../../services/agentService';
+import { queryKeys, invalidate } from '../../lib/queryKeys';
 
 interface HandoverTabProps {
   agentId: string;
@@ -28,11 +29,11 @@ export const HandoverTab: React.FC<HandoverTabProps> = ({ agentId, lifecycleStat
   const [toAgentId, setToAgentId] = useState('');
   const [reason, setReason] = useState<AgentHandoverReason>('role-change');
 
-  const { data: allAgents = [] } = useQuery(['agent-handover-candidates'], () => agentService.getAgents(), {
+  const { data: allAgents = [] } = useQuery(queryKeys.agents.handoverCandidates, () => agentService.getAgents(), {
     enabled: !!agentId,
   });
   const { data: handovers = [], isLoading } = useQuery(
-    ['agent-handovers', agentId],
+    queryKeys.agents.handovers(agentId),
     () => agentService.listAgentHandovers(agentId),
     { enabled: !!agentId },
   );
@@ -53,10 +54,7 @@ export const HandoverTab: React.FC<HandoverTabProps> = ({ agentId, lifecycleStat
     {
       onSuccess: () => {
         setToAgentId('');
-        queryClient.invalidateQueries(['agent-handovers', agentId]);
-        queryClient.invalidateQueries(['agent-detail', agentId]);
-        queryClient.invalidateQueries(['agents']);
-        queryClient.invalidateQueries(['agent-handover-candidates']);
+        void invalidate.agents(queryClient);
       },
     },
   );

@@ -6,6 +6,7 @@ import { agentService } from '../services/agentService';
 import type { AgentBusinessRole } from '../services/agentService';
 import { employeeService } from '../services/employeeService';
 import type { ProjectApiKey, CreateApiKeyResponse, Agent } from '../types';
+import { queryKeys, invalidate } from '../lib/queryKeys';
 import {
   ArrowLeftIcon,
   ArrowTopRightOnSquareIcon,
@@ -53,34 +54,34 @@ const ProjectDetail: React.FC = () => {
     isLoading,
     error: projectError,
     refetch: refetchProject,
-  } = useQuery(['project', id], () => projectService.getProject(id!), { enabled: !!id });
+  } = useQuery(queryKeys.projects.detail(id), () => projectService.getProject(id!), { enabled: !!id });
 
   const { data: apiKeys, isLoading: loadingApiKeys } = useQuery(
-    ['project-api-keys', id],
+    queryKeys.projects.apiKeys(id),
     () => projectService.getApiKeys(id!),
     { enabled: !!id },
   );
 
   const { data: projectAgents, isLoading: loadingAgents, refetch: refetchAgents } = useQuery(
-    ['project-agents', id],
+    queryKeys.projects.agents(id),
     () => projectService.getProjectAgents(id!),
     { enabled: !!id },
   );
 
   const { data: allAgents, isLoading: loadingAllAgents } = useQuery(
-    ['available-agents-for-project', id],
+    queryKeys.projects.availableAgents(id),
     () => agentService.getAgents(),
     { enabled: showAddAgent, refetchOnMount: true, staleTime: 0 },
   );
 
-  const { data: businessRoles } = useQuery('agentBusinessRoles', () => agentService.getRoles('all'));
+  const { data: businessRoles } = useQuery(queryKeys.roles.all, () => agentService.getRoles('all'));
 
-  const { data: employees = [] } = useQuery('employees-organization', () =>
+  const { data: employees = [] } = useQuery(queryKeys.employees.organization, () =>
     employeeService.getEmployees(),
   );
 
   const { data: members, refetch: refetchMembers } = useQuery(
-    ['project-members', id],
+    queryKeys.projects.members(id),
     () => projectService.listMembers(id!),
     { enabled: !!id },
   );
@@ -118,7 +119,7 @@ const ProjectDetail: React.FC = () => {
 
   const deleteMutation = useMutation((pid: string) => projectService.deleteProject(pid), {
     onSuccess: () => {
-      queryClient.invalidateQueries('projects');
+      void invalidate.projects(queryClient);
       showToast('success', '项目已删除');
       navigate('/projects');
     },
@@ -131,7 +132,7 @@ const ProjectDetail: React.FC = () => {
     () => projectService.createApiKey(id!, { name: newKeyName }),
     {
       onSuccess: (data: CreateApiKeyResponse) => {
-        queryClient.invalidateQueries(['project-api-keys', id]);
+        void invalidate.apiKeys(queryClient);
         setNewKeyRaw(data.rawKey);
       },
       onError: (err: any) => {
@@ -144,7 +145,7 @@ const ProjectDetail: React.FC = () => {
     (keyId: string) => projectService.revokeApiKey(id!, keyId),
     {
       onSuccess: () => {
-        queryClient.invalidateQueries(['project-api-keys', id]);
+        void invalidate.apiKeys(queryClient);
         setPendingRevokeKey(null);
         showToast('success', 'API Key 已撤销');
       },
@@ -200,7 +201,7 @@ const ProjectDetail: React.FC = () => {
     (employeeId: string) => projectService.addMember(id!, employeeId),
     {
       onSuccess: () => {
-        queryClient.invalidateQueries(['project', id]);
+        void invalidate.projects(queryClient);
         refetchMembers();
         setShowAddMember(false);
         setMemberSearch('');
@@ -216,7 +217,7 @@ const ProjectDetail: React.FC = () => {
     (employeeId: string) => projectService.removeMember(id!, employeeId),
     {
       onSuccess: () => {
-        queryClient.invalidateQueries(['project', id]);
+        void invalidate.projects(queryClient);
         refetchMembers();
         setPendingRemoveMember(null);
         showToast('success', '已移除项目成员');

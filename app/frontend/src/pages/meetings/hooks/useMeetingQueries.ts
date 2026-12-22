@@ -4,6 +4,7 @@ import { agentService } from '../../../services/agentService';
 import { authService } from '../../../services/authService';
 import { Employee, employeeService } from '../../../services/employeeService';
 import { Meeting, MeetingStatus, meetingService } from '../../../services/meetingService';
+import { queryKeys } from '../../../lib/queryKeys';
 
 type Params = {
   effectiveMeetingId: string | null;
@@ -58,13 +59,13 @@ const normalizeArrayPayload = <T>(payload: unknown): T[] => {
 };
 
 export const useMeetingQueries = ({ effectiveMeetingId, selectedMeeting }: Params) => {
-  const { data: currentUser } = useQuery('meeting-current-user', () => authService.getCurrentUser());
-  const { data: meetings, isLoading: meetingsLoading } = useQuery('meetings', () => meetingService.getAllMeetings(), {
+  const { data: currentUser } = useQuery(queryKeys.auth.currentUser, () => authService.getCurrentUser());
+  const { data: meetings, isLoading: meetingsLoading } = useQuery(queryKeys.meetings.all, () => meetingService.getAllMeetings(), {
     refetchOnMount: 'always',
   });
-  const { data: stats } = useQuery('meeting-stats', meetingService.getMeetingStats);
-  const { data: agents } = useQuery('agents', () => agentService.getAgents());
-  const { data: employees } = useQuery('employees', () => employeeService.getEmployees());
+  const { data: stats } = useQuery(queryKeys.meetings.stats, meetingService.getMeetingStats);
+  const { data: agents } = useQuery(queryKeys.agents.all, () => agentService.getAgents());
+  const { data: employees } = useQuery(queryKeys.employees.all, () => employeeService.getEmployees());
 
   const normalizedMeetings = useMemo(() => normalizeArrayPayload<Meeting>(meetings), [meetings]);
   const normalizedAgents = useMemo(() => agentService.normalizeAgentList(agents), [agents]);
@@ -87,14 +88,14 @@ export const useMeetingQueries = ({ effectiveMeetingId, selectedMeeting }: Param
     );
   }, [currentUser?.email, currentUser?.id, normalizedEmployees]);
 
-  const { data: targetMeeting } = useQuery(['meeting', effectiveMeetingId], () => meetingService.getMeeting(effectiveMeetingId as string), {
+  const { data: targetMeeting } = useQuery(queryKeys.meetings.detail(effectiveMeetingId), () => meetingService.getMeeting(effectiveMeetingId as string), {
     enabled: Boolean(effectiveMeetingId),
     staleTime: 0,
     retry: 1,
   });
 
   const { data: meetingAgentStates } = useQuery(
-    ['meeting-agent-states', selectedMeeting?.id],
+    queryKeys.meetings.agentStates(selectedMeeting?.id),
     () => meetingService.getMeetingAgentStates(selectedMeeting!.id),
     {
       enabled: Boolean(selectedMeeting?.id && selectedMeeting.status === MeetingStatus.ACTIVE),

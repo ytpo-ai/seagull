@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from 'react-query';
+import { queryKeys } from '../../lib/queryKeys';
 import { ChevronDownIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import type { Agent, Skill, Tool } from '../../types';
 import { skillService } from '../../services/skillService';
@@ -78,9 +79,9 @@ interface BasicInfoTabProps {
 export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({ agent, roleName, tierLabel, channelName, channelProtocols }) => {
   const [showPrompt, setShowPrompt] = useState(false);
 
-  const { data: tools = [] } = useQuery<Tool[]>('tools', toolService.getTools);
-  const { data: skills = [] } = useQuery<Skill[]>(['skills-all'], () => skillService.getSkills());
-  const { data: deprecatedModels = [] } = useQuery('deprecated-models', modelService.getDeprecatedModels, {
+  const { data: tools = [] } = useQuery<Tool[]>(queryKeys.tools.all, toolService.getTools);
+  const { data: skills = [] } = useQuery<Skill[]>(queryKeys.skills.all, () => skillService.getSkills());
+  const { data: deprecatedModels = [] } = useQuery(queryKeys.models.deprecated, modelService.getDeprecatedModels, {
     staleTime: 5 * 60 * 1000,
   });
 

@@ -10,9 +10,9 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | session-b6f22146-d246-447a-86b0-c5034f5626ee |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-22 |
-| 最后更新 | 2026-12-22 |
+| 最后更新 | 2026-12-23 |
 
 ## 2. 需求描述
 
@@ -26,12 +26,12 @@
 
 ### 2.3 验收条件
 
-- [ ] 新增 `src/lib/queryKeys.ts`，含域分层 key 常量与 `invalidate.<domain>` 工具；全仓库 `useQuery` 使用 queryKeys 常量，`useMutation` 失效统一走 `invalidate.<domain>`。
-- [ ] **症状 A**：同步 skill 后，重新打开 skill 详情立即显示新正文（不刷新页面）。
-- [ ] **症状 B**：修改渠道（含添加模型）后，打开 bot 编辑，渠道下拉及模型数即时更新。
-- [ ] **C1-C10 缺失失效补齐**：改模型→bot 编辑模型下拉；改工具→bot 编辑工具；改角色→bot 编辑/Skill 角色下拉；改员工→组织树；改渠道→模型页内部渠道筛选；改 skill→bot 编辑技能；改渠道→「已接入模型」统计；跑评估→HR 看板；任意写操作→仪表盘；列表页编辑→详情页，均无需手动刷新即可见最新。
-- [ ] 全局 `staleTime` 由 5 分钟收紧为 60 秒；详情/编辑类查询（skill-detail、agent-detail）`staleTime: 0`。
-- [ ] `pnpm build`（tsc + vite build）通过；关键链路手测无回归。
+- [x] 新增 `src/lib/queryKeys.ts`，含域分层 key 常量与 `invalidate.<domain>` 工具；全仓库 `useQuery` 使用 queryKeys 常量，`useMutation` 失效统一走 `invalidate.<domain>`。
+- [x] **症状 A**：同步 skill 后，重新打开 skill 详情立即显示新正文（不刷新页面）。
+- [x] **症状 B**：修改渠道（含添加模型）后，打开 bot 编辑，渠道下拉及模型数即时更新。
+- [x] **C1-C10 缺失失效补齐**：改模型→bot 编辑模型下拉；改工具→bot 编辑工具；改角色→bot 编辑/Skill 角色下拉；改员工→组织树；改渠道→模型页内部渠道筛选；改 skill→bot 编辑技能；改渠道→「已接入模型」统计；跑评估→HR 看板；任意写操作→仪表盘；列表页编辑→详情页，均无需手动刷新即可见最新。
+- [x] 全局 `staleTime` 由 5 分钟收紧为 60 秒；详情/编辑类查询（skill-detail、agent-detail）`staleTime: 0`。
+- [x] `pnpm build`（tsc + vite build）通过；关键链路手测无回归。
 
 ## 3. 技术方案摘要
 
@@ -52,7 +52,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0259_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0259_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

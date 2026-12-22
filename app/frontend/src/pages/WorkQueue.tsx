@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from 'react-query';
+import { queryKeys, invalidate } from '../lib/queryKeys';
 import { ChevronDownIcon, ChevronRightIcon, EllipsisHorizontalIcon } from '@heroicons/react/24/outline';
 import { Badge, Button, ConfirmDialog, Input, MarkdownEditor, MarkdownPreview, Select, Sheet, Textarea } from '../components/ui';
 import {
@@ -387,7 +388,7 @@ const BoardColumn: React.FC<{
   const [pageSize, setPageSize] = useState(20);
   const [collapseOverride, setCollapseOverride] = useState<boolean | null>(null);
   const query = useQuery(
-    ['work-queue', 'board', column.key, search, projectId, type, pageSize],
+    queryKeys.workQueue.board([column.key, search, projectId, type, pageSize]),
     () => workQueueService.list({ ...column.filter(), projectId: projectId || undefined, type: type || undefined, search: search || undefined, page: 1, pageSize }),
     { keepPreviousData: true },
   );
@@ -483,7 +484,7 @@ const WorkQueue: React.FC = () => {
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   const listQuery = useQuery(
-    ['work-queue', { typeFilter, statusFilter, projectFilter, search, sortBy, sortDir, page, pageSize }],
+    queryKeys.workQueue.list({ typeFilter, statusFilter, projectFilter, search, sortBy, sortDir, page, pageSize }),
     () =>
       workQueueService.list({
         type: typeFilter || undefined,
@@ -506,12 +507,12 @@ const WorkQueue: React.FC = () => {
     setPage(1);
   }, [typeFilter, statusFilter, projectFilter, search, sortBy, sortDir]);
 
-  const employeeQuery = useQuery('employees-human', () =>
+  const employeeQuery = useQuery(queryKeys.employees.human, () =>
     employeeService.getEmployeesByOrganization({ type: EmployeeType.HUMAN }),
   );
-  const agentQuery = useQuery('agents', () => agentService.getAgents());
-  const projectQuery = useQuery('projects', () => projectService.getProjects());
-  const skillQuery = useQuery('skills-all', () => skillService.getSkills());
+  const agentQuery = useQuery(queryKeys.agents.all, () => agentService.getAgents());
+  const projectQuery = useQuery(queryKeys.projects.all, () => projectService.getProjects());
+  const skillQuery = useQuery(queryKeys.skills.all, () => skillService.getSkills());
 
   const employeeNames = useMemo(() => {
     const map = new Map<string, string>();
@@ -569,7 +570,7 @@ const WorkQueue: React.FC = () => {
     async (fn: () => Promise<unknown>) => {
       try {
         await fn();
-        await queryClient.invalidateQueries(['work-queue']);
+        await invalidate.workQueue(queryClient);
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
       }
@@ -600,7 +601,7 @@ const WorkQueue: React.FC = () => {
     setDeleteLoading(true);
     try {
       await workQueueService.cancel(deleteItem.id, currentUserId());
-      await queryClient.invalidateQueries(['work-queue']);
+      await invalidate.workQueue(queryClient);
       setDeleteItem(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -844,7 +845,7 @@ const WorkQueue: React.FC = () => {
           onClose={() => setShowCreate(false)}
           onCreated={async () => {
             setShowCreate(false);
-            await queryClient.invalidateQueries(['work-queue']);
+            await invalidate.workQueue(queryClient);
           }}
         />
       )}
@@ -859,7 +860,7 @@ const WorkQueue: React.FC = () => {
           nameOfProject={nameOfProject}
           nameOfSkill={nameOfSkill}
           onClose={() => setDetailItem(null)}
-          onChanged={() => void queryClient.invalidateQueries(['work-queue'])}
+          onChanged={() => void invalidate.workQueue(queryClient)}
         />
       )}
 
@@ -869,7 +870,7 @@ const WorkQueue: React.FC = () => {
           onClose={() => setEditItem(null)}
           onSaved={async () => {
             setEditItem(null);
-            await queryClient.invalidateQueries(['work-queue']);
+            await invalidate.workQueue(queryClient);
           }}
         />
       )}
@@ -881,7 +882,7 @@ const WorkQueue: React.FC = () => {
           onSubmit={async (reason) => {
             await workQueueService.block(reasonAction.item.id, currentUserId(), reason);
             setReasonAction(null);
-            await queryClient.invalidateQueries(['work-queue']);
+            await invalidate.workQueue(queryClient);
           }}
           onClose={() => setReasonAction(null)}
         />
@@ -893,7 +894,7 @@ const WorkQueue: React.FC = () => {
           onClose={() => setReviewItem(null)}
           onDone={async () => {
             setReviewItem(null);
-            await queryClient.invalidateQueries(['work-queue']);
+            await invalidate.workQueue(queryClient);
           }}
         />
       )}
@@ -1087,7 +1088,7 @@ const TaskDetailModal: React.FC<{
   const me = currentUserId();
 
   const childrenQuery = useQuery(
-    ['work-queue-children', initialItem.id],
+    queryKeys.workQueue.children(initialItem.id),
     () => workQueueService.list({ parentId: initialItem.id, pageSize: 50 }),
     { enabled: initialItem.type === 'requirement' },
   );

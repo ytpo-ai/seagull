@@ -22,6 +22,7 @@ import {
 import { agentService } from '../services/agentService';
 import { Agent } from '../types';
 import { confirmDialog } from '../stores/confirmStore';
+import { queryKeys, invalidate } from '../lib/queryKeys';
 
 type IntervalUnit = 'minute' | 'hour';
 
@@ -111,18 +112,18 @@ const Scheduler: React.FC = () => {
   const [editMessageEventType, setEditMessageEventType] = useState('schedule.trigger');
   const [editMessagePrompt, setEditMessagePrompt] = useState('');
 
-  const { data: assignableAgents = [] } = useQuery<Agent[]>('scheduler-assignable-agents', () =>
+  const { data: assignableAgents = [] } = useQuery<Agent[]>(queryKeys.scheduler.assignableAgents, () =>
     agentService.getAssignableAgents(),
   );
 
   const { data: schedules = [], isLoading: schedulesLoading } = useQuery<OrchestrationSchedule[]>(
-    'orchestration-schedules',
+    queryKeys.scheduler.schedules,
     () => schedulerService.getSchedules(),
     { refetchInterval: 5000 },
   );
 
   const { data: scheduleDetail, isFetching: detailLoading } = useQuery(
-    ['orchestration-schedule', selectedScheduleId],
+    queryKeys.scheduler.schedule(selectedScheduleId),
     () => schedulerService.getScheduleById(selectedScheduleId),
     {
       enabled: Boolean(selectedScheduleId) && isDetailDrawerOpen,
@@ -145,7 +146,7 @@ const Scheduler: React.FC = () => {
 
   const createMutation = useMutation(schedulerService.createSchedule, {
     onSuccess: async (created) => {
-      await queryClient.invalidateQueries('orchestration-schedules');
+      await invalidate.scheduler(queryClient);
       setSelectedScheduleId(created.id);
       setIsDetailDrawerOpen(true);
       setIsCreateModalOpen(false);
@@ -155,35 +156,25 @@ const Scheduler: React.FC = () => {
 
   const enableMutation = useMutation((scheduleId: string) => schedulerService.enableSchedule(scheduleId), {
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries('orchestration-schedules'),
-        queryClient.invalidateQueries(['orchestration-schedule']),
-      ]);
+      await invalidate.scheduler(queryClient);
     },
   });
 
   const disableMutation = useMutation((scheduleId: string) => schedulerService.disableSchedule(scheduleId), {
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries('orchestration-schedules'),
-        queryClient.invalidateQueries(['orchestration-schedule']),
-      ]);
+      await invalidate.scheduler(queryClient);
     },
   });
 
   const triggerMutation = useMutation((scheduleId: string) => schedulerService.triggerSchedule(scheduleId), {
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries('orchestration-schedules'),
-        queryClient.invalidateQueries(['orchestration-schedule']),
-        queryClient.invalidateQueries(['orchestration-schedule-history']),
-      ]);
+      await invalidate.scheduler(queryClient);
     },
   });
 
   const deleteMutation = useMutation((scheduleId: string) => schedulerService.deleteSchedule(scheduleId), {
     onSuccess: async (_, scheduleId) => {
-      await queryClient.invalidateQueries('orchestration-schedules');
+      await invalidate.scheduler(queryClient);
       if (scheduleId === editingScheduleId) {
         setIsEditModalOpen(false);
         setEditingScheduleId('');
@@ -200,10 +191,7 @@ const Scheduler: React.FC = () => {
       schedulerService.updateSchedule(scheduleId, payload),
     {
       onSuccess: async (updated) => {
-        await Promise.all([
-          queryClient.invalidateQueries('orchestration-schedules'),
-          queryClient.invalidateQueries(['orchestration-schedule', updated.id]),
-        ]);
+        await invalidate.scheduler(queryClient);
         setSelectedScheduleId(updated.id);
         setIsDetailDrawerOpen(true);
         setIsEditModalOpen(false);
@@ -220,7 +208,7 @@ const Scheduler: React.FC = () => {
   const historyLimit = 15;
 
   const { data: history = [], isFetching: historyLoading } = useQuery<ScheduleRunHistory[]>(
-    ['orchestration-schedule-history', selectedScheduleId, historyLimit],
+    queryKeys.scheduler.scheduleHistory(selectedScheduleId, historyLimit),
     () => schedulerService.getScheduleHistory(selectedScheduleId, historyLimit),
     {
       enabled: Boolean(selectedScheduleId) && isDetailDrawerOpen,
@@ -352,7 +340,7 @@ const Scheduler: React.FC = () => {
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => queryClient.invalidateQueries('orchestration-schedules')}
+              onClick={() => void invalidate.scheduler(queryClient)}
               className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
             >
               <ArrowPathIcon className="h-4 w-4" /> 刷新

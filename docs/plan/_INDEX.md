@@ -301,6 +301,6 @@
 | PLAN-0302 | [AGENT_MODEL_REASONING_LEVEL_PLAN.md](./AGENT_MODEL_REASONING_LEVEL_PLAN.md) | Bot 默认推理等级 + 执行器覆盖（模型 reasoning.effort 透传） | in-progress |
 | PLAN-0303 | [BOT_MCP_TOKEN_GATE_PLAN.md](./BOT_MCP_TOKEN_GATE_PLAN.md) | Bot MCP 工具调用 Token 门禁（统一 SEAGULL-BOT-AUTH + relay 登记表） | done |
 | PLAN-0304 | [TASK_MANAGEMENT_OPTIMIZATION_PLAN.md](./TASK_MANAGEMENT_OPTIMIZATION_PLAN.md) | 任务功能优化（任务编号 + 状态流转审计 + 专属助理编排） | in-review |
-| PLAN-0305 | [FRONTEND_QUERY_CACHE_INVALIDATION_PLAN.md](./FRONTEND_QUERY_CACHE_INVALIDATION_PLAN.md) | 前端查询缓存失效统一治理（query key 常量 + 资源域失效 + staleTime 收紧） | approved |
+| PLAN-0305 | [FRONTEND_QUERY_CACHE_INVALIDATION_PLAN.md](./FRONTEND_QUERY_CACHE_INVALIDATION_PLAN.md) | 前端查询缓存失效统一治理（query key 常量 + 资源域失效 + staleTime 收紧） | in-review |
 
 **合计**： 281 个计划文档。

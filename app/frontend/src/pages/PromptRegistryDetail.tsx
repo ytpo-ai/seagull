@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from 'react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { promptRegistryService } from '../services/promptRegistryService';
+import { queryKeys, invalidate } from '../lib/queryKeys';
 
 const PromptRegistryDetail: React.FC = () => {
   const { templateId = '' } = useParams();
@@ -11,18 +12,18 @@ const PromptRegistryDetail: React.FC = () => {
   const [editorDescription, setEditorDescription] = useState('');
   const [editorContent, setEditorContent] = useState('');
 
-  const { data: template, isLoading } = useQuery(['prompt-template-detail', templateId], () =>
+  const { data: template, isLoading } = useQuery(queryKeys.prompts.detail(templateId), () =>
     promptRegistryService.getTemplateById(templateId),
   );
 
   const { data: versions = [] } = useQuery(
-    ['prompt-template-versions', template?.scene, template?.role],
+    queryKeys.prompts.versions(template?.scene, template?.role),
     () => promptRegistryService.listTemplates({ scene: template?.scene, role: template?.role, status: 'all', limit: 200 }),
     { enabled: Boolean(template?.scene && template?.role) },
   );
 
   const { data: audits = [] } = useQuery(
-    ['prompt-template-audits', template?.scene, template?.role],
+    queryKeys.prompts.audits(template?.scene, template?.role),
     () => promptRegistryService.listAudits({ scene: template?.scene, role: template?.role, limit: 50 }),
     { enabled: Boolean(template?.scene && template?.role) },
   );
@@ -38,11 +39,7 @@ const PromptRegistryDetail: React.FC = () => {
   }, [template?.id]);
 
   const refresh = () => {
-    queryClient.invalidateQueries('prompt-template-detail');
-    queryClient.invalidateQueries('prompt-template-versions');
-    queryClient.invalidateQueries('prompt-template-audits');
-    queryClient.invalidateQueries('prompt-templates');
-    queryClient.invalidateQueries('prompt-template-filters');
+    void invalidate.prompts(queryClient);
   };
 
   const saveDraftMutation = useMutation(promptRegistryService.saveDraft, {
