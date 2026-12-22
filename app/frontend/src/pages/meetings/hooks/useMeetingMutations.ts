@@ -4,6 +4,7 @@ import { mergeMeetingMessages } from '../utils';
 import { MeetingMutationPayloads } from '../types';
 import { toast } from '../../../stores/toastStore';
 import { confirmDialog } from '../../../stores/confirmStore';
+import { invalidate } from '../../../lib/queryKeys';
 
 export const useMeetingMutations = ({
   selectedMeeting,
@@ -18,8 +19,7 @@ export const useMeetingMutations = ({
 
   const createMutation = useMutation(meetingService.createMeeting, {
     onSuccess: (data) => {
-      queryClient.invalidateQueries('meetings');
-      queryClient.invalidateQueries('meeting-stats');
+      void invalidate.meetings(queryClient);
       setIsCreateModalOpen(false);
       setSelectedMeeting(data);
     },
@@ -37,7 +37,7 @@ export const useMeetingMutations = ({
       onSuccess: (data) => {
         setSelectedMeeting(data);
         setTimeout(() => {
-          queryClient.invalidateQueries('meetings');
+          void invalidate.meetings(queryClient);
         }, 500);
       },
     },
@@ -46,24 +46,21 @@ export const useMeetingMutations = ({
   const endMutation = useMutation(meetingService.endMeeting, {
     onSuccess: (data) => {
       setSelectedMeeting(data);
-      queryClient.invalidateQueries('meetings');
-      queryClient.invalidateQueries('meeting-stats');
+      void invalidate.meetings(queryClient);
     },
   });
 
   const pauseMutation = useMutation(meetingService.pauseMeeting, {
     onSuccess: (data) => {
       setSelectedMeeting(data);
-      queryClient.invalidateQueries('meetings');
-      queryClient.invalidateQueries('meeting-stats');
+      void invalidate.meetings(queryClient);
     },
   });
 
   const resumeMutation = useMutation(meetingService.resumeMeeting, {
     onSuccess: (data) => {
       setSelectedMeeting(data);
-      queryClient.invalidateQueries('meetings');
-      queryClient.invalidateQueries('meeting-stats');
+      void invalidate.meetings(queryClient);
     },
   });
 
@@ -72,7 +69,7 @@ export const useMeetingMutations = ({
     {
       onSuccess: (data) => {
         setSelectedMeeting(data);
-        queryClient.invalidateQueries('meetings');
+        void invalidate.meetings(queryClient);
       },
     },
   );
@@ -80,7 +77,7 @@ export const useMeetingMutations = ({
   const titleMutation = useMutation(({ id, title }: { id: string; title: string }) => meetingService.updateMeetingTitle(id, title), {
     onSuccess: (data) => {
       setSelectedMeeting(data);
-      queryClient.invalidateQueries('meetings');
+      void invalidate.meetings(queryClient);
     },
   });
 
@@ -110,7 +107,7 @@ export const useMeetingMutations = ({
             messageCount: Math.max(current.messageCount || 0, data.messageCount || 0, messages.length),
           };
         });
-        queryClient.invalidateQueries('meetings');
+        void invalidate.meetings(queryClient);
       },
     },
   );
@@ -133,23 +130,21 @@ export const useMeetingMutations = ({
             messageCount: Math.max(current.messageCount || 0, data.messageCount || 0, messages.length),
           };
         });
-        queryClient.invalidateQueries('meetings');
+        void invalidate.meetings(queryClient);
       },
     },
   );
 
   const archiveMutation = useMutation(meetingService.archiveMeeting, {
     onSuccess: () => {
-      queryClient.invalidateQueries('meetings');
-      queryClient.invalidateQueries('meeting-stats');
+      void invalidate.meetings(queryClient);
       setSelectedMeeting(null);
     },
   });
 
   const deleteMutation = useMutation(meetingService.deleteMeeting, {
     onSuccess: () => {
-      queryClient.invalidateQueries('meetings');
-      queryClient.invalidateQueries('meeting-stats');
+      void invalidate.meetings(queryClient);
       setSelectedMeeting(null);
     },
   });
@@ -177,7 +172,7 @@ export const useMeetingMutations = ({
           });
         }
         setTimeout(() => {
-          queryClient.invalidateQueries('meetings');
+          void invalidate.meetings(queryClient);
         }, 500);
       },
     },
@@ -218,7 +213,7 @@ export const useMeetingMutations = ({
           };
         });
         setTimeout(() => {
-          queryClient.invalidateQueries('meetings');
+          void invalidate.meetings(queryClient);
         }, 300);
       },
     },
@@ -228,7 +223,7 @@ export const useMeetingMutations = ({
     ({ id, agentId, invitedBy }: { id: string; agentId: string; invitedBy: string }) => meetingService.inviteAgent(id, agentId, invitedBy),
     {
       onSuccess: (data) => {
-        queryClient.invalidateQueries('meetings');
+        void invalidate.meetings(queryClient);
         if (selectedMeeting?.id === data.id) {
           setSelectedMeeting(data);
         }

@@ -8,6 +8,7 @@ import projectService from '../services/projectService';
 import { connectorService } from '../services/connectorService';
 import { providerService } from '../services/providerService';
 import { employeeService, EmployeeType } from '../services/employeeService';
+import { queryKeys, invalidate } from '../lib/queryKeys';
 import type { Agent } from '../types';
 import { useToast } from '../hooks/useToast';
 import Toast from '../components/Toast';
@@ -94,7 +95,7 @@ const Agents: React.FC = () => {
     createAgentMutation,
   } = useAgentListData({ projectIdFilter, tierFilter, searchKeyword: debouncedSearch, sortBy, page });
 
-  const { data: projects = [] } = useQuery('projects', projectService.getProjects);
+  const { data: projects = [] } = useQuery(queryKeys.projects.all, projectService.getProjects);
   const projectMap = useMemo(() => {
     const map = new Map<string, string>();
     for (const project of projects) {
@@ -103,7 +104,7 @@ const Agents: React.FC = () => {
     return map;
   }, [projects]);
 
-  const { data: activeProviders = [] } = useQuery('providers-active', providerService.listActive);
+  const { data: activeProviders = [] } = useQuery(queryKeys.providers.active, providerService.listActive);
   const providerNameMap = useMemo(() => {
     const map = new Map<string, string>();
     for (const provider of activeProviders) {
@@ -113,21 +114,21 @@ const Agents: React.FC = () => {
   }, [activeProviders]);
 
   const queryClient = useQueryClient();
-  const { data: currentUser } = useQuery('current-user', () => authService.getCurrentUser());
-  const { data: claimContext } = useQuery('connector-claims-all', connectorService.listAllClaims);
+  const { data: currentUser } = useQuery(queryKeys.auth.currentUser, () => authService.getCurrentUser());
+  const { data: claimContext } = useQuery(queryKeys.connector.claims, connectorService.listAllClaims);
 
   const claimMutation = useMutation(
     (payload: { agentBotId: string; employeeId?: string }) => connectorService.claim(payload),
-    { onSuccess: () => queryClient.invalidateQueries('connector-claims-all') },
+    { onSuccess: () => void invalidate.connector(queryClient) },
   );
   const releaseMutation = useMutation(
     (agentBotId: string) => connectorService.release(agentBotId),
-    { onSuccess: () => queryClient.invalidateQueries('connector-claims-all') },
+    { onSuccess: () => void invalidate.connector(queryClient) },
   );
 
   const myEmployeeId = currentUser?.id || '';
   const isAdmin = ADMIN_ROLES.includes(currentUser?.role || '');
-  const { data: members = [] } = useQuery('employees-organization', () => employeeService.getEmployees());
+  const { data: members = [] } = useQuery(queryKeys.employees.organization, () => employeeService.getEmployees());
   const humanMembers = useMemo(
     () => members.filter((member) => member.type === EmployeeType.HUMAN),
     [members],

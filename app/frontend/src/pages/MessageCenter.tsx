@@ -13,6 +13,7 @@ import {
   MESSAGE_CENTER_UPDATED_EVENT,
 } from '../services/messageCenterService';
 import { agentService } from '../services/agentService';
+import { queryKeys, invalidate } from '../lib/queryKeys';
 
 function formatTypeLabel(type: MessageType): string {
   if (type === 'engineering_statistics') return '工程统计';
@@ -81,12 +82,12 @@ const MessageCenter: React.FC = () => {
   const [rawDrawerMessage, setRawDrawerMessage] = useState<InnerMessageCenterItem | null>(null);
   const [rawCopyNotice, setRawCopyNotice] = useState('');
 
-  const { data: agents = [] } = useQuery('message-center-agents', () => agentService.getAgents(), {
+  const { data: agents = [] } = useQuery(queryKeys.agents.all, () => agentService.getAgents(), {
     staleTime: 30 * 1000,
   });
 
   const { data: eventDefinitions = [] } = useQuery<InnerMessageEventDefinitionItem[]>(
-    ['message-center-event-definitions', eventKeyword],
+    queryKeys.messageCenter.eventDefinitions(eventKeyword),
     () =>
       messageCenterService.listInnerMessageEventDefinitions({
         keyword: eventKeyword.trim() || undefined,
@@ -213,7 +214,7 @@ const MessageCenter: React.FC = () => {
   );
 
   const { data: systemData, isLoading: isSystemLoading, isFetching: isSystemFetching } = useQuery(
-    ['message-center-page-system', queryParams],
+    queryKeys.messageCenter.pageSystem(queryParams),
     () => messageCenterService.listMessages(queryParams),
     { enabled: activeTab === 'system' },
   );
@@ -229,7 +230,7 @@ const MessageCenter: React.FC = () => {
   );
 
   const { data: innerData, isLoading: isInnerLoading, isFetching: isInnerFetching } = useQuery(
-    ['message-center-page-inner', innerQueryParams],
+    queryKeys.messageCenter.pageInner(innerQueryParams),
     () => messageCenterService.listInnerMessages(innerQueryParams),
     { enabled: activeTab === 'inner' },
   );
@@ -239,7 +240,7 @@ const MessageCenter: React.FC = () => {
     isLoading: isSubscriptionLoading,
     isFetching: isSubscriptionFetching,
   } = useQuery(
-    ['message-center-inner-subscriptions', selectedSubscriberAgentId],
+    queryKeys.messageCenter.subscriptions(selectedSubscriberAgentId),
     () => messageCenterService.listInnerMessageSubscriptions({ subscriberAgentId: selectedSubscriberAgentId }),
     {
       enabled: activeTab === 'listener' && Boolean(selectedSubscriberAgentId),
@@ -255,8 +256,7 @@ const MessageCenter: React.FC = () => {
     onSuccess: () => {
       setLocalUnreadCount((prev) => (prev === null ? 0 : Math.max(0, prev - 1)));
       window.dispatchEvent(new CustomEvent(MESSAGE_CENTER_UPDATED_EVENT));
-      queryClient.invalidateQueries('message-center-page');
-      queryClient.invalidateQueries('message-center-unread-count');
+      void invalidate.messageCenter(queryClient);
     },
   });
 
@@ -264,8 +264,7 @@ const MessageCenter: React.FC = () => {
     onSuccess: () => {
       setLocalUnreadCount(0);
       window.dispatchEvent(new CustomEvent(MESSAGE_CENTER_UPDATED_EVENT, { detail: { unreadCount: 0 } }));
-      queryClient.invalidateQueries('message-center-page');
-      queryClient.invalidateQueries('message-center-unread-count');
+      void invalidate.messageCenter(queryClient);
     },
   });
 
@@ -280,7 +279,7 @@ const MessageCenter: React.FC = () => {
     {
       onSuccess: () => {
         setSubscriptionError('');
-        queryClient.invalidateQueries(['message-center-inner-subscriptions', selectedSubscriberAgentId]);
+        void invalidate.messageCenter(queryClient);
       },
       onError: (error: any) => {
         const backendMessage = error?.response?.data?.message;
@@ -313,15 +312,7 @@ const MessageCenter: React.FC = () => {
   };
 
   const handleManualRefresh = async () => {
-    if (activeTab === 'system') {
-      await queryClient.invalidateQueries('message-center-page-system');
-      await queryClient.invalidateQueries('message-center-unread-count');
-      return;
-    }
-
-    if (activeTab === 'inner') {
-      await queryClient.invalidateQueries('message-center-page-inner');
-    }
+    await invalidate.messageCenter(queryClient);
   };
 
   const saveSubscription = async () => {

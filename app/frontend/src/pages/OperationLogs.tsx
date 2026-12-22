@@ -6,6 +6,7 @@ import {
   OperationLogItem,
   OperationLogQuery,
 } from '../services/operationLogService';
+import { queryKeys } from '../lib/queryKeys';
 
 const DEFAULT_PAGE_SIZE = 20;
 
@@ -17,7 +18,7 @@ const OperationLogs: React.FC = () => {
   });
 
   const { data, isLoading, isFetching, refetch, error } = useQuery(
-    ['operation-logs', filters],
+    queryKeys.logs.operations(filters),
     () => operationLogService.getOperationLogs(filters),
     { keepPreviousData: true },
   );

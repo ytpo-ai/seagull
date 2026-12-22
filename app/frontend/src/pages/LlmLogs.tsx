@@ -7,6 +7,7 @@ import { agentService } from '../services/agentService';
 import { connectorService, RockInfo } from '../services/connectorService';
 import { Input, Select, Button, Badge } from '../components/ui';
 import { SearchableSelect, SearchableOption } from '../components/ui/SearchableSelect';
+import { queryKeys } from '../lib/queryKeys';
 
 const DEFAULT_PAGE_SIZE = 20;
 
@@ -56,17 +57,17 @@ const LlmLogs: React.FC = () => {
 
   // 选项数据源：员工 / bot（agent） / Rock（connector client）
   const { data: employees = [] } = useQuery(
-    ['llm-logs-options', 'employees'],
+    queryKeys.employees.all,
     () => employeeService.getEmployeesByOrganization(),
     { staleTime: 5 * 60 * 1000 },
   );
   const { data: agents = [] } = useQuery(
-    ['llm-logs-options', 'agents'],
+    queryKeys.agents.all,
     () => agentService.getAgents(),
     { staleTime: 5 * 60 * 1000 },
   );
   const { data: rocks = [] } = useQuery(
-    ['llm-logs-options', 'rocks'],
+    queryKeys.rocks.options,
     async () => {
       const first = await connectorService.listRocks({ page: 1, pageSize: 100 });
       const items: RockInfo[] = [...first.items];
@@ -115,7 +116,7 @@ const LlmLogs: React.FC = () => {
 
   const query: LlmLogQuery = { ...filters, sort };
   const { data, isLoading, isFetching, refetch, error } = useQuery(
-    ['llm-logs', query],
+    queryKeys.logs.llm(query),
     () => llmLogService.getLlmLogs(query),
     { keepPreviousData: true },
   );

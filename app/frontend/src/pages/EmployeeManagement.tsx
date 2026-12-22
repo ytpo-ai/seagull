@@ -18,6 +18,7 @@ import {
 } from '../services/invitationService';
 import { departmentService, Department } from '../services/departmentService';
 import { positionService, Position } from '../services/positionService';
+import { queryKeys, invalidate } from '../lib/queryKeys';
 import { authService } from '../services/authService';
 import { Button, Input, Select, Badge, Sheet, Modal, ConfirmDialog } from '../components/ui';
 import { useToast } from '../hooks/useToast';
@@ -69,11 +70,11 @@ const TeamManagement: React.FC = () => {
 
   const isAdmin = currentUser?.tier === 'admin';
 
-  const employeesQuery = useQuery(['employees'], () => employeeService.getEmployeesByOrganization());
-  const departmentsQuery = useQuery(['departments'], () => departmentService.list());
-  const positionsQuery = useQuery(['positions'], () => positionService.list());
-  const invitationsQuery = useQuery(['invitations'], () => invitationService.getByOrganization(), { enabled: isAdmin });
-  const invitationStatsQuery = useQuery(['invitation-stats'], () => invitationService.getStats(), { enabled: isAdmin });
+  const employeesQuery = useQuery(queryKeys.employees.all, () => employeeService.getEmployeesByOrganization());
+  const departmentsQuery = useQuery(queryKeys.departments.all, () => departmentService.list());
+  const positionsQuery = useQuery(queryKeys.positions.all, () => positionService.list());
+  const invitationsQuery = useQuery(queryKeys.invitations.all, () => invitationService.getByOrganization(), { enabled: isAdmin });
+  const invitationStatsQuery = useQuery(queryKeys.invitations.stats, () => invitationService.getStats(), { enabled: isAdmin });
 
   const employees = employeesQuery.data || [];
   const departments = departmentsQuery.data || [];
@@ -84,9 +85,8 @@ const TeamManagement: React.FC = () => {
     (data: CreateEmployeeDto) => employeeService.createEmployee(data),
     {
       onSuccess: () => {
-        queryClient.invalidateQueries(['employees']);
-        queryClient.invalidateQueries(['invitations']);
-        queryClient.invalidateQueries(['invitation-stats']);
+        void invalidate.employees(queryClient);
+        void invalidate.invitations(queryClient);
         showToast('success', '员工已创建，邀请记录已生成');
       },
       onError: (error: any) => showToast('error', error?.response?.data?.message || '创建员工失败，请稍后重试'),
@@ -97,7 +97,7 @@ const TeamManagement: React.FC = () => {
     ({ id, data }: { id: string; data: UpdateEmployeeDto }) => employeeService.updateEmployee(id, data),
     {
       onSuccess: () => {
-        queryClient.invalidateQueries(['employees']);
+        void invalidate.employees(queryClient);
         showToast('success', '员工信息已更新');
       },
       onError: (error: any) => showToast('error', error?.response?.data?.message || '更新员工失败，请稍后重试'),
@@ -108,9 +108,8 @@ const TeamManagement: React.FC = () => {
     (id: string) => employeeService.deleteEmployee(id),
     {
       onSuccess: () => {
-        queryClient.invalidateQueries(['employees']);
-        queryClient.invalidateQueries(['invitations']);
-        queryClient.invalidateQueries(['invitation-stats']);
+        void invalidate.employees(queryClient);
+        void invalidate.invitations(queryClient);
         showToast('success', '员工已删除');
       },
       onError: (error: any) => showToast('error', error?.response?.data?.message || '删除员工失败，请稍后重试'),
@@ -121,8 +120,7 @@ const TeamManagement: React.FC = () => {
     (data: CreateInvitationDto) => invitationService.createInvitation(data),
     {
       onSuccess: () => {
-        queryClient.invalidateQueries(['invitations']);
-        queryClient.invalidateQueries(['invitation-stats']);
+        void invalidate.invitations(queryClient);
         showToast('success', '邀请已创建');
       },
       onError: (error: any) => showToast('error', error?.response?.data?.message || '创建邀请失败，请稍后重试'),
@@ -133,8 +131,7 @@ const TeamManagement: React.FC = () => {
     (id: string) => invitationService.cancelInvitation(id),
     {
       onSuccess: () => {
-        queryClient.invalidateQueries(['invitations']);
-        queryClient.invalidateQueries(['invitation-stats']);
+        void invalidate.invitations(queryClient);
         showToast('success', '邀请已取消');
       },
       onError: (error: any) => showToast('error', error?.response?.data?.message || '取消失败，请稍后重试'),
@@ -145,7 +142,7 @@ const TeamManagement: React.FC = () => {
     (id: string) => invitationService.resendInvitation(id),
     {
       onSuccess: () => {
-        queryClient.invalidateQueries(['invitations']);
+        void invalidate.invitations(queryClient);
         showToast('success', '邀请已重新发送');
       },
       onError: (error: any) => showToast('error', error?.response?.data?.message || '重发失败，请稍后重试'),
@@ -585,7 +582,7 @@ const EmployeeFormModal: React.FC<{
   }, [employee, open]);
 
   const { data: templateResolve } = useQuery(
-    ['assistant-template-resolve', form.positionId],
+    queryKeys.employees.assistantTemplateResolve(form.positionId),
     () => employeeService.resolveAssistantTemplate(form.positionId || undefined),
     { enabled: syncAssistant },
   );
@@ -691,15 +688,15 @@ const EmployeeFormModal: React.FC<{
 function useDepartmentMutations(showToast: (type: 'success' | 'error', message: string) => void) {
   const queryClient = useQueryClient();
   const create = useMutation((data: { name: string; description?: string }) => departmentService.create(data), {
-    onSuccess: () => { queryClient.invalidateQueries(['departments']); showToast('success', '部门已创建'); },
+    onSuccess: () => { void invalidate.departments(queryClient); showToast('success', '部门已创建'); },
     onError: (e: any) => showToast('error', e?.response?.data?.message || '创建部门失败'),
   });
   const update = useMutation(({ id, data }: { id: string; data: { name: string; description?: string } }) => departmentService.update(id, data), {
-    onSuccess: () => { queryClient.invalidateQueries(['departments']); showToast('success', '部门已更新'); },
+    onSuccess: () => { void invalidate.departments(queryClient); showToast('success', '部门已更新'); },
     onError: (e: any) => showToast('error', e?.response?.data?.message || '更新部门失败'),
   });
   const remove = useMutation((id: string) => departmentService.remove(id), {
-    onSuccess: () => { queryClient.invalidateQueries(['departments']); showToast('success', '部门已删除'); },
+    onSuccess: () => { void invalidate.departments(queryClient); showToast('success', '部门已删除'); },
     onError: (e: any) => showToast('error', e?.response?.data?.message || '删除部门失败'),
   });
   return { create, update, remove };
@@ -839,15 +836,15 @@ const DepartmentFormSheet: React.FC<{
 function usePositionMutations(showToast: (type: 'success' | 'error', message: string) => void) {
   const queryClient = useQueryClient();
   const create = useMutation((data: { name: string; code?: string; description?: string }) => positionService.create(data), {
-    onSuccess: () => { queryClient.invalidateQueries(['positions']); showToast('success', '岗位已创建'); },
+    onSuccess: () => { void invalidate.positions(queryClient); showToast('success', '岗位已创建'); },
     onError: (e: any) => showToast('error', e?.response?.data?.message || '创建岗位失败'),
   });
   const update = useMutation(({ id, data }: { id: string; data: { name: string; code?: string; description?: string } }) => positionService.update(id, data), {
-    onSuccess: () => { queryClient.invalidateQueries(['positions']); showToast('success', '岗位已更新'); },
+    onSuccess: () => { void invalidate.positions(queryClient); showToast('success', '岗位已更新'); },
     onError: (e: any) => showToast('error', e?.response?.data?.message || '更新岗位失败'),
   });
   const remove = useMutation((id: string) => positionService.remove(id), {
-    onSuccess: () => { queryClient.invalidateQueries(['positions']); showToast('success', '岗位已删除'); },
+    onSuccess: () => { void invalidate.positions(queryClient); showToast('success', '岗位已删除'); },
     onError: (e: any) => showToast('error', e?.response?.data?.message || '删除岗位失败'),
   });
   return { create, update, remove };

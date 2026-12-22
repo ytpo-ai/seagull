@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { useQuery } from 'react-query';
+import { queryKeys } from '../../lib/queryKeys';
 import { ArrowUpTrayIcon, ExclamationCircleIcon } from '@heroicons/react/24/outline';
 import { useToast } from '../../hooks/useToast';
 import Toast from '../Toast';
@@ -46,7 +47,7 @@ export const ImportAgentPanel: React.FC<ImportAgentPanelProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   // 导出 JSON 里的技能是 slug，导入时需要映射回目标环境的 skill id。
   const { data: skills, isLoading: isLoadingSkills } = useQuery<Skill[]>(
-    'skills-all',
+    queryKeys.skills.all,
     () => skillService.getSkills(),
   );
   const [jsonText, setJsonText] = useState('');

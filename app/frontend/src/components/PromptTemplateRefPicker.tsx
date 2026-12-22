@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery } from 'react-query';
 import { promptRegistryService } from '../services/promptRegistryService';
+import { queryKeys } from '../lib/queryKeys';
 
 const getErrorMessage = (error: unknown): string => {
   if (!error || typeof error !== 'object') {
@@ -45,7 +46,7 @@ export const PromptTemplateRefPicker: React.FC<PromptTemplateRefPickerProps> = (
   const [searchKeyword, setSearchKeyword] = useState('');
 
   const { data: filters, isLoading: filtersLoading } = useQuery(
-    ['prompt-template-filters'],
+    queryKeys.prompts.filters,
     () => promptRegistryService.listTemplateFilters(),
     { staleTime: 60_000 },
   );

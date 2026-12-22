@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
 import projectService from '../services/projectService';
 import { employeeService, Employee } from '../services/employeeService';
+import { queryKeys, invalidate } from '../lib/queryKeys';
 import type { UpdateProjectDto } from '../types';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import { Button } from '../components/ui/Button';
@@ -34,12 +35,12 @@ const ProjectForm: React.FC = () => {
   const [error, setError] = useState('');
 
   const { data: project, isLoading: loadingProject } = useQuery(
-    ['project', id],
+    queryKeys.projects.detail(id),
     () => projectService.getProject(id!),
-    { enabled: isEdit },
+    { enabled: isEdit, staleTime: 0 },
   );
 
-  const { data: employees = [] } = useQuery('employees-organization', () =>
+  const { data: employees = [] } = useQuery(queryKeys.employees.organization, () =>
     employeeService.getEmployees(),
   );
 
@@ -62,10 +63,7 @@ const ProjectForm: React.FC = () => {
       isEdit ? projectService.updateProject(id!, data) : projectService.createProject(data as any),
     {
       onSuccess: (result) => {
-        queryClient.invalidateQueries('projects');
-        if (isEdit) {
-          queryClient.invalidateQueries(['project', id]);
-        }
+        void invalidate.projects(queryClient);
         showToast('success', isEdit ? '项目已保存' : '项目已创建');
         navigate(isEdit ? `/projects/${(result as any).id || id}` : `/projects/${(result as any).id}`);
       },

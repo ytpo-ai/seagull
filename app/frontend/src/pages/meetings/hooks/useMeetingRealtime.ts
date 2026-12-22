@@ -4,6 +4,7 @@ import { QueryClient } from 'react-query';
 import { ParticipantRole } from '../../../services/meetingService';
 import { wsService } from '../../../services/wsService';
 import { MeetingRealtimeEvent } from '../types';
+import { invalidate } from '../../../lib/queryKeys';
 
 type Params = {
   meetingId?: string;
@@ -92,7 +93,7 @@ export const useMeetingRealtime = ({ meetingId, queryClient, setSelectedMeeting,
           }
           return { ...current, status: event.data.status };
         });
-        queryClient.invalidateQueries('meeting-stats');
+        void invalidate.meetings(queryClient);
       }
 
       if (event.type === 'settings_changed' && event.data?.speakingOrder) {

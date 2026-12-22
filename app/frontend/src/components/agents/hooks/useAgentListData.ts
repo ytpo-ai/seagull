@@ -5,6 +5,7 @@ import type { AgentBusinessRole } from '../../../services/agentService';
 import type { Agent } from '../../../types';
 import { modelService } from '../../../services/modelService';
 import { toolService } from '../../../services/toolService';
+import { queryKeys, invalidate } from '../../../lib/queryKeys';
 import type { AgentToolItem } from '../types';
 
 export interface AgentListDataParams {
@@ -34,7 +35,7 @@ export const useAgentListData = (params: AgentListDataParams = {}) => {
     error: agentsError,
     refetch: refetchAgents,
   } = useQuery(
-    ['agents', projectIdFilter, tierFilter, searchKeyword, sortBy, page, pageSize],
+    queryKeys.agents.paged([projectIdFilter, tierFilter, searchKeyword, sortBy, page, pageSize]),
     () =>
       agentService.getAgentsPaginated({
         projectId: projectIdFilter,
@@ -51,10 +52,10 @@ export const useAgentListData = (params: AgentListDataParams = {}) => {
   const total = agentsPage?.total || 0;
   const totalPages = agentsPage?.totalPages || 1;
 
-  const { data: availableModels } = useQuery('models', modelService.getAvailableModels);
-  const { data: availableTools } = useQuery('tools', toolService.getTools);
-  const { data: toolPermissionSets } = useQuery('agentToolPermissionSets', agentService.getToolPermissionSets);
-  const { data: businessRoles } = useQuery('agentBusinessRoles', () => agentService.getRoles('all'));
+  const { data: availableModels } = useQuery(queryKeys.models.available, modelService.getAvailableModels);
+  const { data: availableTools } = useQuery(queryKeys.tools.all, toolService.getTools);
+  const { data: toolPermissionSets } = useQuery(queryKeys.roles.toolPermissionSets, agentService.getToolPermissionSets);
+  const { data: businessRoles } = useQuery(queryKeys.roles.all, () => agentService.getRoles('all'));
 
   const roleMap = useMemo(() => {
     const map = new Map<string, AgentBusinessRole>();
@@ -68,8 +69,9 @@ export const useAgentListData = (params: AgentListDataParams = {}) => {
 
   // REQ-0200：变更后主动刷新列表（invalidate + 强制 refetch，修复编辑后列表不刷新）。
   const refreshAgents = () => {
-    queryClient.invalidateQueries('agents');
-    queryClient.refetchQueries('agents');
+    void invalidate.agents(queryClient);
+    void invalidate.roles(queryClient);
+    void queryClient.refetchQueries(queryKeys.agents.all);
   };
 
   const deleteAgentMutation = useMutation(agentService.deleteAgent, {

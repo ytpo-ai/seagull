@@ -6,6 +6,7 @@ import type { AgentBusinessRole } from '../../../services/agentService';
 import { providerService } from '../../../services/providerService';
 import type { ProviderType, WireProtocol } from '../../../types';
 import { getTierLabel } from '../../agents/utils';
+import { queryKeys } from '../../../lib/queryKeys';
 import { AGENT_DETAIL_QUERY_KEYS } from '../constants';
 import { resolveAgentRoleDisplayName } from '../utils';
 
@@ -22,7 +23,7 @@ export const useAgentDetail = (agentId: string) => {
   const agentQuery = useQuery(
     AGENT_DETAIL_QUERY_KEYS.detail(agentId),
     () => agentService.getAgent(agentId),
-    { enabled: !!agentId },
+    { enabled: !!agentId, staleTime: 0, refetchOnMount: 'always' },
   );
 
   const rolesQuery = useQuery(
@@ -32,7 +33,7 @@ export const useAgentDetail = (agentId: string) => {
   );
 
   const providersQuery = useQuery(
-    'providers',
+    queryKeys.providers.all,
     providerService.list,
     { enabled: !!agentId },
   );

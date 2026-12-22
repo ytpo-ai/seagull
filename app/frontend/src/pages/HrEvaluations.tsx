@@ -1,5 +1,7 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { hrEvaluationService, AgentRunEvaluation } from '../services/hrEvaluationService';
+import React from 'react';
+import { useQuery } from 'react-query';
+import { hrEvaluationService } from '../services/hrEvaluationService';
+import { queryKeys } from '../lib/queryKeys';
 
 const DIM_LABELS: Array<{ key: 'quality' | 'costEfficiency' | 'timeEfficiency'; label: string }> = [
   { key: 'quality', label: '完成质量' },
@@ -8,28 +10,16 @@ const DIM_LABELS: Array<{ key: 'quality' | 'costEfficiency' | 'timeEfficiency'; 
 ];
 
 const HrEvaluations: React.FC = () => {
-  const [items, setItems] = useState<AgentRunEvaluation[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const res = await hrEvaluationService.list(undefined, 1, 100);
-      setItems(res.items || []);
-      setTotal(res.total || 0);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const { data, isLoading: loading, error: queryError } = useQuery(
+    queryKeys.hr.evaluations,
+    () => hrEvaluationService.list(undefined, 1, 100),
+    { staleTime: 0, refetchOnMount: 'always' },
+  );
+  const items = data?.items || [];
+  const total = data?.total || 0;
+  const error = queryError
+    ? (queryError instanceof Error ? queryError.message : String(queryError))
+    : '';
 
   return (
     <div className="p-6 max-w-4xl mx-auto">

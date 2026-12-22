@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from 'react-query';
+import { queryKeys } from '../lib/queryKeys';
 import { agentService } from '../services/agentService';
 import projectService from '../services/projectService';
 import {
@@ -142,10 +143,10 @@ const LeaderboardCard: React.FC<{
 const Dashboard: React.FC = () => {
   const [period, setPeriod] = useState<Period>('month');
 
-  const { data: agents = [] } = useQuery('dashboard-agents', () => agentService.getAgents(), {
+  const { data: agents = [] } = useQuery(queryKeys.dashboard.agents, () => agentService.getAgents(), {
     retry: false,
   });
-  const { data: projects = [] } = useQuery('dashboard-projects', () => projectService.getProjects(), {
+  const { data: projects = [] } = useQuery(queryKeys.dashboard.projects, () => projectService.getProjects(), {
     retry: false,
   });
   const {
@@ -153,14 +154,14 @@ const Dashboard: React.FC = () => {
     isLoading: loadingOverview,
     isError: overviewError,
     refetch,
-  } = useQuery('dashboard-overview', dashboardService.getOverview, { retry: false });
+  } = useQuery(queryKeys.dashboard.overview, dashboardService.getOverview, { retry: false });
 
   const {
     data: checkins = [],
     isLoading: loadingCheckins,
     isError: checkinsError,
     refetch: refetchCheckins,
-  } = useQuery('dashboard-checkins', dashboardService.getCheckins, { retry: false });
+  } = useQuery(queryKeys.dashboard.checkins, dashboardService.getCheckins, { retry: false });
 
   const botCount = useMemo(() => agents.filter((a) => a.isActive).length, [agents]);
   const projectCount = useMemo(() => projects.filter((p) => p.isActive).length, [projects]);

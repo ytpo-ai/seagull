@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from 'react-query';
 import { PlusIcon, PencilIcon, TrashIcon, ArrowPathIcon, PlayIcon } from '@heroicons/react/24/outline';
 import { mcpService, McpClientServer, McpClientServerInput, McpDiscoveredTool, McpTransport } from '../../services/mcpService';
+import { queryKeys, invalidate } from '../../lib/queryKeys';
 import { Badge, BadgeVariant } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
@@ -108,7 +109,7 @@ export function McpTab() {
   const [previewServer, setPreviewServer] = useState<McpClientServer | null>(null);
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
 
-  const { data: servers = [], isLoading, isError, refetch } = useQuery('mcp-client-servers', () =>
+  const { data: servers = [], isLoading, isError, refetch } = useQuery(queryKeys.mcp.servers, () =>
     mcpService.listServers(),
   );
 
@@ -117,7 +118,7 @@ export function McpTab() {
       editing ? mcpService.updateServer(editing.id, input) : mcpService.createServer(input),
     {
       onSuccess: () => {
-        queryClient.invalidateQueries('mcp-client-servers');
+        void invalidate.mcp(queryClient);
         setSheetOpen(false);
       },
       onError: (error: any) => {
@@ -128,7 +129,7 @@ export function McpTab() {
 
   const deleteMutation = useMutation((id: string) => mcpService.deleteServer(id), {
     onSuccess: () => {
-      queryClient.invalidateQueries('mcp-client-servers');
+      void invalidate.mcp(queryClient);
       setDeleteTarget(null);
     },
   });
@@ -136,14 +137,13 @@ export function McpTab() {
   const testMutation = useMutation((id: string) => mcpService.testConnection(id), {
     onSuccess: (result) => {
       setTestResult(result);
-      queryClient.invalidateQueries('mcp-client-servers');
+      void invalidate.mcp(queryClient);
     },
   });
 
   const discoverMutation = useMutation((id: string) => mcpService.discover(id), {
     onSuccess: () => {
-      queryClient.invalidateQueries('mcp-client-servers');
-      queryClient.invalidateQueries(['mcp-client-tools', previewServer?.id]);
+      void invalidate.mcp(queryClient);
     },
   });
 
@@ -489,7 +489,7 @@ function ServerToolsSheet({
   discovering: boolean;
 }) {
   const { data: tools = [], isLoading } = useQuery(
-    ['mcp-client-tools', server?.id],
+    queryKeys.mcp.tools(server?.id),
     () => mcpService.listTools(server!.id),
     { enabled: !!server },
   );

@@ -9,6 +9,7 @@ import {
   RegisteredConnectorClient,
 } from '../services/connectorService';
 import { toast } from '../stores/toastStore';
+import { queryKeys, invalidate } from '../lib/queryKeys';
 
 const MfaSection: React.FC = () => {
   const [mfaEnabled, setMfaEnabled] = useState(false);
@@ -249,7 +250,7 @@ const PersonalCenter: React.FC = () => {
   const [createError, setCreateError] = useState('');
   const [error, setError] = useState('');
 
-  const { data: clients = [], isLoading } = useQuery('connector-clients', connectorService.listClients);
+  const { data: clients = [], isLoading } = useQuery(queryKeys.connector.clients, connectorService.listClients);
 
   const generateMutation = useMutation(
     () => connectorService.registerClient(clientName.trim() || undefined),
@@ -257,7 +258,7 @@ const PersonalCenter: React.FC = () => {
       onSuccess: (registered) => {
         setGeneratedKey(registered);
         setCreateError('');
-        queryClient.invalidateQueries('connector-clients');
+        void invalidate.connector(queryClient);
       },
       onError: (err: any) => {
         setCreateError(err?.response?.data?.message || '生成 Connector Key 失败，请稍后重试');
@@ -270,7 +271,7 @@ const PersonalCenter: React.FC = () => {
     {
       onSuccess: () => {
         setError('');
-        queryClient.invalidateQueries('connector-clients');
+        void invalidate.connector(queryClient);
       },
       onError: (err: any) => {
         setError(err?.response?.data?.message || '吊销失败，请稍后重试');

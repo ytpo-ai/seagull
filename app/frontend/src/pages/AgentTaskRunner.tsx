@@ -3,6 +3,7 @@ import { agentService } from '../services/agentService';
 import { useAgentTaskSse } from '../hooks/use-agent-task-sse';
 import { Agent } from '../types';
 import { useQuery } from 'react-query';
+import { queryKeys } from '../lib/queryKeys';
 
 const STATUS_LABEL: Record<string, string> = {
   queued: '排队中',
@@ -40,7 +41,7 @@ const AgentTaskRunner: React.FC = () => {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
 
-  const { data: agents = [] } = useQuery<Agent[]>('agent-task-runner-agents', () => agentService.getAgents(), {
+  const { data: agents = [] } = useQuery<Agent[]>(queryKeys.agents.all, () => agentService.getAgents(), {
     retry: false,
   });
 

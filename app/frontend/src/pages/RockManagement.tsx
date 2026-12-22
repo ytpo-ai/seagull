@@ -11,6 +11,7 @@ import {
 import { Badge, Button, Input, Select, Sheet } from '../components/ui';
 import { connectorService, RockInfo } from '../services/connectorService';
 import { employeeService } from '../services/employeeService';
+import { queryKeys } from '../lib/queryKeys';
 
 /** 相对时间展示（心跳）。 */
 function relativeTime(iso: string): string {
@@ -78,15 +79,15 @@ const RockManagement: React.FC = () => {
   const pageSize = 12;
 
   const { data, isLoading, isError, refetch, isFetching } = useQuery(
-    ['rock-list', { q, online, executing, employeeId, sort, page, pageSize }],
+    queryKeys.rocks.list({ q, online, executing, employeeId, sort, page, pageSize }),
     () => connectorService.listRocks({ q, online, executing, employeeId, sort, page, pageSize }),
     { refetchInterval: autoRefresh ? 15_000 : false, keepPreviousData: true },
   );
 
-  const { data: employees = [] } = useQuery('rock-employees', employeeService.getEmployees);
+  const { data: employees = [] } = useQuery(queryKeys.employees.organization, employeeService.getEmployees);
 
   const { data: detail } = useQuery(
-    ['rock-detail', selectedClientId],
+    queryKeys.rocks.detail(selectedClientId),
     () => (selectedClientId ? connectorService.getRock(selectedClientId) : null),
     { enabled: Boolean(selectedClientId) },
   );

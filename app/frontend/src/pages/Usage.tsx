@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { ArrowPathIcon } from '@heroicons/react/24/outline';
 import { usageService } from '../services/usageService';
+import { queryKeys, invalidate } from '../lib/queryKeys';
 
 type Period = 'week' | 'month';
 
@@ -38,36 +39,36 @@ const Usage: React.FC = () => {
   const [period, setPeriod] = React.useState<Period>('month');
 
   const { data: overview, isLoading: loadingOverview } = useQuery(
-    ['usage-overview', period],
+    queryKeys.usage.overview(period),
     () => usageService.getOverview(period),
     { retry: false },
   );
 
   const { data: trend = [], isLoading: loadingTrend } = useQuery(
-    ['usage-daily-trend', overview?.from, overview?.to],
+    queryKeys.usage.dailyTrend(overview?.from, overview?.to),
     () => usageService.getDailyTrend(overview?.from, overview?.to),
     { enabled: Boolean(overview?.from && overview?.to), retry: false },
   );
 
   const { data: byAgent = [], isLoading: loadingByAgent } = useQuery(
-    ['usage-by-agent', overview?.from, overview?.to],
+    queryKeys.usage.byAgent(overview?.from, overview?.to),
     () => usageService.getByAgent(overview?.from, overview?.to, 8),
     { enabled: Boolean(overview?.from && overview?.to), retry: false },
   );
 
   const { data: byModel = [], isLoading: loadingByModel } = useQuery(
-    ['usage-by-model', overview?.from, overview?.to],
+    queryKeys.usage.byModel(overview?.from, overview?.to),
     () => usageService.getByModel(overview?.from, overview?.to, 8),
     { enabled: Boolean(overview?.from && overview?.to), retry: false },
   );
 
-  const { data: pricingStatus } = useQuery('usage-pricing-status', usageService.getPricingStatus, {
+  const { data: pricingStatus } = useQuery(queryKeys.usage.pricingStatus, usageService.getPricingStatus, {
     retry: false,
   });
 
   const refreshPricingMutation = useMutation(usageService.refreshPricing, {
     onSuccess: () => {
-      queryClient.invalidateQueries('usage-pricing-status');
+      void invalidate.usage(queryClient);
     },
   });
 

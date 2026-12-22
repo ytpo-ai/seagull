@@ -13,6 +13,7 @@ import { promptRegistryService, PromptTemplateItem } from '../services/promptReg
 import { PromptRegistryStatusFilter, usePromptRegistryStore } from '../stores/promptRegistryStore';
 import { toast } from '../stores/toastStore';
 import { confirmDialog } from '../stores/confirmStore';
+import { queryKeys, invalidate } from '../lib/queryKeys';
 
 const statusTagClass: Record<string, string> = {
   draft: 'bg-amber-100 text-amber-700',
@@ -47,12 +48,12 @@ const PromptRegistry: React.FC = () => {
   const [createContent, setCreateContent] = useState('');
   const [createSummary, setCreateSummary] = useState('');
 
-  const { data: filterOptions, isLoading: isFilterLoading } = useQuery(['prompt-template-filters'], () =>
+  const { data: filterOptions, isLoading: isFilterLoading } = useQuery(queryKeys.prompts.filters, () =>
     promptRegistryService.listTemplateFilters(),
   );
 
   const { data: categoryScopedTemplates = [] } = useQuery(
-    ['prompt-templates-category-scope', categoryTab],
+    queryKeys.prompts.categoryScope(categoryTab),
     () =>
       promptRegistryService.listTemplates({
         category: categoryTab,
@@ -122,7 +123,7 @@ const PromptRegistry: React.FC = () => {
     return Array.from(new Set([...defaults, ...fromFilters])).sort((a, b) => a.localeCompare(b));
   }, [categoryOptions]);
 
-  const templatesQueryKey = ['prompt-templates', categoryTab, scene, role, statusFilter];
+  const templatesQueryKey = queryKeys.prompts.templates([categoryTab, scene, role, statusFilter]);
   const { data: templates = [], isLoading } = useQuery(
     templatesQueryKey,
     () =>
@@ -160,9 +161,7 @@ const PromptRegistry: React.FC = () => {
   }, [role, roleOptions, scene, sceneOptions]);
 
   const refresh = () => {
-    queryClient.invalidateQueries('prompt-templates');
-    queryClient.invalidateQueries('prompt-audits');
-    queryClient.invalidateQueries('prompt-template-filters');
+    void invalidate.prompts(queryClient);
   };
 
   const createTemplateMutation = useMutation(promptRegistryService.saveDraft, {

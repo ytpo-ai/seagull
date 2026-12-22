@@ -11,8 +11,8 @@ import {
 } from '@heroicons/react/24/outline';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from 'react-query';
+import { invalidate } from '../lib/queryKeys';
 import {
-  AGENT_DETAIL_QUERY_KEYS,
   BasicInfoTab,
   HandoverTab,
   LogTab,
@@ -81,7 +81,7 @@ const AgentDetail: React.FC = () => {
 
   const invalidateDetail = () => {
     if (!agentId) return;
-    queryClient.invalidateQueries(AGENT_DETAIL_QUERY_KEYS.detail(agentId));
+    void invalidate.agents(queryClient);
   };
 
   const isExclusiveAssistant = !!agent && businessRoles.some((r) => r.id === agent.roleId && r.code === 'human-exclusive-assistant');
