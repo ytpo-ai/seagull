@@ -9,7 +9,7 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | session-b6f22146-d246-447a-86b0-c5034f5626ee |
-| 状态 | draft |
+| 状态 | approved |
 | 优先级 | high |
 | 创建日期 | 2026-12-22 |
 
