@@ -87,7 +87,7 @@ ToolExecutionService（工具实现，无感知 botSessionAuth）
 
 #### 3.2.2 MCP 路径（注册 + 查登记表 + 透传）
 
-- 拦截 `tools/call` 且 `params.name === 'seagull_register_bot_session'`：验签后写 auth 表，本地返回 200，**不转发云端**（见 §4.2）。
+- 拦截 `tools/call` 且 `params.name === 'seagull_register_bot_session'`：验签后写 auth 表与 info 表（`rock-session-id` 优先复用该 token / `agentSessionId` 已绑定的会话，其次取调用方会话头，缺省新建），本地返回 200，**不转发云端**（见 §4.2）。返回文本包含 `[x-rock-session-id=<id>]`、`botSessionAuth` 标记与「上下文压缩时保留本次工具调用输入输出」提示。
 - `tools/list`：转发云端后，把 `seagull_register_bot_session` 注入返回的 `tools` 数组（让执行器可发现并调用注册工具）。
 - 其它 `tools/call`：取 `params.arguments.botSessionAuth`，查 auth 表；命中放行、未命中 403 `bot_session_auth_required`。
 - 转发 `forwardMcp`：目标 `${cloudBaseUrl}/api/v1/mcp`，**body 原样透传**（含 `botSessionAuth`），注入 connector key + 溯源头（`x-seagull-agent-bot-id` / `x-seagull-connector-client-id` / `x-seagull-relayed: true` / `x-seagull-llm-source: llm-relay` / 可选 `x-seagull-employee-id`）。
@@ -129,7 +129,7 @@ ToolExecutionService（工具实现，无感知 botSessionAuth）
 
 | 类型 | 字段 | 用途 |
 |------|------|------|
-| `SessionAuthEntry` | `{ sessionId, botNo, projectId, createTs, tokenFrom }` | MCP 门禁（token 键；已去 `isProjectAuthValidated`）；`tokenFrom` 记 token 发现来源 |
+| `SessionAuthEntry` | `{ sessionId, rockSessionId?, botNo, projectId, createTs, tokenFrom }` | MCP 门禁（token 键；已去 `isProjectAuthValidated`）；`tokenFrom` 记 token 发现来源；`rockSessionId` 记注册工具绑定的会话 id |
 | `SessionInfoEntry` | `{ sessionId, botNo, projectId, createTs, isProjectAuthValidated }` | LLM 项目合规缓存 + `x-session-id` 补头（rock-session-id 键） |
 | `DerivedSession` | `{ sessionId: 'rock-relay-<uuid>', replyHash?, maxMessageCount, createdAt }` | 指纹派生会话（fingerprint 键） |
 | `SessionBinding`（内存） | `{ validated, projectId?, sessionId?, pendingRequests }` | 项目 token 验签内存缓存（`agentBotId\0sessionKey` 键） |
@@ -146,6 +146,7 @@ ToolExecutionService（工具实现，无感知 botSessionAuth）
 - **二级匹配**：`replyHash = sha256(首条 assistant 回复)`；请求带回复后按 `(fingerprint, replyHash)` 匹配。
 - **水位**：尚无回复时按 `messageCount >= maxMessageCount` 判续；否则新会话（`maxMessageCount` 随响应 +1 估一）。
 - **id**：`rock-relay-${randomUUID()}`，派生即落 `relay-sessions.json`，重启后同一指纹仍映射同一 id。
+- **上下文字段优先**：请求上下文出现属于当前 bot/项目的 `[x-rock-session-id=<id>]`（由注册工具结果写入）时，直接沿用该 id，不再用变化后的首条消息派生新会话；用于上下文压缩后的会话延续。
 
 `x-rock-session-id`（`PROVENANCE_HEADERS.sessionId`）语义：
 
@@ -180,7 +181,7 @@ ToolExecutionService（工具实现，无感知 botSessionAuth）
 ### 5.2 LLM 路径门禁（`evaluateProjectTokenGate` 判定顺序）
 
 1. 命中内存 `SessionBinding`（validated）→ 放行（带绑定 projectId / sessionId）。
-2. `rockSessionId` 有 info 条目（`relay-session-info.json`）→ 放行 + 补 `x-session-id`（**免扫 marker**）。
+2. `rockSessionId` 有 info 条目（`relay-session-info.json`）→ 放行 + 补 `x-session-id`（**免扫 marker**）；`rockSessionId` 依次来自上下文 `[x-rock-session-id=...]` 标记、入站 header、请求指纹派生。
 3. 扫描前 30 条消息找 marker → 验签通过 → 写 info 表 + auth 表（`tokenFrom: messages`）+ binding → 放行。
 4. 无 marker：
    - **全局 bot**（`projectId` 空）→ 放行（`!isProjectBot → allowed`）。
@@ -220,9 +221,9 @@ ToolExecutionService（工具实现，无感知 botSessionAuth）
 Rock 派发（rock-tasks）
   → 归属校验（本项目任务）→ ensureProjectFile（项目文件就位）→ 拉起 session（绑 agentBotId + 身份 skill）
   → 首条提示词要求「先激活 bot-{no} 身份 skill」
-执行器激活身份 skill → seagull-bot-token 生成 marker（项目 key）→ 调 MCP seagull_register_bot_session 显式注册（tokenFrom=mcp）
+执行器激活身份 skill → seagull-bot-token 生成 marker（项目 key）→ 调 MCP seagull_register_bot_session 显式注册（tokenFrom=mcp；同时写 session-info 并返回 `[x-rock-session-id=<id>]` 与会话保留提示）
 执行器调 LLM → relay(:4090)/v1/bots/{botNo}/messages
-  → 指纹派生 rockSessionId=rock-relay-<uuid> → 扫到 marker（身份 skill stdout 进会话）→ 验签（项目 key）
+  → 上下文含 `[x-rock-session-id=...]` 时沿用该 id，否则指纹派生 rockSessionId=rock-relay-<uuid> → 扫到 marker（身份 skill stdout 进会话）→ 验签（项目 key）
   → 写 relay-session-info[rockSessionId] + relay-session-auth[token]（tokenFrom=messages）+ binding → 注入 x-rock-session-id / x-session-id
   → 转发云端 Proxy（connector key + 溯源头）
 后续 LLM 请求 → 命中 info 表 → 免扫 marker 放行 + 补 x-session-id
@@ -260,7 +261,7 @@ Rock 派发（rock-tasks）
 - `tools/list` 注入定义：
   - `name: seagull_register_bot_session`
   - `inputSchema: { type: object, properties: { botSessionAuth: { type: string } }, required: ['botSessionAuth'] }`
-- `tools/call` 本地处理（不转发）：验签成功返回 `{ jsonrpc:'2.0', id, result: { content:[{type:'text',text:'bot session registered'}], isError:false } }`。
+- `tools/call` 本地处理（不转发）：验签成功返回 `{ jsonrpc:'2.0', id, result: { content:[{type:'text',text:'bot session registered …'}], isError:false } }`；`text` 还包含 `[x-rock-session-id=<id>]`、`botSessionAuth` 标记与上下文压缩保留提示，id 对应 session-info 同步写入，后续 LLM 请求凭该标记沿用会话。
 
 ### 7.3 MCP 门禁错误码（relay）
 
@@ -288,8 +289,9 @@ Rock 派发（rock-tasks）
 3. **全局默认 key 公开**：全局 bot 的 token 只证明 bot 身份（不防伪造），符合「全局 bot 无项目范围」的定位；不得把全局默认 key 用于任何项目级授权。
 4. **三张表均为 Rock 本地 JSON**，非 seagull DB；TTL/FIFO 淘汰避免无限增长；`projectTokenGraceRequests` 与 `SessionBinding` 为内存态不落盘。
 5. **token 发现来源可追溯**：auth 表（`SessionAuthEntry`）用 `tokenFrom` 记录 token 发现来源——`mcp`（`seagull_register_bot_session` 显式注册）或 `messages`（LLM 路径扫消息）；同一 token **先到先得**，后续路径不覆盖来源。LLM 扫消息在写 info 表的同时也会写 auth 表（`tokenFrom: messages`），使会话消息里的 token 无需再显式注册即可供 MCP 使用；显式 MCP 注册仍是确定性更高的主路径（不受 30 条扫描窗口 / 顺序耦合影响）。
-6. **存量执行器需重部署**：MCP `url` 从直连 seagull 改为 relay `/v1/bots/{no}/mcp`、key 改 relay key 后门禁才生效。
-7. **DSH bot 会话 shell 特殊性**：`bash -c` 非交互非 login，身份 skill 用绝对路径调用 `seagull-bot-token`，不依赖 `command -v`/PATH。
+6. **压缩后的会话延续依赖模型保留注册结果**：注册工具返回的 `[x-rock-session-id=<id>]` 与提示需留在上下文摘要中；relay 只接受对应 session-info 属于当前 bot/项目的标记，匹配不到时仍回退现有指纹/宽限逻辑。
+7. **存量执行器需重部署**：MCP `url` 从直连 seagull 改为 relay `/v1/bots/{no}/mcp`、key 改 relay key 后门禁才生效。
+8. **DSH bot 会话 shell 特殊性**：`bash -c` 非交互非 login，身份 skill 用绝对路径调用 `seagull-bot-token`，不依赖 `command -v`/PATH。
 
 ## 9. 关联文档
 
