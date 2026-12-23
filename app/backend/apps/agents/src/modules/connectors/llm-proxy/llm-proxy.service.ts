@@ -429,6 +429,7 @@ export class LlmProxyService {
       total: number;
       cacheRead?: number;
       cacheWrite?: number;
+      reasoning?: number;
     },
     cost?: number,
   ): Promise<void> {
@@ -438,6 +439,7 @@ export class LlmProxyService {
       if (Number.isFinite(tokens.input)) inc['totalTokens.input'] = tokens.input;
       if (Number.isFinite(tokens.output)) inc['totalTokens.output'] = tokens.output;
       if (Number.isFinite(tokens.total)) inc['totalTokens.total'] = tokens.total;
+      if (Number.isFinite(tokens.reasoning)) inc['totalTokens.reasoning'] = tokens.reasoning;
       if (typeof tokens.cacheRead === 'number' && Number.isFinite(tokens.cacheRead)) inc['totalTokens.cacheRead'] = tokens.cacheRead;
       if (typeof tokens.cacheWrite === 'number' && Number.isFinite(tokens.cacheWrite)) inc['totalTokens.cacheWrite'] = tokens.cacheWrite;
     }
@@ -509,7 +511,7 @@ export class LlmProxyService {
     turn: PassthroughTurnContext,
     rawText: string,
     protocol: WireProtocol,
-    tokens: { input: number; output: number; total: number; cacheRead?: number; cacheWrite?: number } | undefined,
+    tokens: { input: number; output: number; total: number; cacheRead?: number; cacheWrite?: number; reasoning?: number } | undefined,
     cost: number | undefined,
     startedAt: number,
     endedAt: number,
@@ -1551,15 +1553,18 @@ function recordedTokensOf(usage: ProxyChatUsage): {
   total: number;
   cacheRead?: number;
   cacheWrite?: number;
+  reasoning?: number;
 } {
   const cacheRead = usage.cachedTokens ?? 0;
   const cacheWrite = usage.cacheWriteTokens ?? 0;
+  const reasoning = usage.reasoningTokens ?? 0;
   return {
     input: Math.max(0, usage.promptTokens - cacheRead - cacheWrite),
     output: usage.completionTokens,
     total: usage.totalTokens,
     ...(cacheRead > 0 ? { cacheRead } : {}),
     ...(cacheWrite > 0 ? { cacheWrite } : {}),
+    ...(reasoning > 0 ? { reasoning } : {}),
   };
 }
 
@@ -1921,11 +1926,15 @@ function usageFromRawText(protocol: WireProtocol, raw: string): ProxyChatUsage |
     const cached = usage.input_tokens_details
       ? toNum((usage.input_tokens_details as Record<string, unknown>).cached_tokens)
       : undefined;
+    const reasoningTokens = usage.output_tokens_details
+      ? toNum((usage.output_tokens_details as Record<string, unknown>).reasoning_tokens)
+      : undefined;
     return {
       promptTokens: prompt,
       completionTokens: completion,
       totalTokens: toNum(usage.total_tokens) || prompt + completion,
       ...(cached === undefined ? {} : { cachedTokens: cached }),
+      ...(reasoningTokens === undefined ? {} : { reasoningTokens }),
     };
   }
 
@@ -1953,11 +1962,15 @@ function usageFromRawText(protocol: WireProtocol, raw: string): ProxyChatUsage |
   const cached = usage.prompt_tokens_details
     ? toNum((usage.prompt_tokens_details as Record<string, unknown>).cached_tokens)
     : undefined;
+  const reasoningTokens = usage.completion_tokens_details
+    ? toNum((usage.completion_tokens_details as Record<string, unknown>).reasoning_tokens)
+    : undefined;
   return {
     promptTokens: prompt,
     completionTokens: completion,
     totalTokens: toNum(usage.total_tokens) || prompt + completion,
     ...(cached === undefined ? {} : { cachedTokens: cached }),
+    ...(reasoningTokens === undefined ? {} : { reasoningTokens }),
   };
 }
 
@@ -2029,6 +2042,13 @@ function relayContentText(content: unknown): string {
       .join('\n');
   }
   return '';
+}
+
+/** 提取 reasoning output item 的人类可读思考内容：优先 `summary`（摘要），回退 `content`（原始 CoT）。 */
+function relayReasoningText(item: Record<string, unknown>): string {
+  const summary = relayContentText(item.summary);
+  if (summary) return summary;
+  return relayContentText(item.content);
 }
 
 /** relay 请求体解析出的工具结果（anthropic `tool_result` 块 / responses `function_call_output`）。 */
@@ -2190,17 +2210,18 @@ function relayChatAssistant(objs: Array<Record<string, unknown>>): RelayAssistan
   return { text: text.trim(), toolCalls: compactRelayToolCalls(toolCalls), reasoning: reasoning.trim() };
 }
 
-/** openai-responses：非流式 `output` 数组（message/reasoning/function_call）/ 流式 `output_text.delta` + `output_item.added` + `function_call_arguments.done`。 */
+/** openai-responses：非流式 `output` 数组 / 流式 `output_text.delta` + reasoning 摘要/正文 + `output_item.added` + `function_call_arguments.done`。 */
 function relayResponsesAssistant(objs: Array<Record<string, unknown>>): RelayAssistant {
   let text = '';
   let reasoning = '';
   const toolCalls: RelayToolCall[] = [];
   for (const obj of objs) {
+    // 非流式：完整 output 数组
     if (Array.isArray(obj.output)) {
       for (const raw of obj.output as unknown[]) {
         const item = raw as Record<string, unknown>;
         if (item.type === 'message') text += relayContentText(item.content);
-        else if (item.type === 'reasoning') reasoning += relayContentText(item.content ?? item.summary);
+        else if (item.type === 'reasoning') reasoning += relayReasoningText(item);
         else if (item.type === 'function_call') {
           toolCalls.push({
             id: typeof item.call_id === 'string' ? item.call_id : (typeof item.id === 'string' ? item.id : ''),
@@ -2209,15 +2230,45 @@ function relayResponsesAssistant(objs: Array<Record<string, unknown>>): RelayAss
           });
         }
       }
+      continue;
     }
-    if (typeof obj.delta === 'string') text += obj.delta;
+
+    const type = typeof obj.type === 'string' ? obj.type : '';
     const item = obj.item as Record<string, unknown> | undefined;
-    if (obj.type === 'response.output_item.added' && item?.type === 'function_call') {
+
+    // 流式：正文 delta
+    if (type === 'response.output_text.delta' && typeof obj.delta === 'string') text += obj.delta;
+
+    // 流式：reasoning 摘要/正文 delta（`reasoning_summary_text.delta` / `reasoning_text.delta`）
+    if (
+      (type === 'response.reasoning_summary_text.delta' || type === 'response.reasoning_text.delta') &&
+      typeof obj.delta === 'string'
+    ) {
+      reasoning += obj.delta;
+    }
+
+    // 流式：reasoning 摘要/正文 done（部分 provider 只给全文不给 delta）
+    if (
+      (type === 'response.reasoning_summary_text.done' || type === 'response.reasoning_text.done') &&
+      typeof obj.text === 'string' &&
+      obj.text
+    ) {
+      reasoning = obj.text;
+    }
+
+    // 流式：reasoning output item（added/done）——done 携带完整 summary/content，作为权威覆盖增量
+    if ((type === 'response.output_item.added' || type === 'response.output_item.done') && item?.type === 'reasoning') {
+      const full = relayReasoningText(item);
+      if (full) reasoning = full;
+    }
+
+    // 流式：function_call
+    if (type === 'response.output_item.added' && item?.type === 'function_call') {
       const index = toNum(obj.output_index);
       const id = typeof item.call_id === 'string' ? item.call_id : (typeof item.id === 'string' ? item.id : '');
       mergeRelayToolCall(toolCalls, index, id, typeof item.name === 'string' ? item.name : '', '');
     }
-    if (obj.type === 'response.function_call_arguments.done' && typeof obj.arguments === 'string') {
+    if (type === 'response.function_call_arguments.done' && typeof obj.arguments === 'string') {
       mergeRelayToolCall(toolCalls, toNum(obj.output_index), '', '', obj.arguments);
     }
   }

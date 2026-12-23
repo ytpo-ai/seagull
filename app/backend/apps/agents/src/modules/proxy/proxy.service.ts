@@ -50,6 +50,8 @@ export interface ProxyChatUsage {
   cachedTokens?: number;
   /** 写入缓存的 prompt token 数（仅 Anthropic 协议上报）。 */
   cacheWriteTokens?: number;
+  /** 推理 token 数（output 的子集；OpenAI `output_tokens_details.reasoning_tokens` / `completion_tokens_details.reasoning_tokens`）。 */
+  reasoningTokens?: number;
 }
 
 /** 一个流式 tool_calls delta（OpenAI 格式，按 index 归并前的原始片段）。 */
