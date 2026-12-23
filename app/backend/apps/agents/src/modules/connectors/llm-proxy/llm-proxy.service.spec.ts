@@ -778,7 +778,115 @@ describe('LlmProxyService（全协议直通）', () => {
     expect(reasoningParts[0].content).toBe('The user is greeting me, respond warmly.');
   });
 
+  it('responses relay：流式 reasoning 事件落 reasoning part（不进正文）+ reasoning_tokens 进 session/llm_log', async () => {
+    const messages: any[] = [];
+    const parts: any[] = [];
+    const sessionUpdates: any[] = [];
+    const logs: any[] = [];
+    const sessionState: { metadata: Record<string, any> } = { metadata: {} };
+    const service = buildService({
+      agentMessageModel: { create: async (doc: any) => { messages.push(doc); return doc; }, aggregate: async () => [] },
+      agentPartModel: { create: async (doc: any) => { parts.push(doc); return doc; }, findOne: () => ({ lean: () => ({ exec: async () => null }) }) },
+      llmLogService: { record: async (doc: any) => { logs.push(doc); return undefined; } },
+      agentSessionModel: {
+        findOne: () => ({ lean: () => ({ exec: async () => sessionState }) }),
+        findOneAndUpdate: (_q: any, update: any) => {
+          if (update?.$inc?.['metadata.relayTurn']) sessionState.metadata.relayTurn = (sessionState.metadata.relayTurn ?? 0) + update.$inc['metadata.relayTurn'];
+          if (update?.$set?.['metadata.relayLastUser'] !== undefined) sessionState.metadata.relayLastUser = update.$set['metadata.relayLastUser'];
+          return { lean: () => ({ exec: async () => ({ metadata: sessionState.metadata }) }), exec: async () => ({ metadata: sessionState.metadata }) };
+        },
+        updateOne: (_q: any, update: any) => { sessionUpdates.push(update); return { exec: async () => undefined }; },
+      },
+      proxyService: {
+        passthrough: async () => ({
+          ok: true,
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' },
+          body: null,
+          text: async () => [
+            'data: {"type":"response.output_item.added","output_index":0,"item":{"type":"reasoning","id":"rs_1","summary":[]}}',
+            'data: {"type":"response.reasoning_summary_text.delta","item_id":"rs_1","output_index":0,"delta":"Let me think"}',
+            'data: {"type":"response.reasoning_summary_text.delta","item_id":"rs_1","output_index":0,"delta":" about this."}',
+            'data: {"type":"response.output_item.done","output_index":0,"item":{"type":"reasoning","id":"rs_1","summary":[{"type":"summary_text","text":"Let me think about this."}]}}',
+            'data: {"type":"response.output_text.delta","item_id":"msg_1","output_index":1,"delta":"done"}',
+            'data: {"type":"response.completed","response":{"usage":{"input_tokens":10,"output_tokens":30,"total_tokens":40,"output_tokens_details":{"reasoning_tokens":20}}}}',
+          ].join('\n'),
+        }),
+      },
+    });
 
+    await service.completeForBotResponses(
+      'employee-a',
+      'agent-1',
+      { input: [{ type: 'message', role: 'user', content: [{ type: 'input_text', text: 'hi' }] }] },
+      { relaySource: 'llm-relay', rockSessionId: 'relay-responses-1', relayed: true, agentBotId: 'agent-1' } as any,
+    );
+
+    const reasoningParts = parts.filter((p) => p.type === 'reasoning');
+    expect(reasoningParts).toHaveLength(1);
+    expect(reasoningParts[0].content).toBe('Let me think about this.');
+
+    const assistantMsg = messages.find((m) => m.role === 'assistant');
+    expect(assistantMsg).toBeTruthy();
+    expect(assistantMsg.content).toBe('done');
+    expect(assistantMsg.tokens.reasoning).toBe(20);
+
+    const usageUpdate = sessionUpdates.find((u) => u.$inc?.['totalTokens.reasoning'] !== undefined);
+    expect(usageUpdate.$inc['totalTokens.reasoning']).toBe(20);
+
+    expect(logs).toHaveLength(1);
+    expect(logs[0].tokens.reasoning).toBe(20);
+  });
+
+  it('responses relay：非流式 reasoning output 落 reasoning part（优先 summary）', async () => {
+    const messages: any[] = [];
+    const parts: any[] = [];
+    const sessionState: { metadata: Record<string, any> } = { metadata: {} };
+    const service = buildService({
+      agentMessageModel: { create: async (doc: any) => { messages.push(doc); return doc; }, aggregate: async () => [] },
+      agentPartModel: { create: async (doc: any) => { parts.push(doc); return doc; }, findOne: () => ({ lean: () => ({ exec: async () => null }) }) },
+      agentSessionModel: {
+        findOne: () => ({ lean: () => ({ exec: async () => sessionState }) }),
+        findOneAndUpdate: (_q: any, update: any) => {
+          if (update?.$inc?.['metadata.relayTurn']) sessionState.metadata.relayTurn = (sessionState.metadata.relayTurn ?? 0) + update.$inc['metadata.relayTurn'];
+          if (update?.$set?.['metadata.relayLastUser'] !== undefined) sessionState.metadata.relayLastUser = update.$set['metadata.relayLastUser'];
+          return { lean: () => ({ exec: async () => ({ metadata: sessionState.metadata }) }), exec: async () => ({ metadata: sessionState.metadata }) };
+        },
+        updateOne: () => ({ exec: async () => undefined }),
+      },
+      proxyService: {
+        passthrough: async () => ({
+          ok: true,
+          status: 200,
+          headers: {},
+          body: null,
+          text: async () => JSON.stringify({
+            id: 'resp_1',
+            output: [
+              { type: 'reasoning', id: 'rs_1', summary: [{ type: 'summary_text', text: '推理摘要' }] },
+              { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'ok' }] },
+            ],
+            usage: { input_tokens: 10, output_tokens: 20, total_tokens: 30, output_tokens_details: { reasoning_tokens: 8 } },
+          }),
+        }),
+      },
+    });
+
+    await service.completeForBotResponses(
+      'employee-a',
+      'agent-1',
+      { input: [{ type: 'message', role: 'user', content: [{ type: 'input_text', text: 'hi' }] }] },
+      { relaySource: 'llm-relay', rockSessionId: 'relay-responses-2', relayed: true, agentBotId: 'agent-1' } as any,
+    );
+
+    const reasoningParts = parts.filter((p) => p.type === 'reasoning');
+    expect(reasoningParts).toHaveLength(1);
+    expect(reasoningParts[0].content).toBe('推理摘要');
+
+    const assistantMsg = messages.find((m) => m.role === 'assistant');
+    expect(assistantMsg).toBeTruthy();
+    expect(assistantMsg.content).toBe('ok');
+  });
 
   it('relay 路径：assistant stepIndex 按轮递增且换轮重置，无正文不回退 [工具调用]，part 带计时', async () => {
     const messages: any[] = [];
