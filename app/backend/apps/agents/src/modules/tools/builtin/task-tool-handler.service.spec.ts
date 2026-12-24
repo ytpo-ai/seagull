@@ -21,6 +21,7 @@ describe('TaskToolHandler.update', () => {
       markBotCompleted: jest.fn().mockResolvedValue({ id: 'task-1' }),
       submit: jest.fn().mockResolvedValue({ id: 'task-1' }),
       cancel: jest.fn().mockResolvedValue({ id: 'task-1' }),
+      reprocess: jest.fn().mockResolvedValue({ id: 'task-1' }),
     };
     return { handler: new TaskToolHandler(workQueueService as any), workQueueService };
   }
@@ -133,5 +134,84 @@ describe('TaskToolHandler.update', () => {
       'task-1',
       expect.objectContaining({ assignee: null, tags: [] }),
     );
+  });
+
+  it('mode=assign 需要 executorId，并委托 run 指派（硬约束由 work-queue 兜底）', async () => {
+    const { handler, workQueueService } = createHandler();
+
+    await expect(handler.update({ taskId: 'task-1', mode: 'assign' }, 'assistant-1')).rejects.toThrow(
+      'task.update mode=assign requires executorId',
+    );
+    expect(workQueueService.run).not.toHaveBeenCalled();
+
+    await handler.update({ taskId: 'task-1', mode: 'assign', executorId: 'bot-2' }, 'assistant-1');
+    expect(workQueueService.run).toHaveBeenCalledWith('task-1', 'bot-2', {
+      source: 'bot-mcp',
+      actorType: 'bot',
+      actorId: 'assistant-1',
+    });
+    expect(workQueueService.update).not.toHaveBeenCalled();
+  });
+
+  it('mode=reprocess 需要 note，并委托 reprocess 打回保留原 bot', async () => {
+    const { handler, workQueueService } = createHandler();
+
+    await expect(handler.update({ taskId: 'task-1', mode: 'reprocess' }, 'assistant-1')).rejects.toThrow(
+      'task.update mode=reprocess requires non-empty note',
+    );
+
+    await handler.update({ taskId: 'task-1', mode: 'reprocess', note: '自测未通过' }, 'assistant-1');
+    expect(workQueueService.reprocess).toHaveBeenCalledWith('task-1', 'assistant-1', '自测未通过', {
+      source: 'bot-mcp',
+      actorType: 'bot',
+      actorId: 'assistant-1',
+    });
+  });
+
+  it('mode=transition 需要 status；awaiting-review 走 submit', async () => {
+    const { handler, workQueueService } = createHandler();
+
+    await expect(handler.update({ taskId: 'task-1', mode: 'transition' }, 'assistant-1')).rejects.toThrow(
+      'task.update mode=transition requires status',
+    );
+    await handler.update({ taskId: 'task-1', mode: 'transition', status: 'awaiting-review' }, 'assistant-1');
+    expect(workQueueService.submit).toHaveBeenCalledWith('task-1', 'assistant-1', {
+      source: 'bot-mcp',
+      actorType: 'bot',
+      actorId: 'assistant-1',
+    });
+  });
+
+  it('mode=edit 只编辑元信息且拒绝 status；不支持 mode 报错', async () => {
+    const { handler, workQueueService } = createHandler();
+
+    await expect(
+      handler.update({ taskId: 'task-1', mode: 'edit', status: 'cancelled' }),
+    ).rejects.toThrow('task.update mode=edit does not accept status');
+    await expect(handler.update({ taskId: 'task-1', mode: 'dispatch' })).rejects.toThrow(
+      'task.update unsupported mode: dispatch',
+    );
+
+    await handler.update({ taskId: 'task-1', mode: 'edit', title: '新标题' }, 'assistant-1');
+    expect(workQueueService.update).toHaveBeenCalledWith('task-1', expect.objectContaining({ title: '新标题' }));
+    expect(workQueueService.cancel).not.toHaveBeenCalled();
+  });
+
+  it('toSummary 输出 planId', async () => {
+    const { handler, workQueueService } = createHandler();
+    workQueueService.get.mockResolvedValue({
+      id: 'task-1',
+      type: 'task',
+      title: 'T',
+      description: '',
+      status: 'pending',
+      executorId: null,
+      projectId: 'project-1',
+      planId: 'plan-1',
+    });
+
+    const result = await handler.update({ taskId: 'task-1', title: '新标题' }, 'bot-1');
+
+    expect(result.planId).toBe('plan-1');
   });
 });

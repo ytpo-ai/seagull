@@ -10,7 +10,7 @@
 | 所属项目 | Seagull + Rock |
 | Agent Name | dsh |
 | Agent Session | session-a624c962-1bff-4752-8ff0-5081c0dff521 |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-24 |
 | 最后更新 | 2026-12-24 |
 
@@ -29,13 +29,13 @@
 
 ### 2.3 验收条件
 
-- [ ] 任务池 / 指定负责人的 pending 任务，Rock 轮询后自动拉起专属助理会话并完成指派（无需人工点「执行」）。
-- [ ] 规则 A：`executorId` 已填的任务只派发给已认领且 active 的 bot；非认领 bot 被拒绝。
-- [ ] 规则 B：指定负责人、未指定 bot 的任务按能力匹配派发到已认领 bot。
-- [ ] 规则 C：项目任务优先项目专属 bot，其次全局 bot；跨项目 bot 不入选。
-- [ ] 会话≤3：某 bot 已有 3 个活跃任务会话时不再向其派发。
-- [ ] plan 串行：同 `planId` 仅 1 个任务 `in-progress`，其余在前序完成后逐个派发。
-- [ ] 指派后 Rock 自动拉起执行会话（`in-progress` 无活跃会话 → `launchSession`）。
+- [x] 任务池 / 指定负责人的 pending 任务，Rock 轮询后自动拉起专属助理会话并完成指派（无需人工点「执行」）。
+- [x] 规则 A：`executorId` 已填的任务只派发给已认领且 active 的 bot；非认领 bot 被拒绝。
+- [x] 规则 B：指定负责人、未指定 bot 的任务按能力匹配派发到已认领 bot。
+- [x] 规则 C：项目任务优先项目专属 bot，其次全局 bot；跨项目 bot 不入选。
+- [x] 会话≤3：某 bot 已有 3 个活跃任务会话时不再向其派发。
+- [x] plan 串行：同 `planId` 仅 1 个任务 `in-progress`，其余在前序完成后逐个派发。
+- [x] 指派后 Rock 自动拉起执行会话（`in-progress` 无活跃会话 → `launchSession`）。
 
 ## 3. 技术方案摘要
 
@@ -63,7 +63,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0260_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0260_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

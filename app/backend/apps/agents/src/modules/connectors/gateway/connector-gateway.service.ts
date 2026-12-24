@@ -269,6 +269,7 @@ export class ConnectorGatewayService {
       assignee?: string;
       projectId?: string;
       parentId?: string;
+      planId?: string;
       resolution?: string;
       isBlocked?: boolean;
       blockReason?: string;
@@ -292,6 +293,7 @@ export class ConnectorGatewayService {
       assignee: item.assignee,
       projectId: item.projectId,
       parentId: item.parentId,
+      planId: item.planId,
       ...(item.resolution ? { resolution: item.resolution } : {}),
       ...(item.isBlocked ? { isBlocked: item.isBlocked } : {}),
       ...(item.blockReason ? { blockReason: item.blockReason } : {}),

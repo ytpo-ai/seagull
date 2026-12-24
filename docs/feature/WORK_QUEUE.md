@@ -34,7 +34,7 @@
 | | [REQ-0223 规则文档回退协议更新](../requirement/REQ-0223_NUMBERING_FALLBACK_RULES.md) | [开发记录](../development/REQ-0223_DEVELOPMENT.md) | — |
 | [TASK_MANAGEMENT_OPTIMIZATION_PLAN](../plan/TASK_MANAGEMENT_OPTIMIZATION_PLAN.md) | [REQ-0255 任务编号（slug + 字母 + 数字）](../requirement/REQ-0255_TASK_NUMBERING.md) | [开发记录](../development/REQ-0255_DEVELOPMENT.md) | — |
 | | [REQ-0256 状态流转审计 + bot 自报完成](../requirement/REQ-0256_STATUS_TRANSITION_AUDIT.md) | [开发记录](../development/REQ-0256_DEVELOPMENT.md) | — |
-| [ROCK_ASSISTANT_TASK_ORCHESTRATION_PLAN](../plan/ROCK_ASSISTANT_TASK_ORCHESTRATION_PLAN.md) | [REQ-0260 Rock 专属助理自动派发](../requirement/REQ-0260_ROCK_ASSISTANT_AUTO_DISPATCH.md) | — | — |
+| [ROCK_ASSISTANT_TASK_ORCHESTRATION_PLAN](../plan/ROCK_ASSISTANT_TASK_ORCHESTRATION_PLAN.md) | [REQ-0260 Rock 专属助理自动派发](../requirement/REQ-0260_ROCK_ASSISTANT_AUTO_DISPATCH.md) | [开发记录](../development/REQ-0260_DEVELOPMENT.md) | — |
 | | [REQ-0261 完工核验](../requirement/REQ-0261_TASK_COMPLETION_VERIFY.md) | — | — |
 | | [REQ-0262 project.show 工具](../requirement/REQ-0262_PROJECT_SHOW_TOOL.md) | — | — |
 

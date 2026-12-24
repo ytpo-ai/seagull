@@ -63,12 +63,14 @@
       "builtin.work.task.create",
       "builtin.work.task.list",
       "builtin.work.task.show",
-      "builtin.work.task.update-status",
+      "builtin.work.task.update",
       "builtin.work.message.create",
-      "builtin.work.checkin.create"
+      "builtin.work.checkin.create",
+      "builtin.agent.bot.list"
     ],
     "skills": [
       "rock-assistant-work-guidance",
+      "rock-task-orchestration",
       "rock-deploy-bot-codex",
       "rock-deploy-bot-dsh",
       "rock-deploy-bot-opencode",
@@ -84,7 +86,8 @@
       "seagull-bot-rd-worker"
     ],
     "defaultActiveSkillIds": [
-      "rock-assistant-work-guidance"
+      "rock-assistant-work-guidance",
+      "rock-task-orchestration"
     ],
     "permissions": [],
     "exposed": true,
