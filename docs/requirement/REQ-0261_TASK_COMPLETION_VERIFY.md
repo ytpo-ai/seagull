@@ -10,7 +10,7 @@
 | 所属项目 | Seagull + Rock |
 | Agent Name | dsh |
 | Agent Session | session-a624c962-1bff-4752-8ff0-5081c0dff521 |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-24 |
 | 最后更新 | 2026-12-24 |
 
@@ -29,11 +29,11 @@
 
 ### 2.3 验收条件
 
-- [ ] bot 自报 `bot-completed` 后，Rock 自动拉起专属助理会话核验。
-- [ ] 核验通过 → 任务状态变为 `awaiting-review`（提交验收）。
-- [ ] 核验不通过 → 任务状态变为 `in-progress`（打回重做），且 `executorId` 保持原 bot 不变。
-- [ ] 打回需附原因（写入 history.note，可追溯）。
-- [ ] 重复自报幂等：非 `bot-completed` 状态不重复核验（复用现有 `markBotCompleted` 幂等）。
+- [x] bot 自报 `bot-completed` 后，Rock 自动拉起专属助理会话核验。
+- [x] 核验通过 → 任务状态变为 `awaiting-review`（提交验收）。
+- [x] 核验不通过 → 任务状态变为 `in-progress`（打回重做），且 `executorId` 保持原 bot 不变。
+- [x] 打回需附原因（写入 history.note，可追溯）。
+- [x] 重复自报幂等：非 `bot-completed` 状态不重复核验（复用现有 `markBotCompleted` 幂等）。
 
 ## 3. 技术方案摘要
 
@@ -57,7 +57,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0261_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0261_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

@@ -522,8 +522,9 @@ export const BUILTIN_TOOLS = [
       {
         id: TOOL_ID__TASK_GET,
         name: 'Get Task',
-        debugInput: { taskId: '' },
-        description: 'Get a single work queue item detail by id',
+        debugInput: { taskId: '', includeEvents: false },
+        description:
+          'Get a single work queue item detail by id (includes history with transition notes and the latest completion proof note); pass includeEvents=true to include the task work records (tool.call/tool.result trajectory) for completion verification',
         type: 'data_analysis' as const,
         category: 'Task Management',
         requiredPermissions: [{ id: 'task_read', name: 'Task Read', level: 'basic' }],
@@ -535,6 +536,10 @@ export const BUILTIN_TOOLS = [
             required: ['taskId'],
             properties: {
               taskId: { type: 'string', description: '任务/需求 ID' },
+              includeEvents: {
+                type: 'boolean',
+                description: '是否附带任务工作记录（listTaskEvents 的 tool.call/tool.result 轨迹）；核验 bot-completed 任务时传 true',
+              },
             },
           },
         },

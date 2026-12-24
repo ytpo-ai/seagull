@@ -22,6 +22,10 @@ describe('TaskToolHandler.update', () => {
       submit: jest.fn().mockResolvedValue({ id: 'task-1' }),
       cancel: jest.fn().mockResolvedValue({ id: 'task-1' }),
       reprocess: jest.fn().mockResolvedValue({ id: 'task-1' }),
+      listTaskEvents: jest.fn().mockResolvedValue([
+        { eventId: 'e1', type: 'tool.call', payload: { toolId: 'bash' } },
+        { eventId: 'e2', type: 'tool.result', payload: { ok: true } },
+      ]),
     };
     return { handler: new TaskToolHandler(workQueueService as any), workQueueService };
   }
@@ -213,5 +217,57 @@ describe('TaskToolHandler.update', () => {
     const result = await handler.update({ taskId: 'task-1', title: '新标题' }, 'bot-1');
 
     expect(result.planId).toBe('plan-1');
+  });
+});
+
+describe('TaskToolHandler.get（REQ-0261 完工核验依据）', () => {
+  function createHandler() {
+    const workQueueService = {
+      get: jest.fn().mockResolvedValue({
+        id: 'task-1',
+        type: 'task',
+        title: 'T',
+        description: '',
+        status: 'bot-completed',
+        executorId: 'bot-1',
+        history: [
+          { action: 'created', note: '' },
+          { action: 'continued', note: '上次打回原因' },
+          { action: 'bot-completed', note: '已实现并自测通过' },
+          { action: 'continued', note: '本轮打回' },
+        ],
+      }),
+      listTaskEvents: jest.fn().mockResolvedValue([
+        { eventId: 'e1', type: 'tool.call', payload: { toolId: 'bash' } },
+      ]),
+    };
+    return { handler: new TaskToolHandler(workQueueService as any), workQueueService };
+  }
+
+  it('返回 history 与最近一条 bot-completed 完结证明 completionNote', async () => {
+    const { handler, workQueueService } = createHandler();
+
+    const result = await handler.get({ taskId: 'task-1' });
+
+    expect(result.id).toBe('task-1');
+    expect(result.status).toBe('bot-completed');
+    expect(result.history).toHaveLength(4);
+    expect(result.completionNote).toBe('已实现并自测通过');
+    expect(result.events).toBeUndefined();
+    expect(workQueueService.listTaskEvents).not.toHaveBeenCalled();
+  });
+
+  it('includeEvents=true 时附带任务工作记录（tool.call/tool.result 轨迹）', async () => {
+    const { handler, workQueueService } = createHandler();
+
+    const result = await handler.get({ taskId: 'task-1', includeEvents: true });
+
+    expect(workQueueService.listTaskEvents).toHaveBeenCalledWith('task-1');
+    expect(result.events).toEqual([{ eventId: 'e1', type: 'tool.call', payload: { toolId: 'bash' } }]);
+  });
+
+  it('缺少 taskId 报错', async () => {
+    const { handler } = createHandler();
+    await expect(handler.get({})).rejects.toThrow('task.get requires taskId');
   });
 });

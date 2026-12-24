@@ -85,7 +85,22 @@ export class TaskToolHandler {
       throw new Error('task.get requires taskId');
     }
     const item = await this.workQueueService.get(taskId);
-    return this.toSummary(item);
+    const doc: any = (item as any)?.toObject ? (item as any).toObject() : item;
+    const history = Array.isArray(doc?.history) ? doc.history : [];
+    // 完结证明：最近一条 bot-completed 流转的 note（REQ-0261 核验依据）。
+    const completionNote = [...history]
+      .reverse()
+      .find((entry: any) => entry?.action === 'bot-completed' && String(entry?.note || '').trim().length > 0)?.note ?? '';
+    let events: Array<Record<string, unknown>> | undefined;
+    if (parameters?.includeEvents === true) {
+      events = await this.workQueueService.listTaskEvents(taskId);
+    }
+    return {
+      ...this.toSummary(item),
+      history,
+      ...(completionNote ? { completionNote } : {}),
+      ...(events === undefined ? {} : { events }),
+    };
   }
 
   /**
