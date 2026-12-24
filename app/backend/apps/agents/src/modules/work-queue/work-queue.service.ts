@@ -100,6 +100,7 @@ export class WorkQueueService {
           actorType: audit.actorType,
           actorId: audit.actorId || '',
           note: '',
+          status: 'pending' as WorkItemStatus,
         },
       ],
     });
@@ -281,6 +282,7 @@ export class WorkQueueService {
               actorType: a.actorType,
               actorId: a.actorId || '',
               note: '',
+              status: 'in-progress' as WorkItemStatus,
             },
           },
         },
@@ -426,6 +428,7 @@ export class WorkQueueService {
               actorId: a.actorId || '',
               note: reason || '',
               ...(reason ? { reason } : {}),
+              status: item.status,
             },
           },
         },
@@ -459,6 +462,7 @@ export class WorkQueueService {
               actorType: a.actorType,
               actorId: a.actorId || '',
               note: '',
+              status: item.status,
             },
           },
         },
@@ -505,6 +509,7 @@ export class WorkQueueService {
                 actorType: 'system' as const,
                 actorId: '',
                 note: '',
+                status: 'pending' as WorkItemStatus,
               },
             },
           },
@@ -693,6 +698,7 @@ export class WorkQueueService {
               actorId: audit.actorId || '',
               note,
               ...(opts.reason ? { reason: opts.reason } : {}),
+              status: to,
             },
           },
         },
@@ -808,6 +814,32 @@ export class WorkQueueService {
       type: e.type,
       timestamp: e.timestamp,
       payload: e.payload || {},
+    }));
+  }
+
+  /**
+   * 任务执行会话（REQ-0263）：按 taskId 查询 connector_session 中
+   * scenario=task-execution 的会话，供任务详情跳转会话详情页。
+   */
+  async listTaskSessions(taskId: string): Promise<Array<{
+    sessionId: string;
+    agentId: string;
+    status: string;
+    createdAt?: string;
+    updatedAt?: string;
+  }>> {
+    if (!taskId) return [];
+    const docs = await this.connectorSessionModel
+      .find({ taskId, scenario: 'task-execution' })
+      .sort({ createdAt: -1 })
+      .lean()
+      .exec();
+    return docs.map((s) => ({
+      sessionId: String(s.sessionId),
+      agentId: String(s.agentId),
+      status: String(s.status),
+      ...(s.createdAt ? { createdAt: new Date(s.createdAt).toISOString() } : {}),
+      ...(s.updatedAt ? { updatedAt: new Date(s.updatedAt).toISOString() } : {}),
     }));
   }
 }

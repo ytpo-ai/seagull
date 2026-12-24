@@ -10,9 +10,9 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | session-b6154653-15b2-45b0-a66b-6ba3f81a392e |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-24 |
-| 最后更新 | 2026-12-24 |
+| 最后更新 | 2026-12-25 |
 
 ## 2. 需求描述
 
@@ -31,15 +31,15 @@ Seagull 工作队列详情页（`WorkQueue.tsx` 的 `TaskDetailModal`）为单�
 
 ### 2.3 验收条件
 
-- [ ] 抽屉宽为页面 1/2（`max-w-[50vw]`）。
-- [ ] 详情内两个 tab（基础信息 / 状态跟踪）可切换。
-- [ ] header 显示任务编号（`item.number`）与关闭按钮。
-- [ ] 基础信息 tab 顶部字段网格含 ID/编号/负责人/执行Bot/项目/优先级/标签，随后任务标题与描述。
-- [ ] 状态跟踪 tab 每行展示「人/bot 操作 + 操作后状态 + 时间」，且不再出现「Agent 工具回传事件」区块。
-- [ ] 「执行会话」可跳转 `/agents/:agentId/sessions/:sessionId`（无法直连时至少展示可复制的 sessionId）。
-- [ ] `GET /work-queue/:id/sessions` 返回该任务的执行会话。
-- [ ] 后端所有 history 写入点均带 `status`；`connector-gateway.toTaskDto` 透出 `number/tags/history`。
-- [ ] `pnpm build`（tsc + vite build）通过，关键链路无回归。
+- [x] 抽屉宽为页面 1/2（`max-w-[50vw]`）。
+- [x] 详情内两个 tab（基础信息 / 状态跟踪）可切换。
+- [x] header 显示任务编号（`item.number`）与关闭按钮。
+- [x] 基础信息 tab 顶部字段网格含 ID/编号/负责人/执行Bot/项目/优先级/标签，随后任务标题与描述。
+- [x] 状态跟踪 tab 每行展示「人/bot 操作 + 操作后状态 + 时间」，且不再出现「Agent 工具回传事件」区块。
+- [x] 「执行会话」可跳转 `/agents/:agentId/sessions/:sessionId`（无法直连时至少展示可复制的 sessionId）。
+- [x] `GET /work-queue/:id/sessions` 返回该任务的执行会话。
+- [x] 后端所有 history 写入点均带 `status`；`connector-gateway.toTaskDto` 透出 `number/tags/history`。
+- [x] `pnpm build`（tsc + vite build）通过，关键链路无回归。
 
 ## 3. 技术方案摘要
 
@@ -58,7 +58,7 @@ Seagull 工作队列详情页（`WorkQueue.tsx` 的 `TaskDetailModal`）为单�
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0263_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0263_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

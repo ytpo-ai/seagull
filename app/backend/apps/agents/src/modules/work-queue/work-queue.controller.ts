@@ -56,6 +56,12 @@ export class WorkQueueController {
     return this.workQueueService.getTaskSkills(id);
   }
 
+  /** 返回任务的执行会话列表（connector_session，scenario=task-execution）。 */
+  @Get(':id/sessions')
+  sessions(@Param('id') id: string) {
+    return this.workQueueService.listTaskSessions(id);
+  }
+
   @Post()
   create(@Body() body: CreateWorkItemInput) {
     return this.workQueueService.create(body);

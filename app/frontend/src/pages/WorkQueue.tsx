@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from 'react-query';
 import { queryKeys, invalidate } from '../lib/queryKeys';
 import { ChevronDownIcon, ChevronRightIcon, EllipsisHorizontalIcon } from '@heroicons/react/24/outline';
@@ -6,9 +7,10 @@ import { Badge, Button, ConfirmDialog, Input, MarkdownEditor, MarkdownPreview, S
 import {
   workQueueService,
   WorkItem,
-  WorkItemEvent,
+  WorkItemHistoryEntry,
   WorkItemStatus,
   WorkItemType,
+  TaskSession,
 } from '../services/workQueueService';
 import projectService from '../services/projectService';
 import { employeeService, EmployeeType } from '../services/employeeService';
@@ -32,43 +34,6 @@ const RESOLUTION_LABELS: Record<'accepted' | 'rejected', string> = {
   accepted: '已验收',
   rejected: '已驳回',
 };
-
-const EVENT_LABELS: Record<string, string> = {
-  'session.start': '会话开始',
-  'session.complete': '会话结束',
-  'llm.request': '模型请求',
-  'llm.usage': '模型用量',
-  'llm.routed': '模型路由',
-  'tool.call': '工具调用',
-  'tool.result': '工具结果',
-  'step.start': '步骤开始',
-  'step.complete': '步骤完成',
-  'run.complete': '运行完成',
-};
-
-/** 事件负载的紧凑摘要，供详情列表展示。 */
-function eventSummary(type: string, payload: Record<string, unknown>): string {
-  switch (type) {
-    case 'tool.call':
-      return `工具 ${String(payload.toolId ?? '')}`;
-    case 'tool.result': {
-      const ok = payload.ok === true ? '成功' : payload.ok === false ? '失败' : '';
-      const err = payload.error ? ` · ${String(payload.error)}` : '';
-      return `工具结果${ok ? ` · ${ok}` : ''}${err}`;
-    }
-    case 'run.complete':
-      return `结果 ${String(payload.outcome ?? '')}`;
-    case 'llm.usage': {
-      const tokens = (payload.tokens || {}) as Record<string, unknown>;
-      return `input=${tokens.input ?? 0} output=${tokens.output ?? 0}`;
-    }
-    case 'step.start':
-    case 'step.complete':
-      return `步骤 ${String(payload.stepId ?? '')}`;
-    default:
-      return '';
-  }
-}
 
 const TYPE_LABELS: Record<WorkItemType, string> = {
   requirement: '需求',
@@ -96,6 +61,33 @@ const PRIORITY_LABELS: Record<string, string> = {
   medium: '中',
   high: '高',
 };
+
+/**
+ * 老数据兼容：history 缺少 status 时，按明确 action 推断操作后状态（REQ-0263）。
+ * assigned / handoff / blocked / unblocked 等不改变进度状态的动作无法仅凭 action 推断，返回 null。
+ */
+function historyStatusOf(h: WorkItemHistoryEntry): WorkItemStatus | null {
+  if (h.status) return h.status;
+  switch (h.action) {
+    case 'created':
+    case 'stalled-reassign':
+      return 'pending';
+    case 'claimed':
+    case 'continued':
+      return 'in-progress';
+    case 'submitted':
+      return 'awaiting-review';
+    case 'bot-completed':
+      return 'bot-completed';
+    case 'accepted':
+    case 'rejected':
+      return 'done';
+    case 'cancelled':
+      return 'cancelled';
+    default:
+      return null;
+  }
+}
 
 type StatusBadgeVariant = 'neutral' | 'info' | 'success' | 'warning' | 'error' | 'violet' | 'muted';
 function statusVariant(status: WorkItemStatus): StatusBadgeVariant {
@@ -475,8 +467,6 @@ const WorkQueue: React.FC = () => {
   const [createParentProjectId, setCreateParentProjectId] = useState('');
   const [error, setError] = useState('');
   const [detailItem, setDetailItem] = useState<WorkItem | null>(null);
-  const [detailEvents, setDetailEvents] = useState<WorkItemEvent[]>([]);
-  const [detailLoading, setDetailLoading] = useState(false);
   const [editItem, setEditItem] = useState<WorkItem | null>(null);
   const [reviewItem, setReviewItem] = useState<WorkItem | null>(null);
   const [reasonAction, setReasonAction] = useState<{ item: WorkItem } | null>(null);
@@ -578,18 +568,8 @@ const WorkQueue: React.FC = () => {
     [queryClient],
   );
 
-  const openDetail = useCallback(async (item: WorkItem) => {
+  const openDetail = useCallback((item: WorkItem) => {
     setDetailItem(item);
-    setDetailEvents([]);
-    setDetailLoading(true);
-    try {
-      const events = await workQueueService.listEvents(item.id);
-      setDetailEvents(events || []);
-    } catch {
-      setDetailEvents([]);
-    } finally {
-      setDetailLoading(false);
-    }
   }, []);
 
   const openDelete = useCallback((item: WorkItem) => {
@@ -853,8 +833,6 @@ const WorkQueue: React.FC = () => {
       {detailItem && (
         <TaskDetailModal
           item={detailItem}
-          events={detailEvents}
-          eventsLoading={detailLoading}
           nameOf={nameOf}
           nameOfBot={nameOfBot}
           nameOfProject={nameOfProject}
@@ -1070,21 +1048,28 @@ const WorkItemRow: React.FC<{
   );
 };
 
-// ==================== 任务详情（信息 + 历史 + agent 工具回传事件） ====================
+// ==================== 任务详情（基础信息 + 状态跟踪） ====================
+
+const SESSION_STATUS_LABELS: Record<string, string> = {
+  active: '执行中',
+  completed: '已结束',
+};
 
 const TaskDetailModal: React.FC<{
   item: WorkItem;
-  events: WorkItemEvent[];
-  eventsLoading: boolean;
   nameOf: (employeeId?: string | null) => string;
   nameOfBot: (executorId?: string | null) => string;
   nameOfProject: (projectId?: string | null) => string;
   nameOfSkill: (skillId?: string | null) => string;
   onClose: () => void;
   onChanged: () => void;
-}> = ({ item: initialItem, events, eventsLoading, nameOf, nameOfBot, nameOfProject, nameOfSkill, onClose, onChanged }) => {
+}> = ({ item: initialItem, nameOf, nameOfBot, nameOfProject, nameOfSkill, onClose, onChanged }) => {
   const [item, setItem] = useState<WorkItem>(initialItem);
+  const [activeTab, setActiveTab] = useState<'basic' | 'tracking'>('basic');
   const [error, setError] = useState('');
+  const [sessions, setSessions] = useState<TaskSession[]>([]);
+  const [sessionsLoading, setSessionsLoading] = useState(true);
+  const navigate = useNavigate();
   const me = currentUserId();
 
   const childrenQuery = useQuery(
@@ -1093,6 +1078,25 @@ const TaskDetailModal: React.FC<{
     { enabled: initialItem.type === 'requirement' },
   );
   const children = childrenQuery.data?.items || [];
+
+  useEffect(() => {
+    let cancelled = false;
+    setSessionsLoading(true);
+    workQueueService
+      .listSessions(initialItem.id)
+      .then((list) => {
+        if (!cancelled) setSessions(list || []);
+      })
+      .catch(() => {
+        if (!cancelled) setSessions([]);
+      })
+      .finally(() => {
+        if (!cancelled) setSessionsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [initialItem.id, item.updatedAt]);
 
   const run = useCallback(
     async (fn: () => Promise<WorkItem>) => {
@@ -1123,117 +1127,242 @@ const TaskDetailModal: React.FC<{
     actions.push({ label: '解除阻塞', run: () => workQueueService.unblock(item.id, me) });
   }
 
+  const fields: Array<{ label: string; value: React.ReactNode }> = [
+    {
+      label: 'ID',
+      value: <span className="font-mono text-xs break-all">{item.id}</span>,
+    },
+    {
+      label: '编号',
+      value: item.number ? <span className="font-mono">{item.number}</span> : '—',
+    },
+    { label: '负责人', value: nameOf(item.assignee) || '未分配' },
+    { label: '执行Bot', value: nameOfBot(item.executorId) || '未分配' },
+    { label: '项目', value: item.projectId ? nameOfProject(item.projectId) : '—' },
+    {
+      label: '优先级',
+      value: item.priority ? PRIORITY_LABELS[item.priority] || item.priority : '—',
+    },
+    { label: '标签', value: item.tags && item.tags.length > 0 ? item.tags.join('、') : '—' },
+    ...(item.dueAt ? [{ label: '截止', value: formatDateTime(item.dueAt) }] : []),
+    ...(item.isBlocked && item.blockReason
+      ? [{ label: '阻塞原因', value: item.blockReason }]
+      : []),
+  ];
+
+  const actorLabel = (h: WorkItemHistoryEntry): string => {
+    if (h.actorType === 'system') return '系统';
+    if (h.actorType === 'bot') return nameOfBot(h.actorId || h.from) || 'Bot';
+    if (h.actorType === 'human') return nameOf(h.actorId || h.from) || '人工';
+    const from = h.from || h.to;
+    if (!from) return '系统';
+    const botName = nameOfBot(from);
+    if (botName && botName !== from) return botName;
+    return nameOf(from) || from;
+  };
+
+  const historyRows = [...(item.history || [])].reverse();
+
   return (
-    <Sheet open onClose={onClose} title={item.title} width="max-w-xl">
-      <div className="flex items-center gap-2 flex-wrap mb-3">
-        <Badge variant="neutral">{TYPE_LABELS[item.type]}</Badge>
-        <Badge variant={statusVariant(item.status)}>{STATUS_LABELS[item.status]}</Badge>
-        {item.isBlocked && <Badge variant="error">阻塞</Badge>}
-        {item.status === 'done' && item.resolution && (
-          <Badge variant={item.resolution === 'accepted' ? 'success' : 'error'}>
-            {RESOLUTION_LABELS[item.resolution]}
-          </Badge>
-        )}
+    <Sheet open onClose={onClose} title={item.number || item.id} width="max-w-[50vw]">
+      <div className="flex items-center justify-between gap-3 border-b border-border mb-4 -mt-1">
+        <div className="flex items-center gap-4" role="tablist">
+          {([
+            { key: 'basic', label: '基础信息' },
+            { key: 'tracking', label: '状态跟踪' },
+          ] as const).map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.key}
+              onClick={() => setActiveTab(tab.key)}
+              className={`pb-2 text-sm font-medium border-b-2 transition-colors ${
+                activeTab === tab.key
+                  ? 'border-primary text-foreground'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2 flex-wrap pb-2">
+          <Badge variant="neutral">{TYPE_LABELS[item.type]}</Badge>
+          <Badge variant={statusVariant(item.status)}>{STATUS_LABELS[item.status]}</Badge>
+          {item.isBlocked && <Badge variant="error">阻塞</Badge>}
+          {item.status === 'done' && item.resolution && (
+            <Badge variant={item.resolution === 'accepted' ? 'success' : 'error'}>
+              {RESOLUTION_LABELS[item.resolution]}
+            </Badge>
+          )}
+        </div>
       </div>
 
-        {item.description && <MarkdownPreview source={item.description} className="mb-3" />}
-
-        {item.skills && item.skills.length > 0 && (
-          <div className="mb-3">
-            <p className="text-xs font-medium text-foreground mb-1">关联技能</p>
-            <div className="flex flex-wrap gap-1">
-              {item.skills.map((skillId) => (
-                <span key={skillId} className="text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground">
-                  {nameOfSkill(skillId)}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="text-xs text-muted-foreground mb-3 space-y-1">
-          {item.number && <p className="font-mono">编号：{item.number}</p>}
-          <p>负责人：{nameOf(item.assignee) || '未分配'}</p>
-          <p>执行Bot：{nameOfBot(item.executorId) || '未分配'}</p>
-          {item.projectId && <p>项目：{nameOfProject(item.projectId)}</p>}
-          {item.priority && <p>优先级：{PRIORITY_LABELS[item.priority] || item.priority}</p>}
-          {item.dueAt && <p>截止：{formatDateTime(item.dueAt)}</p>}
-          {item.tags && item.tags.length > 0 && <p>标签：{item.tags.join('、')}</p>}
-          {item.isBlocked && item.blockReason && <p>阻塞原因：{item.blockReason}</p>}
-        </div>
-
-        {error && <div className="mb-3 p-3 bg-destructive/10 text-destructive rounded-lg text-sm">{error}</div>}
-
-        {actions.length > 0 && (
-          <div className="flex gap-2 mb-5 flex-wrap">
-            {actions.map((a) => (
-              <Button key={a.label} variant="secondary" size="sm" onClick={() => void run(a.run)}>
-                {a.label}
-              </Button>
+      {activeTab === 'basic' && (
+        <div>
+          <div className="grid grid-cols-2 gap-x-6 gap-y-3 mb-5 rounded-lg border border-border bg-muted/20 p-4 text-sm">
+            {fields.map((field) => (
+              <div key={field.label} className="min-w-0">
+                <div className="text-xs text-muted-foreground mb-0.5">{field.label}</div>
+                <div className="text-foreground break-words">{field.value}</div>
+              </div>
             ))}
           </div>
-        )}
 
-        {item.type === 'requirement' && children.length > 0 && (
-          <div className="mb-5">
-            <h3 className="text-sm font-medium text-foreground mb-2">子任务（{children.length}）</h3>
-            <ul className="space-y-1">
-              {children.map((c) => (
-                <li key={c.id} className="text-xs text-muted-foreground flex items-center gap-2">
-                  <span className="shrink-0 text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground">
-                    {STATUS_LABELS[c.status]}
+          <h2 className="text-base font-semibold text-foreground mb-2">{item.title}</h2>
+
+          {item.description && <MarkdownPreview source={item.description} className="mb-4" />}
+
+          {item.skills && item.skills.length > 0 && (
+            <div className="mb-4">
+              <p className="text-xs font-medium text-foreground mb-1">关联技能</p>
+              <div className="flex flex-wrap gap-1">
+                {item.skills.map((skillId) => (
+                  <span key={skillId} className="text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                    {nameOfSkill(skillId)}
                   </span>
-                  <span className="truncate">{c.title}</span>
-                </li>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {error && <div className="mb-3 p-3 bg-destructive/10 text-destructive rounded-lg text-sm">{error}</div>}
+
+          {actions.length > 0 && (
+            <div className="flex gap-2 mb-5 flex-wrap">
+              {actions.map((a) => (
+                <Button key={a.label} variant="secondary" size="sm" onClick={() => void run(a.run)}>
+                  {a.label}
+                </Button>
               ))}
-            </ul>
+            </div>
+          )}
+
+          {item.type === 'requirement' && children.length > 0 && (
+            <div className="mb-5">
+              <h3 className="text-sm font-medium text-foreground mb-2">子任务（{children.length}）</h3>
+              <ul className="space-y-1">
+                {children.map((c) => (
+                  <li key={c.id} className="text-xs text-muted-foreground flex items-center gap-2">
+                    <span className="shrink-0 text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                      {STATUS_LABELS[c.status]}
+                    </span>
+                    <span className="truncate">{c.title}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div>
+            <h3 className="text-sm font-medium text-foreground mb-2">执行会话</h3>
+            {sessionsLoading ? (
+              <p className="text-xs text-muted-foreground">加载中…</p>
+            ) : sessions.length === 0 ? (
+              <p className="text-xs text-muted-foreground">暂无执行会话</p>
+            ) : (
+              <ul className="space-y-2">
+                {sessions.map((s) => (
+                  <li
+                    key={s.sessionId}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 text-sm">
+                        <Badge variant={s.status === 'active' ? 'info' : 'muted'}>
+                          {SESSION_STATUS_LABELS[s.status] || s.status}
+                        </Badge>
+                        <span className="font-medium text-foreground truncate">
+                          {nameOfBot(s.agentId) || s.agentId}
+                        </span>
+                        {s.createdAt && (
+                          <span className="text-xs text-muted-foreground shrink-0">
+                            {new Date(s.createdAt).toLocaleString()}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 font-mono text-xs text-muted-foreground break-all">{s.sessionId}</p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(s.sessionId);
+                        }}
+                      >
+                        复制
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => navigate(`/agents/${s.agentId}/sessions/${s.sessionId}`)}
+                      >
+                        查看会话
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-        )}
-
-        <div className="mb-5">
-          <h3 className="text-sm font-medium text-foreground mb-2">状态历史</h3>
-          {item.history && item.history.length > 0 ? (
-            <ul className="space-y-1">
-              {[...item.history].reverse().map((h, i) => (
-                <li key={i} className="text-xs text-muted-foreground flex gap-2 items-start">
-                  <span className="shrink-0 text-muted-foreground">
-                    {h.at ? new Date(h.at).toLocaleString() : ''}
-                  </span>
-                  <span className="font-medium shrink-0">{ACTION_LABELS[h.action] || h.action}</span>
-                  <span className="text-muted-foreground">
-                    {h.from ? (nameOfBot(h.from) !== h.from ? nameOfBot(h.from) : nameOf(h.from)) : '-'}
-                    {' → '}
-                    {h.to ? (nameOfBot(h.to) !== h.to ? nameOfBot(h.to) : nameOf(h.to)) : '-'}
-                  </span>
-                  {h.reason && <span className="text-muted-foreground">· {h.reason}</span>}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-xs text-muted-foreground">暂无历史</p>
-          )}
         </div>
+      )}
 
+      {activeTab === 'tracking' && (
         <div>
-          <h3 className="text-sm font-medium text-foreground mb-2">Agent 工具回传事件</h3>
-          {eventsLoading ? (
-            <p className="text-xs text-muted-foreground">加载中…</p>
-          ) : events.length === 0 ? (
-            <p className="text-xs text-muted-foreground">暂无回传事件</p>
+          {historyRows.length === 0 ? (
+            <p className="text-xs text-muted-foreground">暂无状态记录</p>
           ) : (
-            <ul className="space-y-1">
-              {events.map((e) => (
-                <li key={e.eventId} className="text-xs text-muted-foreground flex gap-2 items-start">
-                  <span className="shrink-0 text-muted-foreground">
-                    {e.timestamp ? new Date(e.timestamp).toLocaleString() : ''}
-                  </span>
-                  <span className="font-medium shrink-0">{EVENT_LABELS[e.type] || e.type}</span>
-                  <span className="text-muted-foreground">{eventSummary(e.type, e.payload)}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="overflow-hidden rounded-lg border border-border">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-muted/50 text-xs text-muted-foreground">
+                    <th className="px-3 py-2 text-left font-medium">人/bot 操作</th>
+                    <th className="px-3 py-2 text-left font-medium">操作后状态</th>
+                    <th className="px-3 py-2 text-left font-medium">时间</th>
+                    <th className="px-3 py-2 text-left font-medium">备注</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {historyRows.map((h, i) => {
+                    const status = historyStatusOf(h);
+                    const note = h.note || h.reason || '';
+                    const fromName = h.from ? (nameOfBot(h.from) !== h.from ? nameOfBot(h.from) : nameOf(h.from)) : '-';
+                    const toName = h.to ? (nameOfBot(h.to) !== h.to ? nameOfBot(h.to) : nameOf(h.to)) : '-';
+                    return (
+                      <tr key={`${h.at}-${h.action}-${i}`} className="border-t border-border align-top">
+                        <td className="px-3 py-2">
+                          <div className="font-medium text-foreground">
+                            {actorLabel(h)} · {ACTION_LABELS[h.action] || h.action}
+                          </div>
+                          <div className="mt-0.5 text-xs text-muted-foreground break-words">
+                            {fromName} → {toName}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2">
+                          {status ? (
+                            <Badge variant={statusVariant(status)}>{STATUS_LABELS[status]}</Badge>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">—</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap">
+                          {h.at ? new Date(h.at).toLocaleString() : ''}
+                        </td>
+                        <td className="px-3 py-2 text-xs text-muted-foreground break-words">
+                          {note || '—'}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
+      )}
     </Sheet>
   );
 };
