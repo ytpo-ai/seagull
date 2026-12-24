@@ -4,6 +4,9 @@ import { WorkItem, WorkItemSchema } from '../../schemas/work-item.schema';
 import { ConnectorEvent, ConnectorEventSchema } from '../../schemas/connector-event.schema';
 import { InnerMessage, InnerMessageSchema } from '../../schemas/inner-message.schema';
 import { Skill, SkillSchema } from '../../schemas/agent-skill.schema';
+import { SeatClaim, SeatClaimSchema } from '../../schemas/seat-claim.schema';
+import { ConnectorSession, ConnectorSessionSchema } from '../../schemas/connector-session.schema';
+import { Agent, AgentSchema } from '@agent/schemas/agent.schema';
 import { WorkQueueService } from './work-queue.service';
 import { WorkQueueController } from './work-queue.controller';
 import { InternalApiClient } from '../tools/internal-api-client.service';
@@ -15,6 +18,9 @@ import { InternalApiClient } from '../tools/internal-api-client.service';
       { name: ConnectorEvent.name, schema: ConnectorEventSchema },
       { name: InnerMessage.name, schema: InnerMessageSchema },
       { name: Skill.name, schema: SkillSchema },
+      { name: SeatClaim.name, schema: SeatClaimSchema },
+      { name: ConnectorSession.name, schema: ConnectorSessionSchema },
+      { name: Agent.name, schema: AgentSchema },
     ]),
   ],
   controllers: [WorkQueueController],

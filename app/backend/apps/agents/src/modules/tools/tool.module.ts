@@ -10,6 +10,8 @@ import { OperationLog, OperationLogSchema } from '../../../../../src/shared/sche
 import { ApiKey, ApiKeySchema } from '../../../../../src/shared/schemas/api-key.schema';
 import { Skill, SkillSchema } from '../../schemas/agent-skill.schema';
 import { AgentRole, AgentRoleSchema } from '../../schemas/agent-role.schema';
+import { SeatClaim, SeatClaimSchema } from '../../schemas/seat-claim.schema';
+import { ConnectorSession, ConnectorSessionSchema } from '../../schemas/connector-session.schema';
 import { BotCheckin, BotCheckinSchema } from '../../schemas/bot-checkin.schema';
 import { ToolService } from './tool.service';
 import { ToolController } from './tool.controller';
@@ -32,6 +34,7 @@ import {
   TaskToolHandler,
   CheckinToolHandler,
   NumberToolHandler,
+  ProjectToolHandler,
 } from './builtin';
 import { PromptRegistryAdminModule } from '../prompt-registry/prompt-registry-admin.module';
 import { AgentToolAuthGuard } from './agent-tool-auth.guard';
@@ -68,6 +71,8 @@ import { McpClientModule } from '../mcp-client/mcp-client.module';
       { name: Skill.name, schema: SkillSchema },
       { name: AgentRole.name, schema: AgentRoleSchema },
       { name: BotCheckin.name, schema: BotCheckinSchema },
+      { name: SeatClaim.name, schema: SeatClaimSchema },
+      { name: ConnectorSession.name, schema: ConnectorSessionSchema },
     ]),
   ],
   controllers: [ToolController],
@@ -92,6 +97,7 @@ import { McpClientModule } from '../mcp-client/mcp-client.module';
     TaskToolHandler,
     CheckinToolHandler,
     NumberToolHandler,
+    ProjectToolHandler,
     AgentToolAuthGuard,
   ],
   exports: [
@@ -114,6 +120,7 @@ import { McpClientModule } from '../mcp-client/mcp-client.module';
     TaskToolHandler,
     CheckinToolHandler,
     NumberToolHandler,
+    ProjectToolHandler,
     AgentToolAuthGuard,
   ],
 })

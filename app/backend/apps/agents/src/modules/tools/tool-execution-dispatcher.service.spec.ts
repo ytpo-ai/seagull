@@ -13,6 +13,7 @@ describe('ToolExecutionDispatcherService', () => {
     const taskToolHandler = { update: jest.fn() };
     const checkinToolHandler = { checkin: jest.fn() };
     const numberToolHandler = { reserve: jest.fn() };
+    const projectToolHandler = { show: jest.fn() };
     const toolRegistryService = { getToolInputContract: jest.fn() };
     const mcpClientToolHandler = { callTool: jest.fn() };
 
@@ -28,6 +29,7 @@ describe('ToolExecutionDispatcherService', () => {
       taskToolHandler as any,
       checkinToolHandler as any,
       numberToolHandler as any,
+      projectToolHandler as any,
       toolRegistryService as any,
       mcpClientToolHandler as any,
     );
@@ -36,6 +38,7 @@ describe('ToolExecutionDispatcherService', () => {
       service,
       agentMasterToolHandler,
       numberToolHandler,
+      projectToolHandler,
       toolRegistryService,
       mcpClientToolHandler,
     };
@@ -136,5 +139,25 @@ describe('ToolExecutionDispatcherService', () => {
       'agent-1',
     );
     expect(result).toEqual({ numbers: ['REQ-0222'] });
+  });
+
+  it('dispatches project show tool to project handler', async () => {
+    const { service, projectToolHandler } = createService();
+    projectToolHandler.show.mockResolvedValue({ id: 'proj-1' });
+
+    const executionContext = { actor: { employeeId: 'emp-1' } };
+    const result = await service.executeToolImplementation(
+      { id: 'builtin.work.project.show' } as any,
+      { projectId: 'proj-1' },
+      'agent-1',
+      executionContext as any,
+    );
+
+    expect(projectToolHandler.show).toHaveBeenCalledWith(
+      { projectId: 'proj-1' },
+      'agent-1',
+      executionContext,
+    );
+    expect(result).toEqual({ id: 'proj-1' });
   });
 });

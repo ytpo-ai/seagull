@@ -9,7 +9,7 @@
 | 所属项目 | <!-- 可填多个项目，用 + 分隔（如 Seagull + Rock），可选 --> |
 | Agent Name | <!-- 当前 Agent 工具标识，用 agent-session-recording skill 获取 --> |
 | Agent Session | <!-- 产出该 plan 的 会话标识（session id），用 agent-session-recording skill 获取，必填 --> |
-| 状态 | draft / approved / in-progress / done |
+| 状态 | draft / approved / in-progress / in-review / done |
 | 优先级 | low / medium / high / critical |
 | 创建日期 | YYYY-MM-DD |
 

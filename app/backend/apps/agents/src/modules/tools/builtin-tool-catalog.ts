@@ -27,6 +27,7 @@ import {
   TOOL_ID__TASK_UPDATE,
   TOOL_ID__CHECKIN_CREATE,
   TOOL_ID__NUMBER_RESERVE,
+  TOOL_ID__PROJECT_SHOW,
 } from './builtin-tool-definitions';
 
 export const BUILTIN_TOOLS = [
@@ -521,8 +522,9 @@ export const BUILTIN_TOOLS = [
       {
         id: TOOL_ID__TASK_GET,
         name: 'Get Task',
-        debugInput: { taskId: '' },
-        description: 'Get a single work queue item detail by id',
+        debugInput: { taskId: '', includeEvents: false },
+        description:
+          'Get a single work queue item detail by id (includes history with transition notes and the latest completion proof note); pass includeEvents=true to include the task work records (tool.call/tool.result trajectory) for completion verification',
         type: 'data_analysis' as const,
         category: 'Task Management',
         requiredPermissions: [{ id: 'task_read', name: 'Task Read', level: 'basic' }],
@@ -534,6 +536,10 @@ export const BUILTIN_TOOLS = [
             required: ['taskId'],
             properties: {
               taskId: { type: 'string', description: '任务/需求 ID' },
+              includeEvents: {
+                type: 'boolean',
+                description: '是否附带任务工作记录（listTaskEvents 的 tool.call/tool.result 轨迹）；核验 bot-completed 任务时传 true',
+              },
             },
           },
         },
@@ -541,9 +547,9 @@ export const BUILTIN_TOOLS = [
       {
         id: TOOL_ID__TASK_UPDATE,
         name: 'Update Task',
-        debugInput: { taskId: '', title: '更新后的调试任务标题', status: 'in-progress', note: '调试' },
+        debugInput: { taskId: '', mode: 'assign', executorId: '', note: '调试' },
         description:
-          'Update a work queue item: metadata (title / description / projectId / assignee / priority / dueAt / tags / skills) and/or status transition (in-progress / bot-completed / awaiting-review / cancelled)',
+          'Update a work queue item: mode=edit metadata (title / description / projectId / assignee / priority / dueAt / tags / skills), mode=assign executorId (assign a bot and enter in-progress), mode=transition status (in-progress / bot-completed / awaiting-review / cancelled), or mode=reprocess note (bot-completed -> in-progress keeping the executor). Omitting mode keeps the legacy metadata + optional status behavior.',
         type: 'api_call' as const,
         category: 'Task Management',
         requiredPermissions: [{ id: 'task_write', name: 'Task Write', level: 'intermediate' }],
@@ -555,6 +561,12 @@ export const BUILTIN_TOOLS = [
             required: ['taskId'],
             properties: {
               taskId: { type: 'string', description: '任务 ID（必填）' },
+              mode: {
+                type: 'string',
+                enum: ['edit', 'assign', 'transition', 'reprocess'],
+                description: '操作类型：edit 元信息编辑；assign 指派执行 bot 并进入 in-progress（需 executorId）；transition 状态流转（需 status）；reprocess 打回重做（bot-completed → in-progress 保留原 bot，需 note）。不传兼容旧行为（元信息编辑 + 可选状态流转）',
+              },
+              executorId: { type: 'string', description: '执行 bot ID（mode=assign 时必填；mode=transition 到 in-progress 时可选，缺省为调用 bot 自身）' },
               title: { type: 'string', description: '标题（不传则保持不变）' },
               description: { type: 'string', description: '描述（不传则保持不变；传空字符串清空）' },
               projectId: { type: 'string', description: '归属项目 ID（不传则保持不变；传 null 清空）' },
@@ -568,8 +580,29 @@ export const BUILTIN_TOOLS = [
                 enum: ['in-progress', 'bot-completed', 'awaiting-review', 'cancelled'],
                 description: '可选：目标状态（传了才做状态流转）',
               },
-              note: { type: 'string', description: '流转备注（status=bot-completed 时必填，作为任务完结证明）' },
+              note: { type: 'string', description: '流转备注（status=bot-completed 时必填，作为任务完结证明；mode=reprocess 时必填，作为打回原因）' },
               reason: { type: 'string', description: '（已废弃，等价于 note）流转备注，保留兼容旧调用' },
+            },
+          },
+        },
+      },
+      {
+        id: TOOL_ID__PROJECT_SHOW,
+        name: 'Show Project',
+        debugInput: { projectId: '' },
+        description:
+          'Show project basic info plus members (employeeId/name/isAdmin) and project-specific active bots (id/no/name/capabilities); 供创建任务 / 编排选人使用',
+        type: 'data_analysis' as const,
+        category: 'Task Management',
+        requiredPermissions: [{ id: 'task_read', name: 'Task Read', level: 'basic' }],
+        tokenCost: 3,
+        implementation: {
+          type: 'built_in' as const,
+          parameters: {
+            type: 'object',
+            required: ['projectId'],
+            properties: {
+              projectId: { type: 'string', description: '项目 ID（必填）' },
             },
           },
         },
@@ -642,4 +675,3 @@ export const TERMINAL_TOOL_IDS: ReadonlySet<string> = new Set(
 export const INITIAL_BUILTIN_FOR_ALL_BOTS_TOOL_IDS: ReadonlySet<string> = new Set(
   BUILTIN_TOOLS.filter((t) => (t as any).builtinForAllBots === true).map((t) => t.id),
 );
-

@@ -17,6 +17,7 @@
     "tools": [
       "builtin.work.message.create",
       "builtin.work.checkin.create",
+      "builtin.work.project.show",
       "builtin.work.task.create",
       "builtin.work.task.list",
       "builtin.work.task.show",

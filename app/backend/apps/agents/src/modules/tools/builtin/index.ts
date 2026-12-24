@@ -9,3 +9,4 @@ export { CommunicationToolHandler } from './communication-tool-handler.service';
 export { TaskToolHandler } from './task-tool-handler.service';
 export { CheckinToolHandler } from './checkin-tool-handler.service';
 export { NumberToolHandler } from './number-tool-handler.service';
+export { ProjectToolHandler } from './project-tool-handler.service';

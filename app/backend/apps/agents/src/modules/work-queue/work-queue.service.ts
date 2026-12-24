@@ -20,6 +20,9 @@ import {
 import { ConnectorEvent, ConnectorEventDocument } from '../../schemas/connector-event.schema';
 import { InnerMessage, InnerMessageDocument } from '../../schemas/inner-message.schema';
 import { Skill, SkillDocument } from '../../schemas/agent-skill.schema';
+import { SeatClaim, SeatClaimDocument } from '../../schemas/seat-claim.schema';
+import { ConnectorSession, ConnectorSessionDocument } from '../../schemas/connector-session.schema';
+import { Agent, AgentDocument } from '@agent/schemas/agent.schema';
 import { InternalApiClient } from '../tools/internal-api-client.service';
 import {
   CreateWorkItemInput,
@@ -46,6 +49,9 @@ export class WorkQueueService {
     @InjectModel(InnerMessage.name) private readonly innerMessageModel: Model<InnerMessageDocument>,
     @InjectModel(Skill.name) private readonly skillModel: Model<SkillDocument>,
     private readonly internalApiClient: InternalApiClient,
+    @InjectModel(SeatClaim.name) private readonly seatClaimModel: Model<SeatClaimDocument>,
+    @InjectModel(ConnectorSession.name) private readonly connectorSessionModel: Model<ConnectorSessionDocument>,
+    @InjectModel(Agent.name) private readonly agentModel: Model<AgentDocument>,
   ) {}
 
   async create(input: CreateWorkItemInput): Promise<WorkItemDocument> {
@@ -234,12 +240,18 @@ export class WorkQueueService {
   /** 强制指派兜底：人/HR 覆盖执行者（不管是否已领取） */
   async assign(id: string, executorId: string, by = '', audit?: WorkItemAudit): Promise<WorkItemDocument> {
     const item = await this.get(id);
+    if (item.type === 'task') {
+      await this.assertAssignable(item, executorId);
+    }
     const updated = await this.transition(item, item.status, 'assigned', by, executorId, { allowSameOwner: true, audit });
     await this.notifyExecutor(updated, 'task.assigned');
     return updated;
   }
 
-  /** 执行：把任务分配给执行 bot 并进入 in-progress（可覆盖原执行者实现换 bot）。 */
+  /**
+   * 执行：把任务分配给执行 bot 并进入 in-progress（可覆盖原执行者实现换 bot）。
+   * 硬约束兜底（REQ-0260）：执行 bot 已认领 + active + 项目归属匹配 + 活跃任务会话 ≤3 + 同 plan 串行。
+   */
   async run(id: string, executorId: string, audit?: WorkItemAudit): Promise<WorkItemDocument> {
     const item = await this.get(id);
     if (item.type !== 'task') {
@@ -249,6 +261,7 @@ export class WorkQueueService {
     if (!runnable.includes(item.status)) {
       throw new ConflictException(`Task in status '${item.status}' cannot be run: ${item.id}`);
     }
+    await this.assertAssignable(item, executorId);
     const now = new Date().toISOString();
     const a: WorkItemAudit = audit ?? { source: 'human-api', actorType: 'human', actorId: '' };
     const updated = await this.workItemModel
@@ -365,6 +378,28 @@ export class WorkQueueService {
       keepExecutor: true,
       audit,
     });
+  }
+
+  /**
+   * 打回重做（REQ-0260）：bot-completed → in-progress，保留原执行 bot（不转移归属）；
+   * note = 打回原因（写入 history）。用于专属助理核验 bot 完工并判定未真完成时。
+   */
+  async reprocess(id: string, by = '', note = '', audit?: WorkItemAudit): Promise<WorkItemDocument> {
+    const item = await this.get(id);
+    if (item.type !== 'task') {
+      throw new ConflictException(`Only task can be reprocessed, got ${item.type}`);
+    }
+    if (item.status !== 'bot-completed') {
+      throw new ConflictException(`Only bot-completed task can be reprocessed, got '${item.status}': ${item.id}`);
+    }
+    const updated = await this.transition(item, 'in-progress', 'continued', by, item.executorId || by, {
+      keepExecutor: true,
+      note,
+      ...(note ? { reason: note } : {}),
+      audit,
+    });
+    await this.notifyExecutor(updated, 'task.run');
+    return updated;
   }
 
   /** 阻塞（方案 A）：只翻转 isBlocked 标志，status 保留进度（卡片原地标红）；幂等：已阻塞不重复 */
@@ -505,6 +540,69 @@ export class WorkQueueService {
   private async findById(id: string): Promise<WorkItemDocument | null> {
     const lookup = isValidObjectId(id) ? { $or: [{ _id: id }, { id }] } : { id };
     return this.workItemModel.findOne(lookup).exec();
+  }
+
+  /**
+   * REQ-0260 自动派发硬约束兜底（后端强制校验，违规抛 Forbidden/Conflict）：
+   * 1. 已认领：executorId 必须在 seat_claims 中被员工认领；
+   * 2. active：执行 bot 必须存在且 isActive=true；
+   * 3. 项目归属：项目任务只接受同项目专属 bot 或全局 bot；全局任务只接受全局 bot；
+   * 4. 会话 ≤3：该 bot 的 connector_session 活跃任务会话（scenario=task-execution, status=active）≥3 时拒绝；
+   * 5. plan 串行：任务带 planId 且同 plan 已有其它 in-progress 任务时拒绝。
+   */
+  private async assertAssignable(item: WorkItemDocument, executorId: string): Promise<void> {
+    if (!executorId) {
+      throw new BadRequestException('executorId is required');
+    }
+    const claim = await this.seatClaimModel.findOne({ agentBotId: executorId }).lean().exec();
+    if (!claim) {
+      throw new ForbiddenException(`Bot '${executorId}' is not claimed by any employee`);
+    }
+    const bot = await this.agentModel.findOne({ id: executorId }).lean().exec();
+    if (!bot) {
+      throw new ForbiddenException(`Bot '${executorId}' not found`);
+    }
+    if (bot.isActive !== true) {
+      throw new ForbiddenException(`Bot '${executorId}' is not active`);
+    }
+    const botProjectId = String(bot.projectId || '').trim();
+    const taskProjectId = String(item.projectId || '').trim();
+    const projectAllowed = taskProjectId
+      ? botProjectId === '' || botProjectId === taskProjectId
+      : botProjectId === '';
+    if (!projectAllowed) {
+      throw new ForbiddenException(
+        `Bot '${executorId}' belongs to project '${botProjectId || '(global)'}' and cannot run task '${item.id}' in project '${taskProjectId || '(global)'}'`,
+      );
+    }
+    const activeSessions = await this.connectorSessionModel
+      .countDocuments({
+        agentId: executorId,
+        scenario: 'task-execution',
+        status: 'active',
+        taskId: { $ne: item.id },
+      })
+      .exec();
+    if (activeSessions >= 3) {
+      throw new ConflictException(
+        `Bot '${executorId}' already has ${activeSessions} active task session(s); max 3`,
+      );
+    }
+    const planId = String(item.planId || '').trim();
+    if (planId) {
+      const otherInProgress = await this.workItemModel
+        .countDocuments({
+          planId,
+          status: 'in-progress' as WorkItemStatus,
+          id: { $ne: item.id },
+        })
+        .exec();
+      if (otherInProgress > 0) {
+        throw new ConflictException(
+          `Plan '${planId}' already has ${otherInProgress} in-progress task(s); tasks in a plan run serially`,
+        );
+      }
+    }
   }
 
   private assertAssignee(item: WorkItemDocument, by: string): void {

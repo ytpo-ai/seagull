@@ -5,6 +5,8 @@ import { Agent, AgentDocument } from '@agent/schemas/agent.schema';
 import { AgentRole, AgentRoleDocument } from '../../../schemas/agent-role.schema';
 import { ApiKey, ApiKeyDocument } from '../../../../../../src/shared/schemas/api-key.schema';
 import { Skill, SkillDocument } from '../../../schemas/agent-skill.schema';
+import { SeatClaim, SeatClaimDocument } from '../../../schemas/seat-claim.schema';
+import { ConnectorSession, ConnectorSessionDocument } from '../../../schemas/connector-session.schema';
 import { botIdentitySkillName, botIdentitySlug, buildBotIdentitySkillMarkdown } from '../../skills/bot-identity.util';
 import { Tool, ToolDocument } from '../../../schemas/tool.schema';
 import { RedisService } from '@libs/infra';
@@ -36,6 +38,8 @@ export class AgentMasterToolHandler {
     private readonly internalApiClient: InternalApiClient,
     private readonly modelManagementService: ModelManagementService,
     private readonly memoService: MemoService,
+    @InjectModel(SeatClaim.name) private readonly seatClaimModel: Model<SeatClaimDocument>,
+    @InjectModel(ConnectorSession.name) private readonly connectorSessionModel: Model<ConnectorSessionDocument>,
   ) {}
 
   private normalizeProvider(provider?: string): string {
@@ -454,7 +458,33 @@ export class AgentMasterToolHandler {
       visibleAgents.map((item) => String(item.id || '').trim()),
       'identity',
     );
-    const runtimeStatusMap = await this.getAgentRuntimeStatusMap(visibleAgents.map((item) => String(item.id || '').trim()));
+    const visibleAgentIds = visibleAgents.map((item) => String(item.id || '').trim()).filter(Boolean);
+    const runtimeStatusMap = await this.getAgentRuntimeStatusMap(visibleAgentIds);
+    // REQ-0260：专属助理编排需要每 bot 的认领状态与活跃任务会话负载（会话≤3 硬约束的候选筛选依据）。
+    const claimedIds = new Set<string>();
+    const activeSessionCounts = new Map<string, number>();
+    if (visibleAgentIds.length > 0) {
+      const [claims, activeSessions] = await Promise.all([
+        this.seatClaimModel
+          .find({ agentBotId: { $in: visibleAgentIds } })
+          .select({ agentBotId: 1 })
+          .lean()
+          .exec(),
+        this.connectorSessionModel
+          .find({ agentId: { $in: visibleAgentIds }, scenario: 'task-execution', status: 'active' })
+          .select({ agentId: 1 })
+          .lean()
+          .exec(),
+      ]);
+      for (const claim of claims as any[]) {
+        const botId = String(claim?.agentBotId || '').trim();
+        if (botId) claimedIds.add(botId);
+      }
+      for (const session of activeSessions as any[]) {
+        const botId = String(session?.agentId || '').trim();
+        if (botId) activeSessionCounts.set(botId, (activeSessionCounts.get(botId) || 0) + 1);
+      }
+    }
     const agentsWithIdentify = visibleAgents.map((item) => {
       const skillsWithMetadata = (item._skillIds || []).map((skillId: string) => {
         const matched = skillMap.get(skillId);
@@ -468,6 +498,7 @@ export class AgentMasterToolHandler {
         };
       });
 
+      const agentId = String(item.id || '').trim();
       return {
         id: item.id,
         name: item.name,
@@ -477,10 +508,12 @@ export class AgentMasterToolHandler {
         skills: skillsWithMetadata,
         exposed: item.exposed,
         isActive: item.isActive,
+        claimed: claimedIds.has(agentId),
+        activeSessions: activeSessionCounts.get(agentId) || 0,
         ...((item as any).projectId ? { projectId: (item as any).projectId } : {}),
         ...((item as any).scope ? { scope: (item as any).scope } : {}),
-        identify: identifyMap.get(String(item.id || '').trim()) || '',
-        runtimeStatus: runtimeStatusMap.get(String(item.id || '').trim()) || buildIdleAgentRuntimeStatus(String(item.id || '').trim()),
+        identify: identifyMap.get(agentId) || '',
+        runtimeStatus: runtimeStatusMap.get(agentId) || buildIdleAgentRuntimeStatus(agentId),
       };
     });
 

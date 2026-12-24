@@ -4,6 +4,7 @@ import type { WorkItemAudit } from '../../work-queue/contracts/work-item.types';
 
 type WorkItemType = 'task' | 'requirement';
 type TaskTargetStatus = 'in-progress' | 'bot-completed' | 'awaiting-review' | 'cancelled';
+type TaskUpdateMode = 'edit' | 'assign' | 'transition' | 'reprocess';
 
 const TASK_TARGET_STATUSES: readonly TaskTargetStatus[] = [
   'in-progress',
@@ -12,14 +13,19 @@ const TASK_TARGET_STATUSES: readonly TaskTargetStatus[] = [
   'cancelled',
 ];
 
+const TASK_UPDATE_MODES: readonly TaskUpdateMode[] = ['edit', 'assign', 'transition', 'reprocess'];
+
 /**
  * 任务管理工具处理器（REQ-0173 / REQ-0198）：
  * 薄封装 work-queue 服务的 create/list/get/update，供管理 bot 经统一鉴权调用。
  * - create：创建任务/需求
  * - list：按项目/状态/类型/执行者/负责人过滤
  * - get：单条详情
- * - update：元信息编辑 + 可选状态流转（in-progress / bot-completed / awaiting-review / cancelled）
- * 本次不含 assign（分配）/ review（验收）。
+ * - update：按 mode 区分操作类型（REQ-0260）：
+ *   - edit（默认 legacy）：元信息编辑 + 可选状态流转
+ *   - assign：指派执行 bot 并进入 in-progress（executorId 一等参数，硬约束由 work-queue 兜底）
+ *   - transition：状态流转（in-progress / bot-completed / awaiting-review / cancelled）
+ *   - reprocess：打回重做（bot-completed → in-progress，保留原执行 bot）
  */
 @Injectable()
 export class TaskToolHandler {
@@ -79,20 +85,42 @@ export class TaskToolHandler {
       throw new Error('task.get requires taskId');
     }
     const item = await this.workQueueService.get(taskId);
-    return this.toSummary(item);
+    const doc: any = (item as any)?.toObject ? (item as any).toObject() : item;
+    const history = Array.isArray(doc?.history) ? doc.history : [];
+    // 完结证明：最近一条 bot-completed 流转的 note（REQ-0261 核验依据）。
+    const completionNote = [...history]
+      .reverse()
+      .find((entry: any) => entry?.action === 'bot-completed' && String(entry?.note || '').trim().length > 0)?.note ?? '';
+    let events: Array<Record<string, unknown>> | undefined;
+    if (parameters?.includeEvents === true) {
+      events = await this.workQueueService.listTaskEvents(taskId);
+    }
+    return {
+      ...this.toSummary(item),
+      history,
+      ...(completionNote ? { completionNote } : {}),
+      ...(events === undefined ? {} : { events }),
+    };
   }
 
   /**
-   * 更新任务：元信息编辑 + 可选状态流转（REQ-0198）。
-   * - 只传 `status` → 仅做状态流转（走 work-queue 状态机）
-   * - 只传元信息 → 仅更新元信息（未传字段保持原值，避免 workQueueService.update 的 `|| null` 清空语义）
-   * - 两者都传 → 先更新元信息再流转
+   * 更新任务：按 mode 区分操作类型（REQ-0260），缺省兼容旧行为（元信息 + 可选状态流转）。
+   * - mode=edit：仅元信息编辑（不接受 status）
+   * - mode=assign：executorId 必填，走 work-queue.run（硬约束兜底）
+   * - mode=transition：status 必填，走状态流转
+   * - mode=reprocess：note 必填，走 work-queue.reprocess（bot-completed → in-progress 保留原 bot）
    */
   async update(parameters: any, agentId?: string): Promise<any> {
     const taskId = String(parameters?.taskId || '').trim();
     if (!taskId) {
       throw new Error('task.update requires taskId');
     }
+
+    const rawMode = String(parameters?.mode || '').trim();
+    if (rawMode && !(TASK_UPDATE_MODES as readonly string[]).includes(rawMode)) {
+      throw new Error(`task.update unsupported mode: ${rawMode}`);
+    }
+    const mode = rawMode as TaskUpdateMode | '';
 
     const status = String(parameters?.status || '').trim();
     if (status && !(TASK_TARGET_STATUSES as readonly string[]).includes(status)) {
@@ -101,6 +129,7 @@ export class TaskToolHandler {
 
     // 流转备注：优先 note，兼容旧 reason（REQ-0256 归一为 note）。
     const note = String(parameters?.note ?? parameters?.reason ?? '').trim();
+    const executorId = String(parameters?.executorId || '').trim();
     // bot-completed 强制 note 非空：备注 = 任务完结证明。
     if (status === 'bot-completed' && !note) {
       throw new Error('task.update bot-completed requires non-empty note (完结证明)');
@@ -110,10 +139,41 @@ export class TaskToolHandler {
     const by = agentId || '';
     const audit: WorkItemAudit = this.botAudit(agentId);
 
+    if (mode === 'assign') {
+      if (!executorId) {
+        throw new Error('task.update mode=assign requires executorId');
+      }
+      await this.workQueueService.run(taskId, executorId, audit);
+      this.logger.log(`[task_update] taskId=${taskId} mode=assign executorId=${executorId} by=${by || '(system)'}`);
+      return this.toSummary(await this.workQueueService.get(taskId));
+    }
+
+    if (mode === 'reprocess') {
+      if (!note) {
+        throw new Error('task.update mode=reprocess requires non-empty note (打回原因)');
+      }
+      await this.workQueueService.reprocess(taskId, by, note, audit);
+      this.logger.log(`[task_update] taskId=${taskId} mode=reprocess by=${by || '(system)'}`);
+      return this.toSummary(await this.workQueueService.get(taskId));
+    }
+
+    if (mode === 'edit' && status) {
+      throw new Error('task.update mode=edit does not accept status; use mode=transition');
+    }
+
     const metadataKeys = ['title', 'description', 'projectId', 'assignee', 'priority', 'dueAt', 'tags', 'skills'];
     const hasMetadataUpdate = metadataKeys.some((key) =>
       Object.prototype.hasOwnProperty.call(parameters || {}, key),
     );
+
+    if (mode === 'transition') {
+      if (!status) {
+        throw new Error('task.update mode=transition requires status');
+      }
+      await this.applyStatusTransition(taskId, status as TaskTargetStatus, by, note, audit, executorId || undefined);
+      this.logger.log(`[task_update] taskId=${taskId} mode=transition status=${status} by=${by || '(system)'}`);
+      return this.toSummary(await this.workQueueService.get(taskId));
+    }
 
     if (hasMetadataUpdate) {
       const doc: any = (current as any)?.toObject ? (current as any).toObject() : current;
@@ -138,11 +198,11 @@ export class TaskToolHandler {
     }
 
     if (status) {
-      await this.applyStatusTransition(taskId, status as TaskTargetStatus, by, note, audit);
+      await this.applyStatusTransition(taskId, status as TaskTargetStatus, by, note, audit, executorId || undefined);
     }
 
     this.logger.log(
-      `[task_update] taskId=${taskId} status=${status || '(unchanged)'} metadata=${hasMetadataUpdate ? 'yes' : 'no'} by=${by || '(system)'}`,
+      `[task_update] taskId=${taskId} mode=${mode || '(legacy)'} status=${status || '(unchanged)'} metadata=${hasMetadataUpdate ? 'yes' : 'no'} by=${by || '(system)'}`,
     );
     const latest = await this.workQueueService.get(taskId);
     return this.toSummary(latest);
@@ -155,10 +215,11 @@ export class TaskToolHandler {
     by: string,
     note: string,
     audit: WorkItemAudit,
+    executorId?: string,
   ): Promise<void> {
     switch (status) {
       case 'in-progress':
-        await this.workQueueService.run(taskId, by, audit);
+        await this.workQueueService.run(taskId, executorId || by, audit);
         return;
       case 'bot-completed':
         await this.workQueueService.markBotCompleted(taskId, by, note, audit);
@@ -194,6 +255,7 @@ export class TaskToolHandler {
       assignee: doc?.assignee,
       projectId: doc?.projectId,
       parentId: doc?.parentId,
+      planId: doc?.planId,
       priority: doc?.priority,
       dueAt: doc?.dueAt,
       tags: doc?.tags,
