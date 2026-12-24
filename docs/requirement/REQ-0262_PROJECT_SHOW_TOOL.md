@@ -22,13 +22,13 @@
 
 ### 2.2 目标
 
-新增 `builtin.work.project.show` 工具：入参 `projectId`，返回该项目的基础信息、成员列表（带姓名，区分管理员）、可用 bot 列表（项目专属 + 全局，带能力），供创建任务 / 编排选人使用。
+新增 `builtin.work.project.show` 工具：入参 `projectId`，返回该项目的基础信息、成员列表（带姓名，区分管理员）、项目专属 bot 列表（带能力），供创建任务 / 编排选人使用。
 
 ### 2.3 验收条件
 
 - [ ] `project.show(projectId)` 返回项目基础信息（id/name/slug/description）。
 - [ ] `members` 返回成员列表，每条含 `employeeId` + `name` + `isAdmin`（adminIds 置 true）。
-- [ ] `bots` 返回可用 bot 列表：`isActive=true` 且 `projectId` 为该项目 / 空（全局）的 bot，每条含 `id`/`no`/`name`/`capabilities`/`projectId`/`source`（`project`|`global`）。
+- [ ] `bots` 返回项目专属 bot 列表：`isActive=true` 且 `projectId` 为该项目的 bot，每条含 `id`/`no`/`name`/`capabilities`/`projectId`。
 - [ ] 专属助理 + 管理 bot 挂载该工具后可正常调用。
 - [ ] 不存在的 projectId 报错；非项目成员越权查询被后端拒（复用 `GET /projects/:id` 的成员校验）。
 
@@ -40,7 +40,7 @@
 {
   "id": "…", "name": "…", "slug": "…", "description": "…",
   "members": [{ "employeeId": "…", "name": "…", "isAdmin": true }],
-  "bots": [{ "id": "…", "no": "…", "name": "…", "capabilities": ["…"], "projectId": "…", "source": "project" }]
+  "bots": [{ "id": "…", "no": "…", "name": "…", "capabilities": ["…"], "projectId": "…" }]
 }
 ```
 
@@ -49,7 +49,7 @@
 - `ProjectToolHandler.show(projectId)`：
   1. `InternalApiClient.getProject(projectId)` 拿 `ProjectResponse`（id/name/slug/description/adminIds/memberIds）。
   2. `Employee` model 查 `id ∈ memberIds` 拿 `name`，组装 `members`（`isAdmin = adminIds.includes(id)`）。
-  3. `Agent` model 查 `isActive=true` 且 `projectId ∈ {该项目, null, '', 不存在}`，组装 `bots`（`source = projectId===该项目 ? 'project' : 'global'`）。
+  3. `Agent` model 查 `isActive=true` 且 `projectId = 该项目`，组装 `bots`。
 - `InternalApiClient.getProject(projectId)` → `GET /projects/:id`（复用 `callApi` + 签名上下文，端点本身带成员访问校验）。
 - 注册到 `builtin-tool-catalog.ts` / `builtin-tool-definitions.ts`，dispatcher 加路由，tool.module 注册 provider。
 - `roles.json` 给专属助理 + 管理 bot 挂 `builtin.work.project.show`。

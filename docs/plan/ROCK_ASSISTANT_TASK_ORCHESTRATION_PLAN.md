@@ -70,7 +70,7 @@
 | `app/backend/apps/agents/src/modules/tools/builtin/task-tool-handler.service.ts` | `update` 增加 `mode` 参数区分操作类型：`edit`（元信息，默认）/ `assign`（`executorId` + →in-progress）/ `transition`（`status` 流转）/ `reprocess`（bot-completed → in-progress 保留原 bot）；`executorId` 成为 `assign` 的一等参数 | `mode: 'edit'|'assign'|'transition'|'reprocess'`；`executorId?: string` | 助理可把任务指派到指定 bot、可打回重做 |
 | `app/backend/apps/agents/src/modules/work-queue/work-queue.service.ts` | `run`/新增 `assignTask` 增硬约束校验（已认领 + 项目归属 + 会话≤3 + plan 串行）；新增 `reprocess`（bot-completed → in-progress，保留 executor） | 校验失败抛 `ConflictException`/`ForbiddenException` | 违规指派被拒；打回保留原 bot |
 | `app/backend/apps/agents/src/modules/tools/builtin-tool-catalog.ts` + `builtin-tool-definitions.ts` | `task.update` schema 增加 `mode` + `executorId`（**不新增工具**，统一在 `builtin.work.task.update`） | `mode`/`executorId` 入参 | 工具 schema 暴露新参数 |
-| `app/backend/apps/agents/src/modules/tools/builtin/project-tool-handler.service.ts`（新增） | `show(projectId)`：查项目基础信息（`InternalApiClient.getProject` → name/slug/description/memberIds/adminIds）→ 成员姓名解析（Employee model）→ 可用 bot 清单（Agent model：`isActive=true` 且 `projectId ∈ {该项目, null, '', 不存在}`，带 capabilities/no/name） | 返回 `{ id, name, slug, description, members: [{employeeId,name,isAdmin}], bots: [{id,no,name,capabilities,projectId,source}] }` | 一次调用拿到项目 + 成员 + 可用 bot |
+| `app/backend/apps/agents/src/modules/tools/builtin/project-tool-handler.service.ts`（新增） | `show(projectId)`：查项目基础信息（`InternalApiClient.getProject` → name/slug/description/memberIds/adminIds）→ 成员姓名解析（Employee model）→ 项目专属 bot 清单（Agent model：`isActive=true` 且 `projectId = 该项目`，带 capabilities/no/name） | 返回 `{ id, name, slug, description, members: [{employeeId,name,isAdmin}], bots: [{id,no,name,capabilities,projectId}] }` | 一次调用拿到项目 + 成员 + 项目专属 bot |
 | `app/backend/apps/agents/src/modules/tools/internal-api-client.service.ts` | 补 `getProject(projectId)` → `GET /projects/:id`（返回 ProjectResponse 含 adminIds/memberIds） | `getProject(projectId): Promise<ProjectResponse>` | 项目信息可拉取 |
 | `app/backend/apps/agents/src/modules/tools/builtin-tool-definitions.ts` | 加 `TOOL_ID__PROJECT_SHOW = 'builtin.work.project.show'` | 常量 | — |
 | `app/backend/apps/agents/src/modules/tools/builtin-tool-catalog.ts` | 注册 `builtin.work.project.show`（category `Task Management`，`requiredPermissions: task_read`，schema `required:['projectId']`） | schema | 工具可被调用 |
@@ -105,4 +105,4 @@
 
 - 三个 requirement 可独立验收；REQ-0260 落地「编排轮询器 + 拉起专属助理会话」基础设施，REQ-0261 复用；REQ-0262（project.show）独立交付，同时服务「创建任务 / 编排选人」两类场景。
 - 统一 `task.update` + `mode`，不新增 `task.dispatch` 工具（用户确认）。
-- `project.show` 聚焦「项目信息 + 成员 + 可用 bot」；bot 的 `claimed`/`activeSessions` 由 `agent.bot.list`（REQ-0260）提供，两者配合使用。
+- `project.show` 聚焦「项目信息 + 成员 + 项目专属 bot」；bot 的 `claimed`/`activeSessions` 由 `agent.bot.list`（REQ-0260）提供，两者配合使用。
