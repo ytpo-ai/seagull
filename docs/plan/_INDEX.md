@@ -303,5 +303,6 @@
 | PLAN-0304 | [TASK_MANAGEMENT_OPTIMIZATION_PLAN.md](./TASK_MANAGEMENT_OPTIMIZATION_PLAN.md) | 任务功能优化（任务编号 + 状态流转审计 + 专属助理编排） | in-review |
 | PLAN-0305 | [FRONTEND_QUERY_CACHE_INVALIDATION_PLAN.md](./FRONTEND_QUERY_CACHE_INVALIDATION_PLAN.md) | 前端查询缓存失效统一治理（query key 常量 + 资源域失效 + staleTime 收紧） | done |
 | PLAN-0306 | [ROCK_ASSISTANT_TASK_ORCHESTRATION_PLAN.md](./ROCK_ASSISTANT_TASK_ORCHESTRATION_PLAN.md) | Rock 专属助理任务编排（自动派发 + 完工核验 + plan 串行） | in-review |
+| PLAN-0308 | [ROCK_ASSISTANT_MCP_CHANNEL_PLAN.md](./ROCK_ASSISTANT_MCP_CHANNEL_PLAN.md) | 专属助理直连 MCP 工具通道 + 卡片自动化开关 | done |
 
-**合计**： 282 个计划文档。
+**合计**： 283 个计划文档。
