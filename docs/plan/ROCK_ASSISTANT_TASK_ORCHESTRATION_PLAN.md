@@ -31,7 +31,7 @@
 
 ## 4. 执行步骤
 
-1. [ ] 云端支撑：专属助理角色补 `bot.list`；`agent.bot.list` 返回 bot 能力 + 已认领 + 活跃会话数；`task.update` 加 `mode`（区分 `edit`/`assign`/`transition`/`reprocess`）。
+1. [ ] 云端支撑：专属助理角色补 `bot.list` + `project.show`；`agent.bot.list` 返回 bot 能力 + 已认领 + 活跃会话数；新增 `builtin.work.project.show`（项目基础信息 + members + bot 列表，辅助创建任务/指定负责人）；`task.update` 加 `mode`（区分 `edit`/`assign`/`transition`/`reprocess`）。
 2. [ ] Rock 编排轮询器：定时（默认 60s，可配）查可见任务的 `pending`（待执行）/ `bot-completed`（待核验）。
 3. [ ] 拉起专属助理会话（复用 `assistant` preset + `launchAssistant` 模式），注入编排 skill，单飞防重复。
 4. [ ] 自动派发：专属助理按规则 A/B/C + 会话≤3 + plan 串行选 bot → `task.update(mode=assign, executorId=...)` 指派 → Rock 自动拉起执行会话。
@@ -70,6 +70,12 @@
 | `app/backend/apps/agents/src/modules/tools/builtin/task-tool-handler.service.ts` | `update` 增加 `mode` 参数区分操作类型：`edit`（元信息，默认）/ `assign`（`executorId` + →in-progress）/ `transition`（`status` 流转）/ `reprocess`（bot-completed → in-progress 保留原 bot）；`executorId` 成为 `assign` 的一等参数 | `mode: 'edit'|'assign'|'transition'|'reprocess'`；`executorId?: string` | 助理可把任务指派到指定 bot、可打回重做 |
 | `app/backend/apps/agents/src/modules/work-queue/work-queue.service.ts` | `run`/新增 `assignTask` 增硬约束校验（已认领 + 项目归属 + 会话≤3 + plan 串行）；新增 `reprocess`（bot-completed → in-progress，保留 executor） | 校验失败抛 `ConflictException`/`ForbiddenException` | 违规指派被拒；打回保留原 bot |
 | `app/backend/apps/agents/src/modules/tools/builtin-tool-catalog.ts` + `builtin-tool-definitions.ts` | `task.update` schema 增加 `mode` + `executorId`（**不新增工具**，统一在 `builtin.work.task.update`） | `mode`/`executorId` 入参 | 工具 schema 暴露新参数 |
+| `app/backend/apps/agents/src/modules/tools/builtin/project-tool-handler.service.ts`（新增） | `show(projectId)`：查项目基础信息（`InternalApiClient.getProject` → name/slug/description/memberIds/adminIds）→ 成员姓名解析（Employee model）→ 可用 bot 清单（Agent model：`isActive=true` 且 `projectId ∈ {该项目, null, '', 不存在}`，带 capabilities/no/name） | 返回 `{ id, name, slug, description, members: [{employeeId,name,isAdmin}], bots: [{id,no,name,capabilities,projectId,source}] }` | 一次调用拿到项目 + 成员 + 可用 bot |
+| `app/backend/apps/agents/src/modules/tools/internal-api-client.service.ts` | 补 `getProject(projectId)` → `GET /projects/:id`（返回 ProjectResponse 含 adminIds/memberIds） | `getProject(projectId): Promise<ProjectResponse>` | 项目信息可拉取 |
+| `app/backend/apps/agents/src/modules/tools/builtin-tool-definitions.ts` | 加 `TOOL_ID__PROJECT_SHOW = 'builtin.work.project.show'` | 常量 | — |
+| `app/backend/apps/agents/src/modules/tools/builtin-tool-catalog.ts` | 注册 `builtin.work.project.show`（category `Task Management`，`requiredPermissions: task_read`，schema `required:['projectId']`） | schema | 工具可被调用 |
+| `app/backend/apps/agents/src/modules/tools/builtin/index.ts` + `tool.module.ts` + `tool-execution-dispatcher.service.ts` | 导出/注册 `ProjectToolHandler`，dispatcher 加 `TOOL_ID__PROJECT_SHOW` 路由 | — | handler 可路由 |
+| `app/data/seed/teams/base/roles.json` | 专属助理 + 管理 bot（HR/系统/软研 leader）`tools` 补 `builtin.work.project.show` | tools 数组追加 | 相关 bot 可查项目上下文 |
 
 ## 6. Requirement 拆解
 
@@ -77,6 +83,7 @@
 |------|----------|------|------|
 | REQ-0260 | Rock 专属助理自动派发（规则 A/B/C + 会话≤3 + plan 串行 + 自动拉起执行会话） | [链接](../requirement/REQ-0260_ROCK_ASSISTANT_AUTO_DISPATCH.md) | draft |
 | REQ-0261 | 完工核验（bot-completed → 专属助理核验 → 提交验收 / 打回重做） | [链接](../requirement/REQ-0261_TASK_COMPLETION_VERIFY.md) | draft |
+| REQ-0262 | `builtin.work.project.show` 工具（项目基础信息 + members + bot 列表，辅助创建任务） | [链接](../requirement/REQ-0262_PROJECT_SHOW_TOOL.md) | draft |
 
 ## 7. 关键影响点
 
@@ -84,7 +91,7 @@
 - **云端**：`tools/builtin`（task-tool-handler + agent-tool-handler + catalog/definitions）、`work-queue`（硬约束校验 + reprocess）、`roles.json`（专属助理工具补齐）。
 - **Seed**：新增 `rock-task-orchestration` skill（专属助理编排/核验指令）。
 - **数据库**：无 schema 变更（复用 `connector_session` 计会话、`seat_claims` 判认领、`work_items.planId` 串行）。
-- **API/工具**：`agent.bot.list` 增 `claimed`/`activeSessions`；`task.update` 增 `mode`/`executorId`。
+- **API/工具**：`agent.bot.list` 增 `claimed`/`activeSessions`；`task.update` 增 `mode`/`executorId`；新增 `builtin.work.project.show`。
 
 ## 8. 风险与依赖
 
@@ -96,5 +103,6 @@
 
 ## 9. 备注
 
-- 两个 requirement 可独立验收，但共享「编排轮询器 + 拉起专属助理会话」基础设施（REQ-0260 落地，REQ-0261 复用）。
+- 三个 requirement 可独立验收；REQ-0260 落地「编排轮询器 + 拉起专属助理会话」基础设施，REQ-0261 复用；REQ-0262（project.show）独立交付，同时服务「创建任务 / 编排选人」两类场景。
 - 统一 `task.update` + `mode`，不新增 `task.dispatch` 工具（用户确认）。
+- `project.show` 聚焦「项目信息 + 成员 + 可用 bot」；bot 的 `claimed`/`activeSessions` 由 `agent.bot.list`（REQ-0260）提供，两者配合使用。

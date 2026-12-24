@@ -36,6 +36,7 @@
 | | [REQ-0256 状态流转审计 + bot 自报完成](../requirement/REQ-0256_STATUS_TRANSITION_AUDIT.md) | [开发记录](../development/REQ-0256_DEVELOPMENT.md) | — |
 | [ROCK_ASSISTANT_TASK_ORCHESTRATION_PLAN](../plan/ROCK_ASSISTANT_TASK_ORCHESTRATION_PLAN.md) | [REQ-0260 Rock 专属助理自动派发](../requirement/REQ-0260_ROCK_ASSISTANT_AUTO_DISPATCH.md) | — | — |
 | | [REQ-0261 完工核验](../requirement/REQ-0261_TASK_COMPLETION_VERIFY.md) | — | — |
+| | [REQ-0262 project.show 工具](../requirement/REQ-0262_PROJECT_SHOW_TOOL.md) | — | — |
 
 ## 1. 功能设计
 
