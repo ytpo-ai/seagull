@@ -18,6 +18,13 @@ export interface WorkItemHistoryEntry {
   action: string;
   at: string;
   reason?: string;
+  /** 该次操作后的条目状态（REQ-0263；旧数据可能缺失） */
+  status?: WorkItemStatus;
+  /** 审计字段：触发源 / 触发人类型 / 触发人 ID / 流转备注 */
+  source?: string;
+  actorType?: string;
+  actorId?: string;
+  note?: string;
 }
 
 export interface WorkItem {
@@ -66,6 +73,15 @@ export interface WorkItemEvent {
   type: string;
   timestamp: string;
   payload: Record<string, unknown>;
+}
+
+/** 任务执行会话（REQ-0263，connector_session，scenario=task-execution） */
+export interface TaskSession {
+  sessionId: string;
+  agentId: string;
+  status: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export const workQueueService = {
@@ -181,6 +197,11 @@ export const workQueueService = {
 
   async listEvents(id: string): Promise<WorkItemEvent[]> {
     const response = await api.get(`/work-queue/${id}/events`);
+    return response.data;
+  },
+
+  async listSessions(id: string): Promise<TaskSession[]> {
+    const response = await api.get(`/work-queue/${id}/sessions`);
     return response.data;
   },
 };

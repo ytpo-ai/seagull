@@ -60,8 +60,14 @@ function buildAgentModel(agent: any = { id: 'bot-1', isActive: true }): any {
   return { findOne: () => ({ lean: () => ({ exec: async () => agent }) }) };
 }
 
-function buildConnectorSessionModel(activeCount = 0): any {
-  return { countDocuments: () => ({ exec: async () => activeCount }) };
+function buildConnectorSessionModel(activeCount = 0, sessions: any[] = []): any {
+  const chain: any = { exec: async () => sessions };
+  chain.sort = () => chain;
+  chain.lean = () => chain;
+  return {
+    countDocuments: () => ({ exec: async () => activeCount }),
+    find: () => chain,
+  };
 }
 
 function createWorkQueueService(
@@ -70,7 +76,7 @@ function createWorkQueueService(
   innerMessageModel: any,
   skillModel: any,
   internalApiClient: any,
-  overrides: { claim?: any; agent?: any; activeSessions?: number } = {},
+  overrides: { claim?: any; agent?: any; activeSessions?: number; sessions?: any[] } = {},
 ): WorkQueueService {
   return new WorkQueueService(
     model,
@@ -79,7 +85,7 @@ function createWorkQueueService(
     skillModel,
     internalApiClient,
     buildSeatClaimModel(overrides.claim),
-    buildConnectorSessionModel(overrides.activeSessions),
+    buildConnectorSessionModel(overrides.activeSessions, overrides.sessions),
     buildAgentModel(overrides.agent),
   );
 }
@@ -90,17 +96,22 @@ function buildService(overrides: {
   findResult?: any[];
   countResult?: number;
   onInnerMessageCreate?: (doc: any) => void;
+  onUpdate?: (update: any) => void;
   claim?: any;
   agent?: any;
   activeSessions?: number;
+  sessions?: any[];
 } = {}) {
   const model: any = {
     create: async (doc: any) => ({ ...doc, _id: 'mongo-id' }),
     findOne: () => ({ exec: async () => overrides.findOneResult ?? null }),
     find: () => chainableFind(overrides.findResult ?? []),
     countDocuments: () => ({ exec: async () => overrides.countResult ?? 0 }),
-    findOneAndUpdate: () => ({
-      exec: async () => overrides.findOneAndUpdateResult ?? null,
+    findOneAndUpdate: (_query: any, update: any) => ({
+      exec: async () => {
+        overrides.onUpdate?.(update);
+        return overrides.findOneAndUpdateResult ?? null;
+      },
     }),
     updateOne: () => ({ exec: async () => undefined }),
   };
@@ -114,6 +125,7 @@ function buildService(overrides: {
     claim: overrides.claim,
     agent: overrides.agent,
     activeSessions: overrides.activeSessions,
+    sessions: overrides.sessions,
   });
 }
 
@@ -131,6 +143,7 @@ describe('WorkQueueService', () => {
     expect(doc.id).toBeTruthy();
     expect(doc.history).toHaveLength(1);
     expect(doc.history[0].action).toBe('created');
+    expect(doc.history[0].status).toBe('pending');
   });
 
   it('create：任务指定执行者 = 预分配，初始态 pending（D2，非 in-progress）', async () => {
@@ -146,6 +159,7 @@ describe('WorkQueueService', () => {
     expect(doc.executorId).toBe('bot-1');
     expect(doc.history).toHaveLength(1);
     expect(doc.history[0].action).toBe('assigned');
+    expect(doc.history[0].status).toBe('pending');
   });
 
   it('create：任务未指定项目时抛错', async () => {
@@ -350,6 +364,7 @@ describe('WorkQueueService', () => {
     const service = createWorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any, mockInternalApiClient());
     await service.reject('item-1', 'qa-1', '实现不符合规格');
     expect(capturedUpdate.$push.history.reason).toBe('实现不符合规格');
+    expect(capturedUpdate.$push.history.status).toBe('done');
     expect(capturedUpdate.$set.resolution).toBe('rejected');
   });
 
@@ -377,6 +392,7 @@ describe('WorkQueueService', () => {
     expect(capturedUpdate.$set.blockReason).toBe('依赖阻塞');
     expect(capturedUpdate.$push.history.action).toBe('blocked');
     expect(capturedUpdate.$push.history.reason).toBe('依赖阻塞');
+    expect(capturedUpdate.$push.history.status).toBe('in-progress');
   });
 
   it('unblock：只翻转 isBlocked 标志，status 不变', async () => {
@@ -401,6 +417,7 @@ describe('WorkQueueService', () => {
     expect(result.isBlocked).toBe(false);
     expect(capturedUpdate.$set.isBlocked).toBe(false);
     expect(capturedUpdate.$push.history.action).toBe('unblocked');
+    expect(capturedUpdate.$push.history.status).toBe('in-progress');
   });
 
   it('continue：需继续 → in-progress（history action=continued）', async () => {
@@ -505,6 +522,7 @@ describe('WorkQueueService', () => {
     expect(capturedUpdate.$push.history.source).toBe('bot-mcp');
     expect(capturedUpdate.$push.history.actorType).toBe('bot');
     expect(capturedUpdate.$push.history.actorId).toBe('bot-1');
+    expect(capturedUpdate.$push.history.status).toBe('bot-completed');
   });
 
   it('accept：history 审计记 human-api + 触发人 ID（REQ-0256）', async () => {
@@ -529,6 +547,7 @@ describe('WorkQueueService', () => {
     expect(capturedUpdate.$push.history.actorType).toBe('human');
     expect(capturedUpdate.$push.history.actorId).toBe('qa-1');
     expect(capturedUpdate.$push.history.note).toBe('');
+    expect(capturedUpdate.$push.history.status).toBe('done');
   });
 
   it('非法迁移被拒（pending → done）', async () => {
@@ -541,14 +560,16 @@ describe('WorkQueueService', () => {
   it('sweepStalled 重派停滞的 in-progress 条目（S2）', async () => {
     const stalled = item({ status: 'in-progress', executorId: 'engineer-1' });
     let reassignCalled = false;
+    let capturedUpdate: any = null;
     const model: any = {
       create: async (doc: any) => doc,
       findOne: () => ({ exec: async () => null }),
       find: () => ({ exec: async () => [stalled] }),
       countDocuments: () => ({ exec: async () => 0 }),
-      findOneAndUpdate: () => ({
+      findOneAndUpdate: (_q: any, update: any) => ({
         exec: async () => {
           reassignCalled = true;
+          capturedUpdate = update;
           return { ...stalled, status: 'pending', executorId: null };
         },
       }),
@@ -558,6 +579,7 @@ describe('WorkQueueService', () => {
     const n = await service.sweepStalled();
     expect(n).toBe(1);
     expect(reassignCalled).toBe(true);
+    expect(capturedUpdate.$push.history.status).toBe('pending');
   });
 
   it('listClaimable 按职级过滤可领条目', async () => {
@@ -638,13 +660,18 @@ describe('WorkQueueService', () => {
 
   it('run：任务 pending → in-progress 且 executorId 设为执行 bot', async () => {
     const target = item({ type: 'task', status: 'in-progress', executorId: 'bot-1' });
+    let capturedUpdate: any = null;
     const service = buildService({
       findOneResult: item({ type: 'task', status: 'pending' }),
       findOneAndUpdateResult: target,
+      onUpdate: (update) => {
+        capturedUpdate = update;
+      },
     });
     const run = await service.run('item-1', 'bot-1');
     expect(run.status).toBe('in-progress');
     expect(run.executorId).toBe('bot-1');
+    expect(capturedUpdate.$push.history.status).toBe('in-progress');
   });
 
   it('assign：任务同状态换执行者成功并通知该 agent（REQ-014）', async () => {
@@ -784,6 +811,58 @@ describe('WorkQueueService', () => {
     const result = await service.listTaskEvents('task-1');
     expect(result.map((e) => e.type)).toEqual(['tool.call', 'tool.result']);
     expect(result[0].eventId).toBe('e1');
+  });
+
+  it('listTaskSessions：按 taskId + scenario=task-execution 查询并映射执行会话（REQ-0263）', async () => {
+    let capturedQuery: any = null;
+    let capturedSort: any = null;
+    const sessionModel: any = {
+      countDocuments: () => ({ exec: async () => 0 }),
+      find: (query: any) => {
+        capturedQuery = query;
+        const chain: any = {
+          sort: (sort: any) => {
+            capturedSort = sort;
+            return chain;
+          },
+          lean: () => chain,
+          exec: async () => [
+            {
+              sessionId: 'sess-2',
+              agentId: 'bot-1',
+              status: 'active',
+              createdAt: new Date('2026-12-24T10:00:00.000Z'),
+              updatedAt: new Date('2026-12-24T11:00:00.000Z'),
+            },
+            { sessionId: 'sess-1', agentId: 'bot-2', status: 'completed' },
+          ],
+        };
+        return chain;
+      },
+    };
+    const service = new WorkQueueService(
+      {} as any,
+      buildEventModel(),
+      { create: async () => undefined } as any,
+      {} as any,
+      mockInternalApiClient(),
+      buildSeatClaimModel(),
+      sessionModel,
+      buildAgentModel(),
+    );
+    const result = await service.listTaskSessions('task-1');
+    expect(capturedQuery).toEqual({ taskId: 'task-1', scenario: 'task-execution' });
+    expect(capturedSort).toEqual({ createdAt: -1 });
+    expect(result).toEqual([
+      {
+        sessionId: 'sess-2',
+        agentId: 'bot-1',
+        status: 'active',
+        createdAt: '2026-12-24T10:00:00.000Z',
+        updatedAt: '2026-12-24T11:00:00.000Z',
+      },
+      { sessionId: 'sess-1', agentId: 'bot-2', status: 'completed' },
+    ]);
   });
 
   it('resolveSkillNames：批量解析 skill id → name，未命中回退 id', async () => {

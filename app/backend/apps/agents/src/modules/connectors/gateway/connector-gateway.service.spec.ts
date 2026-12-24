@@ -310,6 +310,56 @@ describe('ConnectorGatewayService', () => {
     ]);
   });
 
+  it('反向推送任务：toTaskDto 透出 number/tags/history（含操作后状态，REQ-0263）', async () => {
+    const service = buildService({
+      workQueueService: {
+        listForEmployee: async () => [
+          {
+            id: 'w1',
+            type: 'task',
+            number: 'p1-A0001',
+            title: 'T',
+            description: '',
+            executorId: 'bot-1',
+            status: 'in-progress',
+            tags: ['backend', 'urgent'],
+            history: [
+              {
+                from: 'emp-a',
+                to: 'bot-1',
+                action: 'assigned',
+                at: '2026-12-24T10:00:00.000Z',
+                source: 'human-api',
+                actorType: 'human',
+                actorId: 'emp-a',
+                note: '',
+                status: 'in-progress',
+              },
+            ],
+          },
+        ],
+        listPoolTasks: async () => [],
+        resolveSkillNames: async () => new Map<string, string>(),
+      },
+    });
+    const result = await service.pollTasks('emp-a');
+    expect(result.tasks[0].number).toBe('p1-A0001');
+    expect(result.tasks[0].tags).toEqual(['backend', 'urgent']);
+    expect(result.tasks[0].history).toEqual([
+      {
+        from: 'emp-a',
+        to: 'bot-1',
+        action: 'assigned',
+        at: '2026-12-24T10:00:00.000Z',
+        source: 'human-api',
+        actorType: 'human',
+        actorId: 'emp-a',
+        note: '',
+        status: 'in-progress',
+      },
+    ]);
+  });
+
   it('执行任务：分配员工可见 bot 并进入 in-progress', async () => {
     let runArg: string | undefined;
     let runOwner: string | undefined;

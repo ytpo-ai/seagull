@@ -69,6 +69,22 @@ export class WorkItemHistoryEntry {
   /** 驳回 / 阻塞等动作的理由（可选，历史可读；兼容旧字段，已归一为 note） */
   @Prop()
   reason?: string;
+
+  /**
+   * 该次操作后的条目状态（REQ-0263，操作后状态）。
+   * 旧数据无此字段；读取方需兼容缺失情况。
+   */
+  @Prop({
+    enum: [
+      'pending',
+      'in-progress',
+      'bot-completed',
+      'awaiting-review',
+      'done',
+      'cancelled',
+    ],
+  })
+  status?: WorkItemStatus;
 }
 
 /**

@@ -262,6 +262,7 @@ export class ConnectorGatewayService {
     item: {
       id: string;
       type: string;
+      number?: string;
       title: string;
       description: string;
       status: string;
@@ -276,7 +277,19 @@ export class ConnectorGatewayService {
       blockReason?: string;
       priority?: string;
       dueAt?: string;
+      tags?: string[];
       skills?: string[];
+      history?: Array<{
+        from: string;
+        to: string;
+        action: string;
+        at: string;
+        source?: string;
+        actorType?: string;
+        actorId?: string;
+        note?: string;
+        status?: string;
+      }>;
       createdAt?: Date | string;
     },
     skillNames: Map<string, string>,
@@ -284,9 +297,21 @@ export class ConnectorGatewayService {
     const skills = (Array.isArray(item.skills) ? item.skills : [])
       .filter((id): id is string => typeof id === 'string' && id.length > 0)
       .map((id) => ({ id, name: skillNames.get(id) ?? id }));
+    const history = (Array.isArray(item.history) ? item.history : []).map((h) => ({
+      from: h.from,
+      to: h.to,
+      action: h.action,
+      at: h.at,
+      ...(h.source ? { source: h.source } : {}),
+      ...(h.actorType ? { actorType: h.actorType } : {}),
+      ...(h.actorId !== undefined ? { actorId: h.actorId } : {}),
+      ...(h.note !== undefined ? { note: h.note } : {}),
+      ...(h.status ? { status: h.status } : {}),
+    }));
     return {
       id: item.id,
       type: item.type,
+      ...(item.number ? { number: item.number } : {}),
       title: item.title,
       description: item.description,
       status: item.status,
@@ -301,7 +326,9 @@ export class ConnectorGatewayService {
       ...(item.blockReason ? { blockReason: item.blockReason } : {}),
       ...(item.priority ? { priority: item.priority } : {}),
       ...(item.dueAt ? { dueAt: item.dueAt } : {}),
+      ...(Array.isArray(item.tags) && item.tags.length > 0 ? { tags: item.tags } : {}),
       ...(skills.length > 0 ? { skills } : {}),
+      ...(history.length > 0 ? { history } : {}),
       ...(item.createdAt ? { createdAt: new Date(item.createdAt).toISOString() } : {}),
     };
   }
