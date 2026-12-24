@@ -69,7 +69,7 @@
 
 | 日期 | 问题简述 | 文档 |
 |------|----------|------|
-| — | — | — |
+| 2026-12-25 | agent_bots 缺独立 id 导致自动派发 `assertAssignable` 永远查不到 bot（`_id → id` 全量切换） | [fix](../fix/2026-12-25-agent-bot-id-backfill.md) |
 
 ## 5. 备注
 

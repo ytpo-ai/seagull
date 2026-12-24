@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory, raw } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
+import { v4 as uuidv4 } from 'uuid';
 import { Position } from '../../../../src/shared/position';
 import { AGENT_TIERS, AgentTier } from '../../../../src/shared/agent-tier';
 
@@ -11,8 +12,8 @@ export type AgentDocument = Agent & Document;
 
 @Schema({ timestamps: true, collection: 'agent_bots' })
 export class Agent {
-  @Prop()
-  id?: string;
+  @Prop({ required: true, unique: true, default: () => uuidv4() })
+  id: string;
 
   @Prop()
   createdAt?: Date;

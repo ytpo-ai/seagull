@@ -399,7 +399,10 @@ async function bindExclusiveAssistantToAdmin(db: mongoose.mongo.Db): Promise<{
   });
 
   const adminId = admin ? String((admin as { id?: unknown }).id || '').trim() || undefined : undefined;
-  const assistantBotId = assistantBot ? String(assistantBot._id) : undefined;
+  // 独立业务主键 id（DATA_DEFINITION）：seed 后 bot 已回填 id，优先取 id（缺省兜底 _id 兼容旧数据）。
+  const assistantBotId = assistantBot
+    ? String((assistantBot as { id?: unknown }).id || assistantBot._id)
+    : undefined;
   if (!adminId || !assistantBotId) {
     return { adminId, assistantBotId, bound: false, templateSet: false };
   }
