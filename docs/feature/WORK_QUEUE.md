@@ -38,7 +38,7 @@
 | | [REQ-0261 完工核验](../requirement/REQ-0261_TASK_COMPLETION_VERIFY.md) | [开发记录](../development/REQ-0261_DEVELOPMENT.md) | — |
 | | [REQ-0262 project.show 工具](../requirement/REQ-0262_PROJECT_SHOW_TOOL.md) | [开发记录](../development/REQ-0262_DEVELOPMENT.md) | — |
 | [WORK_DETAIL_PAGE_OPTIMIZATION_PLAN](../plan/WORK_DETAIL_PAGE_OPTIMIZATION_PLAN.md) | [REQ-0263 Seagull 工作队列详情页优化](../requirement/REQ-0263_SEAGULL_WORK_DETAIL_PAGE.md) | [开发记录](../development/REQ-0263_DEVELOPMENT.md) | — |
-| | [REQ-0264 Rock 任务面板详情页优化](../requirement/REQ-0264_ROCK_WORK_DETAIL_PAGE.md) | — | — |
+| | [REQ-0264 Rock 任务面板详情页优化](../requirement/REQ-0264_ROCK_WORK_DETAIL_PAGE.md) | [开发记录](../development/REQ-0264_DEVELOPMENT.md) | — |
 | [ROCK_ASSISTANT_MCP_CHANNEL_PLAN](../plan/ROCK_ASSISTANT_MCP_CHANNEL_PLAN.md) | [REQ-0265 云端 /v1/bots/:agentBotId/mcp 路由](../requirement/REQ-0265_ASSISTANT_DIRECT_MCP_ROUTE.md) | [开发记录](../development/REQ-0265_DEVELOPMENT.md) | — |
 | | [REQ-0266 Rock 专属助理 MCP 接线 + 卡片开关](../requirement/REQ-0266_ROCK_ASSISTANT_MCP_CARD.md) | [开发记录](../development/REQ-0266_DEVELOPMENT.md) | — |
 

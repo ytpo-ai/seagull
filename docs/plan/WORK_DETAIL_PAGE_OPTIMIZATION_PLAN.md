@@ -36,8 +36,8 @@
 2. [x] 后端：新增 `GET /work-queue/:id/sessions`（查 `connector_session` 的任务执行会话）。
 3. [x] 后端：`connector-gateway` 的 `toTaskDto` 透出 `number`/`tags`/`history`（含 status）供 Rock 用。
 4. [x] Seagull 前端：`TaskDetailModal` 重构为双 tab + header 编号 + 抽屉 1/2 宽 + 状态跟踪时间线 + 会话入口。
-5. [ ] Rock 前端：详情 `Modal` 重构为双 tab + header 编号 + 状态跟踪时间线（移除工作记录展示）。
-6. [ ] 测试与文档：后端 spec、Rock spec、`_INDEX`/feature/dailylog 更新。
+5. [x] Rock 前端：详情 `Modal` 重构为双 tab + header 编号 + 状态跟踪时间线（移除工作记录展示）。
+6. [x] 测试与文档：后端 spec、Rock spec、`_INDEX`/feature/dailylog 更新。
 
 ## 5. 文件级实施指导
 
@@ -76,7 +76,7 @@
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
 | REQ-0263 | Seagull 工作队列详情页优化（后端 history.status + sessions 端点 + gateway DTO + 前端双 tab 详情） | [链接](../requirement/REQ-0263_SEAGULL_WORK_DETAIL_PAGE.md) | done |
-| REQ-0264 | Rock 任务面板详情页优化（类型/解析 + 双 tab + header 编号 + 状态跟踪） | [链接](../requirement/REQ-0264_ROCK_WORK_DETAIL_PAGE.md) | draft |
+| REQ-0264 | Rock 任务面板详情页优化（类型/解析 + 双 tab + header 编号 + 状态跟踪） | [链接](../requirement/REQ-0264_ROCK_WORK_DETAIL_PAGE.md) | done |
 
 ## 7. 关键影响点
 

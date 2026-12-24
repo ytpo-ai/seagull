@@ -10,9 +10,9 @@
 | 所属项目 | Rock |
 | Agent Name | dsh |
 | Agent Session | session-b6154653-15b2-45b0-a66b-6ba3f81a392e |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-24 |
-| 最后更新 | 2026-12-24 |
+| 最后更新 | 2026-12-25 |
 
 ## 2. 需求描述
 
@@ -30,12 +30,12 @@ Rock 任务面板（`rock-tasks`）的详情 `Modal` 为单栏堆叠，底部展
 
 ### 2.3 验收条件
 
-- [ ] 详情内两个 tab（基础信息 / 状态跟踪）可切换。
-- [ ] header 显示任务编号（`number`，无则回退 `title`）与关闭按钮。
-- [ ] 基础信息 tab 顶部字段网格含 ID/编号/负责人/执行Bot/项目/优先级/标签，随后任务标题与描述。
-- [ ] 状态跟踪 tab 每行展示「人/bot 操作 + 操作后状态 + 时间」，且不再出现「工作记录」区块。
-- [ ] `TaskSummary` 解析 `number/tags/history`（含 status）。
-- [ ] rock-tasks 单测全绿；无硬编码文案（`verify-client-ui-i18n` 通过）。
+- [x] 详情内两个 tab（基础信息 / 状态跟踪）可切换。
+- [x] header 显示任务编号（`number`，无则回退 `title`）与关闭按钮。
+- [x] 基础信息 tab 顶部字段网格含 ID/编号/负责人/执行Bot/项目/优先级/标签，随后任务标题与描述。
+- [x] 状态跟踪 tab 每行展示「人/bot 操作 + 操作后状态 + 时间」，且不再出现「工作记录」区块。
+- [x] `TaskSummary` 解析 `number/tags/history`（含 status）。
+- [x] rock-tasks 单测全绿；无硬编码文案（`verify-client-ui-i18n` 通过）。
 
 ## 3. 技术方案摘要
 
@@ -54,7 +54,7 @@ Rock 任务面板（`rock-tasks`）的详情 `Modal` 为单栏堆叠，底部展
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0264_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0264_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
@@ -66,3 +66,5 @@ Rock 任务面板（`rock-tasks`）的详情 `Modal` 为单栏堆叠，底部展
 
 - 依赖 REQ-0263 的 `toTaskDto` 透出；契约以 PLAN-0307 §5.3 为准，可并行开发。
 - 会话跳转映射风险见 PLAN-0307 §8。
+- 执行会话关联（目标 5，best effort）：`TaskSummary` 无 `sessionId`、网关任务 DTO 未提供会话数据，本次未实现；验收条件未包含此项。
+- 代码提交：Rock 仓库分支 `PLAN-0307/feat/work-detail-page-optimization`（commit `4a04233bc9`）。
