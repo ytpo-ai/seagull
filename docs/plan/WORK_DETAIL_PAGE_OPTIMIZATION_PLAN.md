@@ -94,5 +94,5 @@
 
 ## 9. 备注
 
-- 分支：`PLAN-0307/feat/work-detail-page-optimization`（自 `development` 切出）。
+- 分支：`PLAN-0307/feat/work-detail-page-optimization`（自 `development` 切出；已 merge 回 `development`，merge commit `e3db53565f`）。
 - 任务拆分 2 个开发 task：REQ-0263（Seagull 仓库）、REQ-0264（Rock 仓库）。

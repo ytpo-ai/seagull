@@ -56,6 +56,7 @@
 - [x] 功能验证通过
 - 验证说明：
   - 分支 `PLAN-0307/feat/work-detail-page-optimization`（commit `4a04233bc9`）：`pnpm exec vitest run packages/rock/rock-tasks/tests` → 5 文件 / 45 用例全绿。
+  - 合并后（Rock `development` `e3db53565f`）：`pnpm exec vitest run packages/rock/rock-tasks/tests` → 5 文件 / 46 用例全绿；client tsc 通过；`verify-client-ui-i18n` 1394 个源文件通过。
   - `pnpm exec tsc -p packages/rock/rock-tasks/tsconfig.client.json --noEmit` 通过。
   - `pnpm run verify-client-ui-i18n`：在集成工作区（含并行任务的既有硬编码修复）1394 个 Client UI 源文件通过；本分支 base 上仅剩 2 条**既有**硬编码（`rock-console/RockBrandName.tsx` 的 "Rock"、`rock-project-manager/filter.ts` 的 "projects/"，均由其他在途任务修复，非本次引入）；本次改动的 `TasksSection.tsx` / `locales.ts` 单独跑 `findUiI18nViolations` 为 0 违规。
   - lefthook pre-commit（staged oxlint + whitespace + vendor manifest）通过。
@@ -66,7 +67,7 @@
 - 旧 history 无 `status`：`historyStatusAfter` 优先 `status`，缺失回退 `to`，避免状态列显示空值。
 - 状态时间线倒序展示（最新在上），与 Seagull 端最近操作优先的阅读路径一致。
 - 执行会话关联（plan §5.3 ⑤，best effort）：`TaskSummary` 无 `sessionId` 字段，网关任务 DTO 也未提供会话列表，本需求验收条件未包含，本次未实现；后续需要网关补 sessions 字段或调用云端 sessions 端点。
-- Rock 仓库 plan 分支基于 `7956209833`（比当前 development 少 `005e118e5a` 的 session loop 修复）；本分支只改 6 个客户端/类型/测试文件，未触碰 `src/index.ts`，merge 无冲突风险。
+- 已合并到 Rock `development`（merge commit `e3db53565f`）；分支基于 `7956209833`，合并时保留 `005e118e5a` 的 session loop 修复，只改 6 个客户端/类型/测试文件，未触碰 `src/index.ts`。
 
 ## 6. 关联 Fix
 

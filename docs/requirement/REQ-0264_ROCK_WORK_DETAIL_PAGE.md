@@ -67,4 +67,4 @@ Rock 任务面板（`rock-tasks`）的详情 `Modal` 为单栏堆叠，底部展
 - 依赖 REQ-0263 的 `toTaskDto` 透出；契约以 PLAN-0307 §5.3 为准，可并行开发。
 - 会话跳转映射风险见 PLAN-0307 §8。
 - 执行会话关联（目标 5，best effort）：`TaskSummary` 无 `sessionId`、网关任务 DTO 未提供会话数据，本次未实现；验收条件未包含此项。
-- 代码提交：Rock 仓库分支 `PLAN-0307/feat/work-detail-page-optimization`（commit `4a04233bc9`）。
+- 代码已合并：Rock 仓库 `development`（merge commit `e3db53565f`，原分支 `PLAN-0307/feat/work-detail-page-optimization` commit `4a04233bc9`）。
