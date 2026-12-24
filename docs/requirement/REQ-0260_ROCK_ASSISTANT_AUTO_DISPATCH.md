@@ -25,7 +25,7 @@
 - Rock 定时（默认 60s，可配）扫描可见 pending 任务；有则拉起专属助理会话编排。
 - 专属助理按规则 A/B/C 选定 bot，用 `task.update(mode=assign, executorId=...)` 指派（pending → in-progress）。
 - 指派成功后 Rock 自动拉起该 bot 的执行会话（thin-relay）；每 bot 同时最多 3 个活跃会话。
-- 同一 `planId` 的多个任务串行：仅当同 plan 无 `in-progress` 任务时才派发下一个。
+- 同一 `groupSlug` 的多个任务串行：仅当同 group 无 `in-progress` 任务时才派发下一个（开发任务建 task 时把 `planNo` 填入 `groupSlug`）。
 
 ### 2.3 验收条件
 
@@ -34,7 +34,7 @@
 - [x] 规则 B：指定负责人、未指定 bot 的任务按能力匹配派发到已认领 bot。
 - [x] 规则 C：项目任务优先项目专属 bot，其次全局 bot；跨项目 bot 不入选。
 - [x] 会话≤3：某 bot 已有 3 个活跃任务会话时不再向其派发。
-- [x] plan 串行：同 `planId` 仅 1 个任务 `in-progress`，其余在前序完成后逐个派发。
+- [x] group 串行：同 `groupSlug` 仅 1 个任务 `in-progress`，其余在前序完成后逐个派发。
 - [x] 指派后 Rock 自动拉起执行会话（`in-progress` 无活跃会话 → `launchSession`）。
 
 ## 3. 技术方案摘要
@@ -45,9 +45,9 @@
 - `roles.json` 给专属助理补 `builtin.agent.bot.list`。
 - `agent.bot.list` 返回 `claimed`（seat_claims）+ `activeSessions`（connector_session 活跃任务会话数）+ 既有 `capabilities`/`projectId`。
 - `task.update` 增加 `mode`（`edit`/`assign`/`transition`/`reprocess`）+ `executorId` 参数。
-- `work-queue.service` 的 `assign`/`run` 增硬约束校验（已认领 + 项目归属 + 会话≤3 + plan 串行）。
+- `work-queue.service` 的 `assign`/`run` 增硬约束校验（已认领 + 项目归属 + 会话≤3 + group 串行）。
 
-**编排 skill（新增 `rock-task-orchestration`）**：承载规则 A/B/C、会话≤3、plan 串行的执行指令。
+**编排 skill（新增 `rock-task-orchestration`）**：承载规则 A/B/C、会话≤3、group 串行的执行指令。
 
 ### 影响范围
 

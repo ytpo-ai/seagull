@@ -81,6 +81,7 @@ export class WorkQueueService {
       executorId,
       parentId: input.parentId,
       planId: input.planId,
+      groupSlug: input.groupSlug,
       assignee: input.assignee,
       projectId: input.projectId,
       priority: input.priority,
@@ -169,6 +170,7 @@ export class WorkQueueService {
       description: input.description || '',
       projectId: input.projectId || null,
       assignee: input.assignee || null,
+      groupSlug: input.groupSlug || null,
       priority: input.priority || null,
       dueAt: input.dueAt || null,
       tags: input.tags || [],
@@ -250,7 +252,7 @@ export class WorkQueueService {
 
   /**
    * 执行：把任务分配给执行 bot 并进入 in-progress（可覆盖原执行者实现换 bot）。
-   * 硬约束兜底（REQ-0260）：执行 bot 已认领 + active + 项目归属匹配 + 活跃任务会话 ≤3 + 同 plan 串行。
+   * 硬约束兜底（REQ-0260）：执行 bot 已认领 + active + 项目归属匹配 + 活跃任务会话 ≤3 + 同 group 串行。
    */
   async run(id: string, executorId: string, audit?: WorkItemAudit): Promise<WorkItemDocument> {
     const item = await this.get(id);
@@ -548,7 +550,7 @@ export class WorkQueueService {
    * 2. active：执行 bot 必须存在且 isActive=true；
    * 3. 项目归属：项目任务只接受同项目专属 bot 或全局 bot；全局任务只接受全局 bot；
    * 4. 会话 ≤3：该 bot 的 connector_session 活跃任务会话（scenario=task-execution, status=active）≥3 时拒绝；
-   * 5. plan 串行：任务带 planId 且同 plan 已有其它 in-progress 任务时拒绝。
+   * 5. group 串行：任务带 groupSlug 且同 group 已有其它 in-progress 任务时拒绝。
    */
   private async assertAssignable(item: WorkItemDocument, executorId: string): Promise<void> {
     if (!executorId) {
@@ -588,18 +590,18 @@ export class WorkQueueService {
         `Bot '${executorId}' already has ${activeSessions} active task session(s); max 3`,
       );
     }
-    const planId = String(item.planId || '').trim();
-    if (planId) {
+    const groupSlug = String(item.groupSlug || '').trim();
+    if (groupSlug) {
       const otherInProgress = await this.workItemModel
         .countDocuments({
-          planId,
+          groupSlug,
           status: 'in-progress' as WorkItemStatus,
           id: { $ne: item.id },
         })
         .exec();
       if (otherInProgress > 0) {
         throw new ConflictException(
-          `Plan '${planId}' already has ${otherInProgress} in-progress task(s); tasks in a plan run serially`,
+          `Group '${groupSlug}' already has ${otherInProgress} in-progress task(s); tasks in a group run serially`,
         );
       }
     }

@@ -1,4 +1,4 @@
-# Plan: Rock 专属助理任务编排（自动派发 + 完工核验 + plan 串行）
+# Plan: Rock 专属助理任务编排（自动派发 + 完工核验 + group 串行）
 
 ## 1. 基本信息
 
@@ -19,7 +19,7 @@
 
 1. **待执行任务不会自动派发**：任务池 / 指定负责人的 pending 任务需要人工逐个指派 bot。
 2. **bot 完工无人核验**：bot 自报 `bot-completed` 后，直接停在「Bot完成」列，无人判断「是否真如 bot 所言」再提交验收。
-3. **同一 plan 的多个任务会并发执行**：没有串行约束，可能冲突（改同一批文件/同一分支）。
+3. **同一组任务的多个条目会并发执行**：没有串行约束，可能冲突（改同一批文件/同一分支）。
 
 本 plan 由**专属助理（human-exclusive-assistant）**承担编排职能：每个 Rock 定时轮询自己可见的待执行/待核验任务，有则拉起**专属助理会话**，由助理按规则自动派发、核验完工、串行调度。
 
@@ -27,16 +27,16 @@
 
 1. **自动派发**：待执行（pending）任务由专属助理自动指派到合适的 bot，并自动拉起执行会话；每 bot 同时最多 3 个会话。
 2. **完工核验**：bot 自报 `bot-completed` 后，专属助理核验任务是否真完成——真完成提交验收（→awaiting-review），未完成打回重做（→in-progress）。
-3. **plan 串行**：同一 `planId` 的多个任务逐一处理，不并发，避免冲突。
+3. **group 串行**：同一 `groupSlug` 的多个任务逐一处理，不并发，避免冲突。
 
 ## 4. 执行步骤
 
 1. [x] 云端支撑：专属助理角色补 `bot.list` + `project.show`；`agent.bot.list` 返回 bot 能力 + 已认领 + 活跃会话数；新增 `builtin.work.project.show`（项目基础信息 + members + bot 列表，辅助创建任务/指定负责人）；`task.update` 加 `mode`（区分 `edit`/`assign`/`transition`/`reprocess`）。
 2. [x] Rock 编排轮询器：定时（默认 60s，可配）查可见任务的 `pending`（待执行）/ `bot-completed`（待核验）。
 3. [x] 拉起专属助理会话（复用 `assistant` preset + `launchAssistant` 模式），注入编排 skill，单飞防重复。
-4. [x] 自动派发：专属助理按规则 A/B/C + 会话≤3 + plan 串行选 bot → `task.update(mode=assign, executorId=...)` 指派 → Rock 自动拉起执行会话。
+4. [x] 自动派发：专属助理按规则 A/B/C + 会话≤3 + group 串行选 bot → `task.update(mode=assign, executorId=...)` 指派 → Rock 自动拉起执行会话。
 5. [x] 完工核验：专属助理读完结证明 + 工作记录判定 → `task.update(mode=transition, status=awaiting-review)` 或 `task.update(mode=reprocess)` 打回。
-6. [x] plan 串行：同 `planId` 仅 1 个任务 `in-progress`，其余在前序终态后逐个派发。
+6. [x] group 串行：同 `groupSlug` 仅 1 个任务 `in-progress`，其余在前序终态后逐个派发。
 
 ## 5. 文件级实施指导
 
@@ -50,7 +50,7 @@
 
 **会话数 ≤3**：统计该 bot 的 `connector_session` 中 `scenario=task-execution && status=active` 的会话数，满 3 的 bot 不派发。
 
-**plan 串行**：任务有 `planId` 且同 `planId` 已有 `in-progress` 任务 → 本任务挂起（本轮不派发）。
+**group 串行**：任务有 `groupSlug` 且同 `groupSlug` 已有 `in-progress` 任务 → 本任务挂起（本轮不派发）。开发任务建 task 时把 `planNo`（如 `PLAN-0306`）填入 `groupSlug`。
 
 ### 5.2 Rock 侧（核心）
 
@@ -58,7 +58,7 @@
 |---|---|---|---|
 | `rock/packages/rock/rock-tasks/src/index.ts` | 新增编排轮询器 `setInterval`（`Config.orchestrationIntervalMs` 默认 60000）扫描 `pending`/`bot-completed`；`launchOrchestration()` 复用 `assistant` preset 拉起专属助理会话（会话 id 前缀 `assistant-orchestration-`，避免与 runner-detect 混淆）；执行会话自动拉起：`in-progress` 且无活跃会话 → `launchSession`；单飞（有编排会话在跑则跳过） | `Config.orchestrationIntervalMs?: number` | 有 pending 任务时自动拉起专属助理会话并完成指派 |
 | `rock/packages/rock/rock-tasks/src/tasks.ts`（或新 `orchestration.ts`） | 编排 prompt 构造：拼入待执行/待核验任务清单 + 可选 bot 清单（能力/认领/负载） | prompt 文本 | prompt 含完整编排上下文 |
-| `app/data/seed/skills/rock-task-orchestration.md`（新增 seed skill） | 专属助理编排/核验指令：规则 A/B/C、会话≤3、plan 串行、完工核验步骤；`builtinForAllBots` 不设、`deployToExecutor` 不设，仅绑定专属助理角色 | frontmatter（name/description/tags） | 助理按 skill 正确编排 |
+| `app/data/seed/skills/rock-task-orchestration.md`（新增 seed skill） | 专属助理编排/核验指令：规则 A/B/C、会话≤3、group 串行、完工核验步骤；`builtinForAllBots` 不设、`deployToExecutor` 不设，仅绑定专属助理角色 | frontmatter（name/description/tags） | 助理按 skill 正确编排 |
 | `rock/packages/rock/rock-tasks/src/client/`（可选） | 面板展示编排运行状态（最近一次编排时间/结果） | — | 可观测 |
 
 ### 5.3 云端侧（支撑）
@@ -68,7 +68,7 @@
 | `app/data/seed/teams/base/roles.json` | `role-human-exclusive-assistant.tools` 补 `builtin.agent.bot.list`（+ 可选 `builtin.agent.bot.show`） | tools 数组追加 | 专属助理可读 bot 清单 |
 | `app/backend/apps/agents/src/modules/tools/builtin/agent-tool-handler.service.ts` | `list` 返回补 `claimed`（seat_claims 判定）+ `activeSessions`（connector_session 活跃任务会话数）；已有 `capabilities`/`projectId` | 每 bot 条目新增 `claimed: boolean`、`activeSessions: number` | bot 清单含认领 + 负载 |
 | `app/backend/apps/agents/src/modules/tools/builtin/task-tool-handler.service.ts` | `update` 增加 `mode` 参数区分操作类型：`edit`（元信息，默认）/ `assign`（`executorId` + →in-progress）/ `transition`（`status` 流转）/ `reprocess`（bot-completed → in-progress 保留原 bot）；`executorId` 成为 `assign` 的一等参数 | `mode: 'edit'|'assign'|'transition'|'reprocess'`；`executorId?: string` | 助理可把任务指派到指定 bot、可打回重做 |
-| `app/backend/apps/agents/src/modules/work-queue/work-queue.service.ts` | `run`/新增 `assignTask` 增硬约束校验（已认领 + 项目归属 + 会话≤3 + plan 串行）；新增 `reprocess`（bot-completed → in-progress，保留 executor） | 校验失败抛 `ConflictException`/`ForbiddenException` | 违规指派被拒；打回保留原 bot |
+| `app/backend/apps/agents/src/modules/work-queue/work-queue.service.ts` | `run`/新增 `assignTask` 增硬约束校验（已认领 + 项目归属 + 会话≤3 + group 串行）；新增 `reprocess`（bot-completed → in-progress，保留 executor） | 校验失败抛 `ConflictException`/`ForbiddenException` | 违规指派被拒；打回保留原 bot |
 | `app/backend/apps/agents/src/modules/tools/builtin-tool-catalog.ts` + `builtin-tool-definitions.ts` | `task.update` schema 增加 `mode` + `executorId`（**不新增工具**，统一在 `builtin.work.task.update`） | `mode`/`executorId` 入参 | 工具 schema 暴露新参数 |
 | `app/backend/apps/agents/src/modules/tools/builtin/project-tool-handler.service.ts`（新增） | `show(projectId)`：查项目基础信息（`InternalApiClient.getProject` → name/slug/description/memberIds/adminIds）→ 成员姓名解析（Employee model）→ 项目专属 bot 清单（Agent model：`isActive=true` 且 `projectId = 该项目`，带 capabilities/no/name） | 返回 `{ id, name, slug, description, members: [{employeeId,name,isAdmin}], bots: [{id,no,name,capabilities,projectId}] }` | 一次调用拿到项目 + 成员 + 项目专属 bot |
 | `app/backend/apps/agents/src/modules/tools/internal-api-client.service.ts` | 补 `getProject(projectId)` → `GET /projects/:id`（返回 ProjectResponse 含 adminIds/memberIds） | `getProject(projectId): Promise<ProjectResponse>` | 项目信息可拉取 |
@@ -81,7 +81,7 @@
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0260 | Rock 专属助理自动派发（规则 A/B/C + 会话≤3 + plan 串行 + 自动拉起执行会话） | [链接](../requirement/REQ-0260_ROCK_ASSISTANT_AUTO_DISPATCH.md) | done |
+| REQ-0260 | Rock 专属助理自动派发（规则 A/B/C + 会话≤3 + group 串行 + 自动拉起执行会话） | [链接](../requirement/REQ-0260_ROCK_ASSISTANT_AUTO_DISPATCH.md) | done |
 | REQ-0261 | 完工核验（bot-completed → 专属助理核验 → 提交验收 / 打回重做） | [链接](../requirement/REQ-0261_TASK_COMPLETION_VERIFY.md) | done |
 | REQ-0262 | `builtin.work.project.show` 工具（项目基础信息 + members + bot 列表，辅助创建任务） | [链接](../requirement/REQ-0262_PROJECT_SHOW_TOOL.md) | done |
 
@@ -90,7 +90,7 @@
 - **Rock**：`rock-tasks`（编排轮询器 + 自动拉起执行会话 + 编排 prompt）。
 - **云端**：`tools/builtin`（task-tool-handler + agent-tool-handler + catalog/definitions）、`work-queue`（硬约束校验 + reprocess）、`roles.json`（专属助理工具补齐）。
 - **Seed**：新增 `rock-task-orchestration` skill（专属助理编排/核验指令）。
-- **数据库**：无 schema 变更（复用 `connector_session` 计会话、`seat_claims` 判认领、`work_items.planId` 串行）。
+- **数据库**：`work_items` 新增 `groupSlug` 字段 + `{ groupSlug, status }` 索引（串行分组）；复用 `connector_session` 计会话、`seat_claims` 判认领。
 - **API/工具**：`agent.bot.list` 增 `claimed`/`activeSessions`；`task.update` 增 `mode`/`executorId`；新增 `builtin.work.project.show`。
 
 ## 8. 风险与依赖

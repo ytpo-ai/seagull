@@ -867,9 +867,9 @@ describe('WorkQueueService', () => {
       await expect(service.run('item-1', 'bot-1')).rejects.toThrow(/max 3/);
     });
 
-    it('同 plan 已有其它 in-progress 任务时拒绝（plan 串行）', async () => {
+    it('同 group 已有其它 in-progress 任务时拒绝（group 串行）', async () => {
       const service = buildService({
-        findOneResult: item({ type: 'task', status: 'pending', planId: 'plan-1' }),
+        findOneResult: item({ type: 'task', status: 'pending', groupSlug: 'group-1' }),
         findOneAndUpdateResult: target,
         countResult: 1,
       });

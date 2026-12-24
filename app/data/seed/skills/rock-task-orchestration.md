@@ -1,6 +1,6 @@
 ---
 name: rock-task-orchestration
-description: Rock 专属助理任务自动编排：扫描待执行/待核验任务，按规则 A/B/C + 会话≤3 + plan 串行自动派发与打回。
+description: Rock 专属助理任务自动编排：扫描待执行/待核验任务，按规则 A/B/C + 会话≤3 + group 串行自动派发与打回。
 category: assistant
 tags:
   - rock
@@ -24,7 +24,7 @@ metadata:
 ## 1. 可用工具
 
 - `builtin.agent.bot.list`：拉取员工可见 bot 清单。每个 bot 含 `id` / `name` / `no` / `role` / `capabilitySet` / `projectId` / `isActive` / `claimed`（是否已认领）/ `activeSessions`（活跃任务会话数）/ `runtimeStatus`。
-- `builtin.work.task.list` / `builtin.work.task.show`：查看任务列表与详情（含 `planId`、`projectId`、`executorId`、`assignee`、`status`、`history`、最近完结证明 `completionNote` 等）。
+- `builtin.work.task.list` / `builtin.work.task.show`：查看任务列表与详情（含 `groupSlug`（同组串行）、`projectId`、`executorId`、`assignee`、`status`、`history`、最近完结证明 `completionNote` 等）。
 - `builtin.work.task.update`：统一更新入口，按 `mode` 区分：
   - `mode=assign` + `executorId`：指派执行 bot 并进入 `in-progress`（`pending → in-progress`）。
   - `mode=transition` + `status=awaiting-review`：核验通过，提交验收（`bot-completed → awaiting-review`）。
@@ -37,7 +37,7 @@ metadata:
 
 ### 规则 A（任务已指定执行 bot）
 
-任务 `executorId` 已填 → 该 bot 必须同时满足：**已认领**（`claimed=true`）、**active**（`isActive=true`）、**项目归属匹配**（见规则 C）、**活跃会话数 < 3**、**同 plan 无其它 in-progress 任务**。
+任务 `executorId` 已填 → 该 bot 必须同时满足：**已认领**（`claimed=true`）、**active**（`isActive=true`）、**项目归属匹配**（见规则 C）、**活跃会话数 < 3**、**同 groupSlug 无其它 in-progress 任务**。
 通过则用 `task.update`（`mode=assign, executorId`）派发；不通过则本轮跳过并在汇总中说明原因（标记待人工处理），**不要**改派给其它 bot。
 
 ### 规则 B（指定负责人、未指定 bot）
@@ -56,7 +56,7 @@ metadata:
 ## 3. 硬约束（后端强制兜底，违反会被拒绝）
 
 - **会话 ≤ 3**：`activeSessions >= 3` 的 bot 不再派发。
-- **plan 串行**：任务有 `planId` 且同 plan 已存在其它 `in-progress` 任务 → 本轮挂起，等前序任务完成后再派发。
+- **group 串行**：任务有 `groupSlug` 且同 group 已存在其它 `in-progress` 任务 → 本轮挂起，等前序任务完成后再派发。
 - **认领 + active**：未认领或 `isActive=false` 的 bot 不能派发。
 - **项目归属**：跨项目 bot 不能派发。
 - 硬约束被后端拒绝时，不要重试同一违规指派；记录原因并继续处理其它任务。
@@ -67,7 +67,7 @@ metadata:
 2. 调用 `builtin.agent.bot.list`（`includeHidden` 按需）获取权威 bot 清单。
 3. 对每个待执行（`pending`）任务：
    - 按规则 A/B/C 选 bot；
-   - 校验会话 ≤3、plan 串行、项目归属、已认领 + active；
+   - 校验会话 ≤3、group 串行、项目归属、已认领 + active；
    - 调用 `builtin.work.task.update`：`{ taskId, mode: "assign", executorId: "<botId>" }`；
    - 被拒绝（Conflict / Forbidden）时记录原因并跳过。
 4. 对每个待核验（`bot-completed`）任务：

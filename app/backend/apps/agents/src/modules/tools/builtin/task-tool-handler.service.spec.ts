@@ -45,6 +45,7 @@ describe('TaskToolHandler.update', () => {
       description: '原描述',
       projectId: 'project-1',
       assignee: 'emp-1',
+      groupSlug: null,
       priority: 'medium',
       dueAt: '2026-01-01T00:00:00.000Z',
       tags: ['old-tag'],
@@ -201,7 +202,7 @@ describe('TaskToolHandler.update', () => {
     expect(workQueueService.cancel).not.toHaveBeenCalled();
   });
 
-  it('toSummary 输出 planId', async () => {
+  it('toSummary 输出 planId 与 groupSlug', async () => {
     const { handler, workQueueService } = createHandler();
     workQueueService.get.mockResolvedValue({
       id: 'task-1',
@@ -212,11 +213,13 @@ describe('TaskToolHandler.update', () => {
       executorId: null,
       projectId: 'project-1',
       planId: 'plan-1',
+      groupSlug: 'PLAN-0306',
     });
 
     const result = await handler.update({ taskId: 'task-1', title: '新标题' }, 'bot-1');
 
     expect(result.planId).toBe('plan-1');
+    expect(result.groupSlug).toBe('PLAN-0306');
   });
 });
 

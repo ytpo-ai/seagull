@@ -45,6 +45,7 @@ export class TaskToolHandler {
       description: String(parameters?.description || ''),
       parentId: parameters?.parentId,
       planId: parameters?.planId,
+      groupSlug: parameters?.groupSlug,
       assignee: parameters?.assignee,
       projectId: parameters?.projectId,
       priority: parameters?.priority,
@@ -161,7 +162,7 @@ export class TaskToolHandler {
       throw new Error('task.update mode=edit does not accept status; use mode=transition');
     }
 
-    const metadataKeys = ['title', 'description', 'projectId', 'assignee', 'priority', 'dueAt', 'tags', 'skills'];
+    const metadataKeys = ['title', 'description', 'projectId', 'assignee', 'groupSlug', 'priority', 'dueAt', 'tags', 'skills'];
     const hasMetadataUpdate = metadataKeys.some((key) =>
       Object.prototype.hasOwnProperty.call(parameters || {}, key),
     );
@@ -190,6 +191,7 @@ export class TaskToolHandler {
         description: String(pick('description', doc?.description || '') ?? ''),
         projectId: pick<string | null>('projectId', doc?.projectId ?? null),
         assignee: pick<string | null>('assignee', doc?.assignee ?? null),
+        groupSlug: pick<string | null>('groupSlug', doc?.groupSlug ?? null),
         priority: pick<string | null>('priority', doc?.priority ?? null),
         dueAt: pick<string | null>('dueAt', doc?.dueAt ?? null),
         tags: pick<string[]>('tags', Array.isArray(doc?.tags) ? doc.tags : []),
@@ -256,6 +258,7 @@ export class TaskToolHandler {
       projectId: doc?.projectId,
       parentId: doc?.parentId,
       planId: doc?.planId,
+      groupSlug: doc?.groupSlug,
       priority: doc?.priority,
       dueAt: doc?.dueAt,
       tags: doc?.tags,

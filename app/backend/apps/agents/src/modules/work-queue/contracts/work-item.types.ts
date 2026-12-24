@@ -29,6 +29,8 @@ export interface CreateWorkItemInput {
   description?: string;
   parentId?: string;
   planId?: string;
+  /** 任务分组标识：同组串行执行（开发任务填 planNo；兼容非开发任务分组）。 */
+  groupSlug?: string;
   /** 负责人（人类员工） */
   assignee?: string;
   projectId?: string;
@@ -56,6 +58,7 @@ export interface UpdateWorkItemInput {
   description?: string;
   projectId?: string | null;
   assignee?: string | null;
+  groupSlug?: string | null;
   priority?: string | null;
   dueAt?: string | null;
   tags?: string[] | null;

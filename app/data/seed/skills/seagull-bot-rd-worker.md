@@ -90,6 +90,7 @@ metadata:
 - `description` = **精简描述**：需求主要内容（目标 / 范围要点 / 验收要点）+ 相关 docs 文件路径（见 §4.3）
 - `projectId` = 当前项目 id（**必填**，否则任务不可见且会被拒绝）
 - `planId` = 对应 plan 编号（如 `PLAN-0266`，可选，用于追溯）
+- `groupSlug` = 任务分组标识（同组串行执行，可选）。**plan 工作流建任务时填 `planNo`（如 `PLAN-0306`）**，使同一 plan 的多个任务串行执行；非开发任务也可用任意组标识分组串行。
 - `priority` / `dueAt` / `tags`：按需
 - `executorId`：预分配指定执行 bot 时填；不填则进任务池（推荐，由 rock 领取）
 - `skills`：给执行 agent 附加 skill（填 skill id，rock 会按任务关联拉取全文注入）

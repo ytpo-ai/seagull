@@ -143,6 +143,10 @@ export class WorkItem {
   @Prop()
   planId?: string;
 
+  /** 任务分组标识：同组任务串行执行（开发任务填 planNo，如 PLAN-0306；兼容非开发任务分组）。 */
+  @Prop({ index: true })
+  groupSlug?: string;
+
   /** 负责人（人类员工，负责 + 验收；D-028：完成 = 被负责人接受） */
   @Prop()
   assignee?: string;
@@ -184,3 +188,5 @@ WorkItemSchema.index({ status: 1, updatedAt: 1 });
 WorkItemSchema.index({ parentId: 1, status: 1 });
 // 任务人类可读编号唯一（稀疏：requirement 无 number，REQ-0255）
 WorkItemSchema.index({ number: 1 }, { unique: true, sparse: true });
+// 分组串行：同 groupSlug 内 in-progress 串行扫描（REQ-0260）
+WorkItemSchema.index({ groupSlug: 1, status: 1 });
