@@ -58,7 +58,7 @@
   - 分支 `PLAN-0307/feat/work-detail-page-optimization`（commit `4a04233bc9`）：`pnpm exec vitest run packages/rock/rock-tasks/tests` → 5 文件 / 45 用例全绿。
   - 合并后（Rock `development` `e3db53565f`）：`pnpm exec vitest run packages/rock/rock-tasks/tests` → 5 文件 / 46 用例全绿；client tsc 通过；`verify-client-ui-i18n` 1394 个源文件通过。
   - `pnpm exec tsc -p packages/rock/rock-tasks/tsconfig.client.json --noEmit` 通过。
-  - `pnpm run verify-client-ui-i18n`：在集成工作区（含并行任务的既有硬编码修复）1394 个 Client UI 源文件通过；本分支 base 上仅剩 2 条**既有**硬编码（`rock-console/RockBrandName.tsx` 的 "Rock"、`rock-project-manager/filter.ts` 的 "projects/"，均由其他在途任务修复，非本次引入）；本次改动的 `TasksSection.tsx` / `locales.ts` 单独跑 `findUiI18nViolations` 为 0 违规。
+  - `pnpm run verify-client-ui-i18n`：干净树 1394 个 Client UI 源文件通过；原先 base 上的 2 条既有硬编码（`rock-console/RockBrandName.tsx` 的 "Rock"、`rock-project-manager/filter.ts` 的 "projects/"）已由 Rock `development` 提交 `361640ded4` 一并修复；本次改动的 `TasksSection.tsx` / `locales.ts` 为 0 违规。
   - lefthook pre-commit（staged oxlint + whitespace + vendor manifest）通过。
 
 ## 5. 踩坑记录
