@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Tool } from '../../schemas/tool.schema';
 import { ToolExecutionContext } from './tool-execution-context.type';
-import { ModelToolHandler, SkillToolHandler, AuditToolHandler, MeetingToolHandler, WebToolsService, AgentMasterToolHandler, CommunicationToolHandler, TaskToolHandler, AgentRoleToolHandler, CheckinToolHandler, NumberToolHandler } from './builtin';
+import { ModelToolHandler, SkillToolHandler, AuditToolHandler, MeetingToolHandler, WebToolsService, AgentMasterToolHandler, CommunicationToolHandler, TaskToolHandler, AgentRoleToolHandler, CheckinToolHandler, NumberToolHandler, ProjectToolHandler } from './builtin';
 import {
   TOOL_ID__AGENT_CREATE,
   TOOL_ID__AGENT_LIST,
@@ -34,6 +34,7 @@ import {
   TOOL_ID__TASK_UPDATE,
   TOOL_ID__CHECKIN_CREATE,
   TOOL_ID__NUMBER_RESERVE,
+  TOOL_ID__PROJECT_SHOW,
 } from './builtin-tool-definitions';
 import { IMPLEMENTED_TOOL_IDS } from './builtin-tool-catalog';
 import { ToolRegistryService } from './tool-registry.service';
@@ -53,6 +54,7 @@ export class ToolExecutionDispatcherService {
     private readonly taskToolHandler: TaskToolHandler,
     private readonly checkinToolHandler: CheckinToolHandler,
     private readonly numberToolHandler: NumberToolHandler,
+    private readonly projectToolHandler: ProjectToolHandler,
     private readonly toolRegistryService: ToolRegistryService,
     private readonly mcpClientToolHandler: McpClientToolHandler,
   ) {}
@@ -130,6 +132,8 @@ export class ToolExecutionDispatcherService {
         return this.checkinToolHandler.checkin(parameters, agentId);
       case TOOL_ID__NUMBER_RESERVE:
         return this.numberToolHandler.reserve(parameters, agentId);
+      case TOOL_ID__PROJECT_SHOW:
+        return this.projectToolHandler.show(parameters, agentId, executionContext);
       default:
         throw new Error(`Tool implementation not found: ${tool.id}`);
     }

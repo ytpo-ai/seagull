@@ -34,6 +34,7 @@ import {
   TaskToolHandler,
   CheckinToolHandler,
   NumberToolHandler,
+  ProjectToolHandler,
 } from './builtin';
 import { PromptRegistryAdminModule } from '../prompt-registry/prompt-registry-admin.module';
 import { AgentToolAuthGuard } from './agent-tool-auth.guard';
@@ -96,6 +97,7 @@ import { McpClientModule } from '../mcp-client/mcp-client.module';
     TaskToolHandler,
     CheckinToolHandler,
     NumberToolHandler,
+    ProjectToolHandler,
     AgentToolAuthGuard,
   ],
   exports: [
@@ -118,6 +120,7 @@ import { McpClientModule } from '../mcp-client/mcp-client.module';
     TaskToolHandler,
     CheckinToolHandler,
     NumberToolHandler,
+    ProjectToolHandler,
     AgentToolAuthGuard,
   ],
 })

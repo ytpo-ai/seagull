@@ -27,6 +27,7 @@ import {
   TOOL_ID__TASK_UPDATE,
   TOOL_ID__CHECKIN_CREATE,
   TOOL_ID__NUMBER_RESERVE,
+  TOOL_ID__PROJECT_SHOW,
 } from './builtin-tool-definitions';
 
 export const BUILTIN_TOOLS = [
@@ -581,6 +582,27 @@ export const BUILTIN_TOOLS = [
         },
       },
       {
+        id: TOOL_ID__PROJECT_SHOW,
+        name: 'Show Project',
+        debugInput: { projectId: '' },
+        description:
+          'Show project basic info plus members (employeeId/name/isAdmin) and project-specific active bots (id/no/name/capabilities); 供创建任务 / 编排选人使用',
+        type: 'data_analysis' as const,
+        category: 'Task Management',
+        requiredPermissions: [{ id: 'task_read', name: 'Task Read', level: 'basic' }],
+        tokenCost: 3,
+        implementation: {
+          type: 'built_in' as const,
+          parameters: {
+            type: 'object',
+            required: ['projectId'],
+            properties: {
+              projectId: { type: 'string', description: '项目 ID（必填）' },
+            },
+          },
+        },
+      },
+      {
         id: TOOL_ID__CHECKIN_CREATE,
         name: 'Bot Check-in',
         debugInput: { executor: 'dsh', note: 'onboarding 打卡' },
@@ -648,4 +670,3 @@ export const TERMINAL_TOOL_IDS: ReadonlySet<string> = new Set(
 export const INITIAL_BUILTIN_FOR_ALL_BOTS_TOOL_IDS: ReadonlySet<string> = new Set(
   BUILTIN_TOOLS.filter((t) => (t as any).builtinForAllBots === true).map((t) => t.id),
 );
-

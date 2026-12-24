@@ -31,7 +31,7 @@
 
 ## 4. 执行步骤
 
-1. [ ] 云端支撑：专属助理角色补 `bot.list` + `project.show`；`agent.bot.list` 返回 bot 能力 + 已认领 + 活跃会话数；新增 `builtin.work.project.show`（项目基础信息 + members + bot 列表，辅助创建任务/指定负责人）；`task.update` 加 `mode`（区分 `edit`/`assign`/`transition`/`reprocess`）。
+1. [x] 云端支撑：专属助理角色补 `bot.list` + `project.show`；`agent.bot.list` 返回 bot 能力 + 已认领 + 活跃会话数；新增 `builtin.work.project.show`（项目基础信息 + members + bot 列表，辅助创建任务/指定负责人）；`task.update` 加 `mode`（区分 `edit`/`assign`/`transition`/`reprocess`）。
 2. [x] Rock 编排轮询器：定时（默认 60s，可配）查可见任务的 `pending`（待执行）/ `bot-completed`（待核验）。
 3. [x] 拉起专属助理会话（复用 `assistant` preset + `launchAssistant` 模式），注入编排 skill，单飞防重复。
 4. [x] 自动派发：专属助理按规则 A/B/C + 会话≤3 + plan 串行选 bot → `task.update(mode=assign, executorId=...)` 指派 → Rock 自动拉起执行会话。
@@ -83,7 +83,7 @@
 |------|----------|------|------|
 | REQ-0260 | Rock 专属助理自动派发（规则 A/B/C + 会话≤3 + plan 串行 + 自动拉起执行会话） | [链接](../requirement/REQ-0260_ROCK_ASSISTANT_AUTO_DISPATCH.md) | done |
 | REQ-0261 | 完工核验（bot-completed → 专属助理核验 → 提交验收 / 打回重做） | [链接](../requirement/REQ-0261_TASK_COMPLETION_VERIFY.md) | draft |
-| REQ-0262 | `builtin.work.project.show` 工具（项目基础信息 + members + bot 列表，辅助创建任务） | [链接](../requirement/REQ-0262_PROJECT_SHOW_TOOL.md) | draft |
+| REQ-0262 | `builtin.work.project.show` 工具（项目基础信息 + members + bot 列表，辅助创建任务） | [链接](../requirement/REQ-0262_PROJECT_SHOW_TOOL.md) | done |
 
 ## 7. 关键影响点
 

@@ -29,3 +29,4 @@ export const TOOL_ID__TASK_GET = 'builtin.work.task.show';
 export const TOOL_ID__TASK_UPDATE = 'builtin.work.task.update';
 export const TOOL_ID__CHECKIN_CREATE = 'builtin.work.checkin.create';
 export const TOOL_ID__NUMBER_RESERVE = 'builtin.work.number.reserve';
+export const TOOL_ID__PROJECT_SHOW = 'builtin.work.project.show';

@@ -3,6 +3,7 @@ import axios from 'axios';
 import { GatewayUserContext } from '@libs/contracts';
 import { encodeUserContext, signEncodedContext } from '@libs/auth';
 import { unwrapResponseEnvelope } from '../../../../../src/shared/common/utils/unwrap-response-envelope';
+import type { ProjectResponse } from '../../../../../src/modules/projects/projects.service';
 
 /**
  * 规范化服务 base URL：去尾斜杠并保证以 `/api` 结尾。
@@ -118,6 +119,22 @@ export class InternalApiClient {
       context: { actorId: employeeId },
     });
     return Array.isArray(result) ? result : [];
+  }
+
+  /**
+   * REQ-0262：拉取项目详情（含 adminIds / memberIds）。
+   * 传入 employeeId 时以签名员工上下文调用，由根后端 `GET /projects/:id` 做成员访问校验；
+   * 非项目成员会被拒绝（403）。
+   */
+  async getProject(projectId: string, employeeId?: string): Promise<ProjectResponse> {
+    return this.callApi({
+      system: 'Projects',
+      errorCode: 'projects_api_request_failed',
+      method: 'GET',
+      endpoint: `/projects/${projectId}`,
+      url: `${this.backendBaseUrl}/projects/${projectId}`,
+      context: employeeId ? { actorId: employeeId } : undefined,
+    });
   }
 
   /** REQ-0239：拉取员工可见项目的 botAuthKey（root backend 内部端点，仅签名上下文可见）。 */

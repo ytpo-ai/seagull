@@ -10,7 +10,7 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | session-a624c962-1bff-4752-8ff0-5081c0dff521 |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-24 |
 | 最后更新 | 2026-12-24 |
 
@@ -26,11 +26,11 @@
 
 ### 2.3 验收条件
 
-- [ ] `project.show(projectId)` 返回项目基础信息（id/name/slug/description）。
-- [ ] `members` 返回成员列表，每条含 `employeeId` + `name` + `isAdmin`（adminIds 置 true）。
-- [ ] `bots` 返回项目专属 bot 列表：`isActive=true` 且 `projectId` 为该项目的 bot，每条含 `id`/`no`/`name`/`capabilities`/`projectId`。
-- [ ] 专属助理 + 管理 bot 挂载该工具后可正常调用。
-- [ ] 不存在的 projectId 报错；非项目成员越权查询被后端拒（复用 `GET /projects/:id` 的成员校验）。
+- [x] `project.show(projectId)` 返回项目基础信息（id/name/slug/description）。
+- [x] `members` 返回成员列表，每条含 `employeeId` + `name` + `isAdmin`（adminIds 置 true）。
+- [x] `bots` 返回项目专属 bot 列表：`isActive=true` 且 `projectId` 为该项目的 bot，每条含 `id`/`no`/`name`/`capabilities`/`projectId`。
+- [x] 专属助理 + 管理 bot 挂载该工具后可正常调用。
+- [x] 不存在的 projectId 报错；非项目成员越权查询被后端拒（复用 `GET /projects/:id` 的成员校验）。
 
 ## 3. 技术方案摘要
 
@@ -69,7 +69,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0262_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0262_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
