@@ -14,7 +14,7 @@ function chainableModel(resolve: unknown) {
 
 describe('McpService', () => {
   it('initialize 回显支持的协议版本，未知版本回退 2024-11-05', () => {
-    const service = new McpService({} as any, {} as any, {} as any);
+    const service = new McpService({} as any, {} as any, {} as any, {} as any, {} as any);
     expect(service.initialize({ protocolVersion: '2025-06-18' }).protocolVersion).toBe('2025-06-18');
     expect(service.initialize({ protocolVersion: 'unknown' }).protocolVersion).toBe('2024-11-05');
     expect(service.initialize().protocolVersion).toBe('2024-11-05');
@@ -33,7 +33,7 @@ describe('McpService', () => {
         inputSchema: t.inputSchema,
       })),
     };
-    const service = new McpService(agentModel as any, registry as any, {} as any);
+    const service = new McpService(agentModel as any, registry as any, {} as any, {} as any, {} as any);
 
     const result = await service.listTools({ mode: 'agent-api-key', agentId: 'agent-1', keyId: 'k' });
 
@@ -49,7 +49,7 @@ describe('McpService', () => {
   it('listTools（bot key）inactive agent 抛错', async () => {
     const agentModel = chainableModel({ id: 'agent-1', tools: [], isActive: false });
     const registry = { getBuiltinForAllBotsToolIds: jest.fn().mockResolvedValue([]) };
-    const service = new McpService(agentModel as any, registry as any, {} as any);
+    const service = new McpService(agentModel as any, registry as any, {} as any, {} as any, {} as any);
     await expect(
       service.listTools({ mode: 'agent-api-key', agentId: 'agent-1', keyId: 'k' }),
     ).rejects.toThrow('Agent not found or inactive');
@@ -60,7 +60,7 @@ describe('McpService', () => {
       toObject: () => ({ result: { success: true, traceId: 't', data: { ok: 1 } } }),
     };
     const executionService = { executeTool: jest.fn().mockResolvedValue(execution) };
-    const service = new McpService({} as any, {} as any, executionService as any);
+    const service = new McpService({} as any, {} as any, executionService as any, {} as any, {} as any);
 
     const result = await service.callTool(
       { mode: 'agent-api-key', agentId: 'agent-1', keyId: 'k' },
@@ -83,7 +83,7 @@ describe('McpService', () => {
     const executionService = {
       executeTool: jest.fn().mockRejectedValue(new Error('Tool not assigned: x')),
     };
-    const service = new McpService({} as any, {} as any, executionService as any);
+    const service = new McpService({} as any, {} as any, executionService as any, {} as any, {} as any);
 
     const result = await service.callTool(
       { mode: 'agent-api-key', agentId: 'agent-1', keyId: 'k' },
@@ -97,7 +97,7 @@ describe('McpService', () => {
 
   it('callTool（relayed）剥离 botSessionAuth 并传 relayed 鉴权上下文', async () => {
     const executionService = { executeTool: jest.fn().mockResolvedValue({ toObject: () => ({ ok: 1 }) }) };
-    const service = new McpService({} as any, {} as any, executionService as any);
+    const service = new McpService({} as any, {} as any, executionService as any, {} as any, {} as any);
 
     await service.callTool(
       { mode: 'relayed', agentId: 'agent-1', employeeId: 'emp-a', connectorClientId: 'client-a' },
@@ -116,7 +116,7 @@ describe('McpService', () => {
 
   it('callTool（agent-api-key）同样剥离 botSessionAuth', async () => {
     const executionService = { executeTool: jest.fn().mockResolvedValue({ toObject: () => ({ ok: 1 }) }) };
-    const service = new McpService({} as any, {} as any, executionService as any);
+    const service = new McpService({} as any, {} as any, executionService as any, {} as any, {} as any);
 
     await service.callTool(
       { mode: 'agent-api-key', agentId: 'agent-1', keyId: 'k' },
@@ -169,7 +169,7 @@ describe('McpService SSE（REQ-0253）', () => {
 
   it('registerSseConnection 写 SSE 头、立即广播 list_changed，close 时移除连接', () => {
     jest.useFakeTimers();
-    const service = new McpService({} as any, {} as any, {} as any);
+    const service = new McpService({} as any, {} as any, {} as any, {} as any, {} as any);
     const { res, listeners } = mockResponse();
 
     service.registerSseConnection({ mode: 'agent-api-key', agentId: 'agent-1', keyId: 'k' }, res);
@@ -197,7 +197,7 @@ describe('McpService SSE（REQ-0253）', () => {
 
   it('notifyToolsChanged(agentId) 仅广播指定 agent 的连接', () => {
     jest.useFakeTimers();
-    const service = new McpService({} as any, {} as any, {} as any);
+    const service = new McpService({} as any, {} as any, {} as any, {} as any, {} as any);
     const a = mockResponse();
     const b = mockResponse();
 
@@ -219,7 +219,7 @@ describe('McpService SSE（REQ-0253）', () => {
   it('工具 CRUD 触发 toolsChanged 时广播 list_changed', () => {
     jest.useFakeTimers();
     const registry = registryMock();
-    const service = new McpService({} as any, registry as any, {} as any);
+    const service = new McpService({} as any, registry as any, {} as any, {} as any, {} as any);
     service.onModuleInit();
     const { res, listeners } = mockResponse();
 
@@ -245,7 +245,7 @@ describe('McpService SSE（REQ-0253）', () => {
       description: t.description,
       inputSchema: { type: 'object' },
     }));
-    const service = new McpService({} as any, registry as any, {} as any);
+    const service = new McpService({} as any, registry as any, {} as any, {} as any, {} as any);
     const { res, listeners } = mockResponse();
 
     service.registerSseConnection({ mode: 'agent-api-key', agentId: 'agent-1', keyId: 'k' }, res);
@@ -269,5 +269,58 @@ describe('McpService SSE（REQ-0253）', () => {
     expect(res.write).toHaveBeenCalledTimes(2);
 
     listeners.close();
+  });
+
+  describe('resolveConnectorBotAuth（PLAN-0308 connector 直连）', () => {
+    function makeService(overrides: {
+      identity?: { employeeId: string; clientId: string } | null;
+      agentId?: string | null;
+      ownedBotIds?: string[];
+      isActive?: boolean;
+    } = {}) {
+      const identity = 'identity' in overrides ? overrides.identity : { employeeId: 'emp-a', clientId: 'client-a' };
+      const connectorClientService = {
+        resolveClientByKey: jest.fn().mockResolvedValue(identity),
+      };
+      const seatClaimService = {
+        resolveAgentIdByIdentifier: jest.fn().mockResolvedValue(overrides.agentId ?? 'agent-1'),
+        listEmployeeBotIds: jest.fn().mockResolvedValue(overrides.ownedBotIds ?? ['agent-1']),
+      };
+      const agentModel = chainableModel({ id: 'agent-1', tools: [], isActive: overrides.isActive ?? true });
+      const service = new McpService(agentModel as any, {} as any, {} as any, connectorClientService as any, seatClaimService as any);
+      return { service, connectorClientService, seatClaimService };
+    }
+
+    it('connector key + agentBotId 定位 bot，返回 connector-bot 上下文', async () => {
+      const { service } = makeService();
+      const auth = await service.resolveConnectorBotAuth('sk-connector', 'bot-1', 'connector-bot');
+      expect(auth).toEqual({
+        mode: 'connector-bot',
+        agentId: 'agent-1',
+        employeeId: 'emp-a',
+        connectorClientId: 'client-a',
+      });
+    });
+
+    it('relayed 模式复用同一解析并返回 relayed 上下文', async () => {
+      const { service } = makeService();
+      const auth = await service.resolveConnectorBotAuth('sk-connector', 'bot-1', 'relayed');
+      expect(auth.mode).toBe('relayed');
+    });
+
+    it('无效 connector key 抛 401', async () => {
+      const { service } = makeService({ identity: null });
+      await expect(service.resolveConnectorBotAuth('bad-key', 'bot-1', 'connector-bot')).rejects.toThrow('Invalid connector key');
+    });
+
+    it('越权（员工不拥有该 bot）抛 403', async () => {
+      const { service } = makeService({ agentId: 'agent-1', ownedBotIds: ['other'] });
+      await expect(service.resolveConnectorBotAuth('sk-connector', 'bot-1', 'connector-bot')).rejects.toThrow('does not own bot');
+    });
+
+    it('inactive agent 抛 401', async () => {
+      const { service } = makeService({ isActive: false });
+      await expect(service.resolveConnectorBotAuth('sk-connector', 'bot-1', 'connector-bot')).rejects.toThrow('not found or inactive');
+    });
   });
 });

@@ -5,6 +5,7 @@ import { AgentApiKeyModule } from '../agent-api-keys/agent-api-key.module';
 import { ConnectorsModule } from '../connectors/connectors.module';
 import { ToolModule } from '../tools/tool.module';
 import { McpController } from './mcp.controller';
+import { McpBotController } from './mcp-bot.controller';
 import { McpKeyController } from './mcp-key.controller';
 import { McpKeyService } from './mcp-key.service';
 import { McpService } from './mcp.service';
@@ -19,7 +20,7 @@ import { McpService } from './mcp.service';
     ToolModule,
     ConnectorsModule,
   ],
-  controllers: [McpController, McpKeyController],
+  controllers: [McpController, McpBotController, McpKeyController],
   providers: [McpService, McpKeyService],
   exports: [McpService],
 })
