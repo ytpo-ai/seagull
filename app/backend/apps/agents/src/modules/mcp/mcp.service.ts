@@ -1,9 +1,11 @@
 import { createHash } from 'crypto';
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger, OnModuleDestroy, OnModuleInit, UnauthorizedException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Response } from 'express';
 import { Model, Types } from 'mongoose';
 import { Agent, AgentDocument } from '../../schemas/agent.schema';
+import { ConnectorClientService } from '../connectors/connector-client/connector-client.service';
+import { SeatClaimService } from '../connectors/seat-claim/seat-claim.service';
 import { ToolRegistryService } from '../tools/tool-registry.service';
 import { ToolExecutionService } from '../tools/tool-execution.service';
 import type { CallToolResult, McpAuthContext, McpExecutionAuth, McpTool } from './mcp.types';
@@ -17,6 +19,15 @@ const FINGERPRINT_POLL_INTERVAL_MS = 30_000;
 
 /** SSE 心跳间隔（保持连接、穿透代理空闲超时）。 */
 const SSE_HEARTBEAT_INTERVAL_MS = 15_000;
+
+/** JSON-RPC 协议级错误响应（与工具级失败 `isError` 区分）。 */
+export function rpcError(
+  id: string | number | null,
+  code: number,
+  message: string,
+): Record<string, unknown> {
+  return { jsonrpc: '2.0', id, error: { code, message } };
+}
 
 /**
  * Seagull MCP 端点（REQ-0174）领域服务：JSON-RPC 方法实现 + 工具集合/执行委托。
@@ -41,6 +52,8 @@ export class McpService implements OnModuleInit, OnModuleDestroy {
     @InjectModel(Agent.name) private readonly agentModel: Model<AgentDocument>,
     private readonly toolRegistryService: ToolRegistryService,
     private readonly toolExecutionService: ToolExecutionService,
+    private readonly connectorClientService: ConnectorClientService,
+    private readonly seatClaimService: SeatClaimService,
   ) {}
 
   onModuleInit(): void {
@@ -124,10 +137,67 @@ export class McpService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /**
+   * 按 JSON-RPC method 分发到 MCP 领域方法，返回标准 JSON-RPC 响应。
+   * controller 统一解析鉴权上下文后调用本方法，`/api/v1/mcp` 与 `/v1/bots/:agentBotId/mcp`
+   * 两条路由复用同一分发逻辑。
+   */
+  async dispatch(
+    auth: McpAuthContext,
+    method: string,
+    params: unknown,
+    id: string | number,
+  ): Promise<Record<string, unknown>> {
+    switch (method) {
+      case 'initialize':
+        return {
+          jsonrpc: '2.0',
+          id,
+          result: this.initialize(params as { protocolVersion?: string } | undefined),
+        };
+      case 'tools/list':
+        return { jsonrpc: '2.0', id, result: await this.listTools(auth) };
+      case 'tools/call': {
+        const p = (params ?? {}) as { name?: unknown; arguments?: unknown };
+        return { jsonrpc: '2.0', id, result: await this.callTool(auth, p.name, p.arguments) };
+      }
+      default:
+        return rpcError(id, -32601, 'Method not found');
+    }
+  }
+
   /** bot key 鉴权时的活跃性校验（`agent-api-key` 要求 agent active，REQ-0168）。 */
   async isActiveAgent(agentId: string): Promise<boolean> {
     const agent = await this.loadAgent(agentId);
     return agent?.isActive === true;
+  }
+
+  /**
+   * connector key + agentBotId → 鉴权上下文（relay 转发 / connector 直连两条路径共用）。
+   * connector key 解析出员工，agentBotId 定位 bot 并校验 ownership + active。
+   * @param connectorKey - Bearer 里的 connector key（`sk-connector-*`）。
+   * @param agentBotId - bot 标识（relay 来自 header，connector 直连来自 URL 路径）。
+   * @param mode - 鉴权来源：relay 转发或 connector 直连（无 relay、无 botSessionAuth）。
+   */
+  async resolveConnectorBotAuth(
+    connectorKey: string,
+    agentBotId: string,
+    mode: 'relayed' | 'connector-bot',
+  ): Promise<McpAuthContext> {
+    const identity = connectorKey ? await this.connectorClientService.resolveClientByKey(connectorKey) : null;
+    if (!identity) {
+      throw new UnauthorizedException('Invalid connector key');
+    }
+    const agentId = await this.seatClaimService.resolveAgentIdByIdentifier(agentBotId);
+    const ownedBotIds = await this.seatClaimService.listEmployeeBotIds(identity.employeeId);
+    if (!agentId || !ownedBotIds.includes(agentId)) {
+      throw new ForbiddenException(`Employee '${identity.employeeId}' does not own bot '${agentBotId}'`);
+    }
+    const active = await this.isActiveAgent(agentId);
+    if (!active) {
+      throw new UnauthorizedException('Agent not found or inactive');
+    }
+    return { mode, agentId, employeeId: identity.employeeId, connectorClientId: identity.clientId };
   }
 
   /**
@@ -223,9 +293,9 @@ export class McpService implements OnModuleInit, OnModuleDestroy {
     return {
       agentId: auth.agentId,
       parameters: this.stripBotSessionAuth(args),
-      executionAuth: auth.mode === 'relayed'
-        ? { mode: 'relayed', employeeId: auth.employeeId, connectorClientId: auth.connectorClientId }
-        : { mode: 'agent-api-key', keyId: auth.keyId },
+      executionAuth: auth.mode === 'agent-api-key'
+        ? { mode: 'agent-api-key', keyId: auth.keyId }
+        : { mode: 'relayed', employeeId: auth.employeeId, connectorClientId: auth.connectorClientId },
     };
   }
 
