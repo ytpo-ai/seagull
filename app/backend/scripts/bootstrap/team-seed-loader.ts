@@ -10,6 +10,7 @@
  */
 import { readFileSync, existsSync } from 'fs';
 import { resolve, join } from 'path';
+import { randomUUID } from 'crypto';
 import mongoose from 'mongoose';
 import { bootstrapEnv, getMongoUri } from '../shared/env-loader';
 
@@ -250,8 +251,11 @@ export async function seedTeamBots(
     const existingNo = existing?.no ? String(existing.no).trim() : '';
     const no = existingNo || cursorNo;
     if (!existingNo) cursorNo = nextBotNo(cursorNo);
+    // 独立业务主键 id（DATA_DEFINITION）：存量 bot 缺 id 时回填，否则保持不变（幂等）。
+    const botId = existing?.id ? String(existing.id).trim() : randomUUID();
 
     const doc = {
+      id: botId,
       name,
       no,
       roleId,

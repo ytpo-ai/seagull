@@ -421,7 +421,7 @@ export class AgentMasterToolHandler {
 
       const agentProjectId = String(plain.projectId || '').trim();
       return {
-        id: plain.id || plain._id?.toString?.() || plain._id,
+        id: String(plain.id || '').trim(),
         name: plain.name,
         role: role?.name || profile.role,
         capabilitySet: Array.from(new Set([...(plain.capabilities || []), ...((profile as any).capabilities || [])])).slice(0, 12),
