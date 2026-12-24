@@ -37,6 +37,8 @@
 | [ROCK_ASSISTANT_TASK_ORCHESTRATION_PLAN](../plan/ROCK_ASSISTANT_TASK_ORCHESTRATION_PLAN.md) | [REQ-0260 Rock 专属助理自动派发](../requirement/REQ-0260_ROCK_ASSISTANT_AUTO_DISPATCH.md) | [开发记录](../development/REQ-0260_DEVELOPMENT.md) | — |
 | | [REQ-0261 完工核验](../requirement/REQ-0261_TASK_COMPLETION_VERIFY.md) | [开发记录](../development/REQ-0261_DEVELOPMENT.md) | — |
 | | [REQ-0262 project.show 工具](../requirement/REQ-0262_PROJECT_SHOW_TOOL.md) | [开发记录](../development/REQ-0262_DEVELOPMENT.md) | — |
+| [WORK_DETAIL_PAGE_OPTIMIZATION_PLAN](../plan/WORK_DETAIL_PAGE_OPTIMIZATION_PLAN.md) | [REQ-0263 Seagull 工作队列详情页优化](../requirement/REQ-0263_SEAGULL_WORK_DETAIL_PAGE.md) | — | — |
+| | [REQ-0264 Rock 任务面板详情页优化](../requirement/REQ-0264_ROCK_WORK_DETAIL_PAGE.md) | — | — |
 
 ## 1. 功能设计
 
