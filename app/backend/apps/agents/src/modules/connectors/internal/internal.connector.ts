@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { isValidObjectId, Model } from 'mongoose';
 import { randomUUID } from 'crypto';
 import { Agent, AgentDocument } from '../../../schemas/agent.schema';
 import { AgentRole, AgentRoleDocument } from '../../../schemas/agent-role.schema';
@@ -104,9 +104,10 @@ export class InternalConnector implements AgentConnector {
   private async findAgent(agentId: string): Promise<AgentDocument | null> {
     const normalized = String(agentId || '').trim();
     if (!normalized) return null;
-    return this.agentModel
-      .findOne({ $or: [{ _id: normalized }, { id: normalized }] })
-      .exec();
+    const lookup = isValidObjectId(normalized)
+      ? { $or: [{ _id: normalized }, { id: normalized }] }
+      : { id: normalized };
+    return this.agentModel.findOne(lookup).exec();
   }
 
   private resolveModel(

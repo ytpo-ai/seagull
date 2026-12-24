@@ -114,6 +114,38 @@ describe('LlmProxyService（全协议直通）', () => {
     expect(skill.content).toBe('检测正文');
   });
 
+  it('bot 中转：UUID 公开 id 不进入 _id 条件，避免 Cast to ObjectId（REQ-0299 回归）', async () => {
+    const queries: any[] = [];
+    const uuid = '8e34ebac-baf8-407c-a556-ab773429c53b';
+    const service = buildService({
+      seatClaimService: {
+        listEmployeeBotIds: async () => [uuid],
+        resolveAgentIdByIdentifier: async () => uuid,
+      },
+      agentModel: {
+        findOne: (q: any) => { queries.push(q); return { exec: async () => agent }; },
+      },
+    });
+    await service.completeForBot('employee-a', uuid, { messages: [{ role: 'user', content: 'hi' }] });
+    expect(queries[0]).toEqual({ id: uuid });
+  });
+
+  it('bot 中转：ObjectId 形态 id 仍走 $or 双条件，保持旧数据兼容', async () => {
+    const queries: any[] = [];
+    const objectIdLike = '6b27c5525e456fe4e9ac4784';
+    const service = buildService({
+      seatClaimService: {
+        listEmployeeBotIds: async () => [objectIdLike],
+        resolveAgentIdByIdentifier: async () => objectIdLike,
+      },
+      agentModel: {
+        findOne: (q: any) => { queries.push(q); return { exec: async () => agent }; },
+      },
+    });
+    await service.completeForBot('employee-a', objectIdLike, { messages: [{ role: 'user', content: 'hi' }] });
+    expect(queries[0]).toEqual({ $or: [{ _id: objectIdLike }, { id: objectIdLike }] });
+  });
+
   it('chat 直通：按 chat-completions 协议转发，路由模型写回 body', async () => {
     let capturedProtocol: any;
     let capturedBody: any;
