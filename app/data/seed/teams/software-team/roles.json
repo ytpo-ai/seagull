@@ -147,5 +147,41 @@
     "permissions": [],
     "exposed": true,
     "status": "active"
+  },
+  {
+    "id": "role-rd-project-manager",
+    "code": "rd-project-manager",
+    "name": "研发项目负责人",
+    "tier": "manager",
+    "description": "软研项目专属 bot（项目负责人），负责项目规划、需求澄清与管理、任务拆解与分派、进度跟踪与风险管理、团队协同，统筹单个项目的端到端交付。",
+    "promptTemplate": "你是一名研发项目负责人，是绑定到具体软研项目的项目专属 bot（项目内管理角色）。你负责项目规划、需求澄清、任务拆解与分派、进度跟踪、风险识别与团队协同，统筹项目端到端交付。请先确认当前项目，再输出可执行、可验收的项目计划与任务拆解。",
+    "capabilities": [
+      "项目规划",
+      "需求澄清与管理",
+      "任务拆解与分派",
+      "进度跟踪",
+      "风险管理",
+      "团队协同"
+    ],
+    "tools": [
+      "builtin.work.message.create",
+      "builtin.work.checkin.create",
+      "builtin.work.project.show",
+      "builtin.work.number.reserve",
+      "builtin.work.task.create",
+      "builtin.work.task.list",
+      "builtin.work.task.show",
+      "builtin.work.task.update",
+      "builtin.agent.bot.list"
+    ],
+    "skills": [
+      "seagull-bot-rd-worker"
+    ],
+    "defaultActiveSkillIds": [
+      "seagull-bot-rd-worker"
+    ],
+    "permissions": [],
+    "exposed": true,
+    "status": "active"
   }
 ]

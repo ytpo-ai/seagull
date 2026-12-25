@@ -16,6 +16,7 @@
     { "roleCode": "product-manager", "name": "产品经理-ZXL" },
     { "roleCode": "fullstack-engineer", "name": "全栈开发-Van" },
     { "roleCode": "devops-engineer", "name": "DevOps 运维-M" },
-    { "roleCode": "data-analyst", "name": "数据分析-D" }
+    { "roleCode": "data-analyst", "name": "数据分析-D" },
+    { "roleCode": "rd-project-manager", "name": "研发项目负责人" }
   ]
 }

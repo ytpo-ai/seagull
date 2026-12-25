@@ -13,6 +13,7 @@ const ROLE_CODE_TIER_MAP: Record<string, RoleTier> = {
   'product-manager': 'manager',
   'technical-architect': 'manager',
   'software-architect': 'manager',
+  'rd-project-manager': 'manager',
 };
 
 /**

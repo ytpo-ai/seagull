@@ -1,6 +1,17 @@
 {
-  "version": 24,
+  "version": 25,
   "changelog": [
+    {
+      "version": 25,
+      "title": "新增「研发项目负责人」角色与 bot（项目专属项目管理）",
+      "severity": "recommended",
+      "impact": "不升级：重跑 seed 不会出现「研发项目负责人」角色与 bot（manager 级项目负责人缺失）；不影响既有功能运行。",
+      "changes": [
+        "software-team roles.json 新增 role-rd-project-manager（研发项目负责人，tier=manager，项目专属项目管理定位，绑定 seagull-bot-rd-worker）",
+        "software-team bot.json 新增「研发项目负责人」bot 骨架（roleCode=rd-project-manager）",
+        "agent-tier.ts / role-tier.resolver.ts 新增 rd-project-manager → manager 的 tier 映射"
+      ]
+    },
     {
       "version": 24,
       "title": "bot token 要求 --session-id 且 ts=0 固定；身份/安装/部署技能校验 1.1.0",
