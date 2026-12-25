@@ -84,6 +84,7 @@
 | REQ-0260 | Rock 专属助理自动派发（规则 A/B/C + 会话≤3 + group 串行 + 自动拉起执行会话） | [链接](../requirement/REQ-0260_ROCK_ASSISTANT_AUTO_DISPATCH.md) | done |
 | REQ-0261 | 完工核验（bot-completed → 专属助理核验 → 提交验收 / 打回重做） | [链接](../requirement/REQ-0261_TASK_COMPLETION_VERIFY.md) | done |
 | REQ-0262 | `builtin.work.project.show` 工具（项目基础信息 + members + bot 列表，辅助创建任务） | [链接](../requirement/REQ-0262_PROJECT_SHOW_TOOL.md) | done |
+| REQ-0270 | 拆分派发/验收 skill + 精简编排提示词（enhance） | [链接](../requirement/REQ-0270_SPLIT_DISPATCH_VERIFY_SKILL.md) | draft |
 
 ## 7. 关键影响点
 
@@ -106,3 +107,45 @@
 - 三个 requirement 可独立验收；REQ-0260 落地「编排轮询器 + 拉起专属助理会话」基础设施，REQ-0261 复用；REQ-0262（project.show）独立交付，同时服务「创建任务 / 编排选人」两类场景。
 - 统一 `task.update` + `mode`，不新增 `task.dispatch` 工具（用户确认）。
 - `project.show` 聚焦「项目信息 + 成员 + 项目专属 bot」；bot 的 `claimed`/`activeSessions` 由 `agent.bot.list`（REQ-0260）提供，两者配合使用。
+
+## 10. Enhance：拆分派发/验收 skill + 精简编排提示词（REQ-0270）
+
+> 本 section 为 REQ-0270 的文件级实施指导（enhance，复用本 plan 分支）。development 在独立 session 执行，据此开工，无需重读代码。
+
+### 10.1 动机
+
+`rock-task-orchestration` 把「派发」与「完工核验」合成一个 skill 并只绑专属助理；Rock 编排轮询器把 `pending` + `bot-completed` 合成一个会话，`buildOrchestrationPrompt()` 把规则全文 + 任务清单 + bot 清单 + 项目清单一起塞进提示词。验收未必由专属助理完成，且这些数据助理在执行会话里本就会用 `task.list`/`task.show`/`bot.list` 自取，属冗余。
+
+### 10.2 目标与决策（已与用户确认）
+
+- 拆成两个 skill：`rock-task-dispatch`（派发）、`rock-task-verify`（验收）。
+- Rock 侧「派发 poll」与「核验 poll」**彻底拆分**，独立触发、独立会话。
+- 提示词精简为最小触发指令（去掉任务/bot/项目清单与内联规则）。
+- skill 激活改为**按需 skill-get**：从 `defaultActiveSkillIds` 移除 dispatch/verify，编排 prompt 指示助理用 `skill-get` 取全文。
+- 验收 skill 暂只绑定专属助理（后续可换核验者，只需改绑定）。
+
+### 10.3 文件级改动
+
+#### 云端 seed（seagull 仓）
+
+| 文件 | 改动要点 | 验收点 |
+|---|---|---|
+| `app/data/seed/skills/rock-task-orchestration.md` | 删除（拆成下面两个） | 文件中不再存在 |
+| `app/data/seed/skills/rock-task-dispatch.md`（新增） | 派发指令：可用工具（`bot.list`/`task.list`/`task.show`/`task.update`）；规则 A/B/C + 会话≤3 + group 串行；`task.update(mode=assign, executorId)` 指派；被拒记录原因不重试；汇总输出。frontmatter `name: rock-task-dispatch`，不设 `builtinForAllBots`/`deployToExecutor` | 助理按之正确派发 |
+| `app/data/seed/skills/rock-task-verify.md`（新增） | 验收指令：读 `task.show`（`completionNote` + `includeEvents: true` 的 `events` 轨迹）核验；真完成 `mode=transition,status=awaiting-review`；未完成 `mode=reprocess,note=打回原因`（保留原 bot）；不轻信自述；汇总输出。frontmatter `name: rock-task-verify` | 助理按之正确核验/打回 |
+| `app/data/seed/teams/base/roles.json` | `role-human-exclusive-assistant.skills` 中 `rock-task-orchestration` → `rock-task-dispatch` + `rock-task-verify`；`defaultActiveSkillIds` 移除 `rock-task-orchestration`（保留 `rock-assistant-work-guidance`） | 绑定正确；dispatch/verify 不常驻注入 |
+| `app/data/seed/manifest.json` | `version` 26 → 27，changelog 记录「拆分派发/验收 skill + 精简编排提示词」 | manifest 版本 +1 |
+
+#### Rock 仓（`rock/packages/rock/rock-tasks/`）
+
+| 文件 | 改动要点 | 关键数据结构/接口契约 | 验收点 |
+|---|---|---|---|
+| `src/orchestration.ts` | `orchestrationTasks()` 拆成 `tasksAwaitingDispatch()`（`status==='pending'` 且未 block）+ `tasksAwaitingVerification()`（`status==='bot-completed'` 且未 block）；`buildOrchestrationPrompt()` 重写为 `buildDispatchPrompt()` / `buildVerifyPrompt()`（或一个带 mode 参数的 builder），**删除 `OrchestrationPromptInput.tasks/bots/projects`**；会话前缀 `ORCHESTRATION_SESSION_PREFIX` 拆成 `DISPATCH_SESSION_PREFIX = 'assistant-dispatch-'` + `VERIFY_SESSION_PREFIX = 'assistant-verify-'` | prompt 文本只含一句触发指令（指明 skill slug + `skill-get`） | prompt 无任务/bot/项目/规则冗余；两个前缀区分 |
+| `src/index.ts` | `pollOrchestration()` 内：执行会话自动拉起逻辑保留（`tasksAwaitingLaunch`）；把「pending 触发派发」与「bot-completed 触发核验」拆成两段，各自单飞；`launchOrchestration()` 拆成 `launchDispatchSession()` / `launchVerifySession()`（或参数化 mode），`buildOrchestrationPrompt` 调用点不再传 `listBots()`/`listProjects()`；单飞字段 `orchestrationSessionId` → `dispatchSessionId` + `verifySessionId`；`trackActiveSession`/`forgetSession` 按两个前缀分别释放 | 会话 id 前缀 `assistant-dispatch-` / `assistant-verify-` | pending 与 bot-completed 各自独立拉起、各自单飞、互不阻塞 |
+| `tests/orchestration.spec.ts`（+ 相关） | 同步改 helper 断言：拆分后的选择函数分别返回 pending/bot-completed；prompt 断言改为「不含 taskId/描述/groupSlug/bot 名、只含 skill slug 与 skill-get」；新增两个独立会话触发用例 + 打回后重派发路径 | — | 单测全绿 |
+
+### 10.4 关键影响点与风险
+
+- **skill-get 依赖**：dispatch/verify 不再常驻注入，编排会话须能经 `skill-get`（rock-skill-get 插件，专属助理已有）取回 skill 全文；若 skill-get 不可用，助理会失去编排依据——实现时需在 prompt 里明确写「用 skill-get 取 `rock-task-dispatch` / `rock-task-verify` 全文后照做」，并在冒烟里验证该链路。
+- **单飞与重入**：拆成两个单飞后，派发与核验互不阻塞（一个在跑时另一个仍可触发）；`trackActiveSession` 需按两个前缀分别释放，避免会话结束后残留 `sessionId` 导致后续轮询不重触发。
+- **最小 prompt 的可观测性**：删掉任务清单后，会话日志里不再有「本轮要处理哪些任务」的明文，靠 `task.list`/`task.show` 的 tool.call 轨迹还原——可接受，因为核验本就要读工作记录。
