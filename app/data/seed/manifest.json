@@ -1,6 +1,15 @@
 {
-  "version": 25,
+  "version": 26,
   "changelog": [
+    {
+      "version": 26,
+      "title": "迁移流程补全：迁移时重灌团队角色与 bot（新增角色/bot 随迁移进入系统）",
+      "severity": "strong-recommended",
+      "impact": "不升级：新增/变更的团队角色与 bot（如「研发项目负责人」）在点击「立即迁移」后不会进入系统——迁移只重灌了工具/技能/项目/任务，遗漏了 roles.json / bot.json 的重灌；不影响既有功能运行。",
+      "changes": [
+        "bootstrap-steps.ts stepOnboardingDataInit：迁移分支在重灌 skill 后追加 seedTeamRoles + seedTeamBots（幂等 upsert，保留存量 bot 工号/id）"
+      ]
+    },
     {
       "version": 25,
       "title": "新增「研发项目负责人」角色与 bot（项目专属项目管理）",

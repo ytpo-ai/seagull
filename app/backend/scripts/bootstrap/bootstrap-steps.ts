@@ -497,6 +497,8 @@ export async function stepOnboardingDataInit(): Promise<Record<string, unknown>>
     const skillResult = isMigration ? await seedSkillDocs(db) : { skipped: true };
     let skillApply: { skipped?: boolean; updated?: number } = { skipped: true };
     let builtinSkillsBound = 0;
+    let rolesReseed: { skipped?: boolean; created?: number; updated?: number } = { skipped: true };
+    let botsReseed: { skipped?: boolean; created?: number; updated?: number } = { skipped: true };
     if (isMigration) {
       const record = await getBootstrapRecord(db);
       const installedTeam = String(record?.installedTeamTemplate || '').trim();
@@ -505,6 +507,17 @@ export async function stepOnboardingDataInit(): Promise<Record<string, unknown>>
         const skillIdBySlug = new Map(skillList.map((s) => [s.slug, s.id] as const));
         const builtinSkillIds = 'builtinSkillIds' in skillResult ? skillResult.builtinSkillIds : [];
         skillApply = await applyRoleSkillsToBots(db, installedTeam, skillIdBySlug, builtinSkillIds);
+        // 重灌团队角色 + bot 骨架（幂等 upsert）：让 manifest 新增/变更的角色与 bot 在迁移时进入系统。
+        const defaultModelId = String(record?.defaultModelId || '').trim() || undefined;
+        const defaultProviderId = String(record?.defaultProviderId || '').trim() || undefined;
+        const defaultModel = await resolveDefaultModel(db, defaultModelId);
+        rolesReseed = await seedTeamRoles(db, installedTeam);
+        botsReseed = await seedTeamBots(db, installedTeam, {
+          defaultModel,
+          defaultProviderId,
+          skillIdBySlug,
+          builtinSkillIds,
+        });
       }
       // 全员内置回填：所有存量 bot 补上 builtinForAllBots=true 的 skill（与下方内置工具绑定同位置，幂等）。
       const builtinSkillIds = 'builtinSkillIds' in skillResult ? skillResult.builtinSkillIds : [];
@@ -540,6 +553,8 @@ export async function stepOnboardingDataInit(): Promise<Record<string, unknown>>
       tasks: taskResult,
       skills: skillResult,
       skillApply,
+      rolesReseed,
+      botsReseed,
       builtinSkillsBound,
       checkinBound: checkinBinding.modifiedCount,
     };
