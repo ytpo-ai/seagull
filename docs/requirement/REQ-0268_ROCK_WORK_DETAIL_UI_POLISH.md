@@ -10,7 +10,7 @@
 | 所属项目 | Rock |
 | Agent Name | dsh |
 | Agent Session | session-58e3b30d-6211-4e34-b27d-91f7466e7d4f |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-25 |
 | 最后更新 | 2026-12-25 |
 
@@ -35,12 +35,12 @@ PLAN-0307 / REQ-0264 交付 Rock 任务面板详情（双 tab + 状态跟踪）�
 
 ### 2.4 验收条件
 
-- [ ] Rock 任务详情为右侧抽屉（非居中弹窗），宽 `min(50vw, 100vw)`，可滚动。
-- [ ] 基础信息字段/分区与 Seagull 对齐；无 Rock 独有「创建时间」字段。
-- [ ] 状态跟踪表无备注列；备注显示在操作行下方；界面不展示 from/to。
-- [ ] 基础信息显示「完成备注」（存在最近一条 `bot-completed` 非空 note 时），位置在基础信息 tab 尾部。
-- [ ] `TaskHistoryEntry` 不再依赖 from/to；无 from/to 的新数据与带 from/to 的旧数据都能解析。
-- [ ] rock-tasks 单测全绿；`verify-client-ui-i18n` 通过。
+- [x] Rock 任务详情为右侧抽屉（非居中弹窗），宽 `min(50vw, 100vw)`，可滚动。
+- [x] 基础信息字段/分区与 Seagull 对齐；无 Rock 独有「创建时间」字段。
+- [x] 状态跟踪表无备注列；备注显示在操作行下方；界面不展示 from/to。
+- [x] 基础信息显示「完成备注」（存在最近一条 `bot-completed` 非空 note 时），位置在基础信息 tab 尾部。
+- [x] `TaskHistoryEntry` 不再依赖 from/to；无 from/to 的新数据与带 from/to 的旧数据都能解析。
+- [x] rock-tasks 单测全绿；`verify-client-ui-i18n` 通过。
 
 ## 3. 技术方案摘要
 
@@ -60,7 +60,7 @@ PLAN-0307 / REQ-0264 交付 Rock 任务面板详情（双 tab + 状态跟踪）�
 
 | 文档 | 状态 |
 |------|------|
-| 开发记录 | 待补充 |
+| [开发记录](../development/REQ-0268_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
