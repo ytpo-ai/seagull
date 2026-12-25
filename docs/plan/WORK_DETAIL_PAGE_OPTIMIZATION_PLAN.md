@@ -113,8 +113,8 @@ REQ-0263 / REQ-0264 交付后，用户复核提出 5 项细节优化。本次按
 
 ### 10.2 执行步骤
 
-1. [ ] Seagull 后端：`WorkItemHistoryEntry` 移除 `from`/`to`；所有 history 写入点与 `toTaskDto` 去掉字段；更新单测。
-2. [ ] Seagull 前端：`TaskDetailModal` 去待验收按钮、状态跟踪备注改行下、加完成备注、去 from/to 渲染；`workQueueService` 类型同步。
+1. [x] Seagull 后端：`WorkItemHistoryEntry` 移除 `from`/`to`；所有 history 写入点与 `toTaskDto` 去掉字段；更新单测。
+2. [x] Seagull 前端：`TaskDetailModal` 去待验收按钮、状态跟踪备注改行下、加完成备注、去 from/to 渲染；`workQueueService` 类型同步。
 3. [ ] Rock 前端：详情 Modal 改右侧抽屉；基础信息字段/分区对齐 Seagull；状态跟踪备注改行下；加完成备注；`TaskHistoryEntry`/解析去 from/to 依赖（兼容旧数据带 from/to）。
 4. [ ] 测试与文档：后端 spec、Rock 单测与 `verify-client-ui-i18n`、UI 文档（`docs/product/ui/WORK_QUEUE.md`、`ROCK_TASK_PANEL.md`）详情段、开发记录、dailylog。
 
@@ -150,7 +150,7 @@ REQ-0263 / REQ-0264 交付后，用户复核提出 5 项细节优化。本次按
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0267 | Seagull 任务详情 UI 细节优化（待验收按钮移除 + 状态跟踪备注行下 + 完成备注 + 去 from/to） | [链接](../requirement/REQ-0267_SEAGULL_WORK_DETAIL_UI_POLISH.md) | draft |
+| REQ-0267 | Seagull 任务详情 UI 细节优化（待验收按钮移除 + 状态跟踪备注行下 + 完成备注 + 去 from/to） | [链接](../requirement/REQ-0267_SEAGULL_WORK_DETAIL_UI_POLISH.md) | done |
 | REQ-0268 | Rock 任务详情抽屉对齐（右侧抽屉 + 字段/分区对齐 + 状态跟踪备注行下 + 完成备注 + 去 from/to） | [链接](../requirement/REQ-0268_ROCK_WORK_DETAIL_UI_POLISH.md) | draft |
 
 ### 10.5 关键影响点与风险

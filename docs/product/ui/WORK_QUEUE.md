@@ -93,7 +93,13 @@ Seagull 管理台的「工作队列」是团队视角的「义务传递」面板
 
 ## 6. 详情 / 弹层
 
-沿用现有：`TaskDetailModal`（信息 + 历史 + 回传事件）、`EditTaskModal`、`ReviewModal`（通过/驳回/继续）、`ReasonModal`（阻塞原因）、`CreateTaskModal`（新建/拆解）。
+弹层沿用：`EditTaskModal`、`ReviewModal`（通过/驳回/继续）、`ReasonModal`（阻塞原因）、`CreateTaskModal`（新建/拆解）。
+
+### 6.1 任务详情抽屉（`TaskDetailModal`）
+
+- **形态**：右侧 `Sheet` 抽屉，宽 `max-w-[50vw]`；header 标题为任务编号（`item.number`，缺失回退 `item.id`），自带关闭按钮；header 下为「基础信息 / 状态跟踪」双 tab + 类型/状态/阻塞/验收结果徽标。
+- **基础信息 tab**：字段网格（ID/编号/负责人/执行Bot/项目/优先级/标签/截止/阻塞原因）→ 任务标题 → 描述（Markdown）→ 关联技能 → 内联操作按钮（`bot-completed` 的「提交验收」、阻塞时「解除阻塞」；**待验收不提供「验收通过」「继续」**，验收走列表行「验收」入口弹窗）→ 子任务（requirement）→ **完成备注**（存在最近一条 `action=bot-completed` 且非空 `note` 时，展示在执行会话上方）→ 执行会话（`GET /work-queue/:id/sessions`，支持复制 sessionId 与跳转 `/agents/:agentId/sessions/:sessionId`）。
+- **状态跟踪 tab**：表格 3 列「人/bot 操作｜操作后状态｜时间」；不渲染 `from`/`to`；备注（`note || reason`）以整行子行（`colSpan`）显示在对应操作行下方，无备注不渲染空行。操作后状态按 `history.status` 展示，旧数据缺 `status` 时按 action 推断或显示 `—`。
 
 ## 7. 视觉与文案规范
 

@@ -13,8 +13,6 @@ export type WorkItemStatus =
 export type WorkItemResolution = 'accepted' | 'rejected';
 
 export interface WorkItemHistoryEntry {
-  from: string;
-  to: string;
   action: string;
   at: string;
   reason?: string;

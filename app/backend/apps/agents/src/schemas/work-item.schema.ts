@@ -39,12 +39,6 @@ export type WorkItemActorType = 'human' | 'bot' | 'system';
 
 export class WorkItemHistoryEntry {
   @Prop({ required: true })
-  from: string;
-
-  @Prop({ required: true })
-  to: string;
-
-  @Prop({ required: true })
   action: WorkItemAction;
 
   @Prop({ required: true })

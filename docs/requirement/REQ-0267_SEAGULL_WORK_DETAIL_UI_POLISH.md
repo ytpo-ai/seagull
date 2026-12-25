@@ -10,7 +10,7 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | session-58e3b30d-6211-4e34-b27d-91f7466e7d4f |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-25 |
 | 最后更新 | 2026-12-25 |
 
@@ -40,11 +40,11 @@ PLAN-0307 交付 Seagull 工作详情页（右侧抽屉 1/2 宽 + 基础信息/�
 
 ### 2.4 验收条件
 
-- [ ] 待验收任务详情不再出现「验收通过」「继续」按钮；列表「验收」入口与 `ReviewModal` 正常。
-- [ ] 状态跟踪表头为「人/bot 操作｜操作后状态｜时间」，无「备注」列；备注以整行子行显示在操作行下方，无备注不显示空行。
-- [ ] 状态跟踪与 actor 展示不再依赖 from/to；后端 history 不再写入 from/to；网关 `toTaskDto` 不再透出 from/to。
-- [ ] 基础信息 tab 在「执行会话」上方显示「完成备注」（存在最近一条 `bot-completed` 非空 note 时）。
-- [ ] 后端相关 spec、前端 tsc/build 通过。
+- [x] 待验收任务详情不再出现「验收通过」「继续」按钮；列表「验收」入口与 `ReviewModal` 正常。
+- [x] 状态跟踪表头为「人/bot 操作｜操作后状态｜时间」，无「备注」列；备注以整行子行显示在操作行下方，无备注不显示空行。
+- [x] 状态跟踪与 actor 展示不再依赖 from/to；后端 history 不再写入 from/to；网关 `toTaskDto` 不再透出 from/to。
+- [x] 基础信息 tab 在「执行会话」上方显示「完成备注」（存在最近一条 `bot-completed` 非空 note 时）。
+- [x] 后端相关 spec、前端 tsc/build 通过。
 
 ## 3. 技术方案摘要
 
@@ -64,7 +64,7 @@ PLAN-0307 交付 Seagull 工作详情页（右侧抽屉 1/2 宽 + 基础信息/�
 
 | 文档 | 状态 |
 |------|------|
-| 开发记录 | 待补充 |
+| [开发记录](../development/REQ-0267_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

@@ -280,8 +280,6 @@ export class ConnectorGatewayService {
       tags?: string[];
       skills?: string[];
       history?: Array<{
-        from: string;
-        to: string;
         action: string;
         at: string;
         source?: string;
@@ -298,8 +296,6 @@ export class ConnectorGatewayService {
       .filter((id): id is string => typeof id === 'string' && id.length > 0)
       .map((id) => ({ id, name: skillNames.get(id) ?? id }));
     const history = (Array.isArray(item.history) ? item.history : []).map((h) => ({
-      from: h.from,
-      to: h.to,
       action: h.action,
       at: h.at,
       ...(h.source ? { source: h.source } : {}),

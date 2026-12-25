@@ -80,8 +80,6 @@ export async function seedOnboardingTasks(
       skills: skills.length ? skills : [],
       history: [
         {
-          from: '',
-          to: '',
           action: 'created',
           at: new Date().toISOString(),
         },
