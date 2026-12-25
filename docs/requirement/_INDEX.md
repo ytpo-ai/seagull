@@ -286,5 +286,7 @@
 | REQ-0264 | WORK_QUEUE | [Rock 任务面板详情页优化（双 tab + 状态跟踪）](./REQ-0264_ROCK_WORK_DETAIL_PAGE.md) | done | [REQ-0264_DEVELOPMENT](../development/REQ-0264_DEVELOPMENT.md) | [WORK_DETAIL_PAGE_OPTIMIZATION_PLAN](../plan/WORK_DETAIL_PAGE_OPTIMIZATION_PLAN.md) |
 | REQ-0265 | WORK_QUEUE | [云端 /v1/bots/:agentBotId/mcp 路由（connector key + URL 定位）](./REQ-0265_ASSISTANT_DIRECT_MCP_ROUTE.md) | done | [REQ-0265_DEVELOPMENT](../development/REQ-0265_DEVELOPMENT.md) | [ROCK_ASSISTANT_MCP_CHANNEL_PLAN](../plan/ROCK_ASSISTANT_MCP_CHANNEL_PLAN.md) |
 | REQ-0266 | WORK_QUEUE | [Rock 专属助理 MCP 接线 + 卡片「启动 MCP / 自动化开关」](./REQ-0266_ROCK_ASSISTANT_MCP_CARD.md) | done | [REQ-0266_DEVELOPMENT](../development/REQ-0266_DEVELOPMENT.md) | [ROCK_ASSISTANT_MCP_CHANNEL_PLAN](../plan/ROCK_ASSISTANT_MCP_CHANNEL_PLAN.md) |
+| REQ-0267 | WORK_QUEUE | [Seagull 任务详情 UI 细节优化（去待验收按钮 + 备注行下 + 完成备注 + 去 from/to）](./REQ-0267_SEAGULL_WORK_DETAIL_UI_POLISH.md) | draft | — | [WORK_DETAIL_PAGE_OPTIMIZATION_PLAN](../plan/WORK_DETAIL_PAGE_OPTIMIZATION_PLAN.md) |
+| REQ-0268 | WORK_QUEUE | [Rock 任务详情抽屉对齐（右侧抽屉 + 字段/分区 + 备注行下 + 去 from/to）](./REQ-0268_ROCK_WORK_DETAIL_UI_POLISH.md) | draft | — | [WORK_DETAIL_PAGE_OPTIMIZATION_PLAN](../plan/WORK_DETAIL_PAGE_OPTIMIZATION_PLAN.md) |
 
-**合计**：266 条 requirement（REQ-0001 ~ REQ-0266）。下一个可用编号：`REQ-0267`。
+**合计**：268 条 requirement（REQ-0001 ~ REQ-0268）。下一个可用编号：`REQ-0269`。
