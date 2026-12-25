@@ -72,7 +72,8 @@
     ],
     "skills": [
       "rock-assistant-work-guidance",
-      "rock-task-orchestration",
+      "rock-task-dispatch",
+      "rock-task-verify",
       "rock-deploy-bot-codex",
       "rock-deploy-bot-dsh",
       "rock-deploy-bot-opencode",
@@ -88,8 +89,7 @@
       "seagull-bot-rd-worker"
     ],
     "defaultActiveSkillIds": [
-      "rock-assistant-work-guidance",
-      "rock-task-orchestration"
+      "rock-assistant-work-guidance"
     ],
     "permissions": [],
     "exposed": true,

@@ -10,7 +10,7 @@
 | 所属项目 | Seagull + Rock |
 | Agent Name | dsh |
 | Agent Session | session-ef6c0ef7-eb43-4620-b5c0-217e239eba35 |
-| 状态 | draft |
+| 状态 | in-review |
 | 创建日期 | 2026-12-25 |
 | 最后更新 | 2026-12-25 |
 
@@ -33,12 +33,12 @@ PLAN-0306 / REQ-0260 + REQ-0261 落地后，`rock-task-orchestration` 把「派�
 
 ### 2.3 验收条件
 
-- [ ] `rock-task-orchestration` 已删除，替换为 `rock-task-dispatch` + `rock-task-verify` 两个 seed skill（`app/data/seed/skills/`）。
-- [ ] `roles.json` 中专属助理 `skills` 引用两个新 skill；`defaultActiveSkillIds` 移除 orchestration（dispatch/verify 不再常驻注入）。
-- [ ] Rock 侧 pending 与 bot-completed 分别独立触发、独立单飞会话（会话前缀 `assistant-dispatch-` / `assistant-verify-`）。
-- [ ] 编排提示词不再包含任务/bot/项目清单与内联规则，只含最小触发指令（指明 skill slug + 按需 skill-get）。
-- [ ] 专属助理在编排会话中可经 `skill-get` 取回对应 skill 全文并按之执行（派发 / 验收路径均可走通）。
-- [ ] `rock-tasks` 单测（`orchestration.spec.ts` 等）通过，覆盖「独立触发 + 最小 prompt + 打回后重派发」等路径。
+- [x] `rock-task-orchestration` 已删除，替换为 `rock-task-dispatch` + `rock-task-verify` 两个 seed skill（`app/data/seed/skills/`）。
+- [x] `roles.json` 中专属助理 `skills` 引用两个新 skill；`defaultActiveSkillIds` 移除 orchestration（dispatch/verify 不再常驻注入）。
+- [x] Rock 侧 pending 与 bot-completed 分别独立触发、独立单飞会话（会话前缀 `assistant-dispatch-` / `assistant-verify-`）。
+- [x] 编排提示词不再包含任务/bot/项目清单与内联规则，只含最小触发指令（指明 skill slug + 按需 skill-get）。
+- [x] 专属助理在编排会话中可经 `skill-get` 取回对应 skill 全文并按之执行（派发 / 验收路径均可走通）。
+- [x] `rock-tasks` 单测（`orchestration.spec.ts` 等）通过，覆盖「独立触发 + 最小 prompt + 打回后重派发」等路径。
 
 ## 3. 技术方案摘要
 
@@ -61,7 +61,7 @@ PLAN-0306 / REQ-0260 + REQ-0261 落地后，`rock-task-orchestration` 把「派�
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0270_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0270_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
