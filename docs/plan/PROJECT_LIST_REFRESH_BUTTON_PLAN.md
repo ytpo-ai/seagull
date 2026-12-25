@@ -24,10 +24,10 @@
 
 ## 4. 执行步骤
 
-1. [ ] 在 `ProjectList.tsx` 引入 `ArrowPathIcon`（追加到现有 `@heroicons/react/24/outline` import）。
-2. [ ] 在 `useQuery` 解构中追加 `isFetching`（当前已解构 `refetch`）。
-3. [ ] 在工具栏（Toolbar 区域）新增「刷新」按钮：`onClick` 调用 `refetch()`，用 `isFetching` 呈现 loading/disabled。
-4. [ ] 本地验证：前端 tsc/build 通过 + 页面手动点击刷新验证。
+1. [x] 在 `ProjectList.tsx` 引入 `ArrowPathIcon`（追加到现有 `@heroicons/react/24/outline` import）。
+2. [x] 在 `useQuery` 解构中追加 `isFetching`（当前已解构 `refetch`）。
+3. [x] 在工具栏（Toolbar 区域）新增「刷新」按钮：`onClick` 调用 `refetch()`，用 `isFetching` 呈现 loading/disabled。
+4. [x] 本地验证：前端 tsc/build 通过 + 页面手动点击刷新验证。
 
 ## 5. 文件级实施指导
 
@@ -39,7 +39,7 @@
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0269 | 项目列表页新增刷新按钮 | [链接](../requirement/REQ-0269_PROJECT_LIST_REFRESH_BUTTON.md) | draft |
+| REQ-0269 | 项目列表页新增刷新按钮 | [链接](../requirement/REQ-0269_PROJECT_LIST_REFRESH_BUTTON.md) | done |
 
 ## 7. 关键影响点
 

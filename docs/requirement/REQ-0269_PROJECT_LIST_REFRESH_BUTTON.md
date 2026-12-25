@@ -10,7 +10,7 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | session-c6204fb8-23d9-4097-b826-fd7473ce5331 |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-25 |
 | 最后更新 | 2026-12-25 |
 
@@ -26,9 +26,9 @@
 
 ### 2.3 验收条件
 
-- [ ] 工具栏出现「刷新」按钮（带刷新图标）。
-- [ ] 点击后重新拉取项目列表（`projectService.getProjects()`）。
-- [ ] 拉取中按钮呈 loading/disabled，拉取完成后恢复可点。
+- [x] 工具栏出现「刷新」按钮（带刷新图标）。
+- [x] 点击后重新拉取项目列表（`projectService.getProjects()`）。
+- [x] 拉取中按钮呈 loading/disabled，拉取完成后恢复可点。
 
 ## 3. 技术方案摘要
 
@@ -47,7 +47,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0269_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0269_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
