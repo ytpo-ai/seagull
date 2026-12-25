@@ -2,6 +2,8 @@
 
 本文件定义 Agent 在协助开发本项目时应遵循的协议和规则。
 
+> **协议来源**：本协议是通用研发模板 `workspace/projects/rd_agents_rules/AGENTS.md` 在 **seagull 项目**的实例。职责 1~3（基础流程 / 文档留存 / Git Worktree）为**通用标准**，职责 4~5 为**技术栈相关**（`docs/rules/TECH_STACK.md`）；seagull 平台专属的「流程钩子」（编号分配 + 任务派发）见文末「流程钩子」。
+
 Agent 承担 5 项核心职责，其中 1~3 为**通用职责**（跨项目一致），4、5 为**技术栈相关职责**（按项目独立定义）：
 
 1. **工作意图识别与标准流程**（通用）—— 识别 `plan` / `fix` / `enhance`，按标准流程执行（plan 按「分段」模式：先 plan-requirement，development 单独 session）
@@ -36,7 +38,7 @@ Agent 承担 5 项核心职责，其中 1~3 为**通用职责**（跨项目一�
 
 接到用户需求后，先识别工作意图，再按对应标准流程执行。
 
-> 当前执行模型：需求经 **seagull 任务由 rock 分发 agent** 执行（不再由 code agent 对话直接触发）。
+> 当前执行模型（seagull 流程钩子）：需求经 **seagull 任务由 rock 分发 agent** 执行（不再由 code agent 对话直接触发）；工具与调用纪律见文末「流程钩子」与 `seagull-bot-rd-worker` skill。
 
 ### 1.1 意图判定
 
@@ -104,7 +106,7 @@ Agent 必须维护一套**从 idea 到落地全程可追溯**的文档系统，�
 - `development` 与 `fix` 环节：触发标准 Git workflow（plan 分支 + worktree 隔离 + commit + 收尾）。
 
 **编号分配**（`PLAN-<NNNN>` / `REQ-<NNNN>`）：
-- 优先用 seagull 编号工具 `builtin.work.number.reserve`（按绑定项目原子分配，跨 workspace 唯一）。
+- 优先用 seagull 编号工具 `builtin.work.number.reserve`（**流程钩子**，按绑定项目原子分配，跨 workspace 唯一）。
 - 无该工具时回退文件登记（`docs/*/_INDEX.md` max+1，best-effort，merge 时兜底去重）。
 - 细节见 `docs/rules/GIT_WORKFLOW.MD` §1.2。
 
@@ -136,6 +138,17 @@ Agent 必须维护一套**从 idea 到落地全程可追溯**的文档系统，�
 ## 职责五：测试与验收标准
 
 测试、质量检查与验收标准**按项目技术栈定义**，见 `docs/rules/TECH_STACK.md`。
+
+## 流程钩子（seagull 平台专属）
+
+通用模板在「编号分配」「任务派发」两个环节声明**可插拔钩子**（见模板「流程钩子」）。seagull 项目通过下列工具实现，具体调用纪律见 `seagull-bot-rd-worker` skill：
+
+| 钩子 | seagull 实现工具 | 说明 |
+|---|---|---|
+| **编号分配** | `builtin.work.number.reserve` | 按绑定项目原子分配 `PLAN-<NNNN>` / `REQ-<NNNN>`；无该工具时回退 `docs/*/_INDEX.md` max+1 登记 |
+| **任务派发** | `builtin.work.task.create`（+ `task.list` / `task.show` / `task.update`） | plan / requirement 完成后创建开发 task，seagull 派发 rock 执行；description 只写摘要 + 文档索引 |
+
+> 规则层面只声明「有工具优先用、无则回退 index」的契约；工具名与参数（如 `init`）的强制约定在 `seagull-bot-rd-worker` skill 中明确。
 
 ## 例外情况
 

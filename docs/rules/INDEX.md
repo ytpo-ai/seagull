@@ -10,7 +10,7 @@
 | 2. 文档系统维护 | 本索引 + `docs/README.md` |
 | 3. Git 与 Git Worktree 标准 | `GIT_WORKFLOW.MD` |
 | 4. 项目设计规则约束 | `TECH_STACK.md` |
-| 5. 测试与验收标准 | `TECH_STACK.md`（接口测试踩坑另见 `TEST_GUIDELINE.MD`） |
+| 5. 测试与验收标准 | `TECH_STACK.md` |
 
 ## 1. 规则文档索引
 
@@ -27,7 +27,6 @@
 | `FIX.md` | Fix 修复记录规范及协议 | 执行流程、记录要求、文件命名与模板 |
 | `DAILYLOG.md` | 日常进度记录规范及协议 | 工作日志记录规范 |
 | `GIT_WORKFLOW.MD` | Git 工作流规范（per-plan 分支） | 分支/提交/协作规范 |
-| `TEST_GUIDELINE.MD` | API 接口测试与编排验证规范 | 测试规范 |
 | `UI.md` | UI 设计规范 | UI 设计规范 |
 
 ## 2. 文档 Session ID 记录协议

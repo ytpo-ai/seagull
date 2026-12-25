@@ -36,7 +36,6 @@
 
 - 新功能必须包含测试；修改功能时更新相关测试；覆盖率不降低
 - 后端 Jest；前端 Playwright E2E（`npm run test:e2e`）
-- API 接口测试与编排验证的踩坑经验见 `docs/rules/TEST_GUIDELINE.MD`（鉴权 token、gateway 端口、最小启动集合、reload 等）
 
 ## 7. 质量检查（提交前必须运行）
 
@@ -46,7 +45,6 @@
 
 ## 8. 验收标准
 
-- requirement 验收条件全部满足 → 状态置 `done`
 - 测试 + lint/typecheck/build 通过 → 才能 merge（见 `GIT_WORKFLOW.MD` 安全红线）
 
 ## 9. 任务收尾检查点

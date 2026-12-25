@@ -5,7 +5,7 @@
 ## 1. 全局编号规则
 
 - 所有 plan 使用**全局唯一编号** `PLAN-<NNNN>`（四位、按创建时间单调递增），**不再**用「文件名即标识」。
-- 编号分配**优先走 seagull 编号工具** `builtin.work.number.reserve`（`{ kind: 'plan', count?, init? }`，按调用方绑定项目原子分配，跨 workspace 唯一）。**调用必须带 `init`**（= `docs/plan/_INDEX.md` 当前 max + 1，即下一个可用编号），传 `init` 返回 `init`；详见 `GIT_WORKFLOW.MD` §1.2。
+- 编号分配**优先走 seagull 编号工具** `builtin.work.number.reserve`（**流程钩子**，按调用方绑定项目原子分配，跨 workspace 唯一）。**调用必须带 `init`**（= `docs/plan/_INDEX.md` 当前 max + 1，即下一个可用编号），传 `init` 返回 `init`；详见 `GIT_WORKFLOW.MD` §1.2 与 `seagull-bot-rd-worker` skill。
 - **无 seagull 工具时回退**：在 `main` 分支读取 `docs/plan/_INDEX.md` **当前最大全局编号**，取下一个可用编号（如 `PLAN-0294`），**立即登记一行（状态 draft）并 commit 到 main**（reservation，best-effort 防并行撞号）；随后从含该 reservation 的最新 main 切出 plan 分支。
 - 编号作为 plan 的「内部编号」，登记在 `docs/plan/_INDEX.md` 与文档「基本信息」的「内部编号」字段；**文件命名保持不变**（`<PLAN_NAME>_PLAN.md`）。
 - 严禁复用已占用编号或产生重复编号；编号一经分配即视为全局占用。
@@ -45,10 +45,10 @@ seagull 任务由 rock 分发 agent 执行，`plan → requirement → developme
    - **旧功能优化**：检查是否需要重新整理产品文档
 10. commit plan + requirement 文档到 `PLAN-<NNNN>/...` plan 分支
 11. 维护 dailylog（plan / requirement 环节执行后）
-12. 「分段」模式到此为止；development 单独 session 执行，触发标准 Git workflow（主目录 checkout 回 main 后，对 plan 分支开 worktree，见 `GIT_WORKFLOW.MD`）
+12. **任务派发（流程钩子）**：落盘 requirement 并 commit 后，优先用 `builtin.work.task.create` 创建开发任务；**无该工具时**，LLM 输出「开发任务执行 Prompt」（如「请参考相关文档要求，执行 REQ-<NNNN> 需求开发」）。「分段」模式到此为止；development 单独 session 执行，触发标准 Git workflow（主目录 checkout 回 main 后，对 plan 分支开 worktree，见 `GIT_WORKFLOW.MD`）
 
 **结束后**：
-13. 测试验收（见 `TEST_GUIDELINE.MD`）
+13. 测试验收（见 `TECH_STACK.md`）
 14. 更新 feature 追溯表与 requirement 状态（`_INDEX.md` 状态 → done）
 15. 维护 dailylog（development 环节执行后）
 16. 统一 commit（代码 + development + dailylog 文档一次提交）+ 分支收尾（见 `GIT_WORKFLOW.MD` §3）
@@ -65,7 +65,7 @@ development 在独立 session 执行、不带 plan 会话上下文，因此 plan
 
 ### 3.1 create task 的 description 写法（摘要 + 文档索引）
 
-plan / requirement 的正文留在 `docs/`，`builtin.work.task.create` 的 `description` **只写摘要 + 文档索引**，不复制全文：
+plan / requirement 的正文留在 `docs/`，任务派发工具 `builtin.work.task.create`（**流程钩子**）的 `description` **只写摘要 + 文档索引**，不复制全文：
 
 - **目标**（一句）+ **范围要点**（3~5 条）+ **验收要点**（1~3 条）+ **相关文档**（`docs/plan/XXX_PLAN.md`（`PLAN-<NNNN>`）、`docs/requirement/REQ-<NNNN>_XXX.md`、涉及的 `docs/feature/` 文档）
 - **禁止**把 plan / requirement 全文、逐文件改动表、代码片段粘进 `description`；篇幅控制在 ~15 行内（≤ 800 字）

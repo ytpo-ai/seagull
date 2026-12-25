@@ -18,7 +18,7 @@ Commit Message 格式和提交前检查清单见 `AGENTS.md` 的 Git Commit 协�
 
 - 每个 plan 一条独立分支 `PLAN-<NNNN>/<type>/<module>-<brief>`：plan 文档 + requirement + 代码同支，一次 merge 进 main。
 - **编号分配**（plan 与 requirement）分两条路径：
-  - **优先**：seagull 编号工具 `builtin.work.number.reserve`（`{ kind: 'plan'|'requirement', count?, init? }`，按调用方绑定项目原子分配，跨 workspace 唯一）。
+  - **优先**：seagull 编号工具 `builtin.work.number.reserve`（**流程钩子**，按调用方绑定项目原子分配，跨 workspace 唯一；调用纪律见 `seagull-bot-rd-worker` skill）。
     - **每次调用都带 `init`**：`init` = 当前可用值（下一个要分配的编号）= 对应 `_INDEX.md` 当前 max + 1。传 `init` 从 `init` 起分配（如 `init: 222` → 返回 `PLAN-0222`）。
     - **自动回填/追赶**：`init` 大于计数器已用最大值时，直接把计数器抬到 `init`（自愈，无需人工回填 DB）；小于等于时按计数器正常自增。幂等安全、不倒退。
     - **检测到脱节**（返回编号小于 `_INDEX.md` 下一个可用编号）：说明本次 `init` 传小了，用 `_INDEX.md` 下一个可用编号（max + 1）重发即可。

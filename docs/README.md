@@ -35,7 +35,6 @@
 - 需求文档规范：`docs/rules/REQUIREMENT.md`
 - 日常进度记录：`docs/rules/DAILYLOG.md`
 - Git 工作流：`docs/rules/GIT_WORKFLOW.MD`
-- API 测试与编排验证：`docs/rules/TEST_GUIDELINE.MD`
 - 问题分析规范：`docs/rules/ANALYSIS_GUIDELINE.MD`
 
 ## 🗂️ 已归档（废弃）文档

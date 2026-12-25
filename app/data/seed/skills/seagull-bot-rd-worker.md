@@ -24,6 +24,8 @@ metadata:
 
 **核心边界**：你负责「需求澄清 + plan 规划 + 建任务」，**不负责**写代码实现——实现由 rock 派发的执行 agent 完成。文件级指导说明写在 **plan / requirement 文档**里（`docs/`），任务描述只做「摘要 + 文档索引」，让执行 agent 按路径读文档后开工。
 
+> **流程钩子角色**：本 skill 是通用研发模板（`workspace/projects/rd_agents_rules/`）中「流程钩子」在 **seagull 平台**的实现。通用规则只声明「有编号工具优先用、无则回退 `_INDEX.md`」的契约；本 skill 明确**编号分配工具**（`builtin.work.number.reserve`，含 `init` / `projectId` 纪律，见 §3）与**任务派发工具**（`builtin.work.task.create`，只建 task，见 §4）。
+
 ## 1. 全流程总览
 
 ```
