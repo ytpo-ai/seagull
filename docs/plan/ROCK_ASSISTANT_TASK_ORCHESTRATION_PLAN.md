@@ -84,7 +84,7 @@
 | REQ-0260 | Rock 专属助理自动派发（规则 A/B/C + 会话≤3 + group 串行 + 自动拉起执行会话） | [链接](../requirement/REQ-0260_ROCK_ASSISTANT_AUTO_DISPATCH.md) | done |
 | REQ-0261 | 完工核验（bot-completed → 专属助理核验 → 提交验收 / 打回重做） | [链接](../requirement/REQ-0261_TASK_COMPLETION_VERIFY.md) | done |
 | REQ-0262 | `builtin.work.project.show` 工具（项目基础信息 + members + bot 列表，辅助创建任务） | [链接](../requirement/REQ-0262_PROJECT_SHOW_TOOL.md) | done |
-| REQ-0270 | 拆分派发/验收 skill + 精简编排提示词（enhance） | [链接](../requirement/REQ-0270_SPLIT_DISPATCH_VERIFY_SKILL.md) | in-review |
+| REQ-0270 | 拆分派发/验收 skill + 精简编排提示词（enhance） | [链接](../requirement/REQ-0270_SPLIT_DISPATCH_VERIFY_SKILL.md) | done |
 
 ## 7. 关键影响点
 
