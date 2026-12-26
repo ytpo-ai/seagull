@@ -48,6 +48,13 @@ Rock 员工工作台的「Work Queue」任务面板展示「归属该员工」�
 - `继续 continue`：待验收。
 - 详情 / 工作记录：`records.open`（现有）。
 
+### 5.1 任务详情抽屉
+
+- **形态**：右侧抽屉（复用 BotDetailDrawer 的 headless Modal 模式），宽 `min(50vw, 100vw)`，全高、顶部对齐 frame chrome top，内容区可滚动；自定义 header 展示任务编号（缺失回退标题/ID）与关闭按钮；header 下为「基础信息 / 状态跟踪」双 tab。
+- **基础信息 tab**：顶部徽标（类型/状态/阻塞/验收结果）→ 字段网格（ID/编号/负责人/执行Bot/项目/优先级/标签/截止(有值显示)/阻塞原因(阻塞时显示)）→ 任务标题 → 描述 → 技能 → **完成备注**；不展示「创建时间」；**不提供执行会话区块**。
+- **完成备注**：取 history 中最近一条 `action === 'bot-completed'` 且非空 `note` 的记录（口径同 MCP `task.get` 的 `completionNote`），无则不渲染。
+- **状态跟踪 tab**：3 列「操作｜操作后状态｜时间」，不展示 `from`/`to`（解析时忽略旧数据中的 `from`/`to`）；备注 `note` 以整行子行显示在对应操作行下方，无备注不渲染；操作后状态优先取 `history.status`，旧数据缺 `status` 时按 `action` 推断。
+
 ## 6. 视觉与文案规范
 
 - 状态标签 7 态独立配色，与 Seagull §7.1 一致（`bot-completed` 黄色、`awaiting-review` 紫色等）。

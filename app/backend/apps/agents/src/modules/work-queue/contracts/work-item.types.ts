@@ -36,7 +36,7 @@ export interface CreateWorkItemInput {
   projectId?: string;
   wakeAt?: string;
   wakeEvent?: string;
-  /** 创建者（写 history created 的 from） */
+  /** 创建者（旧接口兼容字段；写 history created 的 actorId 口径） */
   createdBy?: string;
   /** 执行者：创建时指定则直接分配，任务状态设为 in-progress */
   executorId?: string;

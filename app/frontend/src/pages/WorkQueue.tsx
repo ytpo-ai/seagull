@@ -1112,16 +1112,11 @@ const TaskDetailModal: React.FC<{
     [onChanged],
   );
 
-  const isAssignee = !!item.assignee && item.assignee === me;
   const isExecutor = !!item.executorId && item.executorId === me;
 
   const actions: Array<{ label: string; run: () => Promise<WorkItem> }> = [];
   if (item.status === 'bot-completed' && isExecutor) {
     actions.push({ label: '提交验收', run: () => workQueueService.submit(item.id, me) });
-  }
-  if (item.status === 'awaiting-review' && isAssignee) {
-    actions.push({ label: '验收通过', run: () => workQueueService.accept(item.id, me) });
-    actions.push({ label: '继续', run: () => workQueueService.continue(item.id, me) });
   }
   if (item.isBlocked) {
     actions.push({ label: '解除阻塞', run: () => workQueueService.unblock(item.id, me) });
@@ -1152,16 +1147,19 @@ const TaskDetailModal: React.FC<{
 
   const actorLabel = (h: WorkItemHistoryEntry): string => {
     if (h.actorType === 'system') return '系统';
-    if (h.actorType === 'bot') return nameOfBot(h.actorId || h.from) || 'Bot';
-    if (h.actorType === 'human') return nameOf(h.actorId || h.from) || '人工';
-    const from = h.from || h.to;
-    if (!from) return '系统';
-    const botName = nameOfBot(from);
-    if (botName && botName !== from) return botName;
-    return nameOf(from) || from;
+    if (h.actorType === 'bot') return nameOfBot(h.actorId) || 'Bot';
+    if (h.actorType === 'human') return nameOf(h.actorId) || '人工';
+    if (!h.actorId) return '系统';
+    const botName = nameOfBot(h.actorId);
+    if (botName && botName !== h.actorId) return botName;
+    return nameOf(h.actorId) || h.actorId;
   };
 
   const historyRows = [...(item.history || [])].reverse();
+  const completionNote =
+    [...(item.history || [])]
+      .reverse()
+      .find((h) => h.action === 'bot-completed' && String(h.note || '').trim().length > 0)?.note || '';
 
   return (
     <Sheet open onClose={onClose} title={item.number || item.id} width="max-w-[50vw]">
@@ -1255,6 +1253,15 @@ const TaskDetailModal: React.FC<{
             </div>
           )}
 
+          {completionNote && (
+            <div className="mb-5">
+              <h3 className="text-sm font-medium text-foreground mb-2">完成备注</h3>
+              <div className="rounded-lg border border-border bg-muted/20 p-3 text-sm text-foreground whitespace-pre-wrap break-words">
+                {completionNote}
+              </div>
+            </div>
+          )}
+
           <div>
             <h3 className="text-sm font-medium text-foreground mb-2">执行会话</h3>
             {sessionsLoading ? (
@@ -1322,39 +1329,38 @@ const TaskDetailModal: React.FC<{
                     <th className="px-3 py-2 text-left font-medium">人/bot 操作</th>
                     <th className="px-3 py-2 text-left font-medium">操作后状态</th>
                     <th className="px-3 py-2 text-left font-medium">时间</th>
-                    <th className="px-3 py-2 text-left font-medium">备注</th>
                   </tr>
                 </thead>
                 <tbody>
                   {historyRows.map((h, i) => {
                     const status = historyStatusOf(h);
                     const note = h.note || h.reason || '';
-                    const fromName = h.from ? (nameOfBot(h.from) !== h.from ? nameOfBot(h.from) : nameOf(h.from)) : '-';
-                    const toName = h.to ? (nameOfBot(h.to) !== h.to ? nameOfBot(h.to) : nameOf(h.to)) : '-';
                     return (
-                      <tr key={`${h.at}-${h.action}-${i}`} className="border-t border-border align-top">
-                        <td className="px-3 py-2">
-                          <div className="font-medium text-foreground">
+                      <React.Fragment key={`${h.at}-${h.action}-${i}`}>
+                        <tr className="border-t border-border align-top">
+                          <td className="px-3 py-2 font-medium text-foreground">
                             {actorLabel(h)} · {ACTION_LABELS[h.action] || h.action}
-                          </div>
-                          <div className="mt-0.5 text-xs text-muted-foreground break-words">
-                            {fromName} → {toName}
-                          </div>
-                        </td>
-                        <td className="px-3 py-2">
-                          {status ? (
-                            <Badge variant={statusVariant(status)}>{STATUS_LABELS[status]}</Badge>
-                          ) : (
-                            <span className="text-xs text-muted-foreground">—</span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap">
-                          {h.at ? new Date(h.at).toLocaleString() : ''}
-                        </td>
-                        <td className="px-3 py-2 text-xs text-muted-foreground break-words">
-                          {note || '—'}
-                        </td>
-                      </tr>
+                          </td>
+                          <td className="px-3 py-2">
+                            {status ? (
+                              <Badge variant={statusVariant(status)}>{STATUS_LABELS[status]}</Badge>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">—</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap">
+                            {h.at ? new Date(h.at).toLocaleString() : ''}
+                          </td>
+                        </tr>
+                        {note && (
+                          <tr className="border-t border-border/50 bg-muted/20">
+                            <td colSpan={3} className="px-3 py-2 text-xs text-muted-foreground break-words">
+                              <span className="font-medium text-foreground/70">备注：</span>
+                              {note}
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
                     );
                   })}
                 </tbody>

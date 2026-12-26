@@ -347,8 +347,6 @@ describe('ConnectorGatewayService', () => {
     expect(result.tasks[0].tags).toEqual(['backend', 'urgent']);
     expect(result.tasks[0].history).toEqual([
       {
-        from: 'emp-a',
-        to: 'bot-1',
         action: 'assigned',
         at: '2026-12-24T10:00:00.000Z',
         source: 'human-api',

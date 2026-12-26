@@ -92,8 +92,6 @@ export class WorkQueueService {
       wakeEvent: input.wakeEvent,
       history: [
         {
-          from: input.createdBy || '',
-          to: executorId || '',
           action: hasExecutor ? ('assigned' as WorkItemAction) : ('created' as WorkItemAction),
           at: now,
           source: audit.source,
@@ -274,8 +272,6 @@ export class WorkQueueService {
           $set: { status: 'in-progress' as WorkItemStatus, executorId },
           $push: {
             history: {
-              from: item.executorId || '',
-              to: executorId,
               action: 'assigned' as WorkItemAction,
               at: now,
               source: a.source,
@@ -419,8 +415,6 @@ export class WorkQueueService {
           $set: { isBlocked: true, blockReason: reason || '' },
           $push: {
             history: {
-              from: by || '',
-              to: item.executorId || '',
               action: 'blocked' as WorkItemAction,
               at: now,
               source: a.source,
@@ -454,8 +448,6 @@ export class WorkQueueService {
           $set: { isBlocked: false, blockReason: '' },
           $push: {
             history: {
-              from: by || '',
-              to: item.executorId || '',
               action: 'unblocked' as WorkItemAction,
               at: now,
               source: a.source,
@@ -501,8 +493,6 @@ export class WorkQueueService {
             $set: { status: 'pending' as WorkItemStatus, executorId: null },
             $push: {
               history: {
-                from: item.executorId || '',
-                to: '',
                 action: 'stalled-reassign' as WorkItemAction,
                 at: now,
                 source: 'system' as const,
@@ -689,8 +679,6 @@ export class WorkQueueService {
           },
           $push: {
             history: {
-              from: from || '',
-              to: toExecutor || '',
               action,
               at: now,
               source: audit.source,

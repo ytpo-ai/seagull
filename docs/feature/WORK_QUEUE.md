@@ -40,6 +40,8 @@
 | | [REQ-0270 拆分派发/验收 skill + 精简编排提示词](../requirement/REQ-0270_SPLIT_DISPATCH_VERIFY_SKILL.md) | [开发记录](../development/REQ-0270_DEVELOPMENT.md) | — |
 | [WORK_DETAIL_PAGE_OPTIMIZATION_PLAN](../plan/WORK_DETAIL_PAGE_OPTIMIZATION_PLAN.md) | [REQ-0263 Seagull 工作队列详情页优化](../requirement/REQ-0263_SEAGULL_WORK_DETAIL_PAGE.md) | [开发记录](../development/REQ-0263_DEVELOPMENT.md) | — |
 | | [REQ-0264 Rock 任务面板详情页优化](../requirement/REQ-0264_ROCK_WORK_DETAIL_PAGE.md) | [开发记录](../development/REQ-0264_DEVELOPMENT.md) | — |
+| | [REQ-0267 Seagull 任务详情 UI 细节优化](../requirement/REQ-0267_SEAGULL_WORK_DETAIL_UI_POLISH.md) | [开发记录](../development/REQ-0267_DEVELOPMENT.md) | — |
+| | [REQ-0268 Rock 任务详情抽屉对齐](../requirement/REQ-0268_ROCK_WORK_DETAIL_UI_POLISH.md) | [开发记录](../development/REQ-0268_DEVELOPMENT.md) | — |
 | [ROCK_ASSISTANT_MCP_CHANNEL_PLAN](../plan/ROCK_ASSISTANT_MCP_CHANNEL_PLAN.md) | [REQ-0265 云端 /v1/bots/:agentBotId/mcp 路由](../requirement/REQ-0265_ASSISTANT_DIRECT_MCP_ROUTE.md) | [开发记录](../development/REQ-0265_DEVELOPMENT.md) | — |
 | | [REQ-0266 Rock 专属助理 MCP 接线 + 卡片开关](../requirement/REQ-0266_ROCK_ASSISTANT_MCP_CARD.md) | [开发记录](../development/REQ-0266_DEVELOPMENT.md) | — |
 

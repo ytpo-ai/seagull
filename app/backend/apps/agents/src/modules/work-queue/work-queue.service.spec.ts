@@ -454,9 +454,16 @@ describe('WorkQueueService', () => {
     await service.accept('item-1', 'qa-1');
     await service.continue('item-1', 'qa-1');
     expect(updates).toHaveLength(3);
+    expect(updates.map((update) => update.$push.history.action)).toEqual(['submitted', 'accepted', 'continued']);
+    expect(updates.map((update) => update.$push.history.status)).toEqual([
+      'awaiting-review',
+      'done',
+      'in-progress',
+    ]);
     for (const update of updates) {
       expect(update.$set).not.toHaveProperty('executorId');
-      expect(update.$push.history.to).toBe('bot-1');
+      expect(update.$push.history).not.toHaveProperty('from');
+      expect(update.$push.history).not.toHaveProperty('to');
     }
   });
 
@@ -982,7 +989,9 @@ describe('WorkQueueService', () => {
       expect(captured.$set).not.toHaveProperty('executorId');
       expect(captured.$set.status).toBe('in-progress');
       expect(captured.$push.history.action).toBe('continued');
-      expect(captured.$push.history.to).toBe('bot-1');
+      expect(captured.$push.history).not.toHaveProperty('from');
+      expect(captured.$push.history).not.toHaveProperty('to');
+      expect(captured.$push.history.status).toBe('in-progress');
       expect(captured.$push.history.note).toBe('未通过自测');
       expect(captured.$push.history.source).toBe('bot-mcp');
     });
