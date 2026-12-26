@@ -1,6 +1,16 @@
 {
-  "version": 26,
+  "version": 27,
   "changelog": [
+    {
+      "version": 27,
+      "title": "拆分派发/验收 skill + 精简编排提示词",
+      "severity": "recommended",
+      "impact": "不升级：专属助理仍绑定旧的 rock-task-orchestration 名字（已删除），且不会有新的派发/验收 skill；Rock 侧派发与核验仍合在一个会话、prompt 冗余；不影响既有功能运行。",
+      "changes": [
+        "app/data/seed/skills/rock-task-orchestration.md 删除，拆为 rock-task-dispatch.md（派发）+ rock-task-verify.md（验收）",
+        "teams/base roles.json 专属助理 skills 引用两个新 skill，defaultActiveSkillIds 移除编排 skill（改按需 skill-get 取全文）"
+      ]
+    },
     {
       "version": 26,
       "title": "迁移流程补全：迁移时重灌团队角色与 bot（新增角色/bot 随迁移进入系统）",
