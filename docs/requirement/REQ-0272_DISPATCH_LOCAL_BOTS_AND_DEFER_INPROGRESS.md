@@ -34,15 +34,15 @@ REQ-0260 的自动派发依赖云端 `builtin.agent.bot.list` MCP：专属助理
 
 ### 2.3 验收条件
 
-- [ ] `.rock/bots.json` 统一快照：每次 bot 列表同步后落盘，含全部 bot（local / claimed / assistant）的 `id/name/no/role/source/projectId/isActive` + `tool.toolType`（绑定）+ `deployment`（状态）。
-- [ ] 派发会话 prompt 注入本地快照；`rock-task-dispatch` skill 不再调用 `builtin.agent.bot.list`。
-- [ ] 规则 C 生效：项目任务仅在有「同项目且已绑定执行器（toolType 非空）且 active」的项目专属 bot 时优先它，否则回退已认领全局 bot。
-- [ ] 派发只 `mode=preassign`（保持 `pending`、写 `executorId`），不置 `in-progress`。
-- [ ] 执行会话真正拉起成功后，Rock 调 gateway `/run` 置 `in-progress`。
-- [ ] 会话拉起失败的预分配任务停留在 `pending`，可被下一轮重试，不再卡 `in-progress`。
-- [ ] 派发会话进行中时，下一轮轮询直接跳过（`dispatchSessionId` 单飞锁不提前释放，同一任务不被重复派发）。
-- [ ] `tasksAwaitingDispatch` 只选 `pending` 且 `executorId` 为空的任务（已预分配的不再入派发候选）。
-- [ ] 分派日志可追溯：每轮派发的「跳过原因 / task→bot / 预分配失败原因」有结构化日志。
+- [x] `.rock/bots.json` 统一快照：每次 bot 列表同步后落盘，含全部 bot（local / claimed / assistant）的 `id/name/no/role/source/projectId/isActive` + `tool.toolType`（绑定）+ `deployment`（状态）。
+- [x] 派发会话 prompt 注入本地快照；`rock-task-dispatch` skill 不再调用 `builtin.agent.bot.list`。
+- [x] 规则 C 生效：项目任务仅在有「同项目且已绑定执行器（toolType 非空）且 active」的项目专属 bot 时优先它，否则回退已认领全局 bot。
+- [x] 派发只 `mode=preassign`（保持 `pending`、写 `executorId`），不置 `in-progress`。
+- [x] 执行会话真正拉起成功后，Rock 调 gateway `/run` 置 `in-progress`。
+- [x] 会话拉起失败的预分配任务停留在 `pending`，可被下一轮重试，不再卡 `in-progress`。
+- [x] 派发会话进行中时，下一轮轮询直接跳过（`dispatchSessionId` 单飞锁不提前释放，同一任务不被重复派发）。
+- [x] `tasksAwaitingDispatch` 只选 `pending` 且 `executorId` 为空的任务（已预分配的不再入派发候选）。
+- [x] 分派日志可追溯：每轮派发的「跳过原因 / task→bot / 预分配失败原因」有结构化日志。
 
 ## 3. 技术方案摘要（文件级指导）
 
@@ -130,7 +130,7 @@ REQ-0260 的自动派发依赖云端 `builtin.agent.bot.list` MCP：专属助理
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0272_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0272_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
