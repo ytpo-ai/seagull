@@ -10,8 +10,8 @@
 - 所属 Feature：<!-- [<FEATURE>](../feature/<MODULE>.md)，无则留空 -->
 - 所属项目：<!-- 可填多个项目，用 + 分隔（如 Seagull + Rock），可选 -->
 - 内部编号：<!-- YYYY-MM-DD-<brief>（文件名即标识） -->
-- Agent Name：<!-- 当前 Agent 工具标识，用 agent-session-recording skill 获取 -->
-- Agent Session：<!-- 执行修复的 会话标识（session id），用 agent-session-recording skill 获取，必填 -->
+- Agent Name：<!-- 当前 Agent 工具标识，见「Session 信息获取」钩子 -->
+- Agent Session：<!-- 执行修复的 会话标识（session id），见「Session 信息获取」钩子，必填 -->
 - 是否落盘（用户确认）：是 / 否
 
 ## 2. 问题现象

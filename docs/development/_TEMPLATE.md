@@ -9,8 +9,8 @@
 | 所属 Feature | [<FEATURE_NAME>](../feature/<MODULE>.md) |
 | 所属 Plan | [<PLAN_NAME>](../plan/<PLAN_FILE>.md) |
 | 所属项目 | <!-- 可填多个项目，用 + 分隔（如 Seagull + Rock），可选 --> |
-| Agent Name | <!-- 当前 Agent 工具标识，用 agent-session-recording skill 获取 --> |
-| Agent Session | <!-- 执行开发的 会话标识（session id），用 agent-session-recording skill 获取，必填 --> |
+| Agent Name | <!-- 当前 Agent 工具标识，见「Session 信息获取」钩子 --> |
+| Agent Session | <!-- 执行开发的 会话标识（session id），见「Session 信息获取」钩子，必填 --> |
 | 开发日期 | YYYY-MM-DD |
 | 状态 | 进行中 / 已完成 |
 

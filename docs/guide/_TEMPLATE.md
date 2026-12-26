@@ -15,8 +15,8 @@
 | 内部编号 | `<大写主题名>`（文件名即标识，如 `TOOL_MANAGEMENT_COMPARISON`） |
 | 文档类型 | `决策对比` / `稳定项目知识` / `规范/指南`（三选一；现状快照属例外，需加警示） |
 | 所属项目 | <!-- 可填多个项目，用 + 分隔（如 Seagull + Rock），可选 --> |
-| Agent Name | <!-- 当前 Agent 工具标识，用 agent-session-recording skill 获取 --> |
-| Agent Session | <!-- 产出/更新本文档的 会话标识（session id），用 agent-session-recording skill 获取，必填 --> |
+| Agent Name | <!-- 当前 Agent 工具标识，见「Session 信息获取」钩子 --> |
+| Agent Session | <!-- 产出/更新本文档的 会话标识（session id），见「Session 信息获取」钩子，必填 --> |
 | 创建日期 | YYYY-MM-DD |
 | 最后更新 | YYYY-MM-DD |
 

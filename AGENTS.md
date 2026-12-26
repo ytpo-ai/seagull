@@ -2,7 +2,7 @@
 
 本文件定义 Agent 在协助开发本项目时应遵循的协议和规则。
 
-> **协议来源**：本协议是通用研发模板 `workspace/projects/rd_agents_rules/AGENTS.md` 在 **seagull 项目**的实例。职责 1~3（基础流程 / 文档留存 / Git Worktree）为**通用标准**，职责 4~5 为**技术栈相关**（`docs/rules/TECH_STACK.md`）；seagull 平台专属的「流程钩子」（编号分配 + 任务派发）见文末「流程钩子」。
+> **协议来源**：本协议是通用研发模板 `workspace/projects/rd_agents_rules/AGENTS.md` 在 **seagull 项目**的实例。职责 1~3（基础流程 / 文档留存 / Git Worktree）为**通用标准**，职责 4~5 为**技术栈相关**（`docs/rules/TECH_STACK.md`）；seagull 平台专属的「流程钩子」（Session 信息获取 / 编号分配 / 任务派发）见文末「流程钩子」。
 
 Agent 承担 5 项核心职责，其中 1~3 为**通用职责**（跨项目一致），4、5 为**技术栈相关职责**（按项目独立定义）：
 
@@ -93,7 +93,7 @@ Agent 必须维护一套**从 idea 到落地全程可追溯**的文档系统，�
 
 - 全部文档维护规则统一见 `docs/rules/INDEX.md`。**开始任何工作前，必须先阅读并按其约束执行**（规则文档索引、Session ID 记录、项目知识缓存、文档体系全景、开发前阅读功能文档、Daily Log 要求等）。
 - 文档中心导航见 `docs/README.md`；Endpoint 优先级提示见 `docs/TIP.MD`。
-- 新建文档以对应目录 `_TEMPLATE.md` 为骨架；「基本信息」维护「内部编号 + Agent Name + Agent Session」（`Agent Session` **必填**，用 `agent-session-recording` skill 获取 session id）。
+- 新建文档以对应目录 `_TEMPLATE.md` 为骨架；「基本信息」维护「内部编号 + Agent Name + Agent Session」（`Agent Session` **必填**，见「Session 信息获取」钩子）。
 - 生成/修改代码后，检查并更新相关文档（README、功能文档、API 文档、数据模型文档、dailylog、fix 文档等）；优先级：API/配置/部署 > 功能/用法 > 内部重构。
 - **plan 阶段产品文档维护**：新功能（以 2级功能为标准）→ 产出产品文档（`docs/product/`，描述如何设计到前端页面）并询问是否生成 UI 文档（`docs/product/ui/`）；旧功能优化 → 检查是否需要重新整理产品文档（详见 `docs/rules/PLAN.md`）。
 
@@ -141,14 +141,15 @@ Agent 必须维护一套**从 idea 到落地全程可追溯**的文档系统，�
 
 ## 流程钩子（seagull 平台专属）
 
-通用模板在「编号分配」「任务派发」两个环节声明**可插拔钩子**（见模板「流程钩子」）。seagull 项目通过下列工具实现，具体调用纪律见 `seagull-bot-rd-worker` skill：
+通用模板在「Session 信息获取」「编号分配」「任务派发」三个环节声明**可插拔钩子**（见模板「流程钩子」）。seagull 项目通过下列工具实现，具体调用纪律见 `seagull-bot-rd-worker` skill：
 
 | 钩子 | seagull 实现工具 | 说明 |
 |---|---|---|
+| **Session 信息获取** | `seagull-bot-rd-worker` skill 的「Session 信息获取」钩子 | 获取 `Agent Name` + `Agent Session` 写入文档「基本信息」 |
 | **编号分配** | `builtin.work.number.reserve` | 按绑定项目原子分配 `PLAN-<NNNN>` / `REQ-<NNNN>`；无该工具时回退 `docs/*/_INDEX.md` max+1 登记 |
 | **任务派发** | `builtin.work.task.create`（+ `task.list` / `task.show` / `task.update`） | plan / requirement 完成后创建开发 task，seagull 派发 rock 执行；description 只写摘要 + 文档索引 |
 
-> 规则层面只声明「有工具优先用、无则回退 index」的契约；工具名与参数（如 `init`）的强制约定在 `seagull-bot-rd-worker` skill 中明确。
+> 规则层面只声明「有工具优先用、无则走各自回退路径」的契约；工具名与参数（如 `init`）的强制约定在 `seagull-bot-rd-worker` skill 中明确。
 
 ## 例外情况
 

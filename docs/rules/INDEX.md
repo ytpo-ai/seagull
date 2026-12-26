@@ -33,7 +33,7 @@
 
 创建/更新文档时，把当前 Agent 会话标识写入「基本信息」的 `Agent Name` + `Agent Session` 字段，保证文档可回溯到产出会话。
 
-- 该能力已提炼为**跨 Agent 工具通用**的技能 `agent-session-recording`（已移入 `app/data/seed/skills/` 并**全员内置** `builtinForAllBots: true`）；agent 需要时用该 skill 获取 session id。
+- 该能力由「Session 信息获取」流程钩子承载；agent 需要时按该钩子获取 session id。
 - 通用结构：`内部编号/文档标识 + Agent Name + Agent Session`；`Agent Name` 写在 `Agent Session` 之前；`Agent Session` **必填**（session id 取不到时注明原因，不臆造）。
 - 文档模板统一命名为 `_TEMPLATE.md`（与 `docs/product/_TEMPLATE.md` 一致）；新建文档时以对应目录下的 `_TEMPLATE.md` 为骨架。
 

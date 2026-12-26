@@ -42,7 +42,7 @@ enhance 复用 `PLAN.md` 的流程，差异仅在**不新建 plan、不重新分
 
 - [ ] 在已有 plan 文档中增补（保留原 PLAN 编号，不新建 plan 文档）
 - [ ] 新增 requirement 文档（`REQ-<NNNN>_<BRIEF>.md`，全局唯一编号）
-- [ ] requirement 文档「基本信息」记录 `Agent Session`（必填，用 `agent-session-recording` skill 获取）
+- [ ] requirement 文档「基本信息」记录 `Agent Session`（必填，见「Session 信息获取」钩子）
 - [ ] 在对应 feature 追溯表登记新 requirement
 
 ## 5. 约束执行检查点

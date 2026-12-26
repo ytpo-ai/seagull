@@ -89,7 +89,7 @@ REQ-0024_ROCK_LOCAL_LOOP.md
 
 ### 4.3 Session 关联
 
-- **Agent Session**（必填）：记录产出该需求的 Agent 会话标识，便于回溯讨论上下文；用 `agent-session-recording` skill 获取 session id
+- **Agent Session**（必填）：记录产出该需求的 Agent 会话标识，便于回溯讨论上下文；见「Session 信息获取」钩子
 
 ## 5. 文档内容要求
 

@@ -82,7 +82,7 @@ plan / requirement 的正文留在 `docs/`，任务派发工具 `builtin.work.ta
 
 - [ ] 一个 session 尽量维护一个 plan 文档（避免拆分为多个零散文档）
 - [ ] 文档文件名应稳定、可追踪，并在后续开发总结中复用同名文件名
-- [ ] 「基本信息」记录 `Agent Session`（必填，用 `agent-session-recording` skill 获取）
+- [ ] 「基本信息」记录 `Agent Session`（必填，见「Session 信息获取」钩子）
 
 ## 6. 文件命名与模板
 

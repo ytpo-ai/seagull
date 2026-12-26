@@ -8,8 +8,8 @@
 | 所属 Feature | [<FEATURE_NAME>](../feature/<MODULE>.md) |
 | 所属 Plan | [<PLAN_NAME>](../plan/<PLAN_FILE>.md) |
 | 所属项目 | <!-- 可填多个项目，用 + 分隔（如 Seagull + Rock），可选 --> |
-| Agent Name | <!-- 当前 Agent 工具标识，用 agent-session-recording skill 获取 --> |
-| Agent Session | <!-- 产出该需求的 会话标识（session id），用 agent-session-recording skill 获取，必填 --> |
+| Agent Name | <!-- 当前 Agent 工具标识，见「Session 信息获取」钩子 --> |
+| Agent Session | <!-- 产出该需求的 会话标识（session id），见「Session 信息获取」钩子，必填 --> |
 | 状态 | draft / in-progress / in-review / done / blocked |
 | 创建日期 | YYYY-MM-DD |
 | 最后更新 | YYYY-MM-DD |
