@@ -504,7 +504,7 @@ const EmployeeTab: React.FC<{
       />
 
       {resetDialog && (
-        <Sheet open onClose={() => setResetDialog(null)} title="重置密码链接" width="max-w-md">
+        <Sheet open onClose={() => setResetDialog(null)} title="重置密码链接" size="narrow">
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">
               已为「{resetDialog.employee.name || resetDialog.employee.email || '-'}」生成密码重置链接，请复制后发送给该成员。
@@ -811,7 +811,7 @@ const DepartmentFormSheet: React.FC<{
   }, [department, open]);
 
   return (
-    <Sheet open={open} onClose={onClose} title={department ? '编辑部门' : '添加部门'} width="max-w-md">
+    <Sheet open={open} onClose={onClose} title={department ? '编辑部门' : '添加部门'} size="narrow">
       <form
         onSubmit={(e) => { e.preventDefault(); onSubmit({ name: name.trim(), description: description.trim() || undefined }); }}
         className="space-y-4"
@@ -963,7 +963,7 @@ const PositionFormSheet: React.FC<{
   }, [position, open]);
 
   return (
-    <Sheet open={open} onClose={onClose} title={position ? '编辑岗位' : '添加岗位'} width="max-w-md">
+    <Sheet open={open} onClose={onClose} title={position ? '编辑岗位' : '添加岗位'} size="narrow">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -1172,7 +1172,7 @@ const InvitationFormSheet: React.FC<{
   }, [open]);
 
   return (
-    <Sheet open={open} onClose={onClose} title="创建邀请" width="max-w-lg">
+    <Sheet open={open} onClose={onClose} title="创建邀请" size="medium">
       <form
         onSubmit={(e) => {
           e.preventDefault();

@@ -21,6 +21,7 @@ import { Button } from '../components/ui/Button';
 import { Badge, BadgeVariant } from '../components/ui/Badge';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { MarkdownEditor } from '../components/ui/MarkdownEditor';
+import { Sheet } from '../components/ui/Sheet';
 import Toast from '../components/Toast';
 import { useToast } from '../hooks/useToast';
 
@@ -1054,7 +1055,6 @@ const SkillDetailDrawer: React.FC<{
 }> = ({
   open, skill, loading, agents, projects, activeTab, onChangeTab, skillAgentsData, saving, roleNameMap, onClose, onSave, onLifecycle, onToggleBinding,
 }) => {
-  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const [saveError, setSaveError] = useState('');
   const [form, setForm] = useState<SkillFormPayload>({
     name: '', description: '', tags: [], activationTags: [], status: 'active', content: '', metadata: {},
@@ -1066,18 +1066,6 @@ const SkillDetailDrawer: React.FC<{
   const [agentSearch, setAgentSearch] = useState('');
   const [agentRoleFilter, setAgentRoleFilter] = useState('');
   const [agentProjectFilter, setAgentProjectFilter] = useState('');
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
-
-  useEffect(() => {
-    if (!open) return;
-    window.setTimeout(() => closeButtonRef.current?.focus(), 0);
-  }, [open]);
 
   useEffect(() => {
     if (!skill) return;
@@ -1161,16 +1149,7 @@ const SkillDetailDrawer: React.FC<{
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Skill 编辑抽屉">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="absolute right-0 top-0 h-full w-[80%] overflow-y-auto bg-card p-5 shadow-xl">
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-foreground">Skill 编辑</h3>
-          <button ref={closeButtonRef} onClick={onClose} className="rounded p-1 text-muted-foreground hover:bg-muted" aria-label="关闭编辑抽屉">
-            <XMarkIcon className="h-5 w-5" />
-          </button>
-        </div>
-
+    <Sheet open onClose={onClose} title="Skill 编辑" size="wide">
         <div className="mb-4 flex items-center gap-2 border-b border-border pb-3">
           <button onClick={() => onChangeTab('detail')} className={`rounded-md px-3 py-1.5 text-sm ${activeTab === 'detail' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted'}`}>编辑</button>
           <button onClick={() => onChangeTab('binding')} className={`rounded-md px-3 py-1.5 text-sm ${activeTab === 'binding' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted'}`}>Agent 绑定</button>
@@ -1395,8 +1374,7 @@ const SkillDetailDrawer: React.FC<{
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </Sheet>
   );
 };
 

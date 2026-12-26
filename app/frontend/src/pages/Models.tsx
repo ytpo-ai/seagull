@@ -977,7 +977,7 @@ const ProviderWhitelistDrawer: React.FC<{
       open={open}
       onClose={onClose}
       title="设置外部白名单"
-      width="max-w-md"
+      size="narrow"
       footer={
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">

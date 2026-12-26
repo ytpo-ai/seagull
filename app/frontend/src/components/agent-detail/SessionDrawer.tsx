@@ -30,7 +30,7 @@ export const SessionDrawer: React.FC<SessionDrawerProps> = ({ state, agentId, ag
         onClick={() => state.setIsSessionDrawerOpen(false)}
         aria-label="关闭会话详情抽屉"
       />
-      <aside className="absolute right-0 top-0 h-full w-2/3 bg-white shadow-2xl ring-1 ring-slate-200/50">
+      <aside className="absolute right-0 top-0 h-full w-[66.667vw] bg-white shadow-2xl ring-1 ring-slate-200/50">
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between border-b border-slate-200/60 px-6 py-4">
             <div className="min-w-0 flex-1 pr-4">

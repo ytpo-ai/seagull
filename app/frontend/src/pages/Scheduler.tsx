@@ -23,6 +23,7 @@ import { agentService } from '../services/agentService';
 import { Agent } from '../types';
 import { confirmDialog } from '../stores/confirmStore';
 import { queryKeys, invalidate } from '../lib/queryKeys';
+import { Sheet } from '../components/ui/Sheet';
 
 type IntervalUnit = 'minute' | 'hour';
 
@@ -566,29 +567,14 @@ const Scheduler: React.FC = () => {
         </div>
       )}
 
-      {isDetailDrawerOpen && (
-        <div className="fixed inset-0 z-40">
-          <button
-            className="absolute inset-0 bg-black/30"
-            onClick={() => setIsDetailDrawerOpen(false)}
-            aria-label="关闭详情抽屉"
-          />
-          <aside className="absolute right-0 top-0 h-full w-full max-w-2xl overflow-y-auto bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-              <div>
-                <p className="text-sm font-semibold text-slate-900">{selectedScheduleName}</p>
-                <p className="text-xs text-slate-500">{scheduleSummary}</p>
-              </div>
-              <button
-                onClick={() => setIsDetailDrawerOpen(false)}
-                className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                aria-label="关闭抽屉"
-              >
-                <XMarkIcon className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="space-y-3 p-4">
+      <Sheet
+        open={isDetailDrawerOpen}
+        onClose={() => setIsDetailDrawerOpen(false)}
+        title={selectedScheduleName}
+        size="wide"
+      >
+        {scheduleSummary ? <p className="-mt-1 mb-3 text-xs text-slate-500">{scheduleSummary}</p> : null}
+        <div className="space-y-3">
               {!selectedScheduleId ? (
                 <p className="text-sm text-slate-500">未选择计划。</p>
               ) : detailLoading && !scheduleDetail ? (
@@ -712,10 +698,8 @@ const Scheduler: React.FC = () => {
                   </div>
                 </>
               )}
-            </div>
-          </aside>
         </div>
-      )}
+      </Sheet>
 
       {isEditModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">

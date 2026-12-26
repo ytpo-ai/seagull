@@ -299,7 +299,7 @@ export function McpTab() {
       )}
 
       {/* 新建 / 编辑 Sheet */}
-      <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title={editing ? '编辑 MCP Server' : '添加 MCP Server'}>
+      <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title={editing ? '编辑 MCP Server' : '添加 MCP Server'} size="medium">
         <div className="space-y-4">
           <div>
             <label className="text-sm text-muted-foreground">名称 *</label>
@@ -495,7 +495,7 @@ function ServerToolsSheet({
   );
 
   return (
-    <Sheet open={!!server} onClose={onClose} title={`工具预览：${server?.name || ''}`}>
+    <Sheet open={!!server} onClose={onClose} title={`工具预览：${server?.name || ''}`} size="wide">
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">发现的外部工具（mcp.* 命名，可绑定到 Agent）</p>

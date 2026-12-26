@@ -1162,7 +1162,7 @@ const TaskDetailModal: React.FC<{
       .find((h) => h.action === 'bot-completed' && String(h.note || '').trim().length > 0)?.note || '';
 
   return (
-    <Sheet open onClose={onClose} title={item.number || item.id} width="max-w-[50vw]">
+    <Sheet open onClose={onClose} title={item.number || item.id} size="wide">
       <div className="flex items-center justify-between gap-3 border-b border-border mb-4 -mt-1">
         <div className="flex items-center gap-4" role="tablist">
           {([
@@ -1505,7 +1505,7 @@ const EditTaskModal: React.FC<{
   };
 
   return (
-    <Sheet open onClose={onClose} title={`编辑${isTask ? '任务' : '需求'}`} width="max-w-lg">
+    <Sheet open onClose={onClose} title={`编辑${isTask ? '任务' : '需求'}`} size="medium">
       {/* 步骤指示器（需求不分配执行 Bot，单步） */}
       {isTask && (
         <div className="flex items-center gap-2 mb-5">
@@ -1861,7 +1861,7 @@ const CreateTaskModal: React.FC<{
       open
       onClose={onClose}
       title={parentId ? '添加子任务' : `新建${type === 'task' ? '任务' : '需求'}`}
-      width="max-w-lg"
+      size="medium"
     >
         {/* 步骤指示器（需求不分配执行 Bot，单步） */}
         {type === 'task' && (
@@ -2333,7 +2333,7 @@ const ReviewModal: React.FC<{
   };
 
   return (
-    <Sheet open onClose={onClose} title="验收任务" width="max-w-md">
+    <Sheet open onClose={onClose} title="验收任务" size="narrow">
       <p className="text-sm text-muted-foreground mb-3">为「{item.title}」进行验收</p>
 
       <div className="space-y-2 mb-4">
@@ -2405,7 +2405,7 @@ const ReasonModal: React.FC<{
   };
 
   return (
-    <Sheet open onClose={onClose} title={title} width="max-w-md">
+    <Sheet open onClose={onClose} title={title} size="narrow">
         <label className="block text-sm font-medium text-foreground mb-1">理由</label>
         <Textarea
           value={reason}

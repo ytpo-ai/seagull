@@ -217,7 +217,7 @@ const RockManagement: React.FC = () => {
         </div>
       )}
 
-      <Sheet open={Boolean(selectedClientId)} onClose={() => setSelectedClientId(null)} title="Rock 详情" width="max-w-xl">
+      <Sheet open={Boolean(selectedClientId)} onClose={() => setSelectedClientId(null)} title="Rock 详情" size="medium">
         {detail && (
           <div className="space-y-6">
             <section>

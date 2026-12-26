@@ -1,17 +1,26 @@
 import { Fragment, ReactNode } from 'react';
 import { Dialog, Transition } from '@headlessui/react';
 
+export type SheetSize = 'narrow' | 'medium' | 'wide';
+
 interface SheetProps {
   open: boolean;
   onClose: () => void;
   title?: string;
   children: ReactNode;
   footer?: ReactNode;
-  width?: string;
+  /** 抽屉宽度三档：窄 1/3、中 1/2、宽 2/3，默认 medium */
+  size?: SheetSize;
 }
 
+const SIZE_CLASS: Record<SheetSize, string> = {
+  narrow: 'max-w-[33.333vw]',
+  medium: 'max-w-[50vw]',
+  wide: 'max-w-[66.667vw]',
+};
+
 /** 右侧抽屉（Sheet）：需要参照主页面上下文的详情/表单承载。基于 headless Dialog。 */
-export function Sheet({ open, onClose, title, children, footer, width = 'max-w-2xl' }: SheetProps) {
+export function Sheet({ open, onClose, title, children, footer, size = 'medium' }: SheetProps) {
   return (
     <Transition appear show={open} as={Fragment}>
       <Dialog as="div" className="relative z-50" onClose={onClose}>
@@ -39,7 +48,7 @@ export function Sheet({ open, onClose, title, children, footer, width = 'max-w-2
                 leaveFrom="translate-x-0"
                 leaveTo="translate-x-full"
               >
-                <Dialog.Panel className={`pointer-events-auto w-screen ${width}`}>
+                <Dialog.Panel className={`pointer-events-auto w-screen ${SIZE_CLASS[size]}`}>
                   <div className="flex h-full flex-col bg-card shadow-xl">
                     <div className="px-6 py-4 border-b border-border flex items-center justify-between shrink-0">
                       <Dialog.Title className="text-lg font-semibold text-foreground">{title}</Dialog.Title>
