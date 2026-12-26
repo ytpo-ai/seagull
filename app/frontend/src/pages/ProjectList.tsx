@@ -12,6 +12,7 @@ import {
   UserGroupIcon,
   CommandLineIcon,
   UserIcon,
+  ArrowPathIcon,
 } from '@heroicons/react/24/outline';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -31,7 +32,7 @@ const ProjectList: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
 
-  const { data: projects, isLoading, error, refetch } = useQuery(
+  const { data: projects, isLoading, isFetching, error, refetch } = useQuery(
     queryKeys.projects.all,
     () => projectService.getProjects(),
   );
@@ -123,6 +124,16 @@ const ProjectList: React.FC = () => {
           <option value="desc">最近创建</option>
           <option value="asc">最早创建</option>
         </Select>
+        <Button
+          variant="secondary"
+          size="md"
+          onClick={() => refetch()}
+          loading={isFetching}
+          aria-label="刷新项目列表"
+        >
+          <ArrowPathIcon className="w-4 h-4" aria-hidden="true" />
+          刷新
+        </Button>
       </div>
 
       {/* Project Cards */}
