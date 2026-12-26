@@ -397,6 +397,51 @@ describe('ConnectorGatewayService', () => {
     await expect(service.runTask('w1', 'emp-a', 'bot-2')).rejects.toBeInstanceOf(ForbiddenException);
   });
 
+  it('预分配任务：调用 assign 保持 pending 并写 executorId（不调用 run）', async () => {
+    let assignArgs: { id: string; executorId: string } | undefined;
+    let runCalled = false;
+    const service = buildService({
+      seatClaimService: {
+        listByEmployee: async () => [],
+        listEmployeeBotIds: async () => ['bot-1'],
+      },
+      workQueueService: {
+        listForEmployee: async () => [],
+        assign: async (id: string, executorId: string) => {
+          assignArgs = { id, executorId };
+          return { id, type: 'task', title: 'T', description: '', status: 'pending', executorId };
+        },
+        run: async () => {
+          runCalled = true;
+          return null;
+        },
+        resolveSkillNames: async () => new Map<string, string>(),
+      },
+    });
+    const result = await service.assignTask('w1', 'emp-a', 'bot-1');
+    expect(assignArgs).toEqual({ id: 'w1', executorId: 'bot-1' });
+    expect(runCalled).toBe(false);
+    expect(result.status).toBe('pending');
+    expect(result.executorId).toBe('bot-1');
+  });
+
+  it('预分配任务：bot 不属于员工可见集合 → 403 且不写任务', async () => {
+    const assign = jest.fn();
+    const service = buildService({
+      seatClaimService: {
+        listByEmployee: async () => [],
+        listEmployeeBotIds: async () => ['bot-1'],
+      },
+      workQueueService: {
+        listForEmployee: async () => [],
+        assign,
+        resolveSkillNames: async () => new Map<string, string>(),
+      },
+    });
+    await expect(service.assignTask('w1', 'emp-a', 'bot-2')).rejects.toBeInstanceOf(ForbiddenException);
+    expect(assign).not.toHaveBeenCalled();
+  });
+
   it('提交验收：bot-completed → awaiting-review（委托 workQueueService.submit）', async () => {
     let submitArg: string | undefined;
     const service = buildService({

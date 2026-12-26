@@ -185,6 +185,17 @@ export class ConnectorGatewayService {
     return this.workQueueService.getTaskSkills(taskId);
   }
 
+  /** 预分配任务：把任务分配给员工可见的 bot，保持当前状态（pending）并写 executorId（越权 bot 抛 403）。 */
+  async assignTask(taskId: string, employeeId: string, agentBotId: string): Promise<Record<string, unknown>> {
+    const botIds = await this.seatClaimService.listEmployeeBotIds(employeeId);
+    if (!botIds.includes(agentBotId)) {
+      throw new ForbiddenException(`Bot '${agentBotId}' is not visible to employee '${employeeId}'`);
+    }
+    const item = await this.workQueueService.assign(taskId, agentBotId);
+    this.logger.log(`assignTask task=${taskId} employee=${employeeId} bot=${agentBotId}`);
+    return this.toTaskDto(item, await this.skillNamesFor(item.skills));
+  }
+
   /** 执行任务：把任务分配给员工可见的 bot 并进入 in-progress（越权 bot 抛 403）。 */
   async runTask(taskId: string, employeeId: string, agentBotId: string): Promise<Record<string, unknown>> {
     const botIds = await this.seatClaimService.listEmployeeBotIds(employeeId);

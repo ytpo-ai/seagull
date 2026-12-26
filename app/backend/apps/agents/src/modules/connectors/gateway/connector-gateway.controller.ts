@@ -101,6 +101,17 @@ export class ConnectorGatewayController {
     return this.connectorGatewayService.getTaskSkills(id);
   }
 
+  /** 预分配任务：把任务分配给员工可见的 bot 并保持当前状态（pending），不进入 in-progress。 */
+  @Post('gateway/tasks/:id/assign')
+  assignTask(@Param('id') id: string, @Body() body: { employeeId?: string; agentBotId?: string }) {
+    const employeeId = String(body?.employeeId || '').trim();
+    const agentBotId = String(body?.agentBotId || '').trim();
+    if (!employeeId || !agentBotId) {
+      throw new BadRequestException('employeeId and agentBotId are required');
+    }
+    return this.connectorGatewayService.assignTask(id, employeeId, agentBotId);
+  }
+
   /** 执行任务：把任务分配给员工可见的 bot 并进入 in-progress。 */
   @Post('gateway/tasks/:id/run')
   runTask(@Param('id') id: string, @Body() body: { employeeId?: string; agentBotId?: string }) {

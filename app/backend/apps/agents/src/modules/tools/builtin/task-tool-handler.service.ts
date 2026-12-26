@@ -4,7 +4,7 @@ import type { WorkItemAudit } from '../../work-queue/contracts/work-item.types';
 
 type WorkItemType = 'task' | 'requirement';
 type TaskTargetStatus = 'in-progress' | 'bot-completed' | 'awaiting-review' | 'cancelled';
-type TaskUpdateMode = 'edit' | 'assign' | 'transition' | 'reprocess';
+type TaskUpdateMode = 'edit' | 'assign' | 'preassign' | 'transition' | 'reprocess';
 
 const TASK_TARGET_STATUSES: readonly TaskTargetStatus[] = [
   'in-progress',
@@ -13,7 +13,7 @@ const TASK_TARGET_STATUSES: readonly TaskTargetStatus[] = [
   'cancelled',
 ];
 
-const TASK_UPDATE_MODES: readonly TaskUpdateMode[] = ['edit', 'assign', 'transition', 'reprocess'];
+const TASK_UPDATE_MODES: readonly TaskUpdateMode[] = ['edit', 'assign', 'preassign', 'transition', 'reprocess'];
 
 /**
  * 任务管理工具处理器（REQ-0173 / REQ-0198）：
@@ -24,6 +24,7 @@ const TASK_UPDATE_MODES: readonly TaskUpdateMode[] = ['edit', 'assign', 'transit
  * - update：按 mode 区分操作类型（REQ-0260）：
  *   - edit（默认 legacy）：元信息编辑 + 可选状态流转
  *   - assign：指派执行 bot 并进入 in-progress（executorId 一等参数，硬约束由 work-queue 兜底）
+ *   - preassign：预分配执行 bot 并保持当前状态（pending），不进入 in-progress（executorId 必填）
  *   - transition：状态流转（in-progress / bot-completed / awaiting-review / cancelled）
  *   - reprocess：打回重做（bot-completed → in-progress，保留原执行 bot）
  */
@@ -108,6 +109,7 @@ export class TaskToolHandler {
    * 更新任务：按 mode 区分操作类型（REQ-0260），缺省兼容旧行为（元信息 + 可选状态流转）。
    * - mode=edit：仅元信息编辑（不接受 status）
    * - mode=assign：executorId 必填，走 work-queue.run（硬约束兜底）
+   * - mode=preassign：executorId 必填，走 work-queue.assign（保持 pending，只写 executorId）
    * - mode=transition：status 必填，走状态流转
    * - mode=reprocess：note 必填，走 work-queue.reprocess（bot-completed → in-progress 保留原 bot）
    */
@@ -146,6 +148,15 @@ export class TaskToolHandler {
       }
       await this.workQueueService.run(taskId, executorId, audit);
       this.logger.log(`[task_update] taskId=${taskId} mode=assign executorId=${executorId} by=${by || '(system)'}`);
+      return this.toSummary(await this.workQueueService.get(taskId));
+    }
+
+    if (mode === 'preassign') {
+      if (!executorId) {
+        throw new Error('task.update mode=preassign requires executorId');
+      }
+      await this.workQueueService.assign(taskId, executorId, by, audit);
+      this.logger.log(`[task_update] taskId=${taskId} mode=preassign executorId=${executorId} by=${by || '(system)'}`);
       return this.toSummary(await this.workQueueService.get(taskId));
     }
 
