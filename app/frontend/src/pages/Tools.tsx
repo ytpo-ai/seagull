@@ -631,7 +631,7 @@ const ToolActionDrawer: React.FC<{
   };
 
   return (
-    <Sheet open onClose={onClose} title={effectiveTool.name} width="max-w-2xl">
+    <Sheet open onClose={onClose} title={effectiveTool.name} size="wide">
       <div className="inline-flex rounded-lg border border-border bg-muted p-1">
         <button
           onClick={() => onTabChange('debug')}

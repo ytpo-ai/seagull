@@ -377,7 +377,7 @@ const AgentDetail: React.FC = () => {
         />
       )}
 
-      <Sheet open={isHandoverOpen} onClose={handleCloseHandover} title="岗位交接" width="max-w-2xl">
+      <Sheet open={isHandoverOpen} onClose={handleCloseHandover} title="岗位交接" size="medium">
         <HandoverTab agentId={agentId} lifecycleStatus={agent?.lifecycleStatus} />
       </Sheet>
 

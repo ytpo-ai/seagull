@@ -9,7 +9,7 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | session-74c1441d-30cf-48d3-91f4-560dc31152be |
-| 状态 | draft |
+| 状态 | in-review |
 | 优先级 | medium |
 | 创建日期 | 2026-12-26 |
 
@@ -32,11 +32,11 @@ seagull 前端（`app/frontend`）目前有 23 处抽屉（Drawer）UI，宽度�
 
 ## 4. 执行步骤
 
-1. [ ] 改造 `Sheet` 组件：新增 `size` 属性，映射三档宽度；移除/收敛 `width` 属性。
-2. [ ] 更新所有 `Sheet` 调用点：把 `width="max-w-*"` 改为 `size="narrow|medium|wide"`（按下方映射表）。
-3. [ ] 迁移 4 个自定义内联抽屉（Memos / MessageCenter / Scheduler / Skills）到 `Sheet`。
-4. [ ] 对齐 2 个 agent-detail 子抽屉（SessionDrawer / DecisionTracebackDrawer）宽度到 2/3。
-5. [ ] 自检 + 类型检查 + 构建通过。
+1. [x] 改造 `Sheet` 组件：新增 `size` 属性，映射三档宽度；移除/收敛 `width` 属性。
+2. [x] 更新所有 `Sheet` 调用点：把 `width="max-w-*"` 改为 `size="narrow|medium|wide"`（按下方映射表）。
+3. [x] 迁移 4 个自定义内联抽屉（Memos / MessageCenter / Scheduler / Skills）到 `Sheet`。
+4. [x] 对齐 2 个 agent-detail 子抽屉（SessionDrawer / DecisionTracebackDrawer）宽度到 2/3。
+5. [x] 自检 + 类型检查 + 构建通过。
 
 ## 5. 文件级实施指导
 
@@ -66,7 +66,7 @@ seagull 前端（`app/frontend`）目前有 23 处抽屉（Drawer）UI，宽度�
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0271 | 抽屉宽度三档统一（Sheet size 预设 + 全部抽屉对齐 + 4 个内联抽屉迁移） | [链接](../requirement/REQ-0271_DRAWER_WIDTH_UNIFICATION.md) | draft |
+| REQ-0271 | 抽屉宽度三档统一（Sheet size 预设 + 全部抽屉对齐 + 4 个内联抽屉迁移） | [链接](../requirement/REQ-0271_DRAWER_WIDTH_UNIFICATION.md) | done |
 
 ## 7. 关键影响点
 

@@ -5,6 +5,7 @@ import { agentService } from '../services/agentService';
 import { memoService } from '../services/memoService';
 import { queryKeys, invalidate } from '../lib/queryKeys';
 import { AgentMemo } from '../types';
+import { Sheet } from '../components/ui/Sheet';
 
 const memoTypeOptions: Array<AgentMemo['memoType']> = ['knowledge', 'standard'];
 const memoKindOptions: Array<NonNullable<AgentMemo['memoKind']>> = [
@@ -295,22 +296,14 @@ const Memos: React.FC = () => {
         )}
       </section>
 
-      {drawerOpen ? (
-        <div className="fixed inset-0 z-50">
-          <button className="absolute inset-0 bg-slate-900/20 backdrop-blur-sm" onClick={() => setDrawerOpen(false)} aria-label="关闭抽屉" />
-          <aside className="absolute right-0 top-0 h-full w-full bg-white shadow-2xl ring-1 ring-slate-200/50 sm:w-[90vw] lg:w-[62vw]">
-            <div className="flex h-full flex-col">
-              <div className="flex items-center justify-between border-b border-slate-200/60 px-6 py-5">
-                <div>
-                  <p className="text-lg font-semibold text-slate-900">备忘录测试模块</p>
-                  <p className="text-xs text-slate-500 mt-1">选择 Agent 对话并持续监测其备忘录更新</p>
-                </div>
-                <button onClick={() => setDrawerOpen(false)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors">
-                  <XMarkIcon className="h-5 w-5" />
-                </button>
-              </div>
-
-              <div className="grid flex-1 grid-cols-1 gap-0 overflow-hidden lg:grid-cols-2">
+      <Sheet
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title="备忘录测试模块"
+        size="wide"
+      >
+        <p className="-mt-1 mb-4 text-xs text-slate-500">选择 Agent 对话并持续监测其备忘录更新</p>
+        <div className="grid grid-cols-1 gap-0 lg:grid-cols-2">
                 <div className="flex h-full flex-col border-r border-slate-200/60 p-4">
                   <div className="mb-4 flex items-center gap-2">
                     <select
@@ -450,11 +443,8 @@ const Memos: React.FC = () => {
                     )}
                   </div>
                 </div>
-              </div>
-            </div>
-          </aside>
         </div>
-      ) : null}
+      </Sheet>
 
       {selectedMemo ? (
         <div className="fixed inset-0 z-50">

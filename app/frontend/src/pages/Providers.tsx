@@ -1140,7 +1140,7 @@ const ProviderEditDrawer: React.FC<{
       open
       onClose={onClose}
       title="编辑渠道"
-      width="max-w-xl"
+      size="medium"
       footer={
         <div className="flex items-center justify-between gap-2">
           <Button variant="danger" onClick={onRequestDelete}>删除</Button>

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from 'react-query';
-import { CheckIcon, ClipboardDocumentIcon, EnvelopeOpenIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { CheckIcon, ClipboardDocumentIcon, EnvelopeOpenIcon } from '@heroicons/react/24/outline';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   messageCenterService,
@@ -14,6 +14,7 @@ import {
 } from '../services/messageCenterService';
 import { agentService } from '../services/agentService';
 import { queryKeys, invalidate } from '../lib/queryKeys';
+import { Sheet } from '../components/ui/Sheet';
 
 function formatTypeLabel(type: MessageType): string {
   if (type === 'engineering_statistics') return '工程统计';
@@ -821,15 +822,16 @@ const MessageCenter: React.FC = () => {
         </div>
       )}
 
-      {rawDrawerMessage ? (
-        <>
-          <div className="fixed inset-0 z-40 bg-black/30" onClick={() => setRawDrawerMessage(null)} />
-          <div className="fixed inset-y-0 right-0 z-50 w-full max-w-2xl border-l border-gray-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
-              <div>
-                <h2 className="text-sm font-semibold text-gray-900">原始消息 JSON</h2>
-                <p className="mt-0.5 text-xs text-gray-500">messageId: {rawDrawerMessage.messageId}</p>
-              </div>
+      <Sheet
+        open={!!rawDrawerMessage}
+        onClose={() => setRawDrawerMessage(null)}
+        title="原始消息 JSON"
+        size="wide"
+      >
+        {rawDrawerMessage ? (
+          <>
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <p className="text-xs text-gray-500">messageId: {rawDrawerMessage.messageId}</p>
               <div className="flex items-center gap-2">
                 {rawCopyNotice ? <span className="text-xs text-emerald-600">{rawCopyNotice}</span> : null}
                 <button
@@ -840,24 +842,14 @@ const MessageCenter: React.FC = () => {
                   <ClipboardDocumentIcon className="h-3.5 w-3.5" />
                   复制
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setRawDrawerMessage(null)}
-                  className="inline-flex items-center rounded border border-gray-300 p-1 text-gray-600 hover:bg-gray-50"
-                  aria-label="关闭"
-                >
-                  <XMarkIcon className="h-4 w-4" />
-                </button>
               </div>
             </div>
-            <div className="h-[calc(100%-57px)] overflow-auto p-4">
-              <pre className="h-full min-h-full overflow-auto rounded border border-gray-200 bg-gray-900 p-3 text-xs leading-relaxed text-gray-100 whitespace-pre-wrap">
-                {formatInnerRawJson(rawDrawerMessage)}
-              </pre>
-            </div>
-          </div>
-        </>
-      ) : null}
+            <pre className="min-h-[calc(100vh-180px)] overflow-auto rounded border border-gray-200 bg-gray-900 p-3 text-xs leading-relaxed text-gray-100 whitespace-pre-wrap">
+              {formatInnerRawJson(rawDrawerMessage)}
+            </pre>
+          </>
+        ) : null}
+      </Sheet>
     </div>
   );
 };

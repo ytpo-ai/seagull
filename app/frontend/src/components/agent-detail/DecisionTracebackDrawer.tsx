@@ -73,7 +73,7 @@ export const DecisionTracebackDrawer: React.FC<DecisionTracebackDrawerProps> = (
   return (
     <div className="fixed inset-0 z-[48]">
       <button className="absolute inset-0 bg-slate-900/25 backdrop-blur-sm" onClick={onClose} aria-label="关闭决策回溯" />
-      <aside className="absolute right-0 top-0 h-full w-full border-l border-slate-200 bg-white shadow-2xl sm:w-[92vw] lg:w-[72vw]">
+      <aside className="absolute right-0 top-0 h-full w-full border-l border-slate-200 bg-white shadow-2xl sm:w-[92vw] lg:w-[66.667vw]">
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
             <div className="min-w-0 flex-1 pr-4">

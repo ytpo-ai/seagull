@@ -10,7 +10,7 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | session-74c1441d-30cf-48d3-91f4-560dc31152be |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-26 |
 | 最后更新 | 2026-12-26 |
 
@@ -28,11 +28,11 @@ seagull 前端抽屉宽度散乱（`max-w-md/lg/xl/2xl/3xl`、`max-w-[50vw]`、`
 
 ### 2.3 验收条件
 
-- [ ] `Sheet` 支持 `size="narrow|medium|wide"`，三档宽度分别 33.333vw / 50vw / 66.667vw。
-- [ ] 所有 `Sheet` 调用点改用 `size`，无 `width` 残留。
-- [ ] 4 个内联抽屉（Memos / MessageCenter / Scheduler / Skills）已迁移到 `Sheet` 且功能（复制 / 编辑 / 触发 / Tab）无回归。
-- [ ] WorkQueue 编辑任务/需求抽屉宽度为 1/2。
-- [ ] `app/frontend` 下类型检查 + 构建（`tsc && vite build`）通过。
+- [x] `Sheet` 支持 `size="narrow|medium|wide"`，三档宽度分别 33.333vw / 50vw / 66.667vw。
+- [x] 所有 `Sheet` 调用点改用 `size`，无 `width` 残留。
+- [x] 4 个内联抽屉（Memos / MessageCenter / Scheduler / Skills）已迁移到 `Sheet` 且功能（复制 / 编辑 / 触发 / Tab）无回归。
+- [x] WorkQueue 编辑任务/需求抽屉宽度为 1/2。
+- [x] `app/frontend` 下类型检查 + 构建（`tsc && vite build`）通过。
 
 ## 3. 技术方案摘要
 
@@ -51,7 +51,7 @@ seagull 前端抽屉宽度散乱（`max-w-md/lg/xl/2xl/3xl`、`max-w-[50vw]`、`
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0271_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0271_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

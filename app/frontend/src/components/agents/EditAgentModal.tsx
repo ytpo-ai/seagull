@@ -355,7 +355,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
       open
       onClose={handleClose}
       title="编辑 Agent"
-      width="max-w-3xl"
+      size="wide"
       footer={
         <div className="flex justify-end gap-3">
           <button
