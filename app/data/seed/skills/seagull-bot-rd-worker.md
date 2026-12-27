@@ -11,7 +11,7 @@ tags:
   - session-recording
 metadata:
   author: opencode
-  version: "0.3.0"
+  version: "0.4.0"
   language: zh-CN
   applies_to:
     - connector
@@ -52,7 +52,7 @@ metadata:
 
 通用规则在分配 `PLAN-<NNNN>` / `REQ-<NNNN>` 时接入本钩子。用 `builtin.work.number.reserve`（`{ kind: 'plan'|'requirement', count?, init?, projectId? }`）：
 
-- 项目专属 bot 按自己绑定项目原子分配、无需传 `projectId`；全局 bot 必须显式传 `projectId`。
+- 必须显式传 `projectId`（部分 bot 项目专属、部分全局，统一显式传最稳）。
 - 每次调用必须带 `init` = 对应 `_INDEX.md` 下一个可用编号（当前 max + 1）——传 `init` 返回 `init`；`init` 大于计数器已用最大值时自动回填（自愈）。
 - 无该工具时回退：从对应 `_INDEX.md` 取下一个编号（通用规则的编号回退路径）。
 
@@ -62,16 +62,19 @@ metadata:
 
 **只建 task，不建 requirement**：work queue 里只创建 `type=task`；不传 `parentId`；`planId` 仅用于追溯。
 
+**建任务前先查项目信息**：调 `builtin.work.project.show({ projectId })` 拿项目基础信息 + `members`（含 `isAdmin` 标记）+ 项目专属 bots；把 `members` 里 `isAdmin: true` 的成员作为「项目负责人」（项目管理员），默认填进 `assignee`。
+
 | 参数 | 说明 |
 |---|---|
 | `type` | `task`（必填，且只建这一种） |
 | `title` | 任务标题（动宾，一句说清做什么） |
 | `description` | 精简描述：目标 / 范围要点 / 验收要点 + 相关 docs 路径（见下） |
 | `projectId` | 当前项目 id（必填，否则任务不可见且会被拒绝） |
+| `assignee` | 负责人（人类员工 ID）。**默认 = 项目负责人**（`project.show` 返回 `members` 中 `isAdmin: true` 的成员；多名管理员取第一个，不唯一则列出让用户确认）。**不要留空**——rock 只会自动派发「负责人 = 当前员工」的任务，留空会停在任务池无人派发。 |
 | `planId` | 对应 plan 编号（可选，用于追溯） |
 | `groupSlug` | 分组标识（同组串行）；plan 工作流建任务填 `planNo` |
 | `priority` / `dueAt` / `tags` | 按需 |
-| `executorId` | 预分配指定执行 bot；不填则进任务池（推荐） |
+| `executorId` | 执行 Bot（可选）。默认不填，交给 rock 自动派发；仅当已明确指定执行 bot 时才填。 |
 | `skills` | 给执行 agent 附加 skill id |
 
 **description 写法（摘要 + 文档索引）**：不复制 plan / requirement 全文，只写目标（一句）+ 范围要点（3~5 条）+ 验收要点（1~3 条）+ 相关文档路径（`docs/plan/...`、`docs/requirement/...`、`docs/feature/...`），篇幅 ~15 行内（≤ 800 字）。
