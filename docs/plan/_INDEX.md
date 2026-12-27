@@ -307,5 +307,6 @@
 | PLAN-0308 | [ROCK_ASSISTANT_MCP_CHANNEL_PLAN.md](./ROCK_ASSISTANT_MCP_CHANNEL_PLAN.md) | 专属助理直连 MCP 工具通道 + 卡片自动化开关 | done |
 | PLAN-0309 | [PROJECT_LIST_REFRESH_BUTTON_PLAN.md](./PROJECT_LIST_REFRESH_BUTTON_PLAN.md) | 项目列表页新增刷新按钮 | approved |
 | PLAN-0310 | [DRAWER_WIDTH_UNIFICATION_PLAN.md](./DRAWER_WIDTH_UNIFICATION_PLAN.md) | 前端抽屉宽度三档统一（Sheet size 预设 + 全部抽屉对齐 + 4 内联抽屉迁移） | in-review |
+| PLAN-0311 | [SWEEP_STALLED_RETRY_CAP_PLAN.md](./SWEEP_STALLED_RETRY_CAP_PLAN.md) | sweepStalled 自动重派上限（重试 1 次后阻塞） | draft |
 
-**合计**： 286 个计划文档。
+**合计**： 287 个计划文档。
