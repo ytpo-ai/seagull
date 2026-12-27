@@ -10,7 +10,7 @@
 | 所属项目 | Rock |
 | Agent Name | dsh |
 | Agent Session | session-ccbf93dd-0e52-4fdd-8b81-e42f4c649b6c |
-| 状态 | draft |
+| 状态 | done |
 | 创建日期 | 2026-12-27 |
 | 最后更新 | 2026-12-27 |
 
@@ -26,13 +26,13 @@
 
 ### 2.3 验收条件
 
-- [ ] `BotDetailDrawer` 不再出现「MCP 部署」「自动派发」两个开关。
-- [ ] 「工作」看板工具栏出现「配置」按钮，点击打开配置抽屉。
-- [ ] 抽屉含 6 项：MCP 部署开关、是否自动派发任务开关、可重复派发次数、每次最多派发任务数、每个 bot 最多可同时执行任务数、任务派发循环间隔时间。
-- [ ] 自动派发开关在 MCP 部署关闭时禁用/受限；关闭 MCP 部署时联动关闭自动派发。
-- [ ] 配置写入 `.rock/assistant.json`，Rock 重启后保留。
-- [ ] 轮询间隔改动后即时生效（重建定时器）；每轮派发任务数不超过「每次最多派发任务数」；单任务重派达到「可重复派发次数」后不再自动派发并记录 `dispatch.skip( reason:'retry-limit' )`；派发 prompt 注入「每 bot 并发上限」并按其过滤候选 bot。
-- [ ] `rock-tasks` 单测、`typecheck`、`verify-client-ui-i18n` 通过。
+- [x] `BotDetailDrawer` 不再出现「MCP 部署」「自动派发」两个开关。
+- [x] 「工作」看板工具栏出现「配置」按钮，点击打开配置抽屉。
+- [x] 抽屉含 6 项：MCP 部署开关、是否自动派发任务开关、可重复派发次数、每次最多派发任务数、每个 bot 最多可同时执行任务数、任务派发循环间隔时间。
+- [x] 自动派发开关在 MCP 部署关闭时禁用/受限；关闭 MCP 部署时联动关闭自动派发。
+- [x] 配置写入 `.rock/assistant.json`，Rock 重启后保留。
+- [x] 轮询间隔改动后即时生效（重建定时器）；每轮派发任务数不超过「每次最多派发任务数」；单任务重派达到「可重复派发次数」后不再自动派发并记录 `dispatch.skip( reason:'retry-limit' )`；派发 prompt 注入「每 bot 并发上限」并按其过滤候选 bot。
+- [x] `rock-tasks` 单测、`typecheck`、`verify-client-ui-i18n` 通过。
 
 ## 3. 技术方案摘要
 
@@ -55,7 +55,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0276_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0276_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
