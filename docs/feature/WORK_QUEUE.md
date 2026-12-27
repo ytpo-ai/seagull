@@ -44,6 +44,7 @@
 | | [REQ-0268 Rock 任务详情抽屉对齐](../requirement/REQ-0268_ROCK_WORK_DETAIL_UI_POLISH.md) | [开发记录](../development/REQ-0268_DEVELOPMENT.md) | — |
 | [ROCK_ASSISTANT_MCP_CHANNEL_PLAN](../plan/ROCK_ASSISTANT_MCP_CHANNEL_PLAN.md) | [REQ-0265 云端 /v1/bots/:agentBotId/mcp 路由](../requirement/REQ-0265_ASSISTANT_DIRECT_MCP_ROUTE.md) | [开发记录](../development/REQ-0265_DEVELOPMENT.md) | — |
 | | [REQ-0266 Rock 专属助理 MCP 接线 + 卡片开关](../requirement/REQ-0266_ROCK_ASSISTANT_MCP_CARD.md) | [开发记录](../development/REQ-0266_DEVELOPMENT.md) | — |
+| [SWEEP_STALLED_RETRY_CAP_PLAN](../plan/SWEEP_STALLED_RETRY_CAP_PLAN.md) | [REQ-0275 sweepStalled 自动重派上限](../requirement/REQ-0275_SWEEP_STALLED_RETRY_CAP.md) | [开发记录](../development/REQ-0275_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 

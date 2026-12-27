@@ -8,9 +8,9 @@
 | 所属 Feature | [WORK_QUEUE](../feature/WORK_QUEUE.md) |
 | 所属 Plan | [SWEEP_STALLED_RETRY_CAP_PLAN](../plan/SWEEP_STALLED_RETRY_CAP_PLAN.md) |
 | 所属项目 | Seagull |
-| Agent Name | dsh |
-| Agent Session | session-eae7fdc5-f1de-4099-a654-30bd5ffb0746 |
-| 状态 | draft |
+| Agent Name | opencode |
+| Agent Session | ses_d4843dc82ffeu07LNMZ4E3r7yx |
+| 状态 | in-review |
 | 创建日期 | 2026-12-27 |
 | 最后更新 | 2026-12-27 |
 
@@ -28,11 +28,11 @@
 
 ### 2.3 验收条件
 
-- [ ] `WorkItem` 新增 `autoRetryCount` 字段，默认 0，旧数据读取按 0 处理。
-- [ ] `sweepStalled()` 对 `autoRetryCount < 1` 的停滞任务：回收为 `pending` + `executorId=null` + `autoRetryCount+1`（history action `stalled-reassign`）。
-- [ ] `sweepStalled()` 对 `autoRetryCount >= 1` 的停滞任务：**不再回收**，改为 `isBlocked=true` + `blockReason`（history action `blocked`，`source=system`）。
-- [ ] 阻塞后的任务不会再进入 Rock 派发/拉会话候选（Rock 已按 `isBlocked !== true` 过滤）。
-- [ ] `work-queue.service.spec.ts` 覆盖「首次停滞重派」与「重试后阻塞」两条路径。
+- [x] `WorkItem` 新增 `autoRetryCount` 字段，默认 0，旧数据读取按 0 处理。
+- [x] `sweepStalled()` 对 `autoRetryCount < 1` 的停滞任务：回收为 `pending` + `executorId=null` + `autoRetryCount+1`（history action `stalled-reassign`）。
+- [x] `sweepStalled()` 对 `autoRetryCount >= 1` 的停滞任务：**不再回收**，改为 `isBlocked=true` + `blockReason`（history action `blocked`，`source=system`）。
+- [x] 阻塞后的任务不会再进入 Rock 派发/拉会话候选（Rock 已按 `isBlocked !== true` 过滤）。
+- [x] `work-queue.service.spec.ts` 覆盖「首次停滞重派」与「重试后阻塞」两条路径。
 
 ## 3. 技术方案摘要
 
@@ -78,7 +78,7 @@ autoRetryCount?: number;
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0275_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0275_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

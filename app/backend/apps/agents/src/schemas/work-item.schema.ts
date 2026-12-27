@@ -129,6 +129,10 @@ export class WorkItem {
   @Prop()
   blockReason?: string;
 
+  /** sweepStalled 已自动重派次数（S2 兜底重试上限，见 REQ-0275）。 */
+  @Prop({ default: 0 })
+  autoRetryCount?: number;
+
   /** done 态的子结果：accepted / rejected（仅在 status=done 时有效）。 */
   @Prop({ enum: ['accepted', 'rejected'] })
   resolution?: WorkItemResolution;
