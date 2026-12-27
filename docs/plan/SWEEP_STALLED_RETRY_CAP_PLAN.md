@@ -7,8 +7,8 @@
 | 内部编号 | PLAN-0311 |
 | 所属 Feature | [WORK_QUEUE](../feature/WORK_QUEUE.md) |
 | 所属项目 | Seagull |
-| Agent Name | dsh |
-| Agent Session | session-eae7fdc5-f1de-4099-a654-30bd5ffb0746 |
+| Agent Name | opencode |
+| Agent Session | ses_d4843dc82ffeu07LNMZ4E3r7yx |
 | 状态 | draft |
 | 优先级 | high |
 | 创建日期 | 2026-12-27 |
@@ -25,10 +25,10 @@
 
 ## 4. 执行步骤
 
-1. [ ] `WorkItem` schema 新增 `autoRetryCount`（默认 0）。
-2. [ ] 改造 `sweepStalled()`：`autoRetryCount < 1` → 回收重派并 +1；`autoRetryCount >= 1` → 标记阻塞。
-3. [ ] 更新 `sweepStalled` 单测（首次停滞重派 + 重试后阻塞）。
-4. [ ] 更新 `docs/plan/_INDEX.md`、`docs/requirement/_INDEX.md` 与 dailylog。
+1. [x] `WorkItem` schema 新增 `autoRetryCount`（默认 0）。
+2. [x] 改造 `sweepStalled()`：`autoRetryCount < 1` → 回收重派并 +1；`autoRetryCount >= 1` → 标记阻塞。
+3. [x] 更新 `sweepStalled` 单测（首次停滞重派 + 重试后阻塞）。
+4. [x] 更新 `docs/plan/_INDEX.md`、`docs/requirement/_INDEX.md` 与 dailylog。
 
 ## 5. 文件级实施指导
 
@@ -42,7 +42,7 @@
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0275 | sweepStalled 自动重派上限（重试 1 次后阻塞） | [链接](../requirement/REQ-0275_SWEEP_STALLED_RETRY_CAP.md) | draft |
+| REQ-0275 | sweepStalled 自动重派上限（重试 1 次后阻塞） | [链接](../requirement/REQ-0275_SWEEP_STALLED_RETRY_CAP.md) | in-review |
 
 ## 7. 关键影响点
 

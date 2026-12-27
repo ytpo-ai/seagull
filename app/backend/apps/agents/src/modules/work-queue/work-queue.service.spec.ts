@@ -586,7 +586,40 @@ describe('WorkQueueService', () => {
     const n = await service.sweepStalled();
     expect(n).toBe(1);
     expect(reassignCalled).toBe(true);
+    expect(capturedUpdate.$set.status).toBe('pending');
+    expect(capturedUpdate.$set.executorId).toBeNull();
+    expect(capturedUpdate.$set.autoRetryCount).toBe(1);
+    expect(capturedUpdate.$push.history.action).toBe('stalled-reassign');
     expect(capturedUpdate.$push.history.status).toBe('pending');
+  });
+
+  it('sweepStalled 已重派过的停滞条目不再重派，标记阻塞等人工（REQ-0275）', async () => {
+    const stalled = item({ status: 'in-progress', executorId: 'engineer-1', autoRetryCount: 1 });
+    let capturedUpdate: any = null;
+    const model: any = {
+      create: async (doc: any) => doc,
+      findOne: () => ({ exec: async () => null }),
+      find: () => ({ exec: async () => [stalled] }),
+      countDocuments: () => ({ exec: async () => 0 }),
+      findOneAndUpdate: (_q: any, update: any) => ({
+        exec: async () => {
+          capturedUpdate = update;
+          return stalled;
+        },
+      }),
+      updateOne: () => ({ exec: async () => undefined }),
+    };
+    const service = createWorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any, mockInternalApiClient());
+    const n = await service.sweepStalled();
+    expect(n).toBe(0);
+    expect(capturedUpdate.$set.isBlocked).toBe(true);
+    expect(capturedUpdate.$set.blockReason).toBeTruthy();
+    expect(capturedUpdate.$set.status).toBeUndefined();
+    expect(capturedUpdate.$set.executorId).toBeUndefined();
+    expect(capturedUpdate.$push.history.action).toBe('blocked');
+    expect(capturedUpdate.$push.history.source).toBe('system');
+    expect(capturedUpdate.$push.history.actorType).toBe('system');
+    expect(capturedUpdate.$push.history.status).toBe('in-progress');
   });
 
   it('listClaimable 按职级过滤可领条目', async () => {

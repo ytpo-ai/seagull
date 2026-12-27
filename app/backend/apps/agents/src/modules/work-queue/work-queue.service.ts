@@ -34,6 +34,9 @@ import {
   WorkItemAudit,
 } from './contracts/work-item.types';
 
+/** sweepStalled 自动重派上限（REQ-0275）：重试 1 次后仍停滞则阻塞等人工。 */
+const MAX_STALL_RETRIES = 1;
+
 /**
  * 工作队列领域服务（WORK_QUEUE.MD）：一个队列、两种条目（requirement/task），
  * 领取(pull)为主 + 强制指派兜底 + 停滞超时重派；完成 = 验收人接受（D-028）。
@@ -474,8 +477,10 @@ export class WorkQueueService {
   }
 
   /**
-   * 停滞超时自动重派（S2）：扫描 in-progress 且 updatedAt 超 TTL 的条目，
-   * 回收执行者 → 重新 pending。返回重派条数。
+   * 停滞超时自动重派（S2）：扫描 in-progress 且 updatedAt 超 TTL 的条目。
+   * 首次停滞（autoRetryCount < MAX_STALL_RETRIES）→ 回收执行者重新 pending 并计数 +1；
+   * 重试后仍停滞（autoRetryCount >= MAX_STALL_RETRIES）→ 标记阻塞等人工，不再自动重派。
+   * 返回本次重派条数（阻塞为副作用）。
    */
   async sweepStalled(ttlMs = 30 * 60 * 1000): Promise<number> {
     const cutoff = new Date(Date.now() - ttlMs);
@@ -486,27 +491,57 @@ export class WorkQueueService {
     let reassigned = 0;
     for (const item of stalled) {
       const now = new Date().toISOString();
-      const result = await this.workItemModel
-        .findOneAndUpdate(
-          { id: item.id, status: item.status, updatedAt: { $lt: cutoff } },
-          {
-            $set: { status: 'pending' as WorkItemStatus, executorId: null },
-            $push: {
-              history: {
-                action: 'stalled-reassign' as WorkItemAction,
-                at: now,
-                source: 'system' as const,
-                actorType: 'system' as const,
-                actorId: '',
-                note: '',
+      const retried = Number(item.autoRetryCount ?? 0);
+      if (retried < MAX_STALL_RETRIES) {
+        const result = await this.workItemModel
+          .findOneAndUpdate(
+            { id: item.id, status: item.status, updatedAt: { $lt: cutoff } },
+            {
+              $set: {
                 status: 'pending' as WorkItemStatus,
+                executorId: null,
+                autoRetryCount: retried + 1,
+              },
+              $push: {
+                history: {
+                  action: 'stalled-reassign' as WorkItemAction,
+                  at: now,
+                  source: 'system' as const,
+                  actorType: 'system' as const,
+                  actorId: '',
+                  note: '',
+                  status: 'pending' as WorkItemStatus,
+                },
               },
             },
-          },
-          { new: true },
-        )
-        .exec();
-      if (result) reassigned += 1;
+            { new: true },
+          )
+          .exec();
+        if (result) reassigned += 1;
+      } else {
+        const blockReason = `自动重派 ${MAX_STALL_RETRIES} 次后仍停滞，已阻塞等人工处理`;
+        await this.workItemModel
+          .findOneAndUpdate(
+            { id: item.id, status: item.status, updatedAt: { $lt: cutoff } },
+            {
+              $set: { isBlocked: true, blockReason },
+              $push: {
+                history: {
+                  action: 'blocked' as WorkItemAction,
+                  at: now,
+                  source: 'system' as const,
+                  actorType: 'system' as const,
+                  actorId: '',
+                  note: blockReason,
+                  reason: blockReason,
+                  status: item.status,
+                },
+              },
+            },
+            { new: true },
+          )
+          .exec();
+      }
     }
     return reassigned;
   }
