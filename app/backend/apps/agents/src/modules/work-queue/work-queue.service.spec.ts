@@ -699,6 +699,30 @@ describe('WorkQueueService', () => {
     expect(captured.source).toBe('work-queue');
   });
 
+  it('assign（REQ-0272 预分配）：保持 pending、写 executorId，history action=assigned', async () => {
+    let capturedUpdate: any = null;
+    const target = item({ type: 'task', status: 'pending', executorId: 'bot-1', title: '实现登录' });
+    const service = buildService({
+      findOneResult: item({ type: 'task', status: 'pending', title: '实现登录' }),
+      findOneAndUpdateResult: target,
+      onUpdate: (update) => {
+        capturedUpdate = update;
+      },
+    });
+    const assigned = await service.assign('item-1', 'bot-1', 'assistant-1', {
+      source: 'bot-mcp',
+      actorType: 'bot',
+      actorId: 'assistant-1',
+    });
+    expect(assigned.status).toBe('pending');
+    expect(assigned.executorId).toBe('bot-1');
+    expect(capturedUpdate.$set.status).toBe('pending');
+    expect(capturedUpdate.$set.executorId).toBe('bot-1');
+    expect(capturedUpdate.$push.history.action).toBe('assigned');
+    expect(capturedUpdate.$push.history.status).toBe('pending');
+    expect(capturedUpdate.$push.history.source).toBe('bot-mcp');
+  });
+
   it('assign：需求指派不触发 inner-message（无执行 Bot）', async () => {
     let created = false;
     const target = item({ type: 'requirement', status: 'pending' });

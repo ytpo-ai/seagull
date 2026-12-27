@@ -49,3 +49,26 @@ describe('ConnectorGatewayController.toolStatus', () => {
     expect(reportToolStatus).toHaveBeenCalledWith('client-1', 'emp-a', []);
   });
 });
+
+describe('ConnectorGatewayController.assignTask', () => {
+  function buildController(assignTask = jest.fn(async () => ({ id: 'w1', status: 'pending', executorId: 'bot-1' }))) {
+    const connectorGatewayService: any = { assignTask };
+    const connectorClientService: any = {};
+    const controller = new ConnectorGatewayController(connectorGatewayService, connectorClientService);
+    return { controller, assignTask };
+  }
+
+  it('转交 gateway service 预分配任务（保持 pending，写 executorId）', async () => {
+    const { controller, assignTask } = buildController();
+    const result = await controller.assignTask('w1', { employeeId: 'emp-a', agentBotId: 'bot-1' });
+    expect(assignTask).toHaveBeenCalledWith('w1', 'emp-a', 'bot-1');
+    expect(result).toEqual({ id: 'w1', status: 'pending', executorId: 'bot-1' });
+  });
+
+  it('缺少 employeeId 或 agentBotId 时返回 400', async () => {
+    const { controller, assignTask } = buildController();
+    expect(() => controller.assignTask('w1', { employeeId: 'emp-a' })).toThrow('employeeId and agentBotId are required');
+    expect(() => controller.assignTask('w1', { agentBotId: 'bot-1' })).toThrow('employeeId and agentBotId are required');
+    expect(assignTask).not.toHaveBeenCalled();
+  });
+});

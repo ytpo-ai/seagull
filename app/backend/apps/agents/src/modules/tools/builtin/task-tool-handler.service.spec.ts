@@ -18,6 +18,7 @@ describe('TaskToolHandler.update', () => {
       }),
       update: jest.fn().mockResolvedValue({ id: 'task-1' }),
       run: jest.fn().mockResolvedValue({ id: 'task-1' }),
+      assign: jest.fn().mockResolvedValue({ id: 'task-1' }),
       markBotCompleted: jest.fn().mockResolvedValue({ id: 'task-1' }),
       submit: jest.fn().mockResolvedValue({ id: 'task-1' }),
       cancel: jest.fn().mockResolvedValue({ id: 'task-1' }),
@@ -155,6 +156,24 @@ describe('TaskToolHandler.update', () => {
       actorType: 'bot',
       actorId: 'assistant-1',
     });
+    expect(workQueueService.update).not.toHaveBeenCalled();
+  });
+
+  it('mode=preassign 需要 executorId，并委托 assign 预分配（保持 pending，不调用 run）', async () => {
+    const { handler, workQueueService } = createHandler();
+
+    await expect(handler.update({ taskId: 'task-1', mode: 'preassign' }, 'assistant-1')).rejects.toThrow(
+      'task.update mode=preassign requires executorId',
+    );
+    expect(workQueueService.assign).not.toHaveBeenCalled();
+
+    await handler.update({ taskId: 'task-1', mode: 'preassign', executorId: 'bot-2' }, 'assistant-1');
+    expect(workQueueService.assign).toHaveBeenCalledWith('task-1', 'bot-2', 'assistant-1', {
+      source: 'bot-mcp',
+      actorType: 'bot',
+      actorId: 'assistant-1',
+    });
+    expect(workQueueService.run).not.toHaveBeenCalled();
     expect(workQueueService.update).not.toHaveBeenCalled();
   });
 
