@@ -66,7 +66,7 @@ metadata:
 |---|---|
 | `type` | `task`（必填，且只建这一种） |
 | `title` | 任务标题（动宾，一句说清做什么） |
-| `description` | 精简描述：目标 / 范围要点 / 验收要点 + 相关 docs 路径（见下） |
+| `description` | 精简描述：一句话目标 + 相关 docs 路径（见下；不写范围/验收要点，需求文档里已有） |
 | `projectId` | 当前项目 id（必填，否则任务不可见且会被拒绝） |
 | `planId` | 对应 plan 编号（可选，用于追溯） |
 | `groupSlug` | 分组标识（同组串行）；plan 工作流建任务填 `planNo` |
@@ -74,7 +74,7 @@ metadata:
 | `executorId` | 预分配指定执行 bot；不填则进任务池（推荐） |
 | `skills` | 给执行 agent 附加 skill id |
 
-**description 写法（摘要 + 文档索引）**：不复制 plan / requirement 全文，只写目标（一句）+ 范围要点（3~5 条）+ 验收要点（1~3 条）+ 相关文档路径（`docs/plan/...`、`docs/requirement/...`、`docs/feature/...`），篇幅 ~15 行内（≤ 800 字）。
+**description 写法（目标 + 文档索引）**：不复制 plan / requirement 全文，只写**目标（一句）+ 相关文档路径**（`docs/plan/...`、`docs/requirement/...`、`docs/feature/...`）；**不写「范围要点 / 验收要点」段落**（范围与验收标准在 requirement 文档里已有），篇幅 ~6 行内。
 
 建完 task 后由 seagull 自动派发：任务进入 work queue → rock 拉取 → 执行 agent 实现。
 
