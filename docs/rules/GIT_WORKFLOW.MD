@@ -238,9 +238,14 @@ Review Session (主工作目录, development 分支)
   │  通过 → merge plan 分支 → development（一次带入文档 + 代码）+ 清理 worktree
   │  不通过 → 回到 develop session 修复
   ▼
-收尾
-  │  更新 requirement 状态 → done；_INDEX.md 状态 → done
+收尾（development 完成后）
+  │  更新 requirement 状态 → in-review；_INDEX.md 状态 → in-review（开发完成，待验收）
   │  更新 feature 追溯表
+  ▼
+验收（研发项目负责人核验）
+  │  对照 plan 核验开发内容（读文档 + 代码，不读工具轨迹）
+  │  通过 → requirement 状态 → done；plan 下全 done → plan 状态 → in-review
+  │  打回 → requirement 保持 in-review；任务 reprocess 回 in-progress
 ```
 
 ### 5.2 Worktree 使用时机

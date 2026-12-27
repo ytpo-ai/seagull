@@ -49,9 +49,10 @@ seagull 任务由 rock 分发 agent 执行，`plan → requirement → developme
 
 **结束后**：
 13. 测试验收（见 `TECH_STACK.md`）
-14. 更新 feature 追溯表与 requirement 状态（`_INDEX.md` 状态 → done）
-15. 维护 dailylog（development 环节执行后）
-16. 统一 commit（代码 + development + dailylog 文档一次提交）+ 分支收尾（见 `GIT_WORKFLOW.MD` §3）
+14. development 完成后，更新 feature 追溯表与 requirement 状态（`_INDEX.md` 状态 → `in-review`，待验收）
+15. 验收（由「研发项目负责人」对照 plan 核验开发内容）：通过 → requirement `_INDEX.md` 状态 → `done`（plan 下所有 requirement 都 `done` 时 plan → `in-review`）；打回 → 任务 reprocess 回 in-progress，requirement 保持 `in-review`
+16. 维护 dailylog（development 环节执行后）
+17. 统一 commit（代码 + development + dailylog 文档一次提交）+ 分支收尾（见 `GIT_WORKFLOW.MD` §3）
 
 ## 3. Plan 输出要求
 

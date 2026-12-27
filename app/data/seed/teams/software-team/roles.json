@@ -175,10 +175,12 @@
       "builtin.agent.bot.list"
     ],
     "skills": [
-      "seagull-bot-rd-worker"
+      "seagull-bot-rd-worker",
+      "rock-task-verify"
     ],
     "defaultActiveSkillIds": [
-      "seagull-bot-rd-worker"
+      "seagull-bot-rd-worker",
+      "rock-task-verify"
     ],
     "permissions": [],
     "exposed": true,

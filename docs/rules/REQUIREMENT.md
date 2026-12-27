@@ -124,9 +124,12 @@ REQ-0024_ROCK_LOCAL_LOOP.md
 | `done` | 已验收交付 |
 | `blocked` | 被阻塞，需说明原因 |
 
+> 状态流转（REQ-0273 起）：`draft → in-progress → in-review → done`。development 完成后置 `in-review`（不再直接 `done`）；由「研发项目负责人」验收通过后置 `done`；plan 下所有 requirement 都 `done` 时 plan 置 `in-review`。
+
 ## 8. 约束执行检查点
 
 - [ ] 新建 requirement 时，是否已在对应 feature 文档的追溯表中登记？
 - [ ] 新建 requirement 时，是否已在对应 plan 文档中关联？
-- [ ] development 完成后，是否已更新 requirement 状态？
+- [ ] development 完成后，是否已把 requirement 状态置为 `in-review`（不是 `done`）？
+- [ ] 验收（研发项目负责人）通过后，是否已把 requirement 状态置为 `done`、plan 下全 done 时置 plan `in-review`？
 - [ ] fix 完成后，是否已在 requirement 的 fix 列表中追加？
