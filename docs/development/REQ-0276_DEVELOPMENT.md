@@ -10,7 +10,7 @@
 | 所属 Plan | [ROCK_WORKFLOW_CONFIG_DRAWER_PLAN](../plan/ROCK_WORKFLOW_CONFIG_DRAWER_PLAN.md)（PLAN-0312） |
 | 所属项目 | Rock |
 | Agent Name | opencode |
-| Agent Session | ses_d475e849effeEBVArc0C2hhR1L |
+| Agent Session | ses_d47628e42ffeIvLJPV7mfVu99I |
 | 开发日期 | 2026-12-28 |
 | 状态 | 已完成 |
 
@@ -50,10 +50,10 @@
 
 ## 4. 验证结果
 
-- [x] 单元测试通过（`orchestration.spec.ts` / `rock-tasks.spec.ts` / `dispatch.spec.ts` / `rock-bot-manager` 相关 spec 共 74 用例通过）
-- [x] Lint / TypeCheck 通过（`pnpm run typecheck` 5 gate 全通过）
+- [x] 单元测试通过（`rock-tasks` / `rock-bot-manager` 相关 spec 共 21 个文件、181 用例通过，含新增 `workflow-config-drawer.client.spec.tsx`）
+- [x] Lint / TypeCheck 通过（`pnpm run typecheck` 5 gate 全通过；`pnpm run build:check` 2 gate 全通过）
 - [x] 功能验证通过（`pnpm run verify-client-ui-i18n` 通过，1395 个 Client UI 源文件）
-- 验证说明：Rock worktree 执行上述命令，分支 `PLAN-0312/feat/rock-workflow-config-drawer` commit `b508d1d3d4`。
+- 验证说明：Rock worktree 执行上述命令，分支 `PLAN-0312/feat/rock-workflow-config-drawer` commit `8dd5929870`。
 
 ## 5. 踩坑记录
 
