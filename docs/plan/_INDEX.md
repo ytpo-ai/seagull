@@ -306,5 +306,6 @@
 | PLAN-0307 | [WORK_DETAIL_PAGE_OPTIMIZATION_PLAN.md](./WORK_DETAIL_PAGE_OPTIMIZATION_PLAN.md) | 工作详情页展示优化（双 tab + 抽屉 1/2 + 状态跟踪 + 会话关联） | approved |
 | PLAN-0308 | [ROCK_ASSISTANT_MCP_CHANNEL_PLAN.md](./ROCK_ASSISTANT_MCP_CHANNEL_PLAN.md) | 专属助理直连 MCP 工具通道 + 卡片自动化开关 | done |
 | PLAN-0309 | [PROJECT_LIST_REFRESH_BUTTON_PLAN.md](./PROJECT_LIST_REFRESH_BUTTON_PLAN.md) | 项目列表页新增刷新按钮 | approved |
+| PLAN-0312 | [ROCK_WORKFLOW_CONFIG_DRAWER_PLAN.md](./ROCK_WORKFLOW_CONFIG_DRAWER_PLAN.md) | Rock 工作流程配置抽屉（迁移 MCP/自动派发开关 + 新增派发参数 + 编排接线） | draft |
 
-**合计**： 285 个计划文档。
+**合计**： 286 个计划文档。
