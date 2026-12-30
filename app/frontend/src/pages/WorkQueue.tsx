@@ -1,198 +1,37 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from 'react-query';
 import { queryKeys, invalidate } from '../lib/queryKeys';
 import { ChevronDownIcon, ChevronRightIcon, EllipsisHorizontalIcon } from '@heroicons/react/24/outline';
-import { Badge, Button, ConfirmDialog, Input, MarkdownEditor, MarkdownPreview, Select, Sheet, Textarea } from '../components/ui';
+import { Badge, Button, ConfirmDialog, Input, MarkdownEditor, Select, Sheet, Textarea } from '../components/ui';
 import {
   workQueueService,
   WorkItem,
-  WorkItemHistoryEntry,
   WorkItemStatus,
-  WorkItemType,
-  TaskSession,
 } from '../services/workQueueService';
 import projectService from '../services/projectService';
 import { employeeService, EmployeeType } from '../services/employeeService';
 import { connectorService, type VisibleBotInfo } from '../services/connectorService';
-import { agentService } from '../services/agentService';
 import { skillService } from '../services/skillService';
 import type { Project } from '../types';
 import type { Employee } from '../services/employeeService';
 import type { Skill } from '../types';
-
-const STATUS_LABELS: Record<WorkItemStatus, string> = {
-  pending: '待处理',
-  'in-progress': '执行中',
-  'bot-completed': 'Bot完成',
-  'awaiting-review': '待验收',
-  done: '已完成',
-  cancelled: '已取消',
-};
-
-const RESOLUTION_LABELS: Record<'accepted' | 'rejected', string> = {
-  accepted: '已验收',
-  rejected: '已驳回',
-};
-
-const TYPE_LABELS: Record<WorkItemType, string> = {
-  requirement: '需求',
-  task: '任务',
-};
-
-const ACTION_LABELS: Record<string, string> = {
-  created: '创建',
-  claimed: '领取',
-  assigned: '指派',
-  handoff: '交接',
-  submitted: '提交验收',
-  'bot-completed': 'Bot 完成',
-  accepted: '验收通过',
-  rejected: '驳回',
-  continued: '继续',
-  blocked: '阻塞',
-  unblocked: '解除阻塞',
-  cancelled: '取消',
-  'stalled-reassign': '停滞重派',
-};
-
-const PRIORITY_LABELS: Record<string, string> = {
-  low: '低',
-  medium: '中',
-  high: '高',
-};
-
-/**
- * 老数据兼容：history 缺少 status 时，按明确 action 推断操作后状态（REQ-0263）。
- * assigned / handoff / blocked / unblocked 等不改变进度状态的动作无法仅凭 action 推断，返回 null。
- */
-function historyStatusOf(h: WorkItemHistoryEntry): WorkItemStatus | null {
-  if (h.status) return h.status;
-  switch (h.action) {
-    case 'created':
-    case 'stalled-reassign':
-      return 'pending';
-    case 'claimed':
-    case 'continued':
-      return 'in-progress';
-    case 'submitted':
-      return 'awaiting-review';
-    case 'bot-completed':
-      return 'bot-completed';
-    case 'accepted':
-    case 'rejected':
-      return 'done';
-    case 'cancelled':
-      return 'cancelled';
-    default:
-      return null;
-  }
-}
-
-type StatusBadgeVariant = 'neutral' | 'info' | 'success' | 'warning' | 'error' | 'violet' | 'muted';
-function statusVariant(status: WorkItemStatus): StatusBadgeVariant {
-  switch (status) {
-    case 'done':
-      return 'success';
-    case 'awaiting-review':
-      return 'violet';
-    case 'bot-completed':
-      return 'warning';
-    case 'in-progress':
-      return 'info';
-    case 'cancelled':
-      return 'muted';
-    default:
-      return 'neutral';
-  }
-}
-
-function priorityVariant(priority?: string): StatusBadgeVariant {
-  switch (priority) {
-    case 'high':
-      return 'error';
-    case 'medium':
-      return 'warning';
-    case 'low':
-      return 'neutral';
-    default:
-      return 'neutral';
-  }
-}
-
-/** 截止时间距今 < 1 小时 → 红色警示（红边框 + 红半透明背景） */
-function isDueSoon(dueAt?: string): boolean {
-  if (!dueAt) return false;
-  const due = Date.parse(dueAt);
-  if (Number.isNaN(due)) return false;
-  return due - Date.now() < 60 * 60 * 1000;
-}
-
-/** 已过期（截止时间 < 现在） */
-function isOverdue(dueAt?: string): boolean {
-  if (!dueAt) return false;
-  const due = Date.parse(dueAt);
-  if (Number.isNaN(due)) return false;
-  return due - Date.now() < 0;
-}
-
-function pad2(n: number): string {
-  return String(n).padStart(2, '0');
-}
-
-/** 本地可读时间 YYYY-MM-DD HH:mm（精确到分钟） */
-function formatDateTime(iso?: string): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-}
-
-/** 截止倒计时：剩余 / 已过期 的相对时长。 */
-function formatDueCountdown(dueAt?: string): string {
-  if (!dueAt) return '';
-  const due = Date.parse(dueAt);
-  if (Number.isNaN(due)) return '';
-  const diff = due - Date.now();
-  const abs = Math.abs(diff);
-  const totalMin = Math.floor(abs / 60000);
-  const days = Math.floor(totalMin / (60 * 24));
-  const hours = Math.floor((totalMin % (60 * 24)) / 60);
-  const mins = totalMin % 60;
-  const parts: string[] = [];
-  if (days > 0) parts.push(`${days}d`);
-  if (hours > 0 || days > 0) parts.push(`${hours}h`);
-  parts.push(`${mins}m`);
-  return diff < 0 ? `已过期 ${parts.join(' ')}` : `剩余 ${parts.join(' ')}`;
-}
-
-/** ISO → datetime-local 本地值 YYYY-MM-DDTHH:mm */
-function toDatetimeLocal(iso?: string): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-}
-
-/** datetime-local 值 → ISO 字符串 */
-function datetimeLocalToISO(value: string): string {
-  if (!value) return '';
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? '' : d.toISOString();
-}
-
-function currentUserId(): string {
-  try {
-    const raw = localStorage.getItem('current_user');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return String(parsed?.id || parsed?.name || 'me');
-    }
-  } catch {
-    /* ignore */
-  }
-  return 'me';
-}
+import {
+  STATUS_LABELS,
+  PRIORITY_LABELS,
+  statusBadgeVariant,
+  statusText,
+  isEditableStatus,
+  priorityVariant,
+  isDueSoon,
+  isOverdue,
+  formatDateTime,
+  formatDueCountdown,
+  toDatetimeLocal,
+  datetimeLocalToISO,
+  currentUserId,
+} from '../lib/work-queue-display';
+import { useWorkItemNameMaps } from '../hooks/use-work-item-name-maps';
 
 // ==================== 看板 ====================
 
@@ -219,12 +58,11 @@ const BoardCard: React.FC<{
   nameOfSkill: (id?: string | null) => string;
   onDetail: () => void;
   onEdit: () => void;
-  onDelete: () => void;
+  onArchive: () => void;
   onReview: () => void;
   onBlock: () => void;
-  onBreakdown: () => void;
   onAction: (fn: () => Promise<unknown>) => void;
-}> = ({ item, nameOf, nameOfBot, nameOfProject, nameOfSkill, onDetail, onEdit, onDelete, onReview, onBlock, onBreakdown, onAction }) => {
+}> = ({ item, nameOf, nameOfBot, nameOfProject, nameOfSkill, onDetail, onEdit, onArchive, onReview, onBlock, onAction }) => {
   const me = currentUserId();
   const isAssignee = !!item.assignee && item.assignee === me;
   const isExecutor = !!item.executorId && item.executorId === me;
@@ -233,22 +71,18 @@ const BoardCard: React.FC<{
   const skills = item.skills || [];
 
   const moreItems: Array<{ label: string; danger?: boolean; onClick: () => void }> = [];
-  if (item.type === 'requirement' && item.status !== 'done' && item.status !== 'cancelled') {
-    moreItems.push({ label: '拆解', onClick: onBreakdown });
-  }
   if (!item.isBlocked && item.status !== 'done' && item.status !== 'cancelled') {
     moreItems.push({ label: '阻塞', onClick: onBlock });
   }
   if (item.status !== 'done' && item.status !== 'cancelled') {
-    moreItems.push({ label: '删除', danger: true, onClick: onDelete });
+    moreItems.push({ label: '归档', danger: true, onClick: onArchive });
   }
 
   return (
     <div className={`rounded-lg border p-3 ${danger ? 'border-destructive bg-destructive/10' : 'border-border bg-card'}`}>
-      {/* header：工作分类 + 优先级 + 过期倒计时 */}
+      {/* header：任务编号 + 优先级 + 当前状态 + 过期倒计时 */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <Badge variant="neutral">{TYPE_LABELS[item.type]}</Badge>
           {item.number && (
             <span className="font-mono text-xs text-muted-foreground" title="任务编号">
               {item.number}
@@ -258,10 +92,8 @@ const BoardCard: React.FC<{
             <Badge variant={priorityVariant(item.priority)}>{PRIORITY_LABELS[item.priority] || item.priority}</Badge>
           )}
           {item.isBlocked && <Badge variant="error">阻塞</Badge>}
-          {item.status === 'done' && item.resolution && (
-            <Badge variant={item.resolution === 'accepted' ? 'success' : 'error'}>
-              {RESOLUTION_LABELS[item.resolution]}
-            </Badge>
+          {item.status === 'done' && (
+            <Badge variant={statusBadgeVariant(item)}>{statusText(item)}</Badge>
           )}
         </div>
         {item.dueAt && (
@@ -325,7 +157,7 @@ const BoardCard: React.FC<{
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-2">
         <span className="text-[11px] text-muted-foreground">{formatDateTime(item.createdAt)}</span>
         <div className="flex items-center gap-1.5 shrink-0">
-          {item.status !== 'cancelled' && (
+          {isEditableStatus(item.status) && (
             <Button variant="secondary" size="sm" onClick={onEdit}>
               编辑
             </Button>
@@ -364,24 +196,22 @@ const BoardColumn: React.FC<{
   column: BoardColumnDef;
   search: string;
   projectId?: string;
-  type?: WorkItemType;
   nameOf: (id?: string | null) => string;
   nameOfBot: (id?: string | null) => string;
   nameOfProject: (id?: string | null) => string;
   nameOfSkill: (id?: string | null) => string;
   onDetail: (item: WorkItem) => void;
   onEdit: (item: WorkItem) => void;
-  onDelete: (item: WorkItem) => void;
+  onArchive: (item: WorkItem) => void;
   onReview: (item: WorkItem) => void;
   onBlock: (item: WorkItem) => void;
-  onBreakdown: (item: WorkItem) => void;
   onAction: (fn: () => Promise<unknown>) => void;
-}> = ({ column, search, projectId, type, nameOf, nameOfBot, nameOfProject, nameOfSkill, onDetail, onEdit, onDelete, onReview, onBlock, onBreakdown, onAction }) => {
+}> = ({ column, search, projectId, nameOf, nameOfBot, nameOfProject, nameOfSkill, onDetail, onEdit, onArchive, onReview, onBlock, onAction }) => {
   const [pageSize, setPageSize] = useState(20);
   const [collapseOverride, setCollapseOverride] = useState<boolean | null>(null);
   const query = useQuery(
-    queryKeys.workQueue.board([column.key, search, projectId, type, pageSize]),
-    () => workQueueService.list({ ...column.filter(), projectId: projectId || undefined, type: type || undefined, search: search || undefined, page: 1, pageSize }),
+    queryKeys.workQueue.board([column.key, search, projectId, 'task', pageSize]),
+    () => workQueueService.list({ ...column.filter(), projectId: projectId || undefined, type: 'task', search: search || undefined, page: 1, pageSize }),
     { keepPreviousData: true },
   );
   const items = query.data?.items || [];
@@ -425,10 +255,9 @@ const BoardColumn: React.FC<{
                   nameOfSkill={nameOfSkill}
                   onDetail={() => onDetail(item)}
                   onEdit={() => onEdit(item)}
-                  onDelete={() => onDelete(item)}
+                  onArchive={() => onArchive(item)}
                   onReview={() => onReview(item)}
                   onBlock={() => onBlock(item)}
-                  onBreakdown={() => onBreakdown(item)}
                   onAction={onAction}
                 />
               ))
@@ -450,8 +279,9 @@ const BoardColumn: React.FC<{
 };
 
 const WorkQueue: React.FC = () => {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [typeFilter, setTypeFilter] = useState<WorkItemType | ''>('');
+  const { nameOf, nameOfBot, nameOfProject, nameOfSkill, projects } = useWorkItemNameMaps();
   const [statusFilter, setStatusFilter] = useState<WorkItemStatus | ''>('');
   const [projectFilter, setProjectFilter] = useState('');
   const [search, setSearch] = useState('');
@@ -463,21 +293,18 @@ const WorkQueue: React.FC = () => {
   const [page, setPage] = useState(1);
   const [pageSize] = useState(20);
   const [showCreate, setShowCreate] = useState(false);
-  const [createParentId, setCreateParentId] = useState<string | null>(null);
-  const [createParentProjectId, setCreateParentProjectId] = useState('');
   const [error, setError] = useState('');
-  const [detailItem, setDetailItem] = useState<WorkItem | null>(null);
   const [editItem, setEditItem] = useState<WorkItem | null>(null);
   const [reviewItem, setReviewItem] = useState<WorkItem | null>(null);
   const [reasonAction, setReasonAction] = useState<{ item: WorkItem } | null>(null);
-  const [deleteItem, setDeleteItem] = useState<WorkItem | null>(null);
-  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [archiveItem, setArchiveItem] = useState<WorkItem | null>(null);
+  const [archiveLoading, setArchiveLoading] = useState(false);
 
   const listQuery = useQuery(
-    queryKeys.workQueue.list({ typeFilter, statusFilter, projectFilter, search, sortBy, sortDir, page, pageSize }),
+    queryKeys.workQueue.list({ type: 'task', statusFilter, projectFilter, search, sortBy, sortDir, page, pageSize }),
     () =>
       workQueueService.list({
-        type: typeFilter || undefined,
+        type: 'task',
         status: statusFilter || undefined,
         projectId: projectFilter || undefined,
         search: search || undefined,
@@ -495,66 +322,7 @@ const WorkQueue: React.FC = () => {
   // 筛选/搜索/排序变化时回到第一页
   useEffect(() => {
     setPage(1);
-  }, [typeFilter, statusFilter, projectFilter, search, sortBy, sortDir]);
-
-  const employeeQuery = useQuery(queryKeys.employees.human, () =>
-    employeeService.getEmployeesByOrganization({ type: EmployeeType.HUMAN }),
-  );
-  const agentQuery = useQuery(queryKeys.agents.all, () => agentService.getAgents());
-  const projectQuery = useQuery(queryKeys.projects.all, () => projectService.getProjects());
-  const skillQuery = useQuery(queryKeys.skills.all, () => skillService.getSkills());
-
-  const employeeNames = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const emp of employeeQuery.data || []) {
-      if (emp.id) map.set(emp.id, emp.name || emp.email || emp.id);
-    }
-    return map;
-  }, [employeeQuery.data]);
-
-  const agentNames = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const agent of agentQuery.data || []) {
-      if (agent.id) map.set(agent.id, agent.name || agent.id);
-    }
-    return map;
-  }, [agentQuery.data]);
-
-  const projectNames = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const p of projectQuery.data || []) {
-      if (p.id) map.set(p.id, p.name || p.id);
-    }
-    return map;
-  }, [projectQuery.data]);
-
-  const skillNames = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const s of skillQuery.data || []) {
-      if (s.id) map.set(s.id, s.name || s.slug || s.id);
-    }
-    return map;
-  }, [skillQuery.data]);
-
-  const nameOf = useCallback(
-    (employeeId?: string | null) => (employeeId ? employeeNames.get(employeeId) || employeeId : ''),
-    [employeeNames],
-  );
-
-  const nameOfBot = useCallback(
-    (executorId?: string | null) => (executorId ? agentNames.get(executorId) || executorId : ''),
-    [agentNames],
-  );
-
-  const nameOfProject = useCallback(
-    (projectId?: string | null) => (projectId ? projectNames.get(projectId) || projectId : ''),
-    [projectNames],
-  );
-
-  const nameOfSkill = useCallback(
-    (skillId?: string | null) => (skillId ? skillNames.get(skillId) || skillId : ''),
-    [skillNames],
-  );
+  }, [statusFilter, projectFilter, search, sortBy, sortDir]);
 
   const run = useCallback(
     async (fn: () => Promise<unknown>) => {
@@ -568,30 +336,32 @@ const WorkQueue: React.FC = () => {
     [queryClient],
   );
 
-  const openDetail = useCallback((item: WorkItem) => {
-    setDetailItem(item);
+  const openDetail = useCallback(
+    (item: WorkItem) => {
+      navigate(`/work-queue/${item.id}`);
+    },
+    [navigate],
+  );
+
+  const openArchive = useCallback((item: WorkItem) => {
+    setArchiveItem(item);
   }, []);
 
-  const openDelete = useCallback((item: WorkItem) => {
-    setDeleteItem(item);
-  }, []);
-
-  const confirmDelete = useCallback(async () => {
-    if (!deleteItem) return;
-    setDeleteLoading(true);
+  const confirmArchive = useCallback(async () => {
+    if (!archiveItem) return;
+    setArchiveLoading(true);
     try {
-      await workQueueService.cancel(deleteItem.id, currentUserId());
+      await workQueueService.cancel(archiveItem.id, currentUserId());
       await invalidate.workQueue(queryClient);
-      setDeleteItem(null);
+      setArchiveItem(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
-      setDeleteLoading(false);
+      setArchiveLoading(false);
     }
-  }, [deleteItem, queryClient]);
+  }, [archiveItem, queryClient]);
 
   const statusOptions = Object.keys(STATUS_LABELS) as WorkItemStatus[];
-  const typeOptions = useMemo(() => Object.keys(TYPE_LABELS) as WorkItemType[], []);
 
   const visibleColumns = BOARD_COLUMNS.filter((c) => !hiddenColumns.has(c.key));
   const toggleColumn = (key: string) => {
@@ -608,22 +378,18 @@ const WorkQueue: React.FC = () => {
       <div className="flex items-center justify-between mb-4">
         <div>
           <h1 className="text-xl font-semibold text-foreground">工作</h1>
-          <p className="text-sm text-muted-foreground">需求 → 任务 → 验收（完成 = 负责人接受）</p>
+          <p className="text-sm text-muted-foreground">人类员工验收完成的工作才是真正完成</p>
         </div>
         <Button
           variant="primary"
           size="md"
-          onClick={() => {
-            setCreateParentId(null);
-            setCreateParentProjectId('');
-            setShowCreate(true);
-          }}
+          onClick={() => setShowCreate(true)}
         >
           新建
         </Button>
       </div>
 
-      {/* 共享工具条：搜索 + 项目 + 类型（列表/看板共用） */}
+      {/* 共享工具条：搜索 + 项目（列表/看板共用） */}
       <div className="flex items-center gap-3 mb-4 flex-wrap">
         <div className="w-1/2 min-w-[200px]">
           <Input
@@ -634,17 +400,9 @@ const WorkQueue: React.FC = () => {
         </div>
         <Select value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)}>
           <option value="">全部项目</option>
-          {(projectQuery.data || []).map((p) => (
+          {projects.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
-            </option>
-          ))}
-        </Select>
-        <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as WorkItemType | '')}>
-          <option value="">全部类型</option>
-          {typeOptions.map((t) => (
-            <option key={t} value={t}>
-              {TYPE_LABELS[t]}
             </option>
           ))}
         </Select>
@@ -730,21 +488,15 @@ const WorkQueue: React.FC = () => {
               column={col}
               search={search}
               projectId={projectFilter || undefined}
-              type={typeFilter || undefined}
               nameOf={nameOf}
               nameOfBot={nameOfBot}
               nameOfProject={nameOfProject}
               nameOfSkill={nameOfSkill}
-              onDetail={(item) => void openDetail(item)}
+              onDetail={openDetail}
               onEdit={(item) => setEditItem(item)}
-              onDelete={(item) => openDelete(item)}
+              onArchive={(item) => openArchive(item)}
               onReview={(item) => setReviewItem(item)}
               onBlock={(item) => setReasonAction({ item })}
-              onBreakdown={(item) => {
-                setCreateParentId(item.id);
-                setCreateParentProjectId(item.projectId || '');
-                setShowCreate(true);
-              }}
               onAction={(fn) => run(fn)}
             />
           ))}
@@ -755,9 +507,9 @@ const WorkQueue: React.FC = () => {
             <div className="text-center text-muted-foreground py-16">加载中…</div>
           ) : items.length === 0 ? (
             <div className="text-center text-muted-foreground py-16">
-              {typeFilter || statusFilter || search
+              {statusFilter || search
                 ? '无匹配条目，请调整筛选条件'
-                : '暂无条目，点击右上角「新建」添加需求或任务'}
+                : '暂无条目，点击右上角「新建」添加任务'}
             </div>
           ) : (
             <div className="overflow-x-auto rounded-lg border border-border">
@@ -783,16 +535,11 @@ const WorkQueue: React.FC = () => {
                       nameOfProject={nameOfProject}
                       nameOfSkill={nameOfSkill}
                       onAction={(fn) => run(fn)}
-                      onDetail={() => void openDetail(item)}
+                      onDetail={() => openDetail(item)}
                       onEdit={() => setEditItem(item)}
-                      onDelete={() => openDelete(item)}
+                      onArchive={() => openArchive(item)}
                       onReview={() => setReviewItem(item)}
                       onBlock={() => setReasonAction({ item })}
-                      onBreakdown={() => {
-                        setCreateParentId(item.id);
-                        setCreateParentProjectId(item.projectId || '');
-                        setShowCreate(true);
-                      }}
                     />
                   ))}
                 </tbody>
@@ -820,25 +567,11 @@ const WorkQueue: React.FC = () => {
 
       {showCreate && (
         <CreateTaskModal
-          parentId={createParentId || undefined}
-          defaultProjectId={createParentProjectId || undefined}
           onClose={() => setShowCreate(false)}
           onCreated={async () => {
             setShowCreate(false);
             await invalidate.workQueue(queryClient);
           }}
-        />
-      )}
-
-      {detailItem && (
-        <TaskDetailModal
-          item={detailItem}
-          nameOf={nameOf}
-          nameOfBot={nameOfBot}
-          nameOfProject={nameOfProject}
-          nameOfSkill={nameOfSkill}
-          onClose={() => setDetailItem(null)}
-          onChanged={() => void invalidate.workQueue(queryClient)}
         />
       )}
 
@@ -878,21 +611,21 @@ const WorkQueue: React.FC = () => {
       )}
 
       <ConfirmDialog
-        open={!!deleteItem}
+        open={!!archiveItem}
         onClose={() => {
-          if (!deleteLoading) setDeleteItem(null);
+          if (!archiveLoading) setArchiveItem(null);
         }}
-        onConfirm={() => void confirmDelete()}
-        title="删除工作项"
+        onConfirm={() => void confirmArchive()}
+        title="归档任务"
         description={
-          deleteItem ? (
-            <>确定删除「{deleteItem.title}」？删除后可在「已取消」状态查看，不可撤销。</>
+          archiveItem ? (
+            <>确定归档「{archiveItem.title}」？归档后可在「已归档」状态查看，不可撤销。</>
           ) : null
         }
-        confirmText="删除"
+        confirmText="归档"
         cancelText="取消"
         variant="danger"
-        loading={deleteLoading}
+        loading={archiveLoading}
       />
     </div>
   );
@@ -907,11 +640,10 @@ const WorkItemRow: React.FC<{
   onAction: (fn: () => Promise<unknown>) => void;
   onDetail: () => void;
   onEdit: () => void;
-  onDelete: () => void;
+  onArchive: () => void;
   onReview: () => void;
   onBlock: () => void;
-  onBreakdown: () => void;
-}> = ({ item, nameOf, nameOfBot, nameOfProject, nameOfSkill, onAction, onDetail, onEdit, onDelete, onReview, onBlock, onBreakdown }) => {
+}> = ({ item, nameOf, nameOfBot, nameOfProject, nameOfSkill, onAction, onDetail, onEdit, onArchive, onReview, onBlock }) => {
   const me = currentUserId();
   const isAssignee = !!item.assignee && item.assignee === me;
   const isExecutor = !!item.executorId && item.executorId === me;
@@ -934,14 +666,11 @@ const WorkItemRow: React.FC<{
 
   // 低频操作折叠进「更多」（⋯）
   const moreItems: Array<{ label: string; danger?: boolean; onClick: () => void }> = [];
-  if (item.type === 'requirement' && item.status !== 'done' && item.status !== 'cancelled') {
-    moreItems.push({ label: '拆解', onClick: onBreakdown });
-  }
   if (!item.isBlocked && item.status !== 'done' && item.status !== 'cancelled') {
     moreItems.push({ label: '阻塞', onClick: onBlock });
   }
   if (item.status !== 'done' && item.status !== 'cancelled') {
-    moreItems.push({ label: '删除', danger: true, onClick: onDelete });
+    moreItems.push({ label: '归档', danger: true, onClick: onArchive });
   }
 
   const danger = item.isBlocked || isDueSoon(item.dueAt) || isOverdue(item.dueAt);
@@ -951,7 +680,11 @@ const WorkItemRow: React.FC<{
       <tr className={`border-b border-border last:border-0 ${danger ? 'bg-destructive/10' : 'hover:bg-muted/50'}`}>
       <td className="px-3 py-2 align-top">
         <div className="flex items-center gap-2 min-w-0">
-          <Badge variant="neutral">{TYPE_LABELS[item.type]}</Badge>
+          {item.number && (
+            <span className="shrink-0 font-mono text-xs text-muted-foreground" title="任务编号">
+              {item.number}
+            </span>
+          )}
           <button
             type="button"
             onClick={onDetail}
@@ -964,13 +697,8 @@ const WorkItemRow: React.FC<{
       </td>
       <td className="px-3 py-2 align-top">
         <div className="flex items-center gap-1.5 whitespace-nowrap">
-          <Badge variant={statusVariant(item.status)}>{STATUS_LABELS[item.status]}</Badge>
+          <Badge variant={statusBadgeVariant(item)}>{statusText(item)}</Badge>
           {item.isBlocked && <Badge variant="error">阻塞</Badge>}
-          {item.status === 'done' && item.resolution && (
-            <Badge variant={item.resolution === 'accepted' ? 'success' : 'error'}>
-              {RESOLUTION_LABELS[item.resolution]}
-            </Badge>
-          )}
         </div>
       </td>
       <td className="px-3 py-2 align-top">
@@ -1014,7 +742,7 @@ const WorkItemRow: React.FC<{
       </td>
       <td className="px-3 py-2 align-top">
         <div className="flex items-center gap-1.5 justify-end whitespace-nowrap">
-          {item.status !== 'cancelled' && (
+          {isEditableStatus(item.status) && (
             <Button variant="secondary" size="sm" onClick={onEdit}>编辑</Button>
           )}
           {item.status === 'awaiting-review' && isAssignee && (
@@ -1048,341 +776,15 @@ const WorkItemRow: React.FC<{
   );
 };
 
-// ==================== 任务详情（基础信息 + 状态跟踪） ====================
-
-const SESSION_STATUS_LABELS: Record<string, string> = {
-  active: '执行中',
-  completed: '已结束',
-};
-
-const TaskDetailModal: React.FC<{
-  item: WorkItem;
-  nameOf: (employeeId?: string | null) => string;
-  nameOfBot: (executorId?: string | null) => string;
-  nameOfProject: (projectId?: string | null) => string;
-  nameOfSkill: (skillId?: string | null) => string;
-  onClose: () => void;
-  onChanged: () => void;
-}> = ({ item: initialItem, nameOf, nameOfBot, nameOfProject, nameOfSkill, onClose, onChanged }) => {
-  const [item, setItem] = useState<WorkItem>(initialItem);
-  const [activeTab, setActiveTab] = useState<'basic' | 'tracking'>('basic');
-  const [error, setError] = useState('');
-  const [sessions, setSessions] = useState<TaskSession[]>([]);
-  const [sessionsLoading, setSessionsLoading] = useState(true);
-  const navigate = useNavigate();
-  const me = currentUserId();
-
-  const childrenQuery = useQuery(
-    queryKeys.workQueue.children(initialItem.id),
-    () => workQueueService.list({ parentId: initialItem.id, pageSize: 50 }),
-    { enabled: initialItem.type === 'requirement' },
-  );
-  const children = childrenQuery.data?.items || [];
-
-  useEffect(() => {
-    let cancelled = false;
-    setSessionsLoading(true);
-    workQueueService
-      .listSessions(initialItem.id)
-      .then((list) => {
-        if (!cancelled) setSessions(list || []);
-      })
-      .catch(() => {
-        if (!cancelled) setSessions([]);
-      })
-      .finally(() => {
-        if (!cancelled) setSessionsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [initialItem.id, item.updatedAt]);
-
-  const run = useCallback(
-    async (fn: () => Promise<WorkItem>) => {
-      setError('');
-      try {
-        const updated = await fn();
-        setItem(updated);
-        onChanged();
-      } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
-      }
-    },
-    [onChanged],
-  );
-
-  const isExecutor = !!item.executorId && item.executorId === me;
-
-  const actions: Array<{ label: string; run: () => Promise<WorkItem> }> = [];
-  if (item.status === 'bot-completed' && isExecutor) {
-    actions.push({ label: '提交验收', run: () => workQueueService.submit(item.id, me) });
-  }
-  if (item.isBlocked) {
-    actions.push({ label: '解除阻塞', run: () => workQueueService.unblock(item.id, me) });
-  }
-
-  const fields: Array<{ label: string; value: React.ReactNode }> = [
-    {
-      label: 'ID',
-      value: <span className="font-mono text-xs break-all">{item.id}</span>,
-    },
-    {
-      label: '编号',
-      value: item.number ? <span className="font-mono">{item.number}</span> : '—',
-    },
-    { label: '负责人', value: nameOf(item.assignee) || '未分配' },
-    { label: '执行Bot', value: nameOfBot(item.executorId) || '未分配' },
-    { label: '项目', value: item.projectId ? nameOfProject(item.projectId) : '—' },
-    {
-      label: '优先级',
-      value: item.priority ? PRIORITY_LABELS[item.priority] || item.priority : '—',
-    },
-    { label: '标签', value: item.tags && item.tags.length > 0 ? item.tags.join('、') : '—' },
-    ...(item.dueAt ? [{ label: '截止', value: formatDateTime(item.dueAt) }] : []),
-    ...(item.isBlocked && item.blockReason
-      ? [{ label: '阻塞原因', value: item.blockReason }]
-      : []),
-  ];
-
-  const actorLabel = (h: WorkItemHistoryEntry): string => {
-    if (h.actorType === 'system') return '系统';
-    if (h.actorType === 'bot') return nameOfBot(h.actorId) || 'Bot';
-    if (h.actorType === 'human') return nameOf(h.actorId) || '人工';
-    if (!h.actorId) return '系统';
-    const botName = nameOfBot(h.actorId);
-    if (botName && botName !== h.actorId) return botName;
-    return nameOf(h.actorId) || h.actorId;
-  };
-
-  const historyRows = [...(item.history || [])].reverse();
-  const completionNote =
-    [...(item.history || [])]
-      .reverse()
-      .find((h) => h.action === 'bot-completed' && String(h.note || '').trim().length > 0)?.note || '';
-
-  return (
-    <Sheet open onClose={onClose} title={item.number || item.id} size="wide">
-      <div className="flex items-center justify-between gap-3 border-b border-border mb-4 -mt-1">
-        <div className="flex items-center gap-4" role="tablist">
-          {([
-            { key: 'basic', label: '基础信息' },
-            { key: 'tracking', label: '状态跟踪' },
-          ] as const).map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === tab.key}
-              onClick={() => setActiveTab(tab.key)}
-              className={`pb-2 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === tab.key
-                  ? 'border-primary text-foreground'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-        <div className="flex items-center gap-2 flex-wrap pb-2">
-          <Badge variant="neutral">{TYPE_LABELS[item.type]}</Badge>
-          <Badge variant={statusVariant(item.status)}>{STATUS_LABELS[item.status]}</Badge>
-          {item.isBlocked && <Badge variant="error">阻塞</Badge>}
-          {item.status === 'done' && item.resolution && (
-            <Badge variant={item.resolution === 'accepted' ? 'success' : 'error'}>
-              {RESOLUTION_LABELS[item.resolution]}
-            </Badge>
-          )}
-        </div>
-      </div>
-
-      {activeTab === 'basic' && (
-        <div>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-3 mb-5 rounded-lg border border-border bg-muted/20 p-4 text-sm">
-            {fields.map((field) => (
-              <div key={field.label} className="min-w-0">
-                <div className="text-xs text-muted-foreground mb-0.5">{field.label}</div>
-                <div className="text-foreground break-words">{field.value}</div>
-              </div>
-            ))}
-          </div>
-
-          <h2 className="text-base font-semibold text-foreground mb-2">{item.title}</h2>
-
-          {item.description && <MarkdownPreview source={item.description} className="mb-4" />}
-
-          {item.skills && item.skills.length > 0 && (
-            <div className="mb-4">
-              <p className="text-xs font-medium text-foreground mb-1">关联技能</p>
-              <div className="flex flex-wrap gap-1">
-                {item.skills.map((skillId) => (
-                  <span key={skillId} className="text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground">
-                    {nameOfSkill(skillId)}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {error && <div className="mb-3 p-3 bg-destructive/10 text-destructive rounded-lg text-sm">{error}</div>}
-
-          {actions.length > 0 && (
-            <div className="flex gap-2 mb-5 flex-wrap">
-              {actions.map((a) => (
-                <Button key={a.label} variant="secondary" size="sm" onClick={() => void run(a.run)}>
-                  {a.label}
-                </Button>
-              ))}
-            </div>
-          )}
-
-          {item.type === 'requirement' && children.length > 0 && (
-            <div className="mb-5">
-              <h3 className="text-sm font-medium text-foreground mb-2">子任务（{children.length}）</h3>
-              <ul className="space-y-1">
-                {children.map((c) => (
-                  <li key={c.id} className="text-xs text-muted-foreground flex items-center gap-2">
-                    <span className="shrink-0 text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground">
-                      {STATUS_LABELS[c.status]}
-                    </span>
-                    <span className="truncate">{c.title}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {completionNote && (
-            <div className="mb-5">
-              <h3 className="text-sm font-medium text-foreground mb-2">完成备注</h3>
-              <div className="rounded-lg border border-border bg-muted/20 p-3 text-sm text-foreground whitespace-pre-wrap break-words">
-                {completionNote}
-              </div>
-            </div>
-          )}
-
-          <div>
-            <h3 className="text-sm font-medium text-foreground mb-2">执行会话</h3>
-            {sessionsLoading ? (
-              <p className="text-xs text-muted-foreground">加载中…</p>
-            ) : sessions.length === 0 ? (
-              <p className="text-xs text-muted-foreground">暂无执行会话</p>
-            ) : (
-              <ul className="space-y-2">
-                {sessions.map((s) => (
-                  <li
-                    key={s.sessionId}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 text-sm">
-                        <Badge variant={s.status === 'active' ? 'info' : 'muted'}>
-                          {SESSION_STATUS_LABELS[s.status] || s.status}
-                        </Badge>
-                        <span className="font-medium text-foreground truncate">
-                          {nameOfBot(s.agentId) || s.agentId}
-                        </span>
-                        {s.createdAt && (
-                          <span className="text-xs text-muted-foreground shrink-0">
-                            {new Date(s.createdAt).toLocaleString()}
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-1 font-mono text-xs text-muted-foreground break-all">{s.sessionId}</p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => {
-                          void navigator.clipboard?.writeText(s.sessionId);
-                        }}
-                      >
-                        复制
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => navigate(`/agents/${s.agentId}/sessions/${s.sessionId}`)}
-                      >
-                        查看会话
-                      </Button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'tracking' && (
-        <div>
-          {historyRows.length === 0 ? (
-            <p className="text-xs text-muted-foreground">暂无状态记录</p>
-          ) : (
-            <div className="overflow-hidden rounded-lg border border-border">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-muted/50 text-xs text-muted-foreground">
-                    <th className="px-3 py-2 text-left font-medium">人/bot 操作</th>
-                    <th className="px-3 py-2 text-left font-medium">操作后状态</th>
-                    <th className="px-3 py-2 text-left font-medium">时间</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {historyRows.map((h, i) => {
-                    const status = historyStatusOf(h);
-                    const note = h.note || h.reason || '';
-                    return (
-                      <React.Fragment key={`${h.at}-${h.action}-${i}`}>
-                        <tr className="border-t border-border align-top">
-                          <td className="px-3 py-2 font-medium text-foreground">
-                            {actorLabel(h)} · {ACTION_LABELS[h.action] || h.action}
-                          </td>
-                          <td className="px-3 py-2">
-                            {status ? (
-                              <Badge variant={statusVariant(status)}>{STATUS_LABELS[status]}</Badge>
-                            ) : (
-                              <span className="text-xs text-muted-foreground">—</span>
-                            )}
-                          </td>
-                          <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap">
-                            {h.at ? new Date(h.at).toLocaleString() : ''}
-                          </td>
-                        </tr>
-                        {note && (
-                          <tr className="border-t border-border/50 bg-muted/20">
-                            <td colSpan={3} className="px-3 py-2 text-xs text-muted-foreground break-words">
-                              <span className="font-medium text-foreground/70">备注：</span>
-                              {note}
-                            </td>
-                          </tr>
-                        )}
-                      </React.Fragment>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
-    </Sheet>
-  );
-};
-
-// ==================== 编辑条目 ====================
+// ==================== 编辑任务 ====================
 
 type EditStep = 'basic' | 'assignment';
 
-const EditTaskModal: React.FC<{
+export const EditTaskModal: React.FC<{
   item: WorkItem;
   onClose: () => void;
   onSaved: () => void;
 }> = ({ item, onClose, onSaved }) => {
-  const isTask = item.type === 'task';
   const [step, setStep] = useState<EditStep>('basic');
 
   // ---- Step 1: 基础信息 ----
@@ -1505,15 +907,13 @@ const EditTaskModal: React.FC<{
   };
 
   return (
-    <Sheet open onClose={onClose} title={`编辑${isTask ? '任务' : '需求'}`} size="medium">
-      {/* 步骤指示器（需求不分配执行 Bot，单步） */}
-      {isTask && (
-        <div className="flex items-center gap-2 mb-5">
-          <StepIndicator num={1} label="基础信息" active={step === 'basic'} done={step === 'assignment'} />
-          <div className="flex-1 h-px bg-muted mx-1" />
-          <StepIndicator num={2} label="任务分配" active={step === 'assignment'} done={false} />
-        </div>
-      )}
+    <Sheet open onClose={onClose} title="编辑任务" size="medium">
+      {/* 步骤指示器 */}
+      <div className="flex items-center gap-2 mb-5">
+        <StepIndicator num={1} label="基础信息" active={step === 'basic'} done={step === 'assignment'} />
+        <div className="flex-1 h-px bg-muted mx-1" />
+        <StepIndicator num={2} label="任务分配" active={step === 'assignment'} done={false} />
+      </div>
 
       {/* ======== Step 1: 基础信息 ======== */}
       {step === 'basic' && (
@@ -1618,13 +1018,7 @@ const EditTaskModal: React.FC<{
 
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="secondary" size="md" onClick={onClose}>取消</Button>
-            {isTask ? (
-              <Button variant="primary" size="md" onClick={handleNext} disabled={!canSave}>下一步</Button>
-            ) : (
-              <Button variant="primary" size="md" onClick={() => void handleSave()} disabled={!canSave || saving}>
-                {saving ? '保存中…' : '保存'}
-              </Button>
-            )}
+            <Button variant="primary" size="md" onClick={handleNext} disabled={!canSave}>下一步</Button>
           </div>
         </div>
       )}
@@ -1721,16 +1115,13 @@ type CreateStep = 'basic' | 'assignment';
 const CreateTaskModal: React.FC<{
   onClose: () => void;
   onCreated: () => void;
-  parentId?: string;
-  defaultProjectId?: string;
-}> = ({ onClose, onCreated, parentId, defaultProjectId }) => {
+}> = ({ onClose, onCreated }) => {
   const [step, setStep] = useState<CreateStep>('basic');
 
   // ---- Step 1: 基础信息 ----
-  const [type, setType] = useState<WorkItemType>('task');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [projectId, setProjectId] = useState(defaultProjectId || '');
+  const [projectId, setProjectId] = useState('');
   const [assignee, setAssignee] = useState(''); // 负责人 employee id
   const [priority, setPriority] = useState('');
   const [dueAt, setDueAt] = useState('');
@@ -1819,8 +1210,7 @@ const CreateTaskModal: React.FC<{
   }, [selectedBotId, step]);
 
   const handleNext = () => {
-    if (!title.trim()) return;
-    if (type === 'task' && !projectId) return;
+    if (!title.trim() || !projectId) return;
     setStep('assignment');
   };
 
@@ -1829,16 +1219,14 @@ const CreateTaskModal: React.FC<{
   };
 
   const handleSubmit = async (skipAssignment = false) => {
-    if (!title.trim()) return;
-    if (type === 'task' && !projectId) return;
+    if (!title.trim() || !projectId) return;
     setSubmitting(true);
     try {
       await workQueueService.create({
-        type,
+        type: 'task',
         title: title.trim(),
         description: description.trim() || undefined,
-        parentId: parentId || undefined,
-        projectId: projectId || undefined,
+        projectId,
         assignee: assignee || undefined,
         createdBy: currentUserId(),
         executorId: skipAssignment ? undefined : (selectedBotId || undefined),
@@ -1854,40 +1242,25 @@ const CreateTaskModal: React.FC<{
   };
 
   const selectedEmployee = employees.find((e) => e.id === assignee);
-  const canGoNext = title.trim().length > 0 && (type !== 'task' || !!projectId);
+  const canGoNext = title.trim().length > 0 && !!projectId;
 
   return (
     <Sheet
       open
       onClose={onClose}
-      title={parentId ? '添加子任务' : `新建${type === 'task' ? '任务' : '需求'}`}
+      title="新建任务"
       size="medium"
     >
-        {/* 步骤指示器（需求不分配执行 Bot，单步） */}
-        {type === 'task' && (
-          <div className="flex items-center gap-2 mb-5">
-            <StepIndicator num={1} label="基础信息" active={step === 'basic'} done={step === 'assignment'} />
-            <div className="flex-1 h-px bg-muted mx-1" />
-            <StepIndicator num={2} label="任务分配" active={step === 'assignment'} done={false} />
-          </div>
-        )}
+        {/* 步骤指示器 */}
+        <div className="flex items-center gap-2 mb-5">
+          <StepIndicator num={1} label="基础信息" active={step === 'basic'} done={step === 'assignment'} />
+          <div className="flex-1 h-px bg-muted mx-1" />
+          <StepIndicator num={2} label="任务分配" active={step === 'assignment'} done={false} />
+        </div>
 
         {/* ======== Step 1: 基础信息 ======== */}
         {step === 'basic' && (
-          <div className="space-y-4">            {!parentId && (
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1">类型</label>
-                <Select
-                  value={type}
-                  onChange={(e) => setType(e.target.value as WorkItemType)}
-                  className="w-full"
-                >
-                  <option value="task">任务</option>
-                  <option value="requirement">需求</option>
-                </Select>
-              </div>
-            )}
-
+          <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-foreground mb-1">
                 标题 <span className="text-destructive">*</span>
@@ -1908,7 +1281,7 @@ const CreateTaskModal: React.FC<{
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1">
-                  项目 {type === 'task' && <span className="text-destructive">*</span>}
+                  项目 <span className="text-destructive">*</span>
                 </label>
                 {loadingOptions ? (
                   <div className="w-full border border-border rounded-lg px-3 py-2 text-sm text-muted-foreground">
@@ -1920,8 +1293,8 @@ const CreateTaskModal: React.FC<{
                     onChange={(e) => setProjectId(e.target.value)}
                     className="w-full"
                   >
-                    <option value="" disabled={type === 'task'}>
-                      {type === 'task' ? '请选择项目' : '不指定项目'}
+                    <option value="" disabled>
+                      请选择项目
                     </option>
                     {projects.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -1992,13 +1365,7 @@ const CreateTaskModal: React.FC<{
 
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="secondary" size="md" onClick={onClose}>取消</Button>
-              {type === 'task' ? (
-                <Button variant="primary" size="md" onClick={handleNext} disabled={!canGoNext}>下一步</Button>
-              ) : (
-                <Button variant="primary" size="md" onClick={() => void handleSubmit(true)} disabled={!canGoNext || submitting}>
-                  {submitting ? '创建中…' : '创建'}
-                </Button>
-              )}
+              <Button variant="primary" size="md" onClick={handleNext} disabled={!canGoNext}>下一步</Button>
             </div>
           </div>
         )}
@@ -2008,10 +1375,6 @@ const CreateTaskModal: React.FC<{
           <div className="space-y-4">
             {/* 已选基础信息摘要 */}
             <div className="bg-muted rounded-lg p-3 text-sm space-y-1">
-              <div className="flex gap-2">
-                <span className="text-muted-foreground w-14 shrink-0">类型：</span>
-                <span className="text-foreground">{TYPE_LABELS[type]}</span>
-              </div>
               <div className="flex gap-2">
                 <span className="text-muted-foreground w-14 shrink-0">标题：</span>
                 <span className="text-foreground truncate">{title}</span>

@@ -31,13 +31,13 @@ Seagull 管理台「工作」页（`/work-queue`）当前把「需求 / 任务�
 
 ## 4. 执行步骤
 
-1. [ ] 后端 `work-queue.service.update()` 增加可编辑状态守卫（仅 `pending` / `in-progress`）。
-2. [ ] 前端移除类型展示/筛选/新建选择/拆解，固定 `type='task'`。
-3. [ ] 前端合并 `done` 状态展示（已验收/已驳回单徽标）。
-4. [ ] 新增 `WorkItemDetailPage` + 路由 `/work-queue/:id`，标题点击跳转。
-5. [ ] 前端编辑按钮条件收敛为 `pending`/`in-progress`；「删除」改「归档」。
-6. [ ] 补/改后端 update 守卫测试，前端 `tsc` 通过。
-7. [ ] 更新文档（feature 追溯表 / plan·requirement 索引 / 产品 UI 文档）。
+1. [x] 后端 `work-queue.service.update()` 增加可编辑状态守卫（仅 `pending` / `in-progress`）。
+2. [x] 前端移除类型展示/筛选/新建选择/拆解，固定 `type='task'`。
+3. [x] 前端合并 `done` 状态展示（已验收/已驳回单徽标）。
+4. [x] 新增 `WorkItemDetailPage` + 路由 `/work-queue/:id`，标题点击跳转。
+5. [x] 前端编辑按钮条件收敛为 `pending`/`in-progress`；「删除」改「归档」。
+6. [x] 补/改后端 update 守卫测试，前端 `tsc` 通过。
+7. [x] 更新文档（feature 追溯表 / plan·requirement 索引 / 产品 UI 文档）。
 
 ## 5. 文件级实施指导
 
@@ -58,7 +58,7 @@ Seagull 管理台「工作」页（`/work-queue`）当前把「需求 / 任务�
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0277 | 工作队列 UI 简化（去需求分类 + 详情独立页 + 归档 + 验收语义统一 + bot 完成后禁编辑） | [链接](../requirement/REQ-0277_WORK_QUEUE_UI_SIMPLIFY.md) | draft |
+| REQ-0277 | 工作队列 UI 简化（去需求分类 + 详情独立页 + 归档 + 验收语义统一 + bot 完成后禁编辑） | [链接](../requirement/REQ-0277_WORK_QUEUE_UI_SIMPLIFY.md) | in-review |
 
 ## 7. 关键影响点
 

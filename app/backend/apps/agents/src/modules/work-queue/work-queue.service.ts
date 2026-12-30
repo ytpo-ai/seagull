@@ -37,6 +37,9 @@ import {
 /** sweepStalled 自动重派上限（REQ-0275）：重试 1 次后仍停滞则阻塞等人工。 */
 const MAX_STALL_RETRIES = 1;
 
+/** 可编辑元信息的状态（REQ-0277）：bot-completed 及之后状态禁止编辑。 */
+export const EDITABLE_STATUSES: WorkItemStatus[] = ['pending', 'in-progress'];
+
 /**
  * 工作队列领域服务（WORK_QUEUE.MD）：一个队列、两种条目（requirement/task），
  * 领取(pull)为主 + 强制指派兜底 + 停滞超时重派；完成 = 验收人接受（D-028）。
@@ -161,8 +164,15 @@ export class WorkQueueService {
     return names;
   }
 
-  /** 编辑条目元信息（REQ-007）：标题/描述/项目/负责人，不改变状态与执行者。 */
+  /**
+   * 编辑条目元信息（REQ-007）：标题/描述/项目/负责人，不改变状态与执行者。
+   * REQ-0277：仅 pending / in-progress 可编辑，bot-completed 及之后状态返回 409。
+   */
   async update(id: string, input: UpdateWorkItemInput): Promise<WorkItemDocument> {
+    const item = await this.get(id);
+    if (!EDITABLE_STATUSES.includes(item.status)) {
+      throw new ConflictException(`Task in status '${item.status}' cannot be edited`);
+    }
     const title = (input.title || '').trim();
     if (!title) {
       throw new BadRequestException('title is required');

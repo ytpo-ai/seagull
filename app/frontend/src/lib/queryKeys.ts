@@ -117,6 +117,7 @@ export const queryKeys = {
     board: (params: unknown[]) => ['work-queue', 'board', ...params],
     list: (params: unknown) => ['work-queue', params],
     children: (id: unknown) => ['work-queue', 'children', id],
+    detail: (id: unknown) => ['work-queue', 'detail', id],
   },
   prompts: {
     all: 'prompts',

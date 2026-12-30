@@ -784,7 +784,7 @@ describe('WorkQueueService', () => {
     let capturedUpdate: any = null;
     const model: any = {
       create: async (doc: any) => doc,
-      findOne: () => ({ exec: async () => null }),
+      findOne: () => ({ exec: async () => item({ id: 'item-1', status: 'pending' }) }),
       find: () => chainableFind([]),
       countDocuments: () => ({ exec: async () => 0 }),
       findOneAndUpdate: (_query: any, update: any) => ({
@@ -808,8 +808,41 @@ describe('WorkQueueService', () => {
     expect(capturedUpdate.$set.projectId).toBe('p2');
   });
 
+  it('update：in-progress 状态允许编辑（REQ-0277）', async () => {
+    const service = buildService({
+      findOneResult: item({ id: 'item-1', status: 'in-progress' }),
+      findOneAndUpdateResult: item({ id: 'item-1', status: 'in-progress', title: '执行中改名' }),
+    });
+    await expect(service.update('item-1', { title: '执行中改名' })).resolves.toMatchObject({ title: '执行中改名' });
+  });
+
+  it.each(['bot-completed', 'awaiting-review', 'done', 'cancelled'])(
+    'update：%s 状态禁止编辑（REQ-0277，409 Conflict）',
+    async (status) => {
+      let updated = false;
+      const model: any = {
+        create: async (doc: any) => doc,
+        findOne: () => ({ exec: async () => item({ id: 'item-1', status }) }),
+        find: () => chainableFind([]),
+        countDocuments: () => ({ exec: async () => 0 }),
+        findOneAndUpdate: () => ({
+          exec: async () => {
+            updated = true;
+            return item({ id: 'item-1', status });
+          },
+        }),
+        updateOne: () => ({ exec: async () => undefined }),
+      };
+      const service = createWorkQueueService(model, buildEventModel(), { create: async () => undefined } as any, {} as any, mockInternalApiClient());
+      await expect(service.update('item-1', { title: '不应该改' })).rejects.toThrow(
+        new RegExp(`Task in status '${status}' cannot be edited`),
+      );
+      expect(updated).toBe(false);
+    },
+  );
+
   it('update：空标题被拒', async () => {
-    const service = buildService();
+    const service = buildService({ findOneResult: item({ id: 'item-1', status: 'pending' }) });
     await expect(service.update('item-1', { title: '   ' })).rejects.toThrow(/title is required/);
   });
 
