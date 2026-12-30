@@ -64,7 +64,7 @@ Seagull 管理台「工作」页（`/work-queue`）当前把「需求 / 任务�
 |------|----------|------|------|
 | REQ-0277 | 工作队列 UI 简化（去需求分类 + 详情独立页 + 归档 + 验收语义统一 + bot 完成后禁编辑） | [链接](../requirement/REQ-0277_WORK_QUEUE_UI_SIMPLIFY.md) | done |
 | REQ-0278 | 工作队列负责人筛选（列表 + 看板） | [链接](../requirement/REQ-0278_WORK_QUEUE_ASSIGNEE_FILTER.md) | done |
-| REQ-0280 | 工作队列详情页优化（状态跟踪并入 + 流程跟踪 actor 修正 + 描述原文显示） | [链接](../requirement/REQ-0280_WORK_QUEUE_DETAIL_PAGE_POLISH.md) | in-review |
+| REQ-0280 | 工作队列详情页优化（状态跟踪并入 + 流程跟踪 actor 修正 + 描述原文显示） | [链接](../requirement/REQ-0280_WORK_QUEUE_DETAIL_PAGE_POLISH.md) | done |
 
 ## 7. 关键影响点
 
