@@ -41,7 +41,7 @@ Seagull 管理台「工作」页（`/work-queue`）当前把「需求 / 任务�
 6. [x] 补/改后端 update 守卫测试，前端 `tsc` 通过。
 7. [x] 更新文档（feature 追溯表 / plan·requirement 索引 / 产品 UI 文档）。
 8. [x] 前端 + 后端新增「按负责人筛选」（controller `assignee` 查询参数 + 前端负责人下拉）。
-9. [ ] 详情页优化：状态跟踪并入基础信息（置标题上方）+ 流程跟踪「执行」actor 修正 + 描述原文显示。
+9. [x] 详情页优化：状态跟踪并入基础信息（置标题上方）+ 流程跟踪「执行」actor 修正 + 描述原文显示。
 
 ## 5. 文件级实施指导
 
@@ -64,7 +64,7 @@ Seagull 管理台「工作」页（`/work-queue`）当前把「需求 / 任务�
 |------|----------|------|------|
 | REQ-0277 | 工作队列 UI 简化（去需求分类 + 详情独立页 + 归档 + 验收语义统一 + bot 完成后禁编辑） | [链接](../requirement/REQ-0277_WORK_QUEUE_UI_SIMPLIFY.md) | done |
 | REQ-0278 | 工作队列负责人筛选（列表 + 看板） | [链接](../requirement/REQ-0278_WORK_QUEUE_ASSIGNEE_FILTER.md) | done |
-| REQ-0280 | 工作队列详情页优化（状态跟踪并入 + 流程跟踪 actor 修正 + 描述原文显示） | [链接](../requirement/REQ-0280_WORK_QUEUE_DETAIL_PAGE_POLISH.md) | draft |
+| REQ-0280 | 工作队列详情页优化（状态跟踪并入 + 流程跟踪 actor 修正 + 描述原文显示） | [链接](../requirement/REQ-0280_WORK_QUEUE_DETAIL_PAGE_POLISH.md) | in-review |
 
 ## 7. 关键影响点
 

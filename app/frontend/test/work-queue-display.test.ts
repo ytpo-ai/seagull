@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import {
+  ACTION_LABELS,
   STATUS_LABELS,
+  historyStatusOf,
   isEditableStatus,
   statusBadgeVariant,
   statusText,
@@ -29,5 +31,18 @@ describe('work-queue-display（REQ-0277）', () => {
     expect(isEditableStatus('awaiting-review')).toBe(false);
     expect(isEditableStatus('done')).toBe(false);
     expect(isEditableStatus('cancelled')).toBe(false);
+  });
+
+  it('run 动作文案为执行且推断为 in-progress（REQ-0280）', () => {
+    expect(ACTION_LABELS.run).toBe('执行');
+    expect(
+      historyStatusOf({
+        action: 'run',
+        at: '2026-12-30T00:00:00.000Z',
+        source: 'system',
+        actorType: 'bot',
+        actorId: 'bot-1',
+      }),
+    ).toBe('in-progress');
   });
 });

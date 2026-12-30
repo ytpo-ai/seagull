@@ -32,7 +32,7 @@ Seagull 管理台的「工作队列」是团队视角的「义务传递」面板
    ↓
 弹层：新建 / 编辑 / 验收 / 阻塞 / 归档确认
    ↓
-详情独立页：`/work-queue/:id`（返回 / 编辑 / 归档；基础信息 + 状态跟踪双 tab）
+详情独立页：`/work-queue/:id`（返回 / 编辑 / 归档；单列：字段网格 + 状态跟踪 + 标题/描述原文）
    ↓
 四态：加载 / 空 / 错误（重试）/ 权限
 ```
@@ -100,9 +100,9 @@ Seagull 管理台的「工作队列」是团队视角的「义务传递」面板
 ### 6.1 任务详情独立页（`WorkItemDetailPage`，路由 `/work-queue/:id`）
 
 - **形态**：独立页面，支持直链访问与刷新直达；顶部左侧为「返回」按钮（回 `/work-queue`）+ 任务编号（`item.number`，缺失回退 `item.id`）+ 单一状态徽标（`done` 按 `resolution` 合并为已验收/已驳回）+ 阻塞徽标；右侧为「编辑」「归档」按钮。**编辑按钮仅在 `pending`/`in-progress` 展示**（`bot-completed` 及之后状态前后端均禁止编辑，后端 `PATCH /work-queue/:id` 返回 409）；归档按钮在非 `done`/`cancelled` 时展示，确认后调 `cancel`（软删除），文案统一为归档语义。
-- **双 tab**：与抽屉一致为「基础信息 / 状态跟踪」。
-- **基础信息 tab**：字段网格（ID/编号/负责人/执行Bot/项目/优先级/标签/截止/阻塞原因）→ 任务标题 → 描述（Markdown）→ 关联技能 → 内联操作按钮（`bot-completed` 的「提交验收」、阻塞时「解除阻塞」；**待验收不提供「验收通过」「继续」**，验收走列表行「验收」入口弹窗）→ 子任务（requirement，保留查询但不再展示类型徽标）→ **完成备注**（存在最近一条 `action=bot-completed` 且非空 `note` 时，展示在执行会话上方）→ 执行会话（`GET /work-queue/:id/sessions`，支持复制 sessionId 与跳转 `/agents/:agentId/sessions/:sessionId`）。
-- **状态跟踪 tab**：表格 3 列「人/bot 操作｜操作后状态｜时间」；不渲染 `from`/`to`；备注（`note || reason`）以整行子行（`colSpan`）显示在对应操作行下方，无备注不渲染空行。操作后状态按 `history.status` 展示，旧数据缺 `status` 时按 action 推断或显示 `—`（历史无 `resolution`，维持「已完成」文案）。
+- **单列布局**：无 tab。
+- **字段网格**（ID/编号/负责人/执行Bot/项目/优先级/标签/截止/阻塞原因）→ **状态跟踪**（小节标题 + 表格）→ 任务标题 → 描述（纯文本，保留换行）→ 关联技能 → 内联操作按钮（`bot-completed` 的「提交验收」、阻塞时「解除阻塞」；**待验收不提供「验收通过」「继续」**，验收走列表行「验收」入口弹窗）→ 子任务（requirement，保留查询但不再展示类型徽标）→ **完成备注**（存在最近一条 `action=bot-completed` 且非空 `note` 时，展示在执行会话上方）→ 执行会话（`GET /work-queue/:id/sessions`，支持复制 sessionId 与跳转 `/agents/:agentId/sessions/:sessionId`）。
+- **状态跟踪表格**：3 列「人/bot 操作｜操作后状态｜时间」；不渲染 `from`/`to`；备注（`note || reason`）以整行子行（`colSpan`）显示在对应操作行下方，无备注不渲染空行。操作后状态按 `history.status` 展示，旧数据缺 `status` 时按 action 推断或显示 `—`（历史无 `resolution`，维持「已完成」文案）。进入执行中记录为 `<执行bot> · 执行`。
 
 ## 7. 视觉与文案规范
 

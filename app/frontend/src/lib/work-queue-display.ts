@@ -22,6 +22,7 @@ export const ACTION_LABELS: Record<string, string> = {
   created: '创建',
   claimed: '领取',
   assigned: '指派',
+  run: '执行',
   handoff: '交接',
   submitted: '提交验收',
   'bot-completed': 'Bot 完成',
@@ -63,6 +64,7 @@ export function historyStatusOf(h: WorkItemHistoryEntry): WorkItemStatus | null 
     case 'stalled-reassign':
       return 'pending';
     case 'claimed':
+    case 'run':
     case 'continued':
       return 'in-progress';
     case 'submitted':

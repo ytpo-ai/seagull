@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from 'react-query';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import { queryKeys, invalidate } from '../lib/queryKeys';
-import { Badge, Button, ConfirmDialog, MarkdownPreview } from '../components/ui';
+import { Badge, Button, ConfirmDialog } from '../components/ui';
 import {
   workQueueService,
   WorkItem,
@@ -37,7 +37,6 @@ const WorkItemDetailPage: React.FC = () => {
   const { nameOf, nameOfBot, nameOfProject, nameOfSkill } = useWorkItemNameMaps();
   const me = currentUserId();
 
-  const [activeTab, setActiveTab] = useState<'basic' | 'tracking'>('basic');
   const [error, setError] = useState('');
   const [sessions, setSessions] = useState<TaskSession[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(true);
@@ -213,44 +212,72 @@ const WorkItemDetailPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-b border-border mb-4 -mt-1">
-        <div className="flex items-center gap-4" role="tablist">
-          {([
-            { key: 'basic', label: '基础信息' },
-            { key: 'tracking', label: '状态跟踪' },
-          ] as const).map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === tab.key}
-              onClick={() => setActiveTab(tab.key)}
-              className={`pb-2 text-sm font-medium border-b-2 transition-colors cursor-pointer ${
-                activeTab === tab.key
-                  ? 'border-primary text-foreground'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+      <div className="grid grid-cols-2 gap-x-6 gap-y-3 mb-5 rounded-lg border border-border bg-muted/20 p-4 text-sm">
+        {fields.map((field) => (
+          <div key={field.label} className="min-w-0">
+            <div className="text-xs text-muted-foreground mb-0.5">{field.label}</div>
+            <div className="text-foreground break-words">{field.value}</div>
+          </div>
+        ))}
       </div>
 
-      {activeTab === 'basic' && (
-        <div>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-3 mb-5 rounded-lg border border-border bg-muted/20 p-4 text-sm">
-            {fields.map((field) => (
-              <div key={field.label} className="min-w-0">
-                <div className="text-xs text-muted-foreground mb-0.5">{field.label}</div>
-                <div className="text-foreground break-words">{field.value}</div>
-              </div>
-            ))}
+      <div className="mb-5">
+        <h3 className="text-sm font-medium text-foreground mb-2">状态跟踪</h3>
+        {historyRows.length === 0 ? (
+          <p className="text-xs text-muted-foreground">暂无状态记录</p>
+        ) : (
+          <div className="overflow-hidden rounded-lg border border-border">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-muted/50 text-xs text-muted-foreground">
+                  <th className="px-3 py-2 text-left font-medium">人/bot 操作</th>
+                  <th className="px-3 py-2 text-left font-medium">操作后状态</th>
+                  <th className="px-3 py-2 text-left font-medium">时间</th>
+                </tr>
+              </thead>
+              <tbody>
+                {historyRows.map((h, i) => {
+                  const status = historyStatusOf(h);
+                  const note = h.note || h.reason || '';
+                  return (
+                    <React.Fragment key={`${h.at}-${h.action}-${i}`}>
+                      <tr className="border-t border-border align-top">
+                        <td className="px-3 py-2 font-medium text-foreground">
+                          {actorLabel(h)} · {ACTION_LABELS[h.action] || h.action}
+                        </td>
+                        <td className="px-3 py-2">
+                          {status ? (
+                            <Badge variant={statusVariant(status)}>{STATUS_LABELS[status]}</Badge>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">—</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap">
+                          {h.at ? new Date(h.at).toLocaleString() : ''}
+                        </td>
+                      </tr>
+                      {note && (
+                        <tr className="border-t border-border/50 bg-muted/20">
+                          <td colSpan={3} className="px-3 py-2 text-xs text-muted-foreground break-words">
+                            <span className="font-medium text-foreground/70">备注：</span>
+                            {note}
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
+        )}
+      </div>
 
-          <h2 className="text-base font-semibold text-foreground mb-2">{item.title}</h2>
+      <h2 className="text-base font-semibold text-foreground mb-2">{item.title}</h2>
 
-          {item.description && <MarkdownPreview source={item.description} className="mb-4" />}
+      {item.description && (
+        <div className="mb-4 text-sm text-foreground whitespace-pre-wrap break-words">{item.description}</div>
+      )}
 
           {item.skills && item.skills.length > 0 && (
             <div className="mb-4">
@@ -354,61 +381,6 @@ const WorkItemDetailPage: React.FC = () => {
               </ul>
             )}
           </div>
-        </div>
-      )}
-
-      {activeTab === 'tracking' && (
-        <div>
-          {historyRows.length === 0 ? (
-            <p className="text-xs text-muted-foreground">暂无状态记录</p>
-          ) : (
-            <div className="overflow-hidden rounded-lg border border-border">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-muted/50 text-xs text-muted-foreground">
-                    <th className="px-3 py-2 text-left font-medium">人/bot 操作</th>
-                    <th className="px-3 py-2 text-left font-medium">操作后状态</th>
-                    <th className="px-3 py-2 text-left font-medium">时间</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {historyRows.map((h, i) => {
-                    const status = historyStatusOf(h);
-                    const note = h.note || h.reason || '';
-                    return (
-                      <React.Fragment key={`${h.at}-${h.action}-${i}`}>
-                        <tr className="border-t border-border align-top">
-                          <td className="px-3 py-2 font-medium text-foreground">
-                            {actorLabel(h)} · {ACTION_LABELS[h.action] || h.action}
-                          </td>
-                          <td className="px-3 py-2">
-                            {status ? (
-                              <Badge variant={statusVariant(status)}>{STATUS_LABELS[status]}</Badge>
-                            ) : (
-                              <span className="text-xs text-muted-foreground">—</span>
-                            )}
-                          </td>
-                          <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap">
-                            {h.at ? new Date(h.at).toLocaleString() : ''}
-                          </td>
-                        </tr>
-                        {note && (
-                          <tr className="border-t border-border/50 bg-muted/20">
-                            <td colSpan={3} className="px-3 py-2 text-xs text-muted-foreground break-words">
-                              <span className="font-medium text-foreground/70">备注：</span>
-                              {note}
-                            </td>
-                          </tr>
-                        )}
-                      </React.Fragment>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
 
       {showEdit && (
         <EditTaskModal
