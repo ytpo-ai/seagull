@@ -39,7 +39,7 @@ Seagull 管理台「工作」页（`/work-queue`）当前把「需求 / 任务�
 5. [x] 前端编辑按钮条件收敛为 `pending`/`in-progress`；「删除」改「归档」。
 6. [x] 补/改后端 update 守卫测试，前端 `tsc` 通过。
 7. [x] 更新文档（feature 追溯表 / plan·requirement 索引 / 产品 UI 文档）。
-8. [ ] 前端 + 后端新增「按负责人筛选」（controller `assignee` 查询参数 + 前端负责人下拉）。
+8. [x] 前端 + 后端新增「按负责人筛选」（controller `assignee` 查询参数 + 前端负责人下拉）。
 
 ## 5. 文件级实施指导
 
@@ -61,7 +61,7 @@ Seagull 管理台「工作」页（`/work-queue`）当前把「需求 / 任务�
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
 | REQ-0277 | 工作队列 UI 简化（去需求分类 + 详情独立页 + 归档 + 验收语义统一 + bot 完成后禁编辑） | [链接](../requirement/REQ-0277_WORK_QUEUE_UI_SIMPLIFY.md) | done |
-| REQ-0278 | 工作队列负责人筛选（列表 + 看板） | [链接](../requirement/REQ-0278_WORK_QUEUE_ASSIGNEE_FILTER.md) | draft |
+| REQ-0278 | 工作队列负责人筛选（列表 + 看板） | [链接](../requirement/REQ-0278_WORK_QUEUE_ASSIGNEE_FILTER.md) | in-review |
 
 ## 7. 关键影响点
 

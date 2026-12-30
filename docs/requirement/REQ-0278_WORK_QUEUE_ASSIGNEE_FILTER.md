@@ -10,7 +10,7 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | session-7ff3cded-9c4c-4bff-a91c-48ea13c5b4f5 |
-| 状态 | draft |
+| 状态 | in-review |
 | 创建日期 | 2026-12-30 |
 | 最后更新 | 2026-12-30 |
 
@@ -26,9 +26,9 @@ Seagull「工作」页（`/work-queue`）目前只有项目/状态/搜索筛选�
 
 ### 2.3 验收条件
 
-- [ ] 工具条出现「负责人」筛选下拉（人类员工，`EmployeeType.HUMAN`）。
-- [ ] 选择某负责人后，列表只显示 `assignee=该员工` 的任务；看板各列同步过滤。
-- [ ] 清除选择恢复「全部负责人」。
+- [x] 工具条出现「负责人」筛选下拉（人类员工，`EmployeeType.HUMAN`）。
+- [x] 选择某负责人后，列表只显示 `assignee=该员工` 的任务；看板各列同步过滤。
+- [x] 清除选择恢复「全部负责人」。
 
 ## 3. 技术方案摘要
 
@@ -48,7 +48,7 @@ Seagull「工作」页（`/work-queue`）目前只有项目/状态/搜索筛选�
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0278_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0278_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

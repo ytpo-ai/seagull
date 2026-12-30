@@ -87,6 +87,7 @@ export const workQueueService = {
     type?: WorkItemType;
     status?: WorkItemStatus;
     executorId?: string;
+    assignee?: string;
     projectId?: string;
     parentId?: string;
     unassigned?: boolean;

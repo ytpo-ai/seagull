@@ -196,6 +196,7 @@ const BoardColumn: React.FC<{
   column: BoardColumnDef;
   search: string;
   projectId?: string;
+  assignee?: string;
   nameOf: (id?: string | null) => string;
   nameOfBot: (id?: string | null) => string;
   nameOfProject: (id?: string | null) => string;
@@ -206,12 +207,12 @@ const BoardColumn: React.FC<{
   onReview: (item: WorkItem) => void;
   onBlock: (item: WorkItem) => void;
   onAction: (fn: () => Promise<unknown>) => void;
-}> = ({ column, search, projectId, nameOf, nameOfBot, nameOfProject, nameOfSkill, onDetail, onEdit, onArchive, onReview, onBlock, onAction }) => {
+}> = ({ column, search, projectId, assignee, nameOf, nameOfBot, nameOfProject, nameOfSkill, onDetail, onEdit, onArchive, onReview, onBlock, onAction }) => {
   const [pageSize, setPageSize] = useState(20);
   const [collapseOverride, setCollapseOverride] = useState<boolean | null>(null);
   const query = useQuery(
-    queryKeys.workQueue.board([column.key, search, projectId, 'task', pageSize]),
-    () => workQueueService.list({ ...column.filter(), projectId: projectId || undefined, type: 'task', search: search || undefined, page: 1, pageSize }),
+    queryKeys.workQueue.board([column.key, search, projectId, assignee, 'task', pageSize]),
+    () => workQueueService.list({ ...column.filter(), projectId: projectId || undefined, assignee: assignee || undefined, type: 'task', search: search || undefined, page: 1, pageSize }),
     { keepPreviousData: true },
   );
   const items = query.data?.items || [];
@@ -281,9 +282,10 @@ const BoardColumn: React.FC<{
 const WorkQueue: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { nameOf, nameOfBot, nameOfProject, nameOfSkill, projects } = useWorkItemNameMaps();
+  const { nameOf, nameOfBot, nameOfProject, nameOfSkill, projects, employees } = useWorkItemNameMaps();
   const [statusFilter, setStatusFilter] = useState<WorkItemStatus | ''>('');
   const [projectFilter, setProjectFilter] = useState('');
+  const [assigneeFilter, setAssigneeFilter] = useState('');
   const [search, setSearch] = useState('');
   const [view, setView] = useState<'board' | 'list'>('board');
   const [hiddenColumns, setHiddenColumns] = useState<Set<string>>(new Set());
@@ -301,12 +303,13 @@ const WorkQueue: React.FC = () => {
   const [archiveLoading, setArchiveLoading] = useState(false);
 
   const listQuery = useQuery(
-    queryKeys.workQueue.list({ type: 'task', statusFilter, projectFilter, search, sortBy, sortDir, page, pageSize }),
+    queryKeys.workQueue.list({ type: 'task', statusFilter, projectFilter, assigneeFilter, search, sortBy, sortDir, page, pageSize }),
     () =>
       workQueueService.list({
         type: 'task',
         status: statusFilter || undefined,
         projectId: projectFilter || undefined,
+        assignee: assigneeFilter || undefined,
         search: search || undefined,
         sortBy,
         sortDir,
@@ -322,7 +325,7 @@ const WorkQueue: React.FC = () => {
   // 筛选/搜索/排序变化时回到第一页
   useEffect(() => {
     setPage(1);
-  }, [statusFilter, projectFilter, search, sortBy, sortDir]);
+  }, [statusFilter, projectFilter, assigneeFilter, search, sortBy, sortDir]);
 
   const run = useCallback(
     async (fn: () => Promise<unknown>) => {
@@ -403,6 +406,14 @@ const WorkQueue: React.FC = () => {
           {projects.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
+            </option>
+          ))}
+        </Select>
+        <Select value={assigneeFilter} onChange={(e) => setAssigneeFilter(e.target.value)}>
+          <option value="">全部负责人</option>
+          {employees.map((emp) => (
+            <option key={emp.id} value={emp.id}>
+              {emp.name || emp.email || emp.id}
             </option>
           ))}
         </Select>
@@ -488,6 +499,7 @@ const WorkQueue: React.FC = () => {
               column={col}
               search={search}
               projectId={projectFilter || undefined}
+              assignee={assigneeFilter || undefined}
               nameOf={nameOf}
               nameOfBot={nameOfBot}
               nameOfProject={nameOfProject}
@@ -507,7 +519,7 @@ const WorkQueue: React.FC = () => {
             <div className="text-center text-muted-foreground py-16">加载中…</div>
           ) : items.length === 0 ? (
             <div className="text-center text-muted-foreground py-16">
-              {statusFilter || search
+              {statusFilter || projectFilter || assigneeFilter || search
                 ? '无匹配条目，请调整筛选条件'
                 : '暂无条目，点击右上角「新建」添加任务'}
             </div>

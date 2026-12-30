@@ -76,5 +76,6 @@ export function useWorkItemNameMaps() {
     nameOfProject,
     nameOfSkill,
     projects: projectQuery.data || [],
+    employees: employeeQuery.data || [],
   };
 }
