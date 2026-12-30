@@ -30,6 +30,7 @@ Seagull 管理台「工作」页（`/work-queue`）当前把「需求 / 任务�
 5. 「删除」统一改为「归档」，「已取消」统一改为「已归档」（后端状态机不变）。
 6. 任务页新增「按负责人筛选」能力（列表 + 看板）。
 7. 详情页优化：状态跟踪并入基础信息、流程跟踪 actor/action 修正、描述原文显示（不渲染 MD）。
+8. 列表与状态跟踪的备注/描述默认折叠（点击展开）。
 
 ## 4. 执行步骤
 
@@ -42,6 +43,7 @@ Seagull 管理台「工作」页（`/work-queue`）当前把「需求 / 任务�
 7. [x] 更新文档（feature 追溯表 / plan·requirement 索引 / 产品 UI 文档）。
 8. [x] 前端 + 后端新增「按负责人筛选」（controller `assignee` 查询参数 + 前端负责人下拉）。
 9. [x] 详情页优化：状态跟踪并入基础信息（置标题上方）+ 流程跟踪「执行」actor 修正 + 描述原文显示。
+10. [ ] 列表与状态跟踪的备注/描述默认折叠（点击展开）。
 
 ## 5. 文件级实施指导
 
@@ -65,6 +67,7 @@ Seagull 管理台「工作」页（`/work-queue`）当前把「需求 / 任务�
 | REQ-0277 | 工作队列 UI 简化（去需求分类 + 详情独立页 + 归档 + 验收语义统一 + bot 完成后禁编辑） | [链接](../requirement/REQ-0277_WORK_QUEUE_UI_SIMPLIFY.md) | done |
 | REQ-0278 | 工作队列负责人筛选（列表 + 看板） | [链接](../requirement/REQ-0278_WORK_QUEUE_ASSIGNEE_FILTER.md) | done |
 | REQ-0280 | 工作队列详情页优化（状态跟踪并入 + 流程跟踪 actor 修正 + 描述原文显示） | [链接](../requirement/REQ-0280_WORK_QUEUE_DETAIL_PAGE_POLISH.md) | done |
+| REQ-0281 | 工作队列列表/状态跟踪 备注与描述默认折叠 | [链接](../requirement/REQ-0281_WORK_QUEUE_COLLAPSE_NOTES_DESC.md) | draft |
 
 ## 7. 关键影响点
 
