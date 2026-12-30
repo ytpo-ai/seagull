@@ -309,5 +309,6 @@
 | PLAN-0310 | [DRAWER_WIDTH_UNIFICATION_PLAN.md](./DRAWER_WIDTH_UNIFICATION_PLAN.md) | 前端抽屉宽度三档统一（Sheet size 预设 + 全部抽屉对齐 + 4 内联抽屉迁移） | in-review |
 | PLAN-0311 | [SWEEP_STALLED_RETRY_CAP_PLAN.md](./SWEEP_STALLED_RETRY_CAP_PLAN.md) | sweepStalled 自动重派上限（重试 1 次后阻塞） | in-review |
 | PLAN-0312 | [ROCK_WORKFLOW_CONFIG_DRAWER_PLAN.md](./ROCK_WORKFLOW_CONFIG_DRAWER_PLAN.md) | Rock 工作流程配置抽屉（迁移 MCP/自动派发开关 + 新增派发参数 + 编排接线） | in-review |
+| PLAN-0314 | [AGENT_BOT_CLAIM_UNBIND_PLAN.md](./AGENT_BOT_CLAIM_UNBIND_PLAN.md) | Agent Bot 是否可认领 / 是否可解绑 | approved |
 
 **合计**： 288 个计划文档。

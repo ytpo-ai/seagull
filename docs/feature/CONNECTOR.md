@@ -107,6 +107,7 @@
 | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) | [REQ-0225 Agent Session 轨迹一步到位入库](../requirement/REQ-0225_SESSION_TRACE_INGESTION.md)（done） | [开发记录](../development/REQ-0225_DEVELOPMENT.md) | — |
 | | [REQ-0226 cloud-llm-adapter 会话内容完整收集](../requirement/REQ-0226_CLOUD_LLM_ADAPTER_SESSION_CONTENT.md)（done） | [开发记录](../development/REQ-0226_DEVELOPMENT.md) | — |
 | | [REQ-0227 执行器 sessionId 缺失时 relay 指纹补全（首条消息 hash + 首条回复 hash + 水位判定，id rock-relay-{UUID}）](../requirement/REQ-0227_RELAY_SESSION_FINGERPRINT.md)（done） | [开发记录](../development/REQ-0227_DEVELOPMENT.md) | — |
+| [AGENT_BOT_CLAIM_UNBIND_PLAN](../plan/AGENT_BOT_CLAIM_UNBIND_PLAN.md) | [REQ-0279 Bot 是否可认领 / 是否可解绑](../requirement/REQ-0279_BOT_CLAIM_UNBIND_ATTRIBUTES.md)（draft） | [开发记录](../development/REQ-0279_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 
