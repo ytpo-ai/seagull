@@ -10,7 +10,7 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | session-7ff3cded-9c4c-4bff-a91c-48ea13c5b4f5 |
-| 状态 | in-review |
+| 状态 | done |
 | 创建日期 | 2026-12-30 |
 | 最后更新 | 2026-12-30 |
 
@@ -60,3 +60,4 @@ Seagull「工作」页（`/work-queue`）目前只有项目/状态/搜索筛选�
 
 - 分支：`PLAN-0313/feat/work-queue-ui-simplify`。
 - 负责人下拉复用已有 `employeeQuery`（`EmployeeType.HUMAN`），不新增查询。
+- 2026-12-30 完工核验通过：controller `@Query('assignee')` 透传、前端 service/列表/看板过滤均已落地，后端单测 + 前端 tsc 通过。

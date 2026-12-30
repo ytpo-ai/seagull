@@ -9,7 +9,7 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | session-7ff3cded-9c4c-4bff-a91c-48ea13c5b4f5 |
-| 状态 | approved |
+| 状态 | in-review |
 | 优先级 | medium |
 | 创建日期 | 2026-12-30 |
 
@@ -61,7 +61,7 @@ Seagull 管理台「工作」页（`/work-queue`）当前把「需求 / 任务�
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
 | REQ-0277 | 工作队列 UI 简化（去需求分类 + 详情独立页 + 归档 + 验收语义统一 + bot 完成后禁编辑） | [链接](../requirement/REQ-0277_WORK_QUEUE_UI_SIMPLIFY.md) | done |
-| REQ-0278 | 工作队列负责人筛选（列表 + 看板） | [链接](../requirement/REQ-0278_WORK_QUEUE_ASSIGNEE_FILTER.md) | in-review |
+| REQ-0278 | 工作队列负责人筛选（列表 + 看板） | [链接](../requirement/REQ-0278_WORK_QUEUE_ASSIGNEE_FILTER.md) | done |
 
 ## 7. 关键影响点
 
