@@ -43,6 +43,20 @@ const WorkItemDetailPage: React.FC = () => {
   const [showEdit, setShowEdit] = useState(false);
   const [showArchive, setShowArchive] = useState(false);
   const [archiveLoading, setArchiveLoading] = useState(false);
+  const [expandedNotes, setExpandedNotes] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    setExpandedNotes(new Set());
+  }, [id]);
+
+  const toggleNote = useCallback((key: string) => {
+    setExpandedNotes((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }, []);
 
   const workQuery = useQuery(
     queryKeys.workQueue.detail(id),
@@ -239,11 +253,26 @@ const WorkItemDetailPage: React.FC = () => {
                 {historyRows.map((h, i) => {
                   const status = historyStatusOf(h);
                   const note = h.note || h.reason || '';
+                  const noteKey = `${h.at}-${h.action}-${i}`;
+                  const noteExpanded = expandedNotes.has(noteKey);
                   return (
-                    <React.Fragment key={`${h.at}-${h.action}-${i}`}>
+                    <React.Fragment key={noteKey}>
                       <tr className="border-t border-border align-top">
                         <td className="px-3 py-2 font-medium text-foreground">
-                          {actorLabel(h)} · {ACTION_LABELS[h.action] || h.action}
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span>
+                              {actorLabel(h)} · {ACTION_LABELS[h.action] || h.action}
+                            </span>
+                            {note && (
+                              <button
+                                type="button"
+                                onClick={() => toggleNote(noteKey)}
+                                className="text-xs font-normal text-primary hover:underline cursor-pointer"
+                              >
+                                {noteExpanded ? '收起备注' : '展开备注'}
+                              </button>
+                            )}
+                          </div>
                         </td>
                         <td className="px-3 py-2">
                           {status ? (
@@ -256,7 +285,7 @@ const WorkItemDetailPage: React.FC = () => {
                           {h.at ? new Date(h.at).toLocaleString() : ''}
                         </td>
                       </tr>
-                      {note && (
+                      {note && noteExpanded && (
                         <tr className="border-t border-border/50 bg-muted/20">
                           <td colSpan={3} className="px-3 py-2 text-xs text-muted-foreground break-words">
                             <span className="font-medium text-foreground/70">备注：</span>

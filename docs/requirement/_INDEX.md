@@ -299,6 +299,6 @@
 | REQ-0277 | WORK_QUEUE | [工作队列 UI 简化（去需求分类 + 详情独立页 + 归档 + 验收语义统一）](./REQ-0277_WORK_QUEUE_UI_SIMPLIFY.md) | done | [REQ-0277_DEVELOPMENT](../development/REQ-0277_DEVELOPMENT.md) | [WORK_QUEUE_UI_SIMPLIFY_PLAN](../plan/WORK_QUEUE_UI_SIMPLIFY_PLAN.md) |
 | REQ-0278 | WORK_QUEUE | [工作队列负责人筛选（列表 + 看板）](./REQ-0278_WORK_QUEUE_ASSIGNEE_FILTER.md) | done | [REQ-0278_DEVELOPMENT](../development/REQ-0278_DEVELOPMENT.md) | [WORK_QUEUE_UI_SIMPLIFY_PLAN](../plan/WORK_QUEUE_UI_SIMPLIFY_PLAN.md) |
 | REQ-0280 | WORK_QUEUE | [工作队列详情页优化（状态跟踪并入 + 流程跟踪 actor 修正 + 描述原文显示）](./REQ-0280_WORK_QUEUE_DETAIL_PAGE_POLISH.md) | done | — | [WORK_QUEUE_UI_SIMPLIFY_PLAN](../plan/WORK_QUEUE_UI_SIMPLIFY_PLAN.md) |
-| REQ-0281 | WORK_QUEUE | [工作队列列表/状态跟踪 备注与描述默认折叠](./REQ-0281_WORK_QUEUE_COLLAPSE_NOTES_DESC.md) | draft | — | [WORK_QUEUE_UI_SIMPLIFY_PLAN](../plan/WORK_QUEUE_UI_SIMPLIFY_PLAN.md) |
+| REQ-0281 | WORK_QUEUE | [工作队列列表/状态跟踪 备注与描述默认折叠](./REQ-0281_WORK_QUEUE_COLLAPSE_NOTES_DESC.md) | done | — | [WORK_QUEUE_UI_SIMPLIFY_PLAN](../plan/WORK_QUEUE_UI_SIMPLIFY_PLAN.md) |
 
 **合计**：本分支已登记至 REQ-0281（REQ-0001 ~ REQ-0281，REQ-0279 已预留未落文档）。下一个可用编号以 `number.reserve` 为准（当前已分配至 REQ-0281）。

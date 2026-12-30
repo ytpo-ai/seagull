@@ -49,7 +49,7 @@
 | [WORK_QUEUE_UI_SIMPLIFY_PLAN](../plan/WORK_QUEUE_UI_SIMPLIFY_PLAN.md) | [REQ-0277 工作队列 UI 简化](../requirement/REQ-0277_WORK_QUEUE_UI_SIMPLIFY.md) | [开发记录](../development/REQ-0277_DEVELOPMENT.md) | — |
 | [WORK_QUEUE_UI_SIMPLIFY_PLAN](../plan/WORK_QUEUE_UI_SIMPLIFY_PLAN.md) | [REQ-0278 工作队列负责人筛选](../requirement/REQ-0278_WORK_QUEUE_ASSIGNEE_FILTER.md) | [开发记录](../development/REQ-0278_DEVELOPMENT.md) | — |
 | [WORK_QUEUE_UI_SIMPLIFY_PLAN](../plan/WORK_QUEUE_UI_SIMPLIFY_PLAN.md) | [REQ-0280 工作队列详情页优化](../requirement/REQ-0280_WORK_QUEUE_DETAIL_PAGE_POLISH.md) | [开发记录](../development/REQ-0280_DEVELOPMENT.md) | — |
-| [WORK_QUEUE_UI_SIMPLIFY_PLAN](../plan/WORK_QUEUE_UI_SIMPLIFY_PLAN.md) | [REQ-0281 工作队列备注/描述默认折叠](../requirement/REQ-0281_WORK_QUEUE_COLLAPSE_NOTES_DESC.md) | — | — |
+| [WORK_QUEUE_UI_SIMPLIFY_PLAN](../plan/WORK_QUEUE_UI_SIMPLIFY_PLAN.md) | [REQ-0281 工作队列备注/描述默认折叠](../requirement/REQ-0281_WORK_QUEUE_COLLAPSE_NOTES_DESC.md) | [开发记录](../development/REQ-0281_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 
