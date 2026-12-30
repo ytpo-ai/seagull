@@ -712,6 +712,27 @@ describe('WorkQueueService', () => {
     expect(run.status).toBe('in-progress');
     expect(run.executorId).toBe('bot-1');
     expect(capturedUpdate.$push.history.status).toBe('in-progress');
+    expect(capturedUpdate.$push.history.action).toBe('run');
+    expect(capturedUpdate.$push.history.actorType).toBe('bot');
+    expect(capturedUpdate.$push.history.actorId).toBe('bot-1');
+  });
+
+  it('run（REQ-0280）：默认 audit 归因到执行 bot，不再落空 human', async () => {
+    let capturedUpdate: any = null;
+    const service = buildService({
+      findOneResult: item({ type: 'task', status: 'pending' }),
+      findOneAndUpdateResult: item({ type: 'task', status: 'in-progress', executorId: 'bot-2' }),
+      onUpdate: (update) => {
+        capturedUpdate = update;
+      },
+    });
+    await service.run('item-1', 'bot-2');
+    expect(capturedUpdate.$push.history).toMatchObject({
+      action: 'run',
+      actorType: 'bot',
+      actorId: 'bot-2',
+      status: 'in-progress',
+    });
   });
 
   it('assign：任务同状态换执行者成功并通知该 agent（REQ-014）', async () => {

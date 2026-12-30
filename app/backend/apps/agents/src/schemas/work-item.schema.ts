@@ -20,6 +20,7 @@ export type WorkItemAction =
   | 'created'
   | 'claimed'
   | 'assigned'
+  | 'run'
   | 'handoff'
   | 'submitted'
   | 'bot-completed'

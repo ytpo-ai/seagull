@@ -277,7 +277,8 @@ export class WorkQueueService {
     }
     await this.assertAssignable(item, executorId);
     const now = new Date().toISOString();
-    const a: WorkItemAudit = audit ?? { source: 'human-api', actorType: 'human', actorId: '' };
+    // REQ-0280：进入执行中归因到执行 bot（executorId），默认 audit 不再落空 human。
+    const a: WorkItemAudit = audit ?? { source: 'system', actorType: 'bot', actorId: executorId };
     const updated = await this.workItemModel
       .findOneAndUpdate(
         { id: item.id, status: { $in: runnable } },
@@ -285,11 +286,11 @@ export class WorkQueueService {
           $set: { status: 'in-progress' as WorkItemStatus, executorId },
           $push: {
             history: {
-              action: 'assigned' as WorkItemAction,
+              action: 'run' as WorkItemAction,
               at: now,
               source: a.source,
-              actorType: a.actorType,
-              actorId: a.actorId || '',
+              actorType: 'bot' as const,
+              actorId: executorId,
               note: '',
               status: 'in-progress' as WorkItemStatus,
             },

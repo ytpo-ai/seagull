@@ -660,6 +660,7 @@ const WorkItemRow: React.FC<{
   const isAssignee = !!item.assignee && item.assignee === me;
   const isExecutor = !!item.executorId && item.executorId === me;
   const skills = item.skills || [];
+  const [descExpanded, setDescExpanded] = useState(false);
 
   const actions: Array<{ label: string; run: () => Promise<unknown> }> = [];
 
@@ -779,7 +780,20 @@ const WorkItemRow: React.FC<{
                   <span>{skills.map((sid) => nameOfSkill(sid) || sid).join('、')}</span>
                 </div>
               )}
-              {item.description && <div className="line-clamp-2 max-w-2xl">{item.description}</div>}
+              {item.description && (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setDescExpanded((v) => !v)}
+                    className="text-primary hover:underline cursor-pointer"
+                  >
+                    {descExpanded ? '收起描述' : '展开描述'}
+                  </button>
+                  {descExpanded && (
+                    <div className="mt-1 whitespace-pre-wrap break-words max-w-2xl">{item.description}</div>
+                  )}
+                </div>
+              )}
             </div>
           </td>
         </tr>

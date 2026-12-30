@@ -299,5 +299,7 @@
 | REQ-0277 | WORK_QUEUE | [工作队列 UI 简化（去需求分类 + 详情独立页 + 归档 + 验收语义统一）](./REQ-0277_WORK_QUEUE_UI_SIMPLIFY.md) | done | [REQ-0277_DEVELOPMENT](../development/REQ-0277_DEVELOPMENT.md) | [WORK_QUEUE_UI_SIMPLIFY_PLAN](../plan/WORK_QUEUE_UI_SIMPLIFY_PLAN.md) |
 | REQ-0278 | WORK_QUEUE | [工作队列负责人筛选（列表 + 看板）](./REQ-0278_WORK_QUEUE_ASSIGNEE_FILTER.md) | done | [REQ-0278_DEVELOPMENT](../development/REQ-0278_DEVELOPMENT.md) | [WORK_QUEUE_UI_SIMPLIFY_PLAN](../plan/WORK_QUEUE_UI_SIMPLIFY_PLAN.md) |
 | REQ-0279 | CONNECTOR | [Bot 是否可认领 / 是否可解绑](./REQ-0279_BOT_CLAIM_UNBIND_ATTRIBUTES.md) | done | [REQ-0279_DEVELOPMENT](../development/REQ-0279_DEVELOPMENT.md) | [AGENT_BOT_CLAIM_UNBIND_PLAN](../plan/AGENT_BOT_CLAIM_UNBIND_PLAN.md) |
+| REQ-0280 | WORK_QUEUE | [工作队列详情页优化（状态跟踪并入 + 流程跟踪 actor 修正 + 描述原文显示）](./REQ-0280_WORK_QUEUE_DETAIL_PAGE_POLISH.md) | done | [REQ-0280_DEVELOPMENT](../development/REQ-0280_DEVELOPMENT.md) | [WORK_QUEUE_UI_SIMPLIFY_PLAN](../plan/WORK_QUEUE_UI_SIMPLIFY_PLAN.md) |
+| REQ-0281 | WORK_QUEUE | [工作队列列表/状态跟踪 备注与描述默认折叠](./REQ-0281_WORK_QUEUE_COLLAPSE_NOTES_DESC.md) | done | [REQ-0281_DEVELOPMENT](../development/REQ-0281_DEVELOPMENT.md) | [WORK_QUEUE_UI_SIMPLIFY_PLAN](../plan/WORK_QUEUE_UI_SIMPLIFY_PLAN.md) |
 
-**合计**：本分支已登记至 REQ-0279（REQ-0001 ~ REQ-0279）。下一个可用编号以 `number.reserve` 为准（当前已分配至 REQ-0279）。
+**合计**：本分支已登记至 REQ-0281（REQ-0001 ~ REQ-0281）。下一个可用编号以 `number.reserve` 为准（当前已分配至 REQ-0281）。
