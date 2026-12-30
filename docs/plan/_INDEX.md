@@ -309,5 +309,6 @@
 | PLAN-0310 | [DRAWER_WIDTH_UNIFICATION_PLAN.md](./DRAWER_WIDTH_UNIFICATION_PLAN.md) | 前端抽屉宽度三档统一（Sheet size 预设 + 全部抽屉对齐 + 4 内联抽屉迁移） | in-review |
 | PLAN-0311 | [SWEEP_STALLED_RETRY_CAP_PLAN.md](./SWEEP_STALLED_RETRY_CAP_PLAN.md) | sweepStalled 自动重派上限（重试 1 次后阻塞） | in-review |
 | PLAN-0312 | [ROCK_WORKFLOW_CONFIG_DRAWER_PLAN.md](./ROCK_WORKFLOW_CONFIG_DRAWER_PLAN.md) | Rock 工作流程配置抽屉（迁移 MCP/自动派发开关 + 新增派发参数 + 编排接线） | in-review |
+| PLAN-0313 | [WORK_QUEUE_UI_SIMPLIFY_PLAN.md](./WORK_QUEUE_UI_SIMPLIFY_PLAN.md) | 工作队列 UI 简化（去需求分类 + 详情独立页 + 归档 + 验收语义统一） | approved |
 
-**合计**： 288 个计划文档。
+**合计**： 289 个计划文档。
