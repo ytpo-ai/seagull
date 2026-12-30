@@ -1,6 +1,6 @@
 # Requirement 索引（全局唯一编号）
 
-> 本文件是 requirement 的**编号可追溯镜像**。新建 requirement 时优先用 seagull 编号工具 `builtin.work.number.reserve` 分配（**调用带 `init` = 本文件下一个可用编号（当前 max + 1）**）；
+> 本文件是 requirement 的**编号可追溯镜像**。新建 requirement 时优先用 seagull 编号工具 `builtin.work.number.reserve` 分配（**调用方式见 `seagull-bot-rd-worker` skill**）；
 > 无工具时读取下方**当前最大全局编号**，取下一个可用编号（`REQ-<NNNN>`，四位、全局递增）并在下方登记（best-effort）。**严禁**按模块或 plan 内部自增、产生重复编号。
 
 ## 状态图例
@@ -298,6 +298,6 @@
 | REQ-0276 | WORK_QUEUE | [Rock 工作流程配置抽屉（迁移 MCP/自动派发开关 + 新增派发参数 + 编排接线）](./REQ-0276_ROCK_WORKFLOW_CONFIG_DRAWER.md) | done | — | [ROCK_WORKFLOW_CONFIG_DRAWER_PLAN](../plan/ROCK_WORKFLOW_CONFIG_DRAWER_PLAN.md) |
 | REQ-0277 | WORK_QUEUE | [工作队列 UI 简化（去需求分类 + 详情独立页 + 归档 + 验收语义统一）](./REQ-0277_WORK_QUEUE_UI_SIMPLIFY.md) | done | [REQ-0277_DEVELOPMENT](../development/REQ-0277_DEVELOPMENT.md) | [WORK_QUEUE_UI_SIMPLIFY_PLAN](../plan/WORK_QUEUE_UI_SIMPLIFY_PLAN.md) |
 | REQ-0278 | WORK_QUEUE | [工作队列负责人筛选（列表 + 看板）](./REQ-0278_WORK_QUEUE_ASSIGNEE_FILTER.md) | done | [REQ-0278_DEVELOPMENT](../development/REQ-0278_DEVELOPMENT.md) | [WORK_QUEUE_UI_SIMPLIFY_PLAN](../plan/WORK_QUEUE_UI_SIMPLIFY_PLAN.md) |
-| REQ-0279 | CONNECTOR | [Bot 是否可认领 / 是否可解绑](./REQ-0279_BOT_CLAIM_UNBIND_ATTRIBUTES.md) | in-review | [REQ-0279_DEVELOPMENT](../development/REQ-0279_DEVELOPMENT.md) | [AGENT_BOT_CLAIM_UNBIND_PLAN](../plan/AGENT_BOT_CLAIM_UNBIND_PLAN.md) |
+| REQ-0279 | CONNECTOR | [Bot 是否可认领 / 是否可解绑](./REQ-0279_BOT_CLAIM_UNBIND_ATTRIBUTES.md) | done | [REQ-0279_DEVELOPMENT](../development/REQ-0279_DEVELOPMENT.md) | [AGENT_BOT_CLAIM_UNBIND_PLAN](../plan/AGENT_BOT_CLAIM_UNBIND_PLAN.md) |
 
 **合计**：本分支已登记至 REQ-0279（REQ-0001 ~ REQ-0279）。下一个可用编号以 `number.reserve` 为准（当前已分配至 REQ-0279）。

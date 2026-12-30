@@ -5,7 +5,7 @@
 ## 1. 全局编号规则
 
 - 所有 plan 使用**全局唯一编号** `PLAN-<NNNN>`（四位、按创建时间单调递增），**不再**用「文件名即标识」。
-- 编号分配**优先走 seagull 编号工具** `builtin.work.number.reserve`（**流程钩子**，按调用方绑定项目原子分配，跨 workspace 唯一）。**调用必须带 `init`**（= `docs/plan/_INDEX.md` 当前 max + 1，即下一个可用编号），传 `init` 返回 `init`；详见 `GIT_WORKFLOW.MD` §1.2 与 `seagull-bot-rd-worker` skill。
+- 编号分配**优先走 seagull 编号工具** `builtin.work.number.reserve`（**流程钩子**，按调用方绑定项目原子分配，跨 workspace 唯一；**调用方式与参数见 `seagull-bot-rd-worker` skill**）。
 - **无 seagull 工具时回退**：在 `main` 分支读取 `docs/plan/_INDEX.md` **当前最大全局编号**，取下一个可用编号（如 `PLAN-0294`），**立即登记一行（状态 draft）并 commit 到 main**（reservation，best-effort 防并行撞号）；随后从含该 reservation 的最新 main 切出 plan 分支。
 - 编号作为 plan 的「内部编号」，登记在 `docs/plan/_INDEX.md` 与文档「基本信息」的「内部编号」字段；**文件命名保持不变**（`<PLAN_NAME>_PLAN.md`）。
 - 严禁复用已占用编号或产生重复编号；编号一经分配即视为全局占用。
@@ -31,7 +31,7 @@ seagull 任务由 rock 分发 agent 执行，`plan → requirement → developme
 > 🔒 **功能设计必读**：先读 `docs/product/POSITIONING.md`（产品定位 + 「不做」3 条红线，尤其「不修改 Agent 执行器代码」）；涉及 bot 会话 / 身份 / 工具可用性 / 项目权限 / LLM 链路改造时，另读 `docs/architecture/ARCHITECTURE.md` §10「Bot 会话场景与身份能力」（三种会话场景 A/B/C + 全局/项目 bot 能力矩阵）。
 
 1. 读取 `docs/rules/INDEX.md`，确认文档维护规则
-2. 分配 plan 编号（见 §1：优先 `number.reserve({ kind:'plan', init:<_INDEX 下一个可用编号> })`；无工具回退 main 上 reservation），再切到 `PLAN-<NNNN>/...` plan 分支（见 `GIT_WORKFLOW.MD`）
+2. 分配 plan 编号（见 §1：优先 `builtin.work.number.reserve`，用法见 `seagull-bot-rd-worker` skill；无工具回退 main 上 reservation），再切到 `PLAN-<NNNN>/...` plan 分支（见 `GIT_WORKFLOW.MD`）
 3. 查阅 `docs/guide/`、`docs/technical/` 获取技术上下文
 4. 定位对应 `docs/feature/` 2 级功能文档，判断本次是**新功能**（以 2级功能为标准）还是**旧功能优化**
 5. 输出 plan（3-7 步 + 文件级指导说明），标注关键影响点与风险
@@ -39,13 +39,13 @@ seagull 任务由 rock 分发 agent 执行，`plan → requirement → developme
 
 **执行中**：
 7. 更新 `docs/plan/` 文档（登记全局编号 `PLAN-<NNNN>`）
-8. 拆解 requirement（1~3 个）：优先 `number.reserve({ kind:'requirement', init:<_INDEX 下一个可用编号> })` 分配 `REQ-<NNNN>`，无工具回退 `_INDEX.md` max+1；创建 `docs/requirement/` 文档（`REQ-<NNNN>`）
+8. 拆解 requirement（1~3 个）：优先 `builtin.work.number.reserve`（用法见 skill）分配 `REQ-<NNNN>`，无工具回退 `_INDEX.md` max+1；创建 `docs/requirement/` 文档（`REQ-<NNNN>`）
 9. 产品文档维护：
    - **新功能**：产出产品文档（`docs/product/`，描述如何设计到前端页面），并**询问是否生成 UI 文档**（`docs/product/ui/`）
    - **旧功能优化**：检查是否需要重新整理产品文档
 10. commit plan + requirement 文档到 `PLAN-<NNNN>/...` plan 分支
 11. 维护 dailylog（plan / requirement 环节执行后）
-12. **任务派发（流程钩子）**：落盘 requirement 并 commit 后，优先用 `builtin.work.task.create` 创建开发任务；**无该工具时**，LLM 输出「开发任务执行 Prompt」（如「请参考相关文档要求，执行 REQ-<NNNN> 需求开发」）。「分段」模式到此为止；development 单独 session 执行，触发标准 Git workflow（主目录 checkout 回 main 后，对 plan 分支开 worktree，见 `GIT_WORKFLOW.MD`）
+12. **任务派发（流程钩子）**：落盘 requirement 并 commit 后，**先把将创建的任务摘要（`title` / `description` / `assignee` / `groupSlug` / `skills` 等）呈现给用户并等待用户明确确认**；用户确认后，优先用 `builtin.work.task.create` 创建开发任务（**用户未确认前不得提交建任务**）；**无该工具时**，LLM 输出「开发任务执行 Prompt」（如「请参考相关文档要求，执行 REQ-<NNNN> 需求开发」）。「分段」模式到此为止；development 单独 session 执行，触发标准 Git workflow（主目录 checkout 回 main 后，对 plan 分支开 worktree，见 `GIT_WORKFLOW.MD`）
 
 **结束后**：
 13. 测试验收（见 `TECH_STACK.md`）
@@ -79,6 +79,7 @@ plan / requirement 的正文留在 `docs/`，任务派发工具 `builtin.work.ta
 - [ ] plan 需达到「文件级指导说明」粒度（含逐文件改动点）后再提交用户确认
 - [ ] 仅在用户明确回复同意后，先更新 `docs/plan/` 文档，再开始代码修改
 - [ ] 若用户要求调整 plan，先更新 plan 并再次确认
+- [ ] 创建开发任务前，先把任务摘要（`title` / `description` / `assignee` / `groupSlug` / `skills` 等）呈现给用户并等待确认
 
 ## 5. Plan 文档要求
 

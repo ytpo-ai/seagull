@@ -11,7 +11,7 @@ tags:
   - session-recording
 metadata:
   author: opencode
-  version: "0.4.0"
+  version: "0.5.0"
   language: zh-CN
   applies_to:
     - connector
@@ -53,12 +53,15 @@ metadata:
 通用规则在分配 `PLAN-<NNNN>` / `REQ-<NNNN>` 时接入本钩子。用 `builtin.work.number.reserve`（`{ kind: 'plan'|'requirement', count?, init?, projectId? }`）：
 
 - 必须显式传 `projectId`（部分 bot 项目专属、部分全局，统一显式传最稳）。
-- 每次调用必须带 `init` = 对应 `_INDEX.md` 下一个可用编号（当前 max + 1）——传 `init` 返回 `init`；`init` 大于计数器已用最大值时自动回填（自愈）。
+- 每次调用必须带 `init` = 对应 `_INDEX.md` 下一个可用编号（当前 max + 1）——传 `init` 从 `init` 起分配；`init` 大于计数器已用最大值时自动回填/追赶（自愈），小于等于时按计数器正常自增，幂等安全、不倒退。
+- **脱节检测**：若返回编号小于 `_INDEX.md` 下一个可用编号（max + 1），说明本次 `init` 传小了，用 max + 1 重发即可。
 - 无该工具时回退：从对应 `_INDEX.md` 取下一个编号（通用规则的编号回退路径）。
 
 ## 4. 任务创建与派发
 
 通用规则在 plan / requirement 完成后接入本钩子，创建开发任务。用 `builtin.work.task.create`：
+
+**创建任务前先经用户确认（plan / enhance 阶段强制）**：落盘并 commit requirement 文档后、调用 `builtin.work.task.create` 之前，先把将创建的任务摘要呈现给用户——`title` / `description` / `projectId` / `assignee` / `groupSlug` / `skills` 等关键字段——并**等待用户明确同意**；用户未确认前**不得**提交建任务。
 
 **只建 task，不建 requirement**：work queue 里只创建 `type=task`；不传 `parentId`；`planId` 仅用于追溯。
 
@@ -90,6 +93,7 @@ metadata:
 ## 6. 调用纪律与幂等
 
 - **建 task 前先查重**：用 `task.list` 按项目 + 标题过滤，避免重复建同一条任务。
+- **创建 task 前先经用户确认**：plan / enhance 阶段，`task.create` 前必须先把任务摘要呈现给用户并等待确认，用户未确认不得提交。
 - **projectId 必填**：task 不带 `projectId` 会被拒绝（`task requires a projectId`）。
 - **不建 requirement**：只用 `planId` 追溯，不创建 `type=requirement`，不传 `parentId`。
 - **不臆造工具结果**：任务是否派发 / 完成，以 `task.list` / `task.show` 返回为准；未调用工具不得声称已创建 / 已派发。

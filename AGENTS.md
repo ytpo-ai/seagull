@@ -108,7 +108,7 @@ Agent 必须维护一套**从 idea 到落地全程可追溯**的文档系统，�
 **编号分配**（`PLAN-<NNNN>` / `REQ-<NNNN>`）：
 - 优先用 seagull 编号工具 `builtin.work.number.reserve`（**流程钩子**，按绑定项目原子分配，跨 workspace 唯一）。
 - 无该工具时回退文件登记（`docs/*/_INDEX.md` max+1，best-effort，merge 时兜底去重）。
-- 细节见 `docs/rules/GIT_WORKFLOW.MD` §1.2。
+- 细节见 `seagull-bot-rd-worker` skill（调用方式与参数）；回退路径见 `docs/rules/GIT_WORKFLOW.MD` §1.2。
 
 **分支红线**（防「任务从 main 起手找不到 plan / requirement 文档」）：
 - **未完成的 plan 分支禁止 merge 回 main**：只有 development 完成、验收（测试）通过后才收尾 merge（`_INDEX.md` 状态 → done）。
@@ -147,7 +147,7 @@ Agent 必须维护一套**从 idea 到落地全程可追溯**的文档系统，�
 |---|---|---|
 | **Session 信息获取** | `seagull-bot-rd-worker` skill 的「Session 信息获取」钩子 | 获取 `Agent Name` + `Agent Session` 写入文档「基本信息」 |
 | **编号分配** | `builtin.work.number.reserve` | 按绑定项目原子分配 `PLAN-<NNNN>` / `REQ-<NNNN>`；无该工具时回退 `docs/*/_INDEX.md` max+1 登记 |
-| **任务派发** | `builtin.work.task.create`（+ `task.list` / `task.show` / `task.update`） | plan / requirement 完成后创建开发 task，seagull 派发 rock 执行；description 只写摘要 + 文档索引 |
+| **任务派发** | `builtin.work.task.create`（+ `task.list` / `task.show` / `task.update`） | plan / requirement 完成后创建开发 task，seagull 派发 rock 执行；description 只写摘要 + 文档索引；**创建 task 前先经用户确认** |
 
 > 规则层面只声明「有工具优先用、无则走各自回退路径」的契约；工具名与参数（如 `init`）的强制约定在 `seagull-bot-rd-worker` skill 中明确。
 

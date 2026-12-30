@@ -25,7 +25,7 @@ enhance 复用 `PLAN.md` 的流程，差异仅在**不新建 plan、不重新分
 6. 新增 requirement：优先用 seagull 编号工具 `builtin.work.number.reserve`（**流程钩子**，参数见 `seagull-bot-rd-worker` skill）分配 `REQ-<NNNN>`，无工具回退 `_INDEX.md` max+1；创建 `docs/requirement/REQ-<NNNN>_*.md`
 7. 在对应 feature 追溯表登记新 requirement
 8. 维护 dailylog（enhance 环节执行后）
-9. **任务派发（流程钩子）**：落盘 requirement 并 commit 后，优先用 `builtin.work.task.create` 创建开发任务；**无该工具时**，LLM 输出「开发任务执行 Prompt」（如「请参考相关文档要求，执行 REQ-<NNNN> 需求开发」）。分段到此为止；development 单独 session 执行，触发标准 Git workflow（见 `GIT_WORKFLOW.MD` §2）
+9. **任务派发（流程钩子）**：落盘 requirement 并 commit 后，**先把将创建的任务摘要（`title` / `description` / `assignee` / `groupSlug` / `skills` 等）呈现给用户并等待用户明确确认**；用户确认后，优先用 `builtin.work.task.create` 创建开发任务（**用户未确认前不得提交建任务**）；**无该工具时**，LLM 输出「开发任务执行 Prompt」（如「请参考相关文档要求，执行 REQ-<NNNN> 需求开发」）。分段到此为止；development 单独 session 执行，触发标准 Git workflow（见 `GIT_WORKFLOW.MD` §2）
 
 **结束后**（development 完成后）：
 10. 测试验收（见 `TECH_STACK.md`）
@@ -52,3 +52,4 @@ enhance 复用 `PLAN.md` 的流程，差异仅在**不新建 plan、不重新分
 - [ ] 是否已在已有 plan 文档中增补内容（保留原 PLAN 编号）？
 - [ ] 是否已新增 requirement 并登记到 feature 追溯表？
 - [ ] 是否已维护 dailylog？
+- [ ] 创建开发任务前是否先经用户确认？
