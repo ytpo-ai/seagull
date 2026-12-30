@@ -12,13 +12,25 @@ import { SeatClaim, SeatClaimDocument } from '../../../schemas/seat-claim.schema
 import { Agent, AgentDocument } from '../../../schemas/agent.schema';
 import { AgentRole, AgentRoleDocument } from '../../../schemas/agent-role.schema';
 import { Provider, ProviderDocument } from '../../../schemas/provider.schema';
+import { ConnectorSession, ConnectorSessionDocument } from '../../../schemas/connector-session.schema';
+import { AgentSession, AgentSessionDocument } from '../../../schemas/agent-session.schema';
+import { LlmLog, LlmLogDocument } from '../../../schemas/llm-log.schema';
 import { Employee, EmployeeDocument, EmployeeType } from '../../../../../../src/shared/schemas/employee.schema';
 import { InternalApiClient } from '../../tools/internal-api-client.service';
+
+/** 不可解绑原因（REQ-0279，派生属性，不落库）。 */
+export type UnbindBlocker = 'creator-bound' | 'has-session-history';
 
 export interface SeatClaimInfo {
   agentBotId: string;
   employeeId: string;
   claimedAt: string;
+  /** 绑定来源：creator=创建者默认绑定 / claim=普通认领。历史数据缺省视为 claim。 */
+  boundBy: 'creator' | 'claim';
+  /** 是否可解绑（派生）：无 blocker 时为 true。 */
+  canUnbind: boolean;
+  /** 不可解绑原因列表；为空表示可解绑。 */
+  unbindBlockers: UnbindBlocker[];
   /** Human-readable bot name resolved from the agent; absent when the agent is unavailable. */
   name?: string;
   /** bot 工号（如 B0004）：稳定身份键。 */
@@ -81,17 +93,26 @@ export class SeatClaimService {
     @InjectModel(Employee.name) private readonly employeeModel: Model<EmployeeDocument>,
     @InjectModel(Provider.name) private readonly providerModel: Model<ProviderDocument>,
     private readonly internalApiClient: InternalApiClient,
+    @InjectModel(ConnectorSession.name) private readonly connectorSessionModel: Model<ConnectorSessionDocument>,
+    @InjectModel(AgentSession.name) private readonly agentSessionModel: Model<AgentSessionDocument>,
+    @InjectModel(LlmLog.name) private readonly llmLogModel: Model<LlmLogDocument>,
   ) {}
 
   /** 认领（排他）：同一员工重复认领幂等；不同员工认领已被占的 bot 抛冲突。 */
-  async claim(agentBotId: string, employeeId: string): Promise<SeatClaimInfo> {
+  async claim(
+    agentBotId: string,
+    employeeId: string,
+    options?: { boundBy?: 'creator' | 'claim' },
+  ): Promise<SeatClaimInfo> {
+    // REQ-0279：bot 级「是否可认领」门槛（claimable=false 禁止认领）。
+    await this.assertBotClaimable(agentBotId);
     // REQ-0165：属于项目 P 的 bot 只能被 P 的成员认领，非项目成员拒绝。
     await this.assertEmployeeCanClaim(agentBotId, employeeId);
 
     const existing = await this.seatClaimModel.findOne({ agentBotId }).exec();
     if (existing) {
       if (existing.employeeId === employeeId) {
-        return this.toInfo(existing);
+        return this.attachUnbindState(this.toInfo(existing));
       }
       throw new ConflictException(
         `Seat already claimed by employee '${existing.employeeId}' for bot '${agentBotId}'`,
@@ -103,15 +124,16 @@ export class SeatClaimService {
         agentBotId,
         employeeId,
         claimedAt: new Date().toISOString(),
+        boundBy: options?.boundBy === 'creator' ? 'creator' : 'claim',
       });
       this.logger.log(`Seat claimed: bot=${agentBotId} employee=${employeeId}`);
-      return this.toInfo(doc);
+      return this.attachUnbindState(this.toInfo(doc));
     } catch (error) {
       if (this.isDuplicateKey(error)) {
         // 并发认领竞争：唯一索引兜底，回读后按排他仲裁。
         const winner = await this.seatClaimModel.findOne({ agentBotId }).exec();
         if (winner?.employeeId === employeeId) {
-          return this.toInfo(winner);
+          return this.attachUnbindState(this.toInfo(winner));
         }
         throw new ConflictException(
           `Seat already claimed by employee '${winner?.employeeId ?? 'unknown'}' for bot '${agentBotId}'`,
@@ -121,7 +143,7 @@ export class SeatClaimService {
     }
   }
 
-  /** 释放认领（仅认领员工可释放）。 */
+  /** 释放认领（仅认领员工可释放；creator 绑定 / 已有会话历史时不可解绑）。 */
   async release(agentBotId: string, employeeId: string): Promise<void> {
     const existing = await this.seatClaimModel.findOne({ agentBotId }).exec();
     if (!existing) {
@@ -130,6 +152,16 @@ export class SeatClaimService {
     if (existing.employeeId !== employeeId) {
       throw new ForbiddenException(
         `Seat '${agentBotId}' is claimed by '${existing.employeeId}', not '${employeeId}'`,
+      );
+    }
+    if (existing.boundBy === 'creator') {
+      throw new ForbiddenException(
+        `Bot '${agentBotId}' cannot be released: creator-bound`,
+      );
+    }
+    if (await this.hasSessionHistory(agentBotId)) {
+      throw new ForbiddenException(
+        `Bot '${agentBotId}' cannot be released: has-session-history, use handoff instead`,
       );
     }
     await existing.deleteOne();
@@ -141,7 +173,14 @@ export class SeatClaimService {
     const updated = await this.seatClaimModel
       .findOneAndUpdate(
         { agentBotId, employeeId: fromEmployeeId },
-        { $set: { employeeId: toEmployeeId, claimedAt: new Date().toISOString() } },
+        {
+          $set: {
+            employeeId: toEmployeeId,
+            claimedAt: new Date().toISOString(),
+            // 交接后归属新认领者，不再属于 creator 默认绑定。
+            boundBy: 'claim',
+          },
+        },
         { new: true },
       )
       .exec();
@@ -159,13 +198,33 @@ export class SeatClaimService {
     this.logger.log(
       `Seat handed off: bot=${agentBotId} from=${fromEmployeeId} to=${toEmployeeId}`,
     );
-    return this.toInfo(updated);
+    return this.attachUnbindState(this.toInfo(updated));
   }
 
   /** 员工认领的 bot 列表（下发认领关系给 Rock 用）。 */
   async listByEmployee(employeeId: string): Promise<SeatClaimInfo[]> {
     const docs = await this.seatClaimModel.find({ employeeId }).sort({ claimedAt: 1 }).lean().exec();
-    return this.enrichList(docs.map((doc) => this.toInfo(doc)));
+    const enriched = await this.enrichList(docs.map((doc) => this.toInfo(doc)));
+    return Promise.all(enriched.map((info) => this.attachUnbindState(info)));
+  }
+
+  /**
+   * 该 bot 是否已有会话/调用历史（REQ-0279）：connector_sessions(agentId)
+   * ∪ agent_sessions(ownerType=agent, ownerId) ∪ llm_logs(agentBotId|agentId) 任一存在即 true。
+   */
+  async hasSessionHistory(agentBotId: string): Promise<boolean> {
+    const ids = await this.resolveHistoryMatchIds(agentBotId);
+    const [connectorSession, agentSession, llmLog] = await Promise.all([
+      this.connectorSessionModel.exists({ agentId: { $in: ids } }),
+      this.agentSessionModel.exists({ ownerType: 'agent', ownerId: { $in: ids } }),
+      this.llmLogModel.exists({
+        $or: [
+          { agentBotId: { $in: ids } },
+          { agentId: { $in: ids } },
+        ],
+      }),
+    ]);
+    return Boolean(connectorSession || agentSession || llmLog);
   }
 
   /** 员工的专属助理 bot（D-035）：员工 → exclusiveAssistantAgentId → Agent 名称/角色。 */
@@ -260,7 +319,7 @@ export class SeatClaimService {
   /** 全部认领关系（UI 渲染占用状态用）。 */
   async listAll(): Promise<SeatClaimInfo[]> {
     const docs = await this.seatClaimModel.find().sort({ claimedAt: 1 }).lean().exec();
-    return docs.map((doc) => this.toInfo(doc));
+    return Promise.all(docs.map((doc) => this.attachUnbindState(this.toInfo(doc))));
   }
 
   /** 按 bot 查认领关系（任务路由用）。 */
@@ -300,6 +359,39 @@ export class SeatClaimService {
   }
 
   // ---- helpers ----
+
+  /** REQ-0279：bot 级「是否可认领」门槛；存量无 claimable 字段视为 true。 */
+  private async assertBotClaimable(agentBotId: string): Promise<void> {
+    const agent = await this.findAgentByBotId(agentBotId);
+    if (agent && agent.claimable === false) {
+      throw new ForbiddenException('Bot is not claimable');
+    }
+  }
+
+  /** 派生「是否可解绑」：叠加 boundBy=creator 与 hasSessionHistory 两类拦截原因。 */
+  private async attachUnbindState(info: SeatClaimInfo): Promise<SeatClaimInfo> {
+    const blockers: UnbindBlocker[] = [];
+    if (info.boundBy === 'creator') blockers.push('creator-bound');
+    if (await this.hasSessionHistory(info.agentBotId)) blockers.push('has-session-history');
+    return {
+      ...info,
+      canUnbind: blockers.length === 0,
+      unbindBlockers: blockers,
+    };
+  }
+
+  /** 历史记录匹配 id 集合：覆盖 bot 公开 id 与 Mongo _id。 */
+  private async resolveHistoryMatchIds(agentBotId: string): Promise<string[]> {
+    const ids = new Set<string>();
+    if (agentBotId) ids.add(agentBotId);
+    const agent = await this.findAgentByBotId(agentBotId);
+    if (agent) {
+      if (agent.id) ids.add(agent.id);
+      const objectId = this.objectIdOf(agent);
+      if (objectId) ids.add(objectId);
+    }
+    return [...ids];
+  }
 
   /**
    * REQ-0165 绑定约束：项目专属 bot 只能被该项目成员认领。
@@ -403,10 +495,14 @@ export class SeatClaimService {
   }
 
   private toInfo(doc: SeatClaimDocument | (SeatClaim & { _id?: unknown })): SeatClaimInfo {
+    const boundBy = doc.boundBy === 'creator' ? 'creator' : 'claim';
     return {
       agentBotId: doc.agentBotId,
       employeeId: doc.employeeId,
       claimedAt: doc.claimedAt,
+      boundBy,
+      canUnbind: boundBy !== 'creator',
+      unbindBlockers: boundBy === 'creator' ? ['creator-bound'] : [],
     };
   }
 

@@ -1,5 +1,5 @@
 import { AgentService } from './agent.service';
-import { BadRequestException, Logger } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Logger } from '@nestjs/common';
 describe('AgentService agent lookup query', () => {
   it('uses id lookup for non-ObjectId identifiers', () => {
     const service = Object.create(AgentService.prototype);
@@ -104,6 +104,7 @@ describe('AgentService updateAgent tier behavior', () => {
       memoEventBus,
       agentRoleService,
       {} as any,
+      { claim: jest.fn() } as any,
     );
 
     return { service, agentModel, memoEventBus, agentRoleService };
@@ -137,6 +138,39 @@ describe('AgentService updateAgent tier behavior', () => {
       { new: true },
     );
     expect(agentRoleService.assertRoleExists).not.toHaveBeenCalled();
+  });
+
+  it('非管理员提交 claimable 更新抛 403（REQ-0279）', async () => {
+    const { service } = buildService();
+    const existingAgent = { _id: 'mongo-id', id: 'agent-1', roleId: 'role-1', tier: 'intern' } as any;
+    jest.spyOn(service, 'getAgent').mockResolvedValue(existingAgent);
+
+    await expect(
+      service.updateAgent('agent-1', { claimable: false } as any, { employeeId: 'emp-a', role: 'junior' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('管理员可更新 claimable（REQ-0279）', async () => {
+    const { service, agentModel, agentRoleService } = buildService();
+    const existingAgent = { _id: 'mongo-id', id: 'agent-1', roleId: 'role-1', tier: 'intern' } as any;
+    jest.spyOn(service, 'getAgent').mockResolvedValue(existingAgent);
+    agentRoleService.getRoleById.mockResolvedValue({
+      id: 'role-1',
+      code: 'temporary-worker',
+      tier: 'intern',
+      status: 'active',
+    });
+    agentModel.findByIdAndUpdate.mockReturnValue({
+      exec: jest.fn().mockResolvedValue({ ...existingAgent, claimable: false }),
+    });
+
+    await service.updateAgent('agent-1', { claimable: false } as any, { role: 'founder' });
+
+    expect(agentModel.findByIdAndUpdate).toHaveBeenCalledWith(
+      'mongo-id',
+      expect.objectContaining({ claimable: false }),
+      { new: true },
+    );
   });
 
   it('keeps tier untouched when editing non-tier fields', async () => {
@@ -180,7 +214,7 @@ describe('AgentService assistant template listing', () => {
         ],
       }),
     } as any;
-    const service = new AgentService(agentModel, {} as any, {} as any, {} as any, {} as any);
+    const service = new AgentService(agentModel, {} as any, {} as any, {} as any, {} as any, { claim: jest.fn() } as any);
 
     const result = await service.listAssistantTemplates();
 
@@ -241,15 +275,17 @@ describe('AgentService builtin skill binding', () => {
       }),
     } as any;
 
+    const seatClaimService = { claim: jest.fn().mockResolvedValue({}) } as any;
     const service = new AgentService(
       AgentMock,
       skillModel as any,
       memoEventBus,
       agentRoleService,
       {} as any,
+      seatClaimService,
     );
 
-    return { service, skillModel, savedAgents };
+    return { service, skillModel, savedAgents, seatClaimService };
   };
 
   const buildPayload = () => ({
@@ -279,5 +315,28 @@ describe('AgentService builtin skill binding', () => {
     expect(savedAgents).toHaveLength(1);
     expect(savedAgents[0].skills).toEqual(['skill-custom']);
     expect(savedAgents[0].defaultActiveSkillIds).toEqual(['skill-custom']);
+  });
+
+  it('非管理员创建 bot：记录 createdBy 并自动 creator 绑定（REQ-0279）', async () => {
+    const { service, savedAgents, seatClaimService } = buildService();
+
+    await service.createAgent(buildPayload() as any, { employeeId: 'emp-a', role: 'junior' });
+
+    expect(savedAgents[0].createdBy).toBe('emp-a');
+    expect(savedAgents[0].claimable).toBe(true);
+    expect(seatClaimService.claim).toHaveBeenCalledWith('new-agent', 'emp-a', { boundBy: 'creator' });
+  });
+
+  it('管理员创建 bot：不自动认领，且可写入 claimable=false（REQ-0279）', async () => {
+    const { service, savedAgents, seatClaimService } = buildService();
+
+    await service.createAgent(
+      { ...buildPayload(), claimable: false } as any,
+      { employeeId: 'emp-admin', role: 'founder' },
+    );
+
+    expect(savedAgents[0].createdBy).toBe('emp-admin');
+    expect(savedAgents[0].claimable).toBe(false);
+    expect(seatClaimService.claim).not.toHaveBeenCalled();
   });
 });

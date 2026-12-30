@@ -52,6 +52,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   onClose,
   onSave,
   isLoading,
+  isAdmin = false,
 }) => {
   const { toast, showToast, clearToast } = useToast();
   const initialRoleTier = normalizeTier(businessRoles.find((role) => role.id === agent.roleId)?.tier);
@@ -67,6 +68,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
   const [selectedApiKeyId, setSelectedApiKeyId] = useState(agent.apiKeyId || '');
   const [selectedTools, setSelectedTools] = useState<string[]>(agent.tools || []);
   const [name, setName] = useState(agent.name || '');
+  const [claimable, setClaimable] = useState(agent.claimable !== false);
   const [roleId, setRoleId] = useState(agent.roleId || '');
   const [projectId, setProjectId] = useState(agent.projectId || '');
   const [tier, setTier] = useState(initialAgentTier);
@@ -204,6 +206,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
     projectId !== (agent.projectId || '') ||
     !arraysEqual(selectedTools, agent.tools || []) ||
     name.trim() !== (agent.name || '').trim() ||
+    (isAdmin && claimable !== (agent.claimable !== false)) ||
     roleId.trim() !== (agent.roleId || '').trim() ||
     tier !== initialAgentTier ||
     systemPrompt.trim() !== (agent.systemPrompt || '').trim() ||
@@ -299,6 +302,7 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
       projectId: projectId.trim(),
       tools: selectedAllowedTools,
       name: name.trim(),
+      ...(isAdmin ? { claimable } : {}),
       roleId: roleId.trim(),
       tier,
       systemPrompt: systemPrompt.trim(),
@@ -859,6 +863,32 @@ export const EditAgentModal: React.FC<EditAgentModalProps> = ({
               </select>
               <p className="mt-1 text-xs text-muted-foreground">建议与角色默认层级保持一致；不一致会被后端校验拒绝。</p>
             </div>
+
+            {isAdmin && (
+              <div className="flex items-start justify-between gap-3 rounded-md border border-border px-3 py-2.5">
+                <div>
+                  <label className="block text-sm font-medium text-foreground">是否可认领</label>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    关闭后该 Bot 不可被成员认领（仅管理员可在管理页编辑）。
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={claimable}
+                  onClick={() => setClaimable((prev) => !prev)}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
+                    claimable ? 'bg-primary-600' : 'bg-gray-200'
+                  }`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition ${
+                      claimable ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+            )}
 
             <div>
               <label className="block text-sm font-medium text-foreground mb-1">能力集 (逗号分隔)</label>

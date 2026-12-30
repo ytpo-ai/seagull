@@ -11,6 +11,7 @@ import { AgentActionLog, AgentActionLogSchema } from '../../schemas/agent-action
 import { ConnectorSession, ConnectorSessionSchema } from '../../schemas/connector-session.schema';
 import { ConnectorEvent, ConnectorEventSchema } from '../../schemas/connector-event.schema';
 import { SeatClaim, SeatClaimSchema } from '../../schemas/seat-claim.schema';
+import { LlmLog, LlmLogSchema } from '../../schemas/llm-log.schema';
 import { ConnectorClient, ConnectorClientSchema } from '../../schemas/connector-client.schema';
 import { ConnectorClientToolStatus, ConnectorClientToolStatusSchema } from '../../schemas/connector-client-tool-status.schema';
 import { Skill, SkillSchema } from '../../schemas/agent-skill.schema';
@@ -50,6 +51,7 @@ import { LlmLogModule } from '../llm-logs/llm-log.module';
       { name: AgentActionLog.name, schema: AgentActionLogSchema },
       { name: ConnectorSession.name, schema: ConnectorSessionSchema },
       { name: ConnectorEvent.name, schema: ConnectorEventSchema },
+      { name: LlmLog.name, schema: LlmLogSchema },
       { name: SeatClaim.name, schema: SeatClaimSchema },
       { name: ConnectorClient.name, schema: ConnectorClientSchema },
       { name: ConnectorClientToolStatus.name, schema: ConnectorClientToolStatusSchema },

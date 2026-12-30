@@ -1,8 +1,8 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { SeatClaimService } from './seat-claim.service';
 
-type Rec = { agentBotId: string; employeeId: string; claimedAt: string };
-type AgentRec = { id: string; no?: string; name: string; roleId: string; model?: { provider: string; model: string; name: string; providerId?: string; reasoning?: { enabled: boolean; effort?: string; verbosity?: string } }; projectId?: string };
+type Rec = { agentBotId: string; employeeId: string; claimedAt: string; boundBy?: 'creator' | 'claim' };
+type AgentRec = { id: string; no?: string; name: string; roleId: string; claimable?: boolean; model?: { provider: string; model: string; name: string; providerId?: string; reasoning?: { enabled: boolean; effort?: string; verbosity?: string } }; projectId?: string };
 type RoleRec = { id: string; name: string };
 type ProviderRec = { _id: string; id?: string; name: string; presetKey?: string; type: string; baseUrl: string; endpoints?: Record<string, { baseUrl: string }> };
 
@@ -32,14 +32,19 @@ describe('SeatClaimService', () => {
       },
       findOneAndUpdate: (
         filter: { agentBotId: string; employeeId?: string },
-        update: { $set: { employeeId: string; claimedAt: string } },
+        update: { $set: { employeeId: string; claimedAt: string; boundBy?: 'creator' | 'claim' } },
       ) => {
         const rec = store.get(filter.agentBotId);
         const match = rec && (!filter.employeeId || rec.employeeId === filter.employeeId);
         if (!match) {
           return { exec: async () => null };
         }
-        const next: Rec = { ...rec!, employeeId: update.$set.employeeId, claimedAt: update.$set.claimedAt };
+        const next: Rec = {
+          ...rec!,
+          employeeId: update.$set.employeeId,
+          claimedAt: update.$set.claimedAt,
+          ...(update.$set.boundBy ? { boundBy: update.$set.boundBy } : {}),
+        };
         store.set(filter.agentBotId, next);
         return { exec: async () => makeDoc(next) };
       },
@@ -110,7 +115,25 @@ describe('SeatClaimService', () => {
       }),
     };
 
-    return { model, agentModel, agentRoleModel, employeeModel, providerModel, store, agents, roles, employees, providers };
+    const connectorSessionModel: any = { exists: async () => null };
+    const agentSessionModel: any = { exists: async () => null };
+    const llmLogModel: any = { exists: async () => null };
+
+    return {
+      model,
+      agentModel,
+      agentRoleModel,
+      employeeModel,
+      providerModel,
+      connectorSessionModel,
+      agentSessionModel,
+      llmLogModel,
+      store,
+      agents,
+      roles,
+      employees,
+      providers,
+    };
   }
 
   function buildService() {
@@ -126,6 +149,9 @@ describe('SeatClaimService', () => {
       fixtures.employeeModel,
       fixtures.providerModel,
       internalApiClient,
+      fixtures.connectorSessionModel,
+      fixtures.agentSessionModel,
+      fixtures.llmLogModel,
     );
     return { service, ...fixtures, internalApiClient };
   }
@@ -444,5 +470,115 @@ describe('SeatClaimService', () => {
   it('getOnboarding：无记录返回 null', async () => {
     const { service } = buildService();
     expect(await service.getOnboarding('emp-a')).toBeNull();
+  });
+
+  it('认领门槛：claimable=false 的 bot 拒绝认领（REQ-0279）', async () => {
+    const { service, agents } = buildService();
+    agents.set('bot-1', {
+      id: 'bot-1',
+      name: '不可认领 Bot',
+      roleId: 'role-1',
+      claimable: false,
+    });
+    await expect(service.claim('bot-1', 'emp-a')).rejects.toThrow('Bot is not claimable');
+  });
+
+  it('creator 绑定：非管理员创建自动绑定后不可释放（REQ-0279）', async () => {
+    const { service } = buildService();
+    const created = await service.claim('bot-1', 'emp-a', { boundBy: 'creator' });
+    expect(created).toMatchObject({
+      boundBy: 'creator',
+      canUnbind: false,
+      unbindBlockers: ['creator-bound'],
+    });
+    await expect(service.release('bot-1', 'emp-a')).rejects.toThrow('creator-bound');
+  });
+
+  it('会话历史：存在 connector_sessions / agent_sessions / llm_logs 时不可释放（REQ-0279）', async () => {
+    const fixtures = buildService();
+    await fixtures.service.claim('bot-1', 'emp-a');
+
+    fixtures.connectorSessionModel.exists = async () => ({ _id: 'cs-1' });
+    await expect(fixtures.service.release('bot-1', 'emp-a')).rejects.toThrow('has-session-history');
+
+    fixtures.connectorSessionModel.exists = async () => null;
+    fixtures.agentSessionModel.exists = async () => ({ _id: 'as-1' });
+    await expect(fixtures.service.release('bot-1', 'emp-a')).rejects.toThrow('has-session-history');
+
+    fixtures.agentSessionModel.exists = async () => null;
+    fixtures.llmLogModel.exists = async () => ({ _id: 'log-1' });
+    await expect(fixtures.service.release('bot-1', 'emp-a')).rejects.toThrow('has-session-history');
+  });
+
+  it('会话历史：hasSessionHistory 覆盖 bot id 与 _id，且查询三类集合', async () => {
+    const { service, agents, connectorSessionModel, agentSessionModel, llmLogModel } = buildService();
+    agents.set('bot-1', { id: 'bot-1', name: 'Bot', roleId: 'role-1' });
+    const calls: Array<{ collection: string; filter: any }> = [];
+    connectorSessionModel.exists = async (filter: any) => {
+      calls.push({ collection: 'connector', filter });
+      return null;
+    };
+    agentSessionModel.exists = async (filter: any) => {
+      calls.push({ collection: 'agent', filter });
+      return null;
+    };
+    llmLogModel.exists = async (filter: any) => {
+      calls.push({ collection: 'llm', filter });
+      return { _id: 'log-1' };
+    };
+
+    expect(await service.hasSessionHistory('bot-1')).toBe(true);
+    expect(calls.find((c) => c.collection === 'connector')?.filter).toEqual({
+      agentId: { $in: ['bot-1'] },
+    });
+    expect(calls.find((c) => c.collection === 'agent')?.filter).toEqual({
+      ownerType: 'agent',
+      ownerId: { $in: ['bot-1'] },
+    });
+    expect(calls.find((c) => c.collection === 'llm')?.filter).toEqual({
+      $or: [{ agentBotId: { $in: ['bot-1'] } }, { agentId: { $in: ['bot-1'] } }],
+    });
+  });
+
+  it('交接：creator 绑定可交接给其他成员，交接后归属新成员并可释放（REQ-0279）', async () => {
+    const { service } = buildService();
+    await service.claim('bot-1', 'emp-a', { boundBy: 'creator' });
+
+    const handed = await service.handoff('bot-1', 'emp-a', 'emp-b');
+    expect(handed).toMatchObject({
+      agentBotId: 'bot-1',
+      employeeId: 'emp-b',
+      boundBy: 'claim',
+      canUnbind: true,
+      unbindBlockers: [],
+    });
+    await service.release('bot-1', 'emp-b');
+    expect(await service.findByBot('bot-1')).toBeNull();
+  });
+
+  it('listAll / listByEmployee：回填 boundBy、canUnbind、unbindBlockers（REQ-0279）', async () => {
+    const { service, connectorSessionModel } = buildService();
+    await service.claim('bot-1', 'emp-a', { boundBy: 'creator' });
+    await service.claim('bot-2', 'emp-a');
+    connectorSessionModel.exists = async (filter: any) =>
+      filter.agentId?.$in?.includes('bot-2') ? { _id: 'cs-1' } : null;
+
+    const all = await service.listAll();
+    expect(all.find((c) => c.agentBotId === 'bot-1')).toMatchObject({
+      boundBy: 'creator',
+      canUnbind: false,
+      unbindBlockers: ['creator-bound'],
+    });
+    expect(all.find((c) => c.agentBotId === 'bot-2')).toMatchObject({
+      boundBy: 'claim',
+      canUnbind: false,
+      unbindBlockers: ['has-session-history'],
+    });
+
+    const byEmployee = await service.listByEmployee('emp-a');
+    expect(byEmployee.find((c) => c.agentBotId === 'bot-1')?.canUnbind).toBe(false);
+    expect(byEmployee.find((c) => c.agentBotId === 'bot-2')?.unbindBlockers).toEqual([
+      'has-session-history',
+    ]);
   });
 });

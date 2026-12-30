@@ -46,6 +46,9 @@ export const AgentCard: React.FC<AgentCardProps> = ({
   isAdmin,
   onClaim,
   onRelease,
+  canUnbind,
+  unbindBlockers,
+  onHandoff,
 }) => {
   const avatarUrl = getAgentAvatarUrl(agent);
   const showAvatarImage = !!avatarUrl && !hasAvatarLoadError;
@@ -55,6 +58,31 @@ export const AgentCard: React.FC<AgentCardProps> = ({
   const hasTemplateScope = isExclusiveAssistant && (templateScope === 'global' || templateScope === 'position');
 
   const renderClaimMenuItem = (active: boolean) => {
+    if (claimState === 'mine') {
+      const blockerTitle =
+        canUnbind === false
+          ? `不可解绑：${(unbindBlockers || [])
+              .map((blocker) =>
+                blocker === 'creator-bound'
+                  ? '该 Bot 由你创建，默认绑定'
+                  : '该 Bot 已有会话历史',
+              )
+              .join('；')}`
+          : undefined;
+      return (
+        <button
+          onClick={onRelease}
+          disabled={isClaiming}
+          title={blockerTitle}
+          className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground ${
+            active ? 'bg-muted' : ''
+          } disabled:opacity-50`}
+        >
+          <UserMinusIcon className="h-4 w-4" />
+          {isClaiming ? '释放中...' : '释放认领'}
+        </button>
+      );
+    }
     if (isAdmin) {
       return (
         <button
@@ -66,20 +94,6 @@ export const AgentCard: React.FC<AgentCardProps> = ({
         >
           <UserPlusIcon className="h-4 w-4" />
           {isClaiming ? '分配中...' : '分配'}
-        </button>
-      );
-    }
-    if (claimState === 'mine') {
-      return (
-        <button
-          onClick={onRelease}
-          disabled={isClaiming}
-          className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground ${
-            active ? 'bg-muted' : ''
-          } disabled:opacity-50`}
-        >
-          <UserMinusIcon className="h-4 w-4" />
-          {isClaiming ? '释放中...' : '释放认领'}
         </button>
       );
     }
@@ -223,9 +237,24 @@ export const AgentCard: React.FC<AgentCardProps> = ({
                 leaveTo="transform opacity-0 scale-95"
               >
                 <Menu.Items className="absolute right-0 z-10 mt-1 w-36 origin-top-right rounded-md bg-card py-1 shadow-lg ring-1 ring-black/5 focus:outline-none">
-                  {isClaimable && (
+                  {(isClaimable || claimState === 'mine') && (
                     <Menu.Item>
                       {({ active }) => renderClaimMenuItem(active)}
+                    </Menu.Item>
+                  )}
+                  {claimState === 'mine' && canUnbind === false && onHandoff && (
+                    <Menu.Item>
+                      {({ active }) => (
+                        <button
+                          onClick={onHandoff}
+                          className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground ${
+                            active ? 'bg-muted' : ''
+                          }`}
+                        >
+                          <UserPlusIcon className="h-4 w-4" />
+                          工作交接
+                        </button>
+                      )}
                     </Menu.Item>
                   )}
                   <Menu.Item>

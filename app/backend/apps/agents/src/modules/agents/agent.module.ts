@@ -31,6 +31,7 @@ import { OpencodeStreamingAgentExecutorEngine } from './executor-engines/opencod
 import { HookRegistryService } from '../runtime/hooks/hook-registry.service';
 import { AgentActionLogModule } from '../action-logs/agent-action-log.module';
 import { ContextModule } from './context/context.module';
+import { ConnectorsModule } from '../connectors/connectors.module';
 
 @Module({
   imports: [
@@ -52,6 +53,7 @@ import { ContextModule } from './context/context.module';
     OpenCodeModule,
     PromptRegistryCoreModule,
     ContextModule,
+    ConnectorsModule,
   ],
   controllers: [AgentController],
   providers: [

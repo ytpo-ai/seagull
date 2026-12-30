@@ -1,4 +1,5 @@
 import type { AgentBusinessRole, AgentTestResult, AgentTier, AgentToolPermissionSet } from '../../services/agentService';
+import type { UnbindBlocker } from '../../services/connectorService';
 import type { Agent, AIModel } from '../../types';
 
 export type TierFilter = 'all' | AgentTier;
@@ -42,6 +43,8 @@ export interface EditAgentModalProps {
   onClose: () => void;
   onSave: (updates: Partial<Agent>) => void;
   isLoading: boolean;
+  /** 系统管理员：可编辑「是否可认领」 */
+  isAdmin?: boolean;
 }
 
 export interface ModelTestPanelProps {
@@ -102,4 +105,10 @@ export interface AgentCardProps {
   isAdmin: boolean;
   onClaim: () => void;
   onRelease: () => void;
+  /** 是否可解绑（后端派生）；false 时点击释放由页面弹框提示 */
+  canUnbind?: boolean;
+  /** 不可解绑原因列表 */
+  unbindBlockers?: UnbindBlocker[];
+  /** 工作交接入口（不可解绑时引导） */
+  onHandoff?: () => void;
 }

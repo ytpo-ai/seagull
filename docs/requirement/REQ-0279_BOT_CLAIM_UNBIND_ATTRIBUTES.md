@@ -8,9 +8,9 @@
 | 所属 Feature | [CONNECTOR（认领模型 D-033）](../feature/CONNECTOR.md)（涉及 [AGENT_BOT 管理页](../feature/AGENT_BOT.md)） |
 | 所属 Plan | [AGENT_BOT_CLAIM_UNBIND_PLAN](../plan/AGENT_BOT_CLAIM_UNBIND_PLAN.md)（PLAN-0314） |
 | 所属项目 | Seagull |
-| Agent Name | dsh |
-| Agent Session | session-f4e096ef-3b81-47fd-8c04-aa7b2e216694 |
-| 状态 | draft |
+| Agent Name | opencode |
+| Agent Session | ses_d39514078ffew6N6sg3DkwHg2r |
+| 状态 | in-review |
 | 创建日期 | 2026-12-30 |
 | 最后更新 | 2026-12-30 |
 
@@ -29,14 +29,14 @@
 
 ### 2.3 验收条件
 
-- [ ] `agent_bots` 支持 `claimable`（默认 true）与 `createdBy`；`seat_claims` 支持 `boundBy`（默认 `claim`）。
-- [ ] `claimable=false` 的 bot 无法被认领（后端 403，且前端不展示认领入口）。
-- [ ] 非管理员创建 bot 后，自动生成一条 `boundBy='creator'` 的认领记录（归属创建者）；该记录无法 release。
-- [ ] 已产生会话历史（`connector_sessions` / `agent_sessions` / `llm_logs` 任一存在）的认领 bot，release 返回 403 且提示「需工作交接」。
-- [ ] 认领 bot 可经 internal `handoff` 端点交接给其他成员（含 creator 绑定）。
-- [ ] `claims/all` 每个 claim 返回 `boundBy/canUnbind/unbindBlockers`。
-- [ ] 前端：管理页（编辑弹窗）仅管理员可见「是否可认领」开关；解绑按钮常显，被拦截时弹框展示原因并给出「工作交接」入口。
-- [ ] 后端单测覆盖上述规则；`lint/typecheck` 通过。
+- [x] `agent_bots` 支持 `claimable`（默认 true）与 `createdBy`；`seat_claims` 支持 `boundBy`（默认 `claim`）。
+- [x] `claimable=false` 的 bot 无法被认领（后端 403，且前端不展示认领入口）。
+- [x] 非管理员创建 bot 后，自动生成一条 `boundBy='creator'` 的认领记录（归属创建者）；该记录无法 release。
+- [x] 已产生会话历史（`connector_sessions` / `agent_sessions` / `llm_logs` 任一存在）的认领 bot，release 返回 403 且提示「需工作交接」。
+- [x] 认领 bot 可经 internal `handoff` 端点交接给其他成员（含 creator 绑定）。
+- [x] `claims/all` 每个 claim 返回 `boundBy/canUnbind/unbindBlockers`。
+- [x] 前端：管理页（编辑弹窗）仅管理员可见「是否可认领」开关；解绑按钮常显，被拦截时弹框展示原因并给出「工作交接」入口。
+- [x] 后端单测覆盖上述规则；`lint/typecheck` 通过。
 
 ## 3. 技术方案摘要
 
@@ -61,7 +61,7 @@
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0279_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0279_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 

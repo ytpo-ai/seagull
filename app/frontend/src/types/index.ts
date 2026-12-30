@@ -130,6 +130,10 @@ export interface Agent {
   lifecycleStatus?: 'active' | 'superseded' | 'archived';
   /** 内置 seed Bot 标记（base team 平台默认 Bot，不可删除，REQ-0199） */
   seed?: boolean;
+  /** 是否可认领（REQ-0279）：false 时禁止认领，仅管理页管理员可编辑 */
+  claimable?: boolean;
+  /** 创建者员工 id（REQ-0279） */
+  createdBy?: string;
   tools: string[]; // 可使用的工具ID列表
   skills?: string[]; // 已启用技能ID列表（绑定池）
   defaultActiveSkillIds?: string[]; // 默认激活技能ID子集（⊆ skills，常驻注入全文）

@@ -109,6 +109,27 @@ export class ConnectorsInternalController {
     return this.seatClaimService.release(agentBotId, this.resolveEmployeeId(req));
   }
 
+  /** REQ-0279：工作交接（from = 当前员工；管理员可经 fromEmployeeId 代他人交接）。 */
+  @Post('claims/:agentBotId/handoff')
+  async handoff(
+    @Param('agentBotId') agentBotId: string,
+    @Body() body: { toEmployeeId?: string; fromEmployeeId?: string },
+    @Req() req: InternalRequest,
+  ) {
+    const requesterId = this.resolveEmployeeId(req);
+    const toEmployeeId = String(body?.toEmployeeId || '').trim();
+    if (!toEmployeeId) {
+      throw new BadRequestException('toEmployeeId is required');
+    }
+    const requestedFrom = String(body?.fromEmployeeId || '').trim();
+    let fromEmployeeId = requesterId;
+    if (requestedFrom && requestedFrom !== requesterId) {
+      this.assertAdmin(req);
+      fromEmployeeId = requestedFrom;
+    }
+    return this.seatClaimService.handoff(agentBotId, fromEmployeeId, toEmployeeId);
+  }
+
   // ---- helpers ----
 
   private resolveEmployeeId(req: InternalRequest): string {
@@ -132,7 +153,7 @@ export class ConnectorsInternalController {
     return ConnectorsInternalController.ADMIN_ROLES.has(role);
   }
 
-  /** 认领范围校验（CONNECTOR_REQ-005）：core_kernel 不可认领。 */
+  /** 认领范围校验：REQ-0279 claimable=false 不可认领；CONNECTOR_REQ-005 core_kernel 不可认领。 */
   private async assertClaimable(agentBotId?: string): Promise<void> {
     const agentId = String(agentBotId || '').trim();
     if (!agentId) {
@@ -141,6 +162,9 @@ export class ConnectorsInternalController {
     const agent = await this.agentModel.findOne(this.buildAgentLookup(agentId)).lean().exec();
     if (!agent) {
       throw new NotFoundException(`Agent not found: ${agentId}`);
+    }
+    if (agent.claimable === false) {
+      throw new ForbiddenException(`Agent '${agentId}' is not claimable`);
     }
     const role = await this.agentRoleModel.findOne({ id: agent.roleId }).lean().exec();
     if (!role || !isClaimableRoleTier(role.code)) {
@@ -158,7 +182,7 @@ export class ConnectorsInternalController {
       if (role.id) roleCodeById.set(role.id, role.code);
     }
     return agents
-      .filter((agent) => isClaimableRoleTier(roleCodeById.get(agent.roleId)))
+      .filter((agent) => agent.claimable !== false && isClaimableRoleTier(roleCodeById.get(agent.roleId)))
       .map((agent) => this.publicAgentId(agent))
       .filter((id): id is string => Boolean(id));
   }

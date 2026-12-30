@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, Logger, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, Logger, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, isValidObjectId } from 'mongoose';
 import { Agent, AgentDocument } from '@agent/schemas/agent.schema';
@@ -7,6 +7,7 @@ import { Task, AIModel } from '../../../../../src/shared/types';
 import { MemoEventBusService } from '../memos/memo-event-bus.service';
 import { AgentRoleService } from './agent-role.service';
 import { AgentExecutorService } from './agent-executor.service';
+import { SeatClaimService } from '../connectors/seat-claim/seat-claim.service';
 import {
   normalizeToolIds,
   normalizeToolId,
@@ -17,6 +18,18 @@ import { normalizePosition } from '../../../../../src/shared/position';
 
 /** 专属助理角色 code（D-035）：仅用于助理模版等专属助理校验，不再影响内置 skill 绑定。 */
 const ASSISTANT_ROLE_CODE = 'human-exclusive-assistant';
+
+/** 系统管理员角色（REQ-0279）：可编辑 claimable / 可代他人分配。 */
+const ADMIN_ROLES = new Set(['founder', 'co_founder', 'ceo', 'cto']);
+
+export interface AgentActorContext {
+  employeeId?: string;
+  role?: string;
+}
+
+function isAdminRole(role?: string): boolean {
+  return ADMIN_ROLES.has(String(role || '').trim());
+}
 
 const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -41,11 +54,15 @@ export class AgentService {
     private readonly memoEventBus: MemoEventBusService,
     private readonly agentRoleService: AgentRoleService,
     private readonly agentExecutorService: AgentExecutorService,
+    private readonly seatClaimService: SeatClaimService,
   ) {}
 
   // ---- CRUD ----
 
-  async createAgent(agentData: Omit<Agent, 'id' | 'createdAt' | 'updatedAt'>): Promise<Agent> {
+  async createAgent(
+    agentData: Omit<Agent, 'id' | 'createdAt' | 'updatedAt'>,
+    actor?: AgentActorContext,
+  ): Promise<Agent> {
     if (!agentData.name?.trim()) {
       throw new BadRequestException('Agent name is required');
     }
@@ -94,6 +111,23 @@ export class AgentService {
       learningAbility: agentData.learningAbility ?? 80,
       isActive: agentData.isActive ?? true,
     };
+
+    // REQ-0279：createdBy 仅信任服务端鉴权上下文；claimable 仅管理员可写（非管理员强制默认 true）。
+    const actorEmployeeId = String(actor?.employeeId || '').trim();
+    const actorIsAdmin = isAdminRole(actor?.role);
+    if (actorEmployeeId) {
+      normalizedData.createdBy = actorEmployeeId;
+    } else {
+      delete normalizedData.createdBy;
+    }
+    if (actor?.role !== undefined) {
+      if (actorIsAdmin && agentData.claimable !== undefined) {
+        normalizedData.claimable = agentData.claimable !== false;
+      } else if (!actorIsAdmin) {
+        normalizedData.claimable = true;
+      }
+    }
+    normalizedData.claimable = normalizedData.claimable !== false;
 
     // REQ-0165：projectRole 归一（设项目才有角色；全局 bot 不存角色）。
     const rawProjectId = typeof normalizedData.projectId === 'string' ? normalizedData.projectId.trim() : '';
@@ -145,7 +179,12 @@ export class AgentService {
       this.logger.log(`Agent ${normalizedData.name} using model: ${modelConfig.name} (${modelConfig.id})`);
 
       const newAgent = new this.agentModel(normalizedData);
-      return await newAgent.save();
+      const created = await newAgent.save();
+      // REQ-0279：非管理员创建的 bot 默认由创建者认领（boundBy=creator，不可 release）。
+      if (actorEmployeeId && !actorIsAdmin) {
+        await this.seatClaimService.claim(created.id, actorEmployeeId, { boundBy: 'creator' });
+      }
+      return created;
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to create agent';
       this.logger.error(`Create agent failed: ${message}`);
@@ -330,7 +369,11 @@ export class AgentService {
     };
   }
 
-  async updateAgent(agentId: string, updates: Partial<Agent>): Promise<Agent | null> {
+  async updateAgent(
+    agentId: string,
+    updates: Partial<Agent>,
+    actor?: AgentActorContext,
+  ): Promise<Agent | null> {
     const existingAgent = await this.getAgent(agentId);
     if (!existingAgent) {
       throw new NotFoundException(`Agent not found: ${agentId}`);
@@ -340,6 +383,15 @@ export class AgentService {
       ...updates,
       updatedAt: new Date(),
     };
+
+    // REQ-0279：claimable 仅管理员可写，非管理员提交拒绝。
+    const hasClaimableField = Object.prototype.hasOwnProperty.call(updates, 'claimable');
+    if (hasClaimableField) {
+      if (!isAdminRole(actor?.role)) {
+        throw new ForbiddenException('Only system admin can change claimable');
+      }
+      normalizedUpdates.claimable = updates.claimable !== false;
+    }
 
     const hasConfigField = Object.prototype.hasOwnProperty.call(updates, 'config');
     if (hasConfigField) {
