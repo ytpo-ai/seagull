@@ -10,8 +10,8 @@ import {
   TrashIcon,
 } from '@heroicons/react/24/outline';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useQueryClient } from 'react-query';
-import { invalidate } from '../lib/queryKeys';
+import { useQuery, useQueryClient } from 'react-query';
+import { invalidate, queryKeys } from '../lib/queryKeys';
 import {
   BasicInfoTab,
   HandoverTab,
@@ -22,6 +22,7 @@ import {
 } from '../components/agent-detail';
 import { AssistantTemplateModal, EditAgentModal, useAgentListData } from '../components/agents';
 import { agentService } from '../services/agentService';
+import { authService } from '../services/authService';
 import { Button, ConfirmDialog, Sheet } from '../components/ui';
 import Toast from '../components/Toast';
 import { useToast } from '../hooks/useToast';
@@ -45,6 +46,8 @@ const getErrorMessage = (error: unknown, fallback: string): string => {
   const message = (error as any)?.response?.data?.message;
   return typeof message === 'string' && message ? message : fallback;
 };
+
+const ADMIN_ROLES = ['founder', 'co_founder', 'ceo', 'cto'];
 
 const AgentDetail: React.FC = () => {
   const { agentId = '' } = useParams<{ agentId: string }>();
@@ -78,6 +81,9 @@ const AgentDetail: React.FC = () => {
     updateAgentMutation,
     deleteAgentMutation,
   } = useAgentListData();
+
+  const { data: currentUser } = useQuery(queryKeys.auth.currentUser, () => authService.getCurrentUser());
+  const isAdmin = ADMIN_ROLES.includes(currentUser?.role || '');
 
   const invalidateDetail = () => {
     if (!agentId) return;
@@ -366,6 +372,7 @@ const AgentDetail: React.FC = () => {
           isLoading={updateAgentMutation.isLoading}
           onClose={() => setIsEditOpen(false)}
           onSave={handleSave}
+          isAdmin={isAdmin}
         />
       )}
 
