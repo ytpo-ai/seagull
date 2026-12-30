@@ -107,6 +107,7 @@
 | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) | [REQ-0225 Agent Session 轨迹一步到位入库](../requirement/REQ-0225_SESSION_TRACE_INGESTION.md)（done） | [开发记录](../development/REQ-0225_DEVELOPMENT.md) | — |
 | | [REQ-0226 cloud-llm-adapter 会话内容完整收集](../requirement/REQ-0226_CLOUD_LLM_ADAPTER_SESSION_CONTENT.md)（done） | [开发记录](../development/REQ-0226_DEVELOPMENT.md) | — |
 | | [REQ-0227 执行器 sessionId 缺失时 relay 指纹补全（首条消息 hash + 首条回复 hash + 水位判定，id rock-relay-{UUID}）](../requirement/REQ-0227_RELAY_SESSION_FINGERPRINT.md)（done） | [开发记录](../development/REQ-0227_DEVELOPMENT.md) | — |
+| [AGENT_BOT_CLAIM_UNBIND_PLAN](../plan/AGENT_BOT_CLAIM_UNBIND_PLAN.md) | [REQ-0279 Bot 是否可认领 / 是否可解绑](../requirement/REQ-0279_BOT_CLAIM_UNBIND_ATTRIBUTES.md)（in-review） | [开发记录](../development/REQ-0279_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 
@@ -127,6 +128,13 @@
 | **Rock（ConnectorClient）** | 员工工作台，基于 **DeepSeek Harness（DSH）fork 二次开发**（`workspace/rock/` 独立仓库） | 本地 |
 | **ConnectorGateway** | 云端网关（接收上报 + 反向推送 + 下发认领） | 云端 |
 | **agent 工具** | Codex / DSH / opencode 等真实执行引擎（常驻 daemon / server，经 socket / REST / HTTP 委派，非 spawn 子进程） | 本地 |
+
+### 1.2.1 认领与解绑规则（REQ-0279）
+
+- **是否可认领（`claimable`）**：bot 级开关，默认 `true`；`claimable=false` 时后端拒绝认领（403）且前端不展示认领入口，仅系统管理员可在管理页编辑弹窗修改。
+- **创建者默认绑定**：非管理员创建的 bot 记录 `createdBy`，自动生成 `boundBy='creator'` 的认领记录；该认领不可释放（release 返回 403）。
+- **可解绑（派生属性）**：认领关系存在两类不可解绑原因——`creator-bound`（创建者默认绑定）与 `has-session-history`（`connector_sessions` / `agent_sessions` / `llm_logs` 任一存在）。`claims` 接口返回 `boundBy / canUnbind / unbindBlockers`。
+- **工作交接**：不可解绑的 bot 可经 `POST /connectors/claims/:agentBotId/handoff` 交接给其他员工（管理员可指定 `fromEmployeeId` 代交接）；交接后 `boundBy` 重置为 `claim`。
 
 ### 1.3 数据流
 

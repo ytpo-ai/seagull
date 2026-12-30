@@ -55,10 +55,22 @@ export interface RegisteredConnectorClient extends ConnectorClientInfo {
   key: string;
 }
 
+export type UnbindBlocker = 'creator-bound' | 'has-session-history';
+
 export interface SeatClaimInfo {
   agentBotId: string;
   employeeId: string;
   claimedAt: string;
+  /** 绑定来源：creator=创建者默认绑定 / claim=普通认领 */
+  boundBy?: 'creator' | 'claim';
+  /** 是否可解绑（后端派生） */
+  canUnbind?: boolean;
+  /** 不可解绑原因列表 */
+  unbindBlockers?: UnbindBlocker[];
+  name?: string;
+  no?: string;
+  role?: string;
+  projectId?: string;
 }
 
 /** One employee-visible execution bot for the task-assignment picker. */
@@ -122,6 +134,13 @@ export const connectorService = {
 
   async release(agentBotId: string): Promise<void> {
     await api.delete(`/connectors/claims/${encodeURIComponent(agentBotId)}`);
+  },
+
+  async handoff(agentBotId: string, toEmployeeId: string): Promise<SeatClaimInfo> {
+    const response = await api.post(`/connectors/claims/${encodeURIComponent(agentBotId)}/handoff`, {
+      toEmployeeId,
+    });
+    return response.data;
   },
 };
 

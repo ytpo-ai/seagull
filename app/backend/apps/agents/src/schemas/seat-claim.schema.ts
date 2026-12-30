@@ -24,6 +24,10 @@ export class SeatClaim {
   @Prop({ required: true })
   claimedAt: string;
 
+  /** 绑定来源（REQ-0279）：creator=非管理员创建 bot 自动绑定创建者（不可 release）；claim=普通认领。 */
+  @Prop({ enum: ['creator', 'claim'], default: 'claim' })
+  boundBy?: 'creator' | 'claim';
+
   @Prop()
   createdAt?: Date;
 

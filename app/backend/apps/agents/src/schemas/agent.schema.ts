@@ -92,6 +92,14 @@ export class Agent {
   @Prop({ enum: AGENT_LIFECYCLE_STATUSES, default: 'active', index: true })
   lifecycleStatus?: AgentLifecycleStatus;
 
+  /** 是否可认领（REQ-0279）：false 时禁止认领，仅管理页管理员可编辑。历史数据缺省视为 true。 */
+  @Prop({ type: Boolean, default: true })
+  claimable?: boolean;
+
+  /** 创建者员工 id（REQ-0279）：非管理员创建 bot 时自动落 creator 绑定 claim。 */
+  @Prop({ type: String, index: true })
+  createdBy?: string;
+
   @Prop({ type: Object, default: {} })
   config?: Record<string, unknown>;
 

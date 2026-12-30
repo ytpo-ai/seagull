@@ -98,8 +98,15 @@ export class AgentController {
   }
 
   @Post()
-  async createAgent(@Body() agentData: Omit<Agent, 'id' | 'createdAt' | 'updatedAt'>) {
-    const agent = await this.agentService.createAgent(agentData);
+  async createAgent(
+    @Body() agentData: Omit<Agent, 'id' | 'createdAt' | 'updatedAt'>,
+    @Req() req?: Request & { userContext?: GatewayUserContext },
+  ) {
+    const actor = {
+      employeeId: req?.userContext?.employeeId,
+      role: req?.userContext?.role,
+    };
+    const agent = await this.agentService.createAgent(agentData, actor);
     return this.normalizeAgent(agent);
   }
 
@@ -305,8 +312,15 @@ export class AgentController {
   }
 
   @Put(':id')
-  async updateAgent(@Param('id') id: string, @Body() updates: Partial<Agent>) {
-    const agent = await this.agentService.updateAgent(id, updates);
+  async updateAgent(
+    @Param('id') id: string,
+    @Body() updates: Partial<Agent>,
+    @Req() req?: Request & { userContext?: GatewayUserContext },
+  ) {
+    const agent = await this.agentService.updateAgent(id, updates, {
+      employeeId: req?.userContext?.employeeId,
+      role: req?.userContext?.role,
+    });
     return agent ? this.normalizeAgent(agent) : null;
   }
 

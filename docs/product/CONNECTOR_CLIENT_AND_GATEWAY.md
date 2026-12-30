@@ -183,3 +183,5 @@ ConnectorGateway 不 spawn 进程、不调度工具、不做记忆编排 / 成�
 2. **生命周期**：员工离线不解除认领关系。
 3. **稳定性**：agent bot 长期绑定固定员工，换人需显式交接。
 4. **工具独占性**：每个 agent bot 独立会话，不与其他 bot 共享工具会话。
+5. **是否可认领（REQ-0279）**：bot 可配置 `claimable`（默认 true）；`claimable=false` 禁止认领，仅管理员可在管理页编辑。
+6. **是否可解绑（REQ-0279）**：非管理员创建的 bot 默认由创建者绑定（`boundBy='creator'`）且不可解除；认领 bot 一旦产生会话历史即不可解绑，只能走工作交接；`canUnbind/unbindBlockers` 为实时派生属性。

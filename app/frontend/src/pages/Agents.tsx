@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from 'react-query';
 import { authService } from '../services/authService';
 import { meetingService } from '../services/meetingService';
 import projectService from '../services/projectService';
-import { connectorService } from '../services/connectorService';
+import { connectorService, type SeatClaimInfo, type UnbindBlocker } from '../services/connectorService';
 import { providerService } from '../services/providerService';
 import { employeeService, EmployeeType } from '../services/employeeService';
 import { queryKeys, invalidate } from '../lib/queryKeys';
@@ -42,6 +42,11 @@ const getErrorMessage = (error: unknown, fallback: string): string => {
   const message = (error as any)?.response?.data?.message;
   return typeof message === 'string' && message ? message : fallback;
 };
+
+const getUnbindBlockerText = (blocker: UnbindBlocker): string =>
+  blocker === 'creator-bound'
+    ? '该 Bot 由你创建，默认绑定，不可解除认领'
+    : '该 Bot 已有会话历史，不可解绑，请使用工作交接';
 
 const getInitialFilters = (): { tierFilter: TierFilter } => {
   if (typeof window === 'undefined') {
@@ -125,6 +130,11 @@ const Agents: React.FC = () => {
     (agentBotId: string) => connectorService.release(agentBotId),
     { onSuccess: () => void invalidate.connector(queryClient) },
   );
+  const handoffMutation = useMutation(
+    (payload: { agentBotId: string; toEmployeeId: string }) =>
+      connectorService.handoff(payload.agentBotId, payload.toEmployeeId),
+    { onSuccess: () => void invalidate.connector(queryClient) },
+  );
 
   const myEmployeeId = currentUser?.id || '';
   const isAdmin = ADMIN_ROLES.includes(currentUser?.role || '');
@@ -158,9 +168,9 @@ const Agents: React.FC = () => {
     [claimContext],
   );
   const claimByAgentId = useMemo(() => {
-    const map = new Map<string, string>();
+    const map = new Map<string, SeatClaimInfo>();
     for (const claim of claimContext?.claims || []) {
-      map.set(claim.agentBotId, claim.employeeId);
+      map.set(claim.agentBotId, claim);
     }
     return map;
   }, [claimContext]);
@@ -173,6 +183,8 @@ const Agents: React.FC = () => {
   const [startingChatAgentId, setStartingChatAgentId] = useState('');
   const [avatarLoadErrors, setAvatarLoadErrors] = useState<Record<string, boolean>>({});
   const [claimAssignAgent, setClaimAssignAgent] = useState<Agent | null>(null);
+  const [handoffAgent, setHandoffAgent] = useState<Agent | null>(null);
+  const [unbindBlocked, setUnbindBlocked] = useState<{ agent: Agent; blockers: UnbindBlocker[] } | null>(null);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
 
   useEffect(() => {
@@ -319,7 +331,40 @@ const Agents: React.FC = () => {
   };
 
   const handleRelease = (agent: Agent) => {
+    const agentId = getAgentId(agent);
+    const claim = agentId ? claimByAgentId.get(agentId) : undefined;
+    if (claim && claim.canUnbind === false) {
+      const blockers: UnbindBlocker[] = claim.unbindBlockers?.length
+        ? claim.unbindBlockers
+        : claim.boundBy === 'creator'
+          ? ['creator-bound']
+          : ['has-session-history'];
+      setUnbindBlocked({ agent, blockers });
+      return;
+    }
     setConfirmAction({ kind: 'release', agent });
+  };
+
+  const handleHandoff = (targetEmployeeId: string) => {
+    if (!handoffAgent) {
+      return;
+    }
+    const agentId = getAgentId(handoffAgent);
+    if (!agentId) {
+      showToast('error', 'AgentBot ID 无效，无法交接');
+      return;
+    }
+    handoffMutation.mutate(
+      { agentBotId: agentId, toEmployeeId: targetEmployeeId },
+      {
+        onSuccess: () => {
+          setHandoffAgent(null);
+          setUnbindBlocked(null);
+          showToast('success', '交接成功');
+        },
+        onError: (error) => showToast('error', getErrorMessage(error, '交接失败，请稍后重试')),
+      },
+    );
   };
 
   const handleStartChat = async (agent: Agent) => {
@@ -450,11 +495,12 @@ const Agents: React.FC = () => {
           const agentTier = normalizeTier(agent.tier || role?.tier);
           const resolvedId = getAgentId(agent);
           const isClaimable = claimableSet.has(resolvedId);
-          const claimedBy = claimByAgentId.get(resolvedId);
+          const claimInfo = claimByAgentId.get(resolvedId);
+          const claimedBy = claimInfo?.employeeId;
           const claimState = claimedBy
             ? (claimedBy === myEmployeeId ? 'mine' : 'others')
             : 'unclaimed';
-          const isClaiming = claimMutation.isLoading || releaseMutation.isLoading;
+          const isClaiming = claimMutation.isLoading || releaseMutation.isLoading || handoffMutation.isLoading;
 
           return (
             <AgentCard
@@ -491,6 +537,9 @@ const Agents: React.FC = () => {
               isAdmin={isAdmin}
               onClaim={() => handleClaim(agent)}
               onRelease={() => handleRelease(agent)}
+              canUnbind={claimInfo?.canUnbind}
+              unbindBlockers={claimInfo?.unbindBlockers}
+              onHandoff={() => setHandoffAgent(agent)}
             />
           );
         })}
@@ -582,6 +631,7 @@ const Agents: React.FC = () => {
           toolPermissionSets={toolPermissionSets}
           businessRoles={businessRoles}
           isLoading={updateAgentMutation.isLoading}
+          isAdmin={isAdmin}
           onClose={() => {
             setIsEditModalOpen(false);
             setEditingAgent(null);
@@ -655,6 +705,90 @@ const Agents: React.FC = () => {
                 className="px-3 py-1.5 text-sm rounded-md border border-input text-foreground hover:bg-muted"
               >
                 取消
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {handoffAgent && (
+        <div className="fixed inset-0 z-[66] bg-black/30 flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-lg border border-border bg-card shadow-xl p-5">
+            <h3 className="text-base font-semibold text-foreground">工作交接</h3>
+            <p className="mt-1 text-sm text-muted-foreground">为「{handoffAgent.name}」选择交接成员。</p>
+
+            <ul className="mt-4 max-h-80 overflow-y-auto divide-y divide-gray-100 rounded-md border border-border">
+              {humanMembers.map((member) => {
+                const currentOwnerId = claimByAgentId.get(getAgentId(handoffAgent))?.employeeId;
+                return (
+                  <li key={member.id}>
+                    <button
+                      type="button"
+                      onClick={() => handleHandoff(member.id)}
+                      disabled={handoffMutation.isLoading}
+                      className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-muted disabled:opacity-50"
+                    >
+                      <span className="truncate text-sm text-foreground">
+                        {member.name || member.email || member.id}
+                      </span>
+                      {member.id === currentOwnerId ? (
+                        <span className="text-xs text-muted-foreground">当前认领</span>
+                      ) : member.id === myEmployeeId ? (
+                        <span className="text-xs text-muted-foreground">自己</span>
+                      ) : null}
+                    </button>
+                  </li>
+                );
+              })}
+              {humanMembers.length === 0 && (
+                <li className="px-3 py-4 text-center text-sm text-muted-foreground">暂无成员</li>
+              )}
+            </ul>
+
+            <div className="mt-5 flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => setHandoffAgent(null)}
+                className="px-3 py-1.5 text-sm rounded-md border border-input text-foreground hover:bg-muted"
+              >
+                取消
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {unbindBlocked && (
+        <div className="fixed inset-0 z-[66] bg-black/30 flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-lg border border-border bg-card shadow-xl p-5">
+            <h3 className="text-base font-semibold text-foreground">不可解绑</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              「{unbindBlocked.agent.name}」当前不可解除认领：
+            </p>
+            <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-foreground">
+              {unbindBlocked.blockers.map((blocker) => (
+                <li key={blocker}>{getUnbindBlockerText(blocker)}</li>
+              ))}
+            </ul>
+
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setUnbindBlocked(null)}
+                className="px-3 py-1.5 text-sm rounded-md border border-input text-foreground hover:bg-muted"
+              >
+                关闭
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const agent = unbindBlocked.agent;
+                  setUnbindBlocked(null);
+                  setHandoffAgent(agent);
+                }}
+                className="px-3 py-1.5 text-sm rounded-md bg-primary-600 text-primary-foreground hover:bg-primary-700"
+              >
+                工作交接
               </button>
             </div>
           </div>
