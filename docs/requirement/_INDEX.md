@@ -297,5 +297,6 @@
 | REQ-0275 | WORK_QUEUE | [sweepStalled 自动重派上限（重试 1 次后阻塞）](./REQ-0275_SWEEP_STALLED_RETRY_CAP.md) | done | [REQ-0275_DEVELOPMENT](../development/REQ-0275_DEVELOPMENT.md) | [SWEEP_STALLED_RETRY_CAP_PLAN](../plan/SWEEP_STALLED_RETRY_CAP_PLAN.md) |
 | REQ-0276 | WORK_QUEUE | [Rock 工作流程配置抽屉（迁移 MCP/自动派发开关 + 新增派发参数 + 编排接线）](./REQ-0276_ROCK_WORKFLOW_CONFIG_DRAWER.md) | done | — | [ROCK_WORKFLOW_CONFIG_DRAWER_PLAN](../plan/ROCK_WORKFLOW_CONFIG_DRAWER_PLAN.md) |
 | REQ-0277 | WORK_QUEUE | [工作队列 UI 简化（去需求分类 + 详情独立页 + 归档 + 验收语义统一）](./REQ-0277_WORK_QUEUE_UI_SIMPLIFY.md) | done | [REQ-0277_DEVELOPMENT](../development/REQ-0277_DEVELOPMENT.md) | [WORK_QUEUE_UI_SIMPLIFY_PLAN](../plan/WORK_QUEUE_UI_SIMPLIFY_PLAN.md) |
+| REQ-0278 | WORK_QUEUE | [工作队列负责人筛选（列表 + 看板）](./REQ-0278_WORK_QUEUE_ASSIGNEE_FILTER.md) | draft | — | [WORK_QUEUE_UI_SIMPLIFY_PLAN](../plan/WORK_QUEUE_UI_SIMPLIFY_PLAN.md) |
 
-**合计**：本分支已登记至 REQ-0277（REQ-0001 ~ REQ-0277）。下一个可用编号以 `number.reserve` 为准（当前已分配至 REQ-0277）。
+**合计**：本分支已登记至 REQ-0278（REQ-0001 ~ REQ-0278）。下一个可用编号以 `number.reserve` 为准（当前已分配至 REQ-0278）。

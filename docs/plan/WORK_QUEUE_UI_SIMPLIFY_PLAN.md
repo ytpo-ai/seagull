@@ -28,6 +28,7 @@ Seagull 管理台「工作」页（`/work-queue`）当前把「需求 / 任务�
 3. 任务详情由抽屉改为独立页 `/work-queue/:id`，带返回 + 编辑 + 归档按钮。
 4. `bot-completed` 及之后状态不再允许编辑（前后端双重约束）。
 5. 「删除」统一改为「归档」，「已取消」统一改为「已归档」（后端状态机不变）。
+6. 任务页新增「按负责人筛选」能力（列表 + 看板）。
 
 ## 4. 执行步骤
 
@@ -38,6 +39,7 @@ Seagull 管理台「工作」页（`/work-queue`）当前把「需求 / 任务�
 5. [x] 前端编辑按钮条件收敛为 `pending`/`in-progress`；「删除」改「归档」。
 6. [x] 补/改后端 update 守卫测试，前端 `tsc` 通过。
 7. [x] 更新文档（feature 追溯表 / plan·requirement 索引 / 产品 UI 文档）。
+8. [ ] 前端 + 后端新增「按负责人筛选」（controller `assignee` 查询参数 + 前端负责人下拉）。
 
 ## 5. 文件级实施指导
 
@@ -58,14 +60,15 @@ Seagull 管理台「工作」页（`/work-queue`）当前把「需求 / 任务�
 
 | 编号 | 需求简述 | 文档 | 状态 |
 |------|----------|------|------|
-| REQ-0277 | 工作队列 UI 简化（去需求分类 + 详情独立页 + 归档 + 验收语义统一 + bot 完成后禁编辑） | [链接](../requirement/REQ-0277_WORK_QUEUE_UI_SIMPLIFY.md) | in-review |
+| REQ-0277 | 工作队列 UI 简化（去需求分类 + 详情独立页 + 归档 + 验收语义统一 + bot 完成后禁编辑） | [链接](../requirement/REQ-0277_WORK_QUEUE_UI_SIMPLIFY.md) | done |
+| REQ-0278 | 工作队列负责人筛选（列表 + 看板） | [链接](../requirement/REQ-0278_WORK_QUEUE_ASSIGNEE_FILTER.md) | draft |
 
 ## 7. 关键影响点
 
 - **后端**：`work-queue.service.update()` 增加状态守卫（前后端双重约束「bot 完成后禁编辑」）。
 - **前端**：`WorkQueue.tsx` 大改 + 新增 `WorkItemDetailPage.tsx` + `App.tsx` 路由；移除需求概念与拆解入口。
 - **数据库**：无迁移（`type` 字段保留；`cancelled` 语义不变）。
-- **API**：无新增/删除端点；`PATCH /work-queue/:id` 增加可编辑状态限制。
+- **API**：无新增/删除端点；`PATCH /work-queue/:id` 增加可编辑状态限制；`GET /work-queue` 增加可选 `assignee` 查询参数（REQ-0278）。
 - **文档**：feature 追溯表、plan/requirement 索引、产品 UI 文档更新。
 
 ## 8. 风险与依赖
