@@ -311,6 +311,6 @@
 | PLAN-0312 | [ROCK_WORKFLOW_CONFIG_DRAWER_PLAN.md](./ROCK_WORKFLOW_CONFIG_DRAWER_PLAN.md) | Rock 工作流程配置抽屉（迁移 MCP/自动派发开关 + 新增派发参数 + 编排接线） | in-review |
 | PLAN-0313 | [WORK_QUEUE_UI_SIMPLIFY_PLAN.md](./WORK_QUEUE_UI_SIMPLIFY_PLAN.md) | 工作队列 UI 简化（去需求分类 + 详情独立页 + 归档 + 验收语义统一） | in-review |
 | PLAN-0314 | [AGENT_BOT_CLAIM_UNBIND_PLAN.md](./AGENT_BOT_CLAIM_UNBIND_PLAN.md) | Agent Bot 是否可认领 / 是否可解绑 | in-review |
-| PLAN-0315 | [OPENCODE_ACTIVE_TRIGGER_REMOVAL_PLAN.md](./OPENCODE_ACTIVE_TRIGGER_REMOVAL_PLAN.md) | 移除 seagull 云端 opencode 主动触发遗留代码 | approved |
+| PLAN-0315 | [OPENCODE_ACTIVE_TRIGGER_REMOVAL_PLAN.md](./OPENCODE_ACTIVE_TRIGGER_REMOVAL_PLAN.md) | 移除 seagull 云端 opencode 主动触发遗留代码 | in-review |
 
 **合计**： 290 个计划文档。
