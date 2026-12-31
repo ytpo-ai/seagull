@@ -88,7 +88,6 @@ const groupedNavigation: NavigationGroup[] = [
   //     { name: '工程统计', href: '/ei/statistics', icon: ChartBarIcon },
   //     { name: '需求管理', href: '/ei/requirements', icon: ClipboardDocumentListIcon },
   //     { name: '需求看板', href: '/ei/board', icon: PresentationChartLineIcon },
-  //     { name: 'Opencode', href: '/rd-conversation', icon: CodeBracketIcon },
   //   ],
   // },
   {

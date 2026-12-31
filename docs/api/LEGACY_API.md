@@ -258,11 +258,13 @@
 
 ## EI 会话与项目管理（`/ei`）
 
+> ⚠️ **已退役（PLAN-0315）**：本节 `/ei/opencode/*`、`/ei/projects/*/opencode/*`、`/ei/tasks/:id/opencode/sync-current` 等 OpenCode 相关端点已随「EI 服务已移除 + opencode 专线退役」下线，不再提供；下方表格仅作历史留档。
+
 > 项目记录集合为 `ei_projects`，支持三类来源：`local` / `opencode` / `github`。
 > 绑定约束：一个 local 项目可绑定多个 opencode 项目，但最多一个 github 仓库。
 > GitHub token 通过 `githubApiKeyId` 引用 API Key，不通过项目接口返回明文。
 
-### OpenCode 项目与事件
+### OpenCode 项目与事件（已退役：PLAN-0315）
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
@@ -272,7 +274,7 @@
 | POST | `/ei/agents/:agentId/opencode/projects/sync` | 同步 Agent 的 OpenCode 项目 |
 | GET | `/ei/opencode/events` | 查询 OpenCode 事件 |
 
-### 项目绑定（local / opencode / github）
+### 项目绑定（local / opencode / github；opencode 绑定端点已退役：PLAN-0315）
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
@@ -283,7 +285,7 @@
 | POST | `/ei/projects/:id/unbind/github` | 解绑 github 仓库 |
 | POST | `/ei/projects/:id/opencode/sync-current` | 同步项目的 OpenCode 会话 |
 
-### OpenCode 会话
+### OpenCode 会话（已退役：PLAN-0315）
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
@@ -293,7 +295,7 @@
 | POST | `/ei/opencode/sessions` | 新建 OpenCode 会话 |
 | POST | `/ei/opencode/sessions/:id/prompt` | 向会话发送 prompt |
 
-### 任务同步
+### 任务同步（OpenCode 任务同步已退役：PLAN-0315）
 
 | 方法 | 路径 | 说明 |
 |------|------|------|

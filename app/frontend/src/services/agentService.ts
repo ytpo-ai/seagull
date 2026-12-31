@@ -198,8 +198,6 @@ export interface AgentRuntimeRun {
   taskId?: string;
   sessionId?: string;
   roleCode?: string;
-  executionChannel?: 'native' | 'opencode';
-  executionData?: Record<string, unknown>;
   sync?: {
     state: 'pending' | 'synced' | 'failed';
     lastSyncAt?: string;
@@ -228,7 +226,6 @@ export interface AgentRunListItem {
   sessionId?: string;
   taskId?: string;
   roleCode?: string;
-  executionChannel?: 'native' | 'opencode';
   metadata?: Record<string, unknown>;
   score?: number;
 }
@@ -298,7 +295,6 @@ export interface AgentTaskInfo {
   startedAt?: string;
   finishedAt?: string;
   cancelRequested?: boolean;
-  serveId?: string;
 }
 
 export interface CreateAgentTaskPayload {

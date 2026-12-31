@@ -85,17 +85,10 @@
 - `Agent.tools` 必须满足：`Agent.tools ⊆ MCPProfile.tools(role.code)`。
 - 若创建/更新时提交超出白名单的工具，后端返回 `400 Bad Request`。
 
-**特别说明（OpenCode 相关，规划中）**：
+**特别说明（Agent `config`）**：
 
-- Agent 实体增加 `config` JSON 字段（创建/更新/查询可读写，历史默认 `{}`）。
-- `POST /agents/:id/execute-with-opencode`：以 OpenCode 通道执行任务。
-  - 入参关键字段：`task`、`serveEndpoint`、`mode`、`context`、`approvalPolicy`。
-  - 执行前门禁：角色准入、模型匹配、`agent + period` 配额检测。
-  - 超限行为：触发 `permission.asked` 并暂停 run；带 `context.approval.approved=true` 重试时写入 `permission.replied` 并恢复执行。
-- `Agent.config` 建议结构：
-  - `execution.provider`: `opencode` 时启用 OpenCode 通道。
-  - `execution.modelPolicy.bound`: 绑定模型（`provider/model`）匹配校验。
-  - `budget`: `period + limit + unit(runCount)` 配额策略。
+- Agent 实体支持 `config` JSON 字段（创建/更新/查询可读写，历史默认 `{}`）。
+- （已移除：PLAN-0315）原 OpenCode 通道端点 `POST /agents/:id/execute-with-opencode` 及相关门禁/路由配置已随 opencode 主动触发链路退役删除，执行统一走 `native` 通道。
 
 ### Agent API Key（`/agents/:id/api-keys`）
 
@@ -173,31 +166,9 @@
 - Orchestration 执行 agent 类型任务时已切换到该异步任务通道（提交任务 + 查询终态回写），不再在编排服务内同步等待 `POST /agents/:id/execute` 的完整返回。
 - 编排侧终态感知优先消费 `GET /agents/tasks/:taskId/events`（SSE 事件驱动），若 SSE 订阅异常则自动降级为 `GET /agents/tasks/:taskId` 轮询。
 
-**特别说明（Multi-Serve 路由配置）**：
+**特别说明（已移除：PLAN-0315）**：
 
-- 环境变量 `OPENCODE_SERVE_REGISTRY` 支持配置多 OpenCode serve 节点（JSON array）。
-- 每项字段：`serveId/baseUrl/authEnable/maxConcurrency/weight`。
-- 未配置时 fallback 到 `OPENCODE_SERVER_URL`（`serveId=default`）。
-
-**特别说明（OpenCode endpoint 解析优先级，强约束）**：
-
-1. `agent.config.execution.endpoint`
-2. `agent.config.execution.endpointRef`
-3. `context.opencodeRuntime.endpoint`
-4. `context.opencodeRuntime.endpointRef`
-5. `OPENCODE_SERVER_URL`
-
-**特别说明（故障排查：Token 输出为空但任务成功）**：
-
-- 先看事件流是否仅有 `result` 而无 `token`；若是，优先检查 OpenCode 返回是否位于 `parts/info.parts`。
-- 服务端已兼容 `info.content/content/parts/info.parts/payload.parts/message/output` 多种返回结构。
-- 若 `result.response` 为空但 OpenCode 实际有输出，服务端会按会话事件重建 response，并通过 `token` 事件实时透传。
-
-**特别说明（取消任务与 OpenCode 会话中断）**：
-
-- Agent Task 取消会触发 OpenCode 会话中断请求：`POST /session/:sessionId/abort`。
-- 取消请求使用与本次执行相同的 resolved endpoint（遵循上方优先级），不应回退到 env 默认 endpoint。
-- 推荐观察日志关键字：`[task_cancel] ... sessionId=... endpoint=...`、`OpenCode abort request start/success/failed`。
+- Multi-Serve 路由（`OPENCODE_SERVE_REGISTRY`/`OPENCODE_SERVER_URL`）、OpenCode endpoint 解析优先级、OpenCode 响应解析与取消中断说明均随 opencode 主动触发链路退役删除；异步任务执行统一走 `native` 通道，取消任务不再触发 OpenCode 会话中断。
 
 ---
 
@@ -645,18 +616,7 @@
 | POST | `/agents/runtime/runs/:runId/cancel` | 取消 run（支持 body: `reason`、`actorId`、`actorType`） |
 | POST | `/agents/runtime/runs/:runId/replay` | 重放 run 事件到 hook 通道（支持 body: `eventTypes`、`fromSequence`、`toSequence`、`channel`、`limit`） |
 
-**特别说明（OpenCode 运行态查询，规划中）**：
-
-- `GET /agents/runtime/runs/:runId/opencode-status`
-  - 返回建议字段：`phase/progress/currentStep/blockingReason/approvalState/lastEventAt`。
-
-**特别说明（OpenCode 审批接口，规划中）**：
-
-- `GET /agents/runtime/permissions?status=&runId=`
-- `POST /agents/runtime/permissions/:id/approve`
-- `POST /agents/runtime/permissions/:id/reject`
-
-**特别说明（OpenCode EI 同步补偿，已实现骨架）**：
+**特别说明（EI 同步补偿，已实现骨架）**：
 
 - `POST /agents/runtime/runs/:runId/sync-ei-replay`
   - 作用：按 run 触发一次 EI 同步重放。

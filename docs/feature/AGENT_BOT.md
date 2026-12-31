@@ -14,7 +14,7 @@
 2. 头像兜底：当 Agent 未配置头像或头像加载失败时，展示默认头像。
 3. 创建 Agent：在创建弹窗中先完成基础信息，再进行模型设置与工具设置；模型设置位于工具设置上方。
 4. 快捷操作：每张卡片支持开始聊天、查看详情、启停、编辑、删除；「⋯」更多操作菜单支持克隆（用当前 Bot 配置创建新 Bot）。
-5. Config 编辑：创建/编辑弹窗已隐藏 `config` JSON 输入区与「每日 Cost 额度」输入框（`budget`/`llm` 结构化交互 UI 待后续，`execution` opencode router 后续随 opencode 下线移除，见 `docs/TODO.md` TODO-007~009）。
+5. Config 编辑：创建/编辑弹窗已隐藏 `config` JSON 输入区与「每日 Cost 额度」输入框（`budget`/`llm` 结构化交互 UI 待后续，见 `docs/TODO.md` TODO-007~008；`execution` opencode router 已随 opencode 下线移除，见 TODO-009 / PLAN-0315）。
 6. 工具分配即授权（2026-12-09，REQ-0212/0213）：创建/编辑 Agent 时勾选工具即可调用，不再有「自动赋权」开关与工具权限徽标；`Agent.permissions` 字段与相关逻辑已整体删除（迁移脚本 `migrate:remove-agent-permissions`）。工具 `requiredPermissions` 仅保留为元数据，不参与鉴权。
 7. 菜单归属：前端导航将“Role”入口挂载到“智能体管理”分组下，统一 Agent 与角色配置入口。
 8. 基础信息布局：编辑弹窗中「能力集（逗号分隔）」字段用于维护职责与能力标签。
@@ -25,13 +25,13 @@
 - 目标：为 Agent 提供统一可扩展配置承载，避免将执行策略硬编码在 prompt。
 - 字段：`config`（JSON Object），默认 `{}`，历史数据缺失时按 `{}` 处理。
 - 首批命名空间：
-  - `execution`：执行通道与模型策略（provider/toolId/endpointRef/modelPolicy）。
+  - `execution`：执行通道与模型策略（provider/toolId/endpointRef/modelPolicy）——`config.execution` 解析已随 opencode 主动触发下线移除（PLAN-0315 / REQ-0282）。
   - `budget`：按 `agent + period` 的配额策略（period/limit/unit）。
 - 约束：
   - 创建与更新均支持 `config` 入参。
   - 查询接口返回 `config` 原始对象，不做字段裁剪。
   - 后端执行最小结构校验，未知子键允许透传，为后续扩展预留空间。
-- 现状（2026-11-28）：前端已隐藏 `config` 手写 JSON 编辑与「每日 Cost 额度」输入框，相关结构化交互 UI 与 opencode 下线见 `docs/TODO.md` TODO-007~009；后端 `execution`/`budget`/`llm` 解析暂保留。
+- 现状（2026-12-31）：前端已隐藏 `config` 手写 JSON 编辑与「每日 Cost 额度」输入框；`budget`/`llm` 结构化交互 UI 待后续（`docs/TODO.md` TODO-007~008），opencode 下线已完成（TODO-009 / PLAN-0315），后端 `execution` 解析已移除，`budget`（预算闸门）/`llm` 解析保留。
 
 ### 1.4 状态与约束
 
@@ -83,6 +83,8 @@
 | [AGENT_MODEL_REASONING_LEVEL_PLAN](../plan/AGENT_MODEL_REASONING_LEVEL_PLAN.md) | [REQ-0243_AGENT_MODEL_REASONING_LEVEL](../requirement/REQ-0243_AGENT_MODEL_REASONING_LEVEL.md) | [开发记录](../development/REQ-0243_DEVELOPMENT.md) | — |
 | | [REQ-0244_EXECUTOR_REASONING_RELAY](../requirement/REQ-0244_EXECUTOR_REASONING_RELAY.md) | [开发记录](../development/REQ-0244_DEVELOPMENT.md) | — |
 | | [REQ-0251_REASONING_EFFORT_FOUR_LEVEL](../requirement/REQ-0251_REASONING_EFFORT_FOUR_LEVEL.md) | [开发记录](../development/REQ-0251_DEVELOPMENT.md) | — |
+| [OPENCODE_ACTIVE_TRIGGER_REMOVAL_PLAN](../plan/OPENCODE_ACTIVE_TRIGGER_REMOVAL_PLAN.md) | [REQ-0282 后端 opencode 主动触发链路清理](../requirement/REQ-0282_OPENCODE_ACTIVE_TRIGGER_BACKEND_REMOVAL.md) | [开发记录](../development/REQ-0282_DEVELOPMENT.md) | — |
+| | [REQ-0283 前端与文档 opencode 清理](../requirement/REQ-0283_OPENCODE_FRONTEND_DOCS_CLEANUP.md) | [开发记录](../development/REQ-0283_DEVELOPMENT.md) | — |
 
 ---
 

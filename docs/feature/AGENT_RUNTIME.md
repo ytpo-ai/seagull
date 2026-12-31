@@ -15,6 +15,8 @@
 | [AGENT_SESSION_DETAIL_REDESIGN_PLAN](../plan/AGENT_SESSION_DETAIL_REDESIGN_PLAN.md) | [REQ-0230 Agent Session 详情三 Tab 重构](../requirement/REQ-0230_AGENT_SESSION_DETAIL_REDESIGN.md) | [开发记录](../development/REQ-0230_DEVELOPMENT.md) | — |
 | | [REQ-0231 Session 详情二轮 UI 优化](../requirement/REQ-0231_AGENT_SESSION_DETAIL_UI_POLISH.md) | [开发记录](../development/REQ-0231_DEVELOPMENT.md) | — |
 | [SESSION_TRACE_INGESTION_PLAN](../plan/SESSION_TRACE_INGESTION_PLAN.md) | [REQ-0232 Session 详情轨迹数据修复](../requirement/REQ-0232_AGENT_SESSION_DETAIL_TRACE_FIX.md) | [开发记录](../development/REQ-0232_DEVELOPMENT.md) | — |
+| [OPENCODE_ACTIVE_TRIGGER_REMOVAL_PLAN](../plan/OPENCODE_ACTIVE_TRIGGER_REMOVAL_PLAN.md) | [REQ-0282 后端 opencode 主动触发链路清理](../requirement/REQ-0282_OPENCODE_ACTIVE_TRIGGER_BACKEND_REMOVAL.md) | [开发记录](../development/REQ-0282_DEVELOPMENT.md) | — |
+| | [REQ-0283 前端与文档 opencode 清理](../requirement/REQ-0283_OPENCODE_FRONTEND_DOCS_CLEANUP.md) | [开发记录](../development/REQ-0283_DEVELOPMENT.md) | — |
 
 ## 1. 功能设计
 
@@ -69,7 +71,9 @@
 - 结束：成功写入 `run.completed`；异常写入 `run.failed`；控制面打断写入 `run.paused/run.resumed/run.cancelled`。
 - 可执行性守卫：`assertRunnable` 在执行过程中阻断 `paused/cancelled/failed/completed` run 继续运行。
 
-#### OpenCode 执行门禁与扩展字段（已实现：第一阶段）
+#### OpenCode 执行门禁与扩展字段（已移除：PLAN-0315）
+
+> ⚠️ **已移除（PLAN-0315 / REQ-0282）**：opencode 主动触发专线（`modules/opencode/`、opencode executor engine、门禁/路由策略、`agent_runs.executionChannel`/`executionData` 字段、相关环境变量）已整体删除，执行链路收敛为单一 `native` 通道。本节及下方 OpenCode 相关记录仅作历史留存，不再代表当前实现。
 
 - 执行前门禁：
 - 角色准入仅允许 `devops-engineer`、`fullstack-engineer`、`technical-architect`。
@@ -89,7 +93,7 @@
 - 任务类型路由优先级：`context.runtimeRouting.preferredChannel` > `agent.config.execution.taskRouting` > 内置默认映射（编码类任务走 OpenCode，其他默认 native）。
 - `agent.config.execution.taskRouting` 支持 `opencodeTaskTypes[]`、`nativeTaskTypes[]`、`defaultChannel(native|opencode)`，用于按业务任务类型自定义路由。
 
-#### OpenCode 任务流故障记录（2026-03-16）
+#### OpenCode 任务流故障记录（2026-03-16，已移除：PLAN-0315）
 
 - 现象：`/agents/tasks/:taskId/events` 可收到 `result(status=succeeded)`，但 `token` 事件为空，`result.response` 也为空。
 - 根因：
@@ -115,8 +119,8 @@
 - Worker 对单次执行启用 step timeout 守卫；对任务全生命周期启用 task timeout 守卫。
 - 错误分类支持 `retryable/fatal/cancelled`：仅 retryable 错误进入指数退避 + jitter 重试。
 - SSE 事件流增加 `retry_scheduled/retry_started` 语义（通过 progress payload 承载），并在任务查询接口返回 `attempt/nextRetryAt` 等字段。
-- OpenCode streaming 执行改为“先订阅事件再发送 prompt”：`executeWithRuntimeBridge` 在 `promptSession` 阻塞期间实时消费 `/event`，将 delta 立即透传到 Task SSE（方案 A 主路径）。
-- Worker 对 OpenCode 通道启用活动感知超时：周期查询 `GET /session/:id` 判断活跃状态，按“无活动超时 + 绝对上限”触发取消（方案 B 兜底）。
+- （已移除：PLAN-0315）原 OpenCode streaming 执行“先订阅事件再发送 prompt”（`executeWithRuntimeBridge`）随 opencode 专线退役删除。
+- （已移除：PLAN-0315）原 Worker 对 OpenCode 通道的活动感知超时随 opencode 专线退役删除，统一走通用 step / absolute timeout。
 
 #### 工具调用状态机（part 级）
 
@@ -277,7 +281,7 @@
 - Agent 主执行链路已按职责拆分协作：
   - `app/backend/libs/common/src/debug-timing.provider.ts`（`debugTiming` 统一 Provider，集中开关读取与耗时日志格式，供执行链路复用）
   - `modules/agents/agent-executor-runtime.service.ts`（runtime 生命周期模板与收尾）
-  - `modules/agents/agent-opencode-policy.service.ts`（OpenCode gate/budget 策略）
+  - `modules/agents/agent-budget-policy.service.ts`（Agent 每日 Cost 预算闸门策略，REQ-001；由 `agent-opencode-policy.service.ts` 拆分，opencode 门禁已移除：PLAN-0315）
   - `modules/agents/agent-before-step-optimization.hook.ts`（step 进入前语义优化 Hook，实现 `LifecycleHook` 接口，phase=`step.before`）
   - `modules/agents/agent-after-step-evaluation.hook.ts`（step 完成后语义评估 Hook，实现 `LifecycleHook` 接口，phase=`step.after`）
   - `modules/agents/agent-executor-step-hooks.types.ts`（旧 before/after Hook 协议类型，保留向后兼容）
@@ -292,7 +296,7 @@
 - Identity Layer 注入门槛：`systemPrompt` 在 `trim` 后长度 `< 5` 时不注入 session 上下文（同时不参与 identity base 内容拼装）。
 - Agent Task Worker 会透传 `sessionContext.runtimeTaskType/runtimeChannelHint` 到 `context.runtimeRouting`，用于异步任务执行时的 runtime 通道路由。
 - Agent Task Tool 级状态会写入 Redis（`pending/running/completed/failed`），任务终态（成功/失败/取消/超时）统一回写 `idle`，供 MCP `list-agents` 实时查询。
-- 当路由命中 `opencode` 时，非流式与流式执行均强制走 OpenCode 通道；流式路径不再回落到 native `streamingChat`。
+- （已移除：PLAN-0315）原「路由命中 `opencode` 时强制走 OpenCode 通道」逻辑已删除，执行路由恒为 `native`。
 - 模型调用默认优先走统一 provider 路由；`alibaba/qwen-*` 已在 `AIV2Provider` 中通过 OpenAI 兼容端点接入，避免落入 generic provider 提示分支。
 - 会议场景编排意图触发已收敛：移除“执行/继续/开始”单词级触发，新增“否定编排”阻断分支，减少误判。
 - 工具 ID 在运行时统一归一化到 canonical（如 `builtin.sys-mg.mcp.orchestration.*`），并兼容 legacy 别名映射，避免“已分配却被判定未分配”。
@@ -308,13 +312,13 @@
 |------|------|
 | `AGENT_RUNTIME_OVERHAUL_PLAN.md` | Runtime 重构规划入口（已合并到开发沉淀） |
 | `AGENT_RUNTIME_FEATURE_DOC_PLAN.md` | Runtime 功能文档沉淀计划（本次） |
-| `OPENCODE_SERVE_INTERACTION_MASTER_PLAN.md` | OpenCode 交互主计划与角色/预算约束 |
-| `OPENCODE_AGENT_TASK_SSE_WORKER_PLAN.md` | OpenCode 长任务抗超时改造计划（Worker + SSE） |
-| `AGENT_TASK_SSE_MULTI_SERVE_PLAN.md` | Agent Task SSE 化与 Multi-Serve OpenCode 接入计划 |
+| `OPENCODE_SERVE_INTERACTION_MASTER_PLAN.md` | OpenCode 交互主计划与角色/预算约束（已退役：PLAN-0315） |
+| `OPENCODE_AGENT_TASK_SSE_WORKER_PLAN.md` | OpenCode 长任务抗超时改造计划（Worker + SSE）（已退役：PLAN-0315） |
+| `AGENT_TASK_SSE_MULTI_SERVE_PLAN.md` | Agent Task SSE 化与 Multi-Serve OpenCode 接入计划（已退役：PLAN-0315） |
 | `AGENT_CONFIG_JSON_EXTENSION_PLAN.md` | Agent `config` 字段扩展与运行时解析计划 |
 | `AGENT_EXECUTE_IDENTIFIER_COMPAT_PLAN.md` | Agent 执行入口 `id/_id` 双标识兼容修复计划 |
 | `AGENT_EXECUTOR_ENGINE_ROUTING_PLAN.md` | Agent Executor Engine 路由重构计划（按 mode/channel 分发执行实例） |
-| `OPENCODE_SDK_REMOVAL_API_DIRECT_CALL_PLAN.md` | OpenCode SDK 移除与 API 直连改造计划 |
+| `OPENCODE_SDK_REMOVAL_API_DIRECT_CALL_PLAN.md` | OpenCode SDK 移除与 API 直连改造计划（已退役：PLAN-0315） |
 | `AGENT_PROMPT_RESOLVER_REFACTOR_PLAN.md` | Agent Prompt 文案集中化与模板渲染接入计划 |
 | `PROMPT_RESOLVE_REDIS_GUARD_PLAN.md` | Prompt 发布写 Redis 与执行阶段 Redis 门禁回退计划 |
 | `AGENT_LIFECYCLE_HOOK_STANDARDIZATION_PLAN.md` | Agent Lifecycle Hook 标准化设计计划 |
@@ -329,8 +333,8 @@
 |------|------|
 | `AGENT_RUNTIME_OVERHAUL_PLAN.md` | Runtime 重构落地说明、能力边界与 commit 映射 |
 | `AGENT_MESSAGE_CONTENT_VALIDATION_PLAN.md` | AgentMessage content 必填校验修复与写入链路一致性说明 |
-| `OPENCODE_TODO_ROUND1_EXECUTION_PLAN.md` | OpenCode Round1（config/门禁/同步/补偿）开发总结 |
-| `OPENCODE_SDK_REMOVAL_API_DIRECT_CALL_PLAN.md` | OpenCode SDK 移除与 API 直连实现总结 |
+| `OPENCODE_TODO_ROUND1_EXECUTION_PLAN.md` | OpenCode Round1（config/门禁/同步/补偿）开发总结（已退役：PLAN-0315） |
+| `OPENCODE_SDK_REMOVAL_API_DIRECT_CALL_PLAN.md` | OpenCode SDK 移除与 API 直连实现总结（已退役：PLAN-0315） |
 | `AGENT_UNIFIED_INNER_MESSAGE_RUNTIME_PLAN.md` | inner-message 统一桥接 Agent Runtime 执行链开发总结 |
 
 ### 技术/架构文档 (docs/technical/, docs/api/)
@@ -340,10 +344,10 @@
 | `technical/AGENT_RUNTIME_HOOKS_GUIDE.md` | Hook 消费幂等、重放与可观测性实践 |
 | `technical/AGENT_LIFECYCLE_HOOK_TECHNICAL_DESIGN.md` | Lifecycle Hook 标准化体系技术设计（Registry + Pipeline） |
 | `technical/AGENT_RUNTIME_WORKFLOW_TECHNICAL_DESIGN.md` | Runtime 工作流技术设计 |
-| `technical/OPENCODE_AGENT_TASK_SSE_WORKER_TECHNICAL_DESIGN.md` | OpenCode 长任务抗超时技术设计（Worker + SSE） |
-| `technical/AGENT_TASK_SSE_MULTI_SERVE_TECHNICAL_DESIGN.md` | Agent Task SSE 化与 Multi-Serve OpenCode 技术设计 |
+| `technical/OPENCODE_AGENT_TASK_SSE_WORKER_TECHNICAL_DESIGN.md` | OpenCode 长任务抗超时技术设计（Worker + SSE）（已退役：PLAN-0315） |
+| `technical/AGENT_TASK_SSE_MULTI_SERVE_TECHNICAL_DESIGN.md` | Agent Task SSE 化与 Multi-Serve OpenCode 技术设计（已退役：PLAN-0315） |
 | `technical/AGENT_EXECUTOR_ENGINE_ROUTING_TECHNICAL_DESIGN.md` | Agent Executor Engine 路由分层与扩展机制技术设计 |
-| `technical/OPENCODE_MULTI_ENV_COLLAB_TECHNICAL_DESIGN.md` | local/ecds 多环境协同与 ingest 同步设计 |
+| `technical/OPENCODE_MULTI_ENV_COLLAB_TECHNICAL_DESIGN.md` | local/ecds 多环境协同与 ingest 同步设计（已退役：PLAN-0315） |
 | `api/AGENTS_API.md` | Runtime Hooks 与 Run Control API 清单 |
 | `plan/MEMO_ASYNC_WRITE_QUEUE_PLAN.md` | memo 写入异步化改造方案 |
 
@@ -416,7 +420,7 @@
 | `modules/agents/agent.service.ts` | Agent 执行链路接入 runtime（start/assert/complete/fail/tool events） |
 | `modules/prompt-registry/agent-prompt-catalog.ts` | Agent Prompt 清单（symbol/slug/scene/role/defaultContent）与默认模板构造 |
 | `modules/agents/agent-executor-runtime.service.ts` | Agent 执行链公共模板（start/complete/fail/release） |
-| `modules/agents/agent-opencode-policy.service.ts` | OpenCode 执行门禁与预算审批策略 |
+| `modules/agents/agent-budget-policy.service.ts` | Agent 每日 Cost 预算闸门策略（REQ-001；opencode 门禁已移除：PLAN-0315） |
 | `modules/agents/agent-before-step-optimization.hook.ts` | step 进入前语义优化 Hook（LLM 判断） |
 | `modules/agents/agent-after-step-evaluation.hook.ts` | step 完成后语义评估 Hook（LLM 评审） |
 | `modules/agents/agent-executor-step-hooks.types.ts` | step Hook 协议类型定义 |
@@ -427,13 +431,10 @@
 | `modules/agents/executor-engines/agent-executor-engine.router.ts` | 按 mode/channel 路由执行引擎 |
 | `modules/agents/executor-engines/native-agent-executor.engine.ts` | native + detailed 执行引擎 |
 | `modules/agents/executor-engines/native-streaming-agent-executor.engine.ts` | native + streaming 执行引擎 |
-| `modules/agents/executor-engines/opencode-agent-executor.engine.ts` | opencode + detailed 执行引擎 |
-| `modules/agents/executor-engines/opencode-streaming-agent-executor.engine.ts` | opencode + streaming 执行引擎 |
 | `modules/agent-tasks/agent-task.controller.ts` | Agent Task 异步任务 API（create/get/cancel/SSE） |
 | `modules/agent-tasks/agent-task.service.ts` | Agent Task 状态管理、幂等、事件续传与权限校验 |
-| `modules/agent-tasks/agent-task.worker.ts` | 异步 Worker 消费队列并驱动 runtime + OpenCode 执行 |
+| `modules/agent-tasks/agent-task.worker.ts` | 异步 Worker 消费队列并驱动 runtime 执行（opencode 分支已移除：PLAN-0315） |
 | `modules/agent-tasks/runtime-sse-stream.service.ts` | SSE 实时流 + 心跳 + Redis 订阅桥接 |
-| `modules/agent-tasks/opencode-serve-router.service.ts` | Multi-Serve 路由与会话粘性所需 serve 选择能力 |
 | `schemas/agent-task.schema.ts` | Agent Task 状态持久化模型（queued/running/succeeded/failed/cancelled） |
 | `app/backend/apps/gateway/src/gateway-proxy.service.ts` | Runtime 控制类路径网关侧审计日志 |
 | `app/backend/src/modules/agent-action-logs/agent-action-log.controller.ts` | Runtime hook 内部写入入口与查询接口 |

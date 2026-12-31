@@ -10,7 +10,7 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | session-1b5fa324-eda7-4578-8a24-887bd30f9e97 |
-| 状态 | draft |
+| 状态 | in-review |
 | 创建日期 | 2026-12-31 |
 | 最后更新 | 2026-12-31 |
 
@@ -26,13 +26,13 @@ opencode 主动触发专线退役后，前端 opencode 专用任务页与一批�
 
 ### 2.3 验收条件
 
-- [ ] `pages/AgentTaskRunner.tsx` 及其路由/菜单入口已删除。
-- [ ] `agentService.ts` 中 `executionChannel?: 'native'|'opencode'` 类型及相关字段已清理。
-- [ ] `docs/feature/AGENT_RUNTIME.md` 中 opencode 章节已删除或标注「已移除（PLAN-0315）」。
-- [ ] `docs/feature/AGENT_BOT.md` 的 opencode 下线引用已更新。
-- [ ] `docs/api/AGENTS_API.md` opencode 端点说明已移除；`docs/api/LEGACY_API.md` `/ei/opencode/*` 标注退役。
-- [ ] `docs/TODO.md` TODO-003 / TODO-009 状态 → 已完成。
-- [ ] 前端 `npm run lint` + `npm run build` 通过。
+- [x] `pages/AgentTaskRunner.tsx` 及其路由/菜单入口已删除。
+- [x] `agentService.ts` 中 `executionChannel?: 'native'|'opencode'` 类型及相关字段已清理。
+- [x] `docs/feature/AGENT_RUNTIME.md` 中 opencode 章节已删除或标注「已移除（PLAN-0315）」。
+- [x] `docs/feature/AGENT_BOT.md` 的 opencode 下线引用已更新。
+- [x] `docs/api/AGENTS_API.md` opencode 端点说明已移除；`docs/api/LEGACY_API.md` `/ei/opencode/*` 标注退役。
+- [x] `docs/TODO.md` TODO-003 / TODO-009 状态 → 已完成。
+- [x] 前端 `npm run build` 通过（`app/frontend/package.json` 无 `lint` 脚本，以 `tsc` 严格类型检查 + build 替代）。
 
 ## 3. 技术方案摘要
 
@@ -52,7 +52,7 @@ opencode 主动触发专线退役后，前端 opencode 专用任务页与一批�
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0283_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0283_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
