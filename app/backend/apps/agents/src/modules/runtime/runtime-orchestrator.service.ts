@@ -314,8 +314,6 @@ export class RuntimeOrchestratorService {
     taskId?: string;
     sessionId?: string;
     roleCode?: string;
-    executionChannel?: 'native' | 'opencode';
-    executionData?: Record<string, unknown>;
     sync?: {
       state: 'pending' | 'synced' | 'failed';
       lastSyncAt?: Date;
@@ -340,8 +338,6 @@ export class RuntimeOrchestratorService {
       taskId: run.taskId,
       sessionId: run.sessionId,
       roleCode: run.roleCode,
-      executionChannel: run.executionChannel,
-      executionData: run.executionData,
       sync: run.sync,
       metadata: run.metadata,
       score: run.score,
@@ -379,7 +375,6 @@ export class RuntimeOrchestratorService {
       sessionId?: string;
       taskId?: string;
       roleCode?: string;
-      executionChannel?: 'native' | 'opencode';
       metadata?: Record<string, unknown>;
       score?: number;
     }>;
@@ -403,7 +398,6 @@ export class RuntimeOrchestratorService {
         sessionId: run.sessionId,
         taskId: run.taskId,
         roleCode: run.roleCode,
-        executionChannel: run.executionChannel,
         metadata: run.metadata,
         score: run.score,
       })),

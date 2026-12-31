@@ -71,7 +71,7 @@ export class RuntimeEiSyncService implements OnModuleInit, OnModuleDestroy {
     }).exec();
   }
 
-  async syncRunNow(runId: string, options?: { replay?: boolean }): Promise<{ success: boolean; reason?: string }> {
+  async syncRunNow(runId: string, _options?: { replay?: boolean }): Promise<{ success: boolean; reason?: string }> {
     const run = await this.runModel.findOne({ id: runId }).exec();
     if (!run) {
       return { success: false, reason: 'run_not_found' };
@@ -95,13 +95,6 @@ export class RuntimeEiSyncService implements OnModuleInit, OnModuleDestroy {
             'sync.lastSyncAt': new Date(),
             'sync.lastError': undefined,
             'sync.nextRetryAt': undefined,
-            'executionData.sync': {
-              ...(run.executionData?.sync as Record<string, unknown> || {}),
-              lastResult: results.duplicate ? 'duplicate' : 'synced',
-              replay: Boolean(options?.replay),
-              syncedAt: new Date().toISOString(),
-              channel: results.channel,
-            },
           },
         },
       ).exec();
@@ -120,13 +113,6 @@ export class RuntimeEiSyncService implements OnModuleInit, OnModuleDestroy {
             'sync.lastError': message,
             'sync.nextRetryAt': deadLettered ? undefined : new Date(Date.now() + backoffMs),
             'sync.deadLettered': deadLettered,
-            'executionData.sync': {
-              ...(run.executionData?.sync as Record<string, unknown> || {}),
-              lastResult: 'failed',
-              replay: Boolean(options?.replay),
-              failedAt: new Date().toISOString(),
-              error: message,
-            },
           },
         },
       ).exec();

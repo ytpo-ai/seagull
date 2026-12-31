@@ -5,7 +5,6 @@ import { AgentTier } from '../../../../../src/shared/agent-tier';
 export interface ProjectBinding {
   projectId?: string;
   localPath?: string;
-  opencodeProjectPath?: string;
 }
 
 export interface AgentContext {
@@ -13,19 +12,12 @@ export interface AgentContext {
   collaborationContext?: CollaborationContext | Record<string, unknown>;
   sessionContext?: Record<string, unknown>;
   projectBinding?: ProjectBinding;
-  opencodeRuntime?: {
-    endpoint?: string;
-    endpointRef?: string;
-    authEnable?: boolean;
-  };
   runtimeRouting?: {
     taskType?: string;
-    preferredChannel?: 'native' | 'opencode';
     source?: string;
   };
   runtimeLifecycle?: {
     onStarted?: (input: { runId: string; sessionId?: string; traceId: string }) => void | Promise<void>;
-    onOpenCodeSession?: (input: { sessionId: string; endpoint?: string; authEnable: boolean }) => void | Promise<void>;
   };
   actor?: {
     employeeId?: string;

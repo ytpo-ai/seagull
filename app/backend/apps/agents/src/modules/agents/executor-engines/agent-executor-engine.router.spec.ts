@@ -11,41 +11,24 @@ describe('AgentExecutorEngineRouter', () => {
     channel: 'native',
     execute: jest.fn(),
   } as any;
-  const opencodeDetailed = {
-    mode: 'detailed',
-    channel: 'opencode',
-    execute: jest.fn(),
-  } as any;
-  const opencodeStreaming = {
-    mode: 'streaming',
-    channel: 'opencode',
-    execute: jest.fn(),
-  } as any;
 
-  it('resolves engine by mode and channel', () => {
-    const router = new AgentExecutorEngineRouter(
-      nativeDetailed,
-      nativeStreaming,
-      opencodeDetailed,
-      opencodeStreaming,
-    );
+  it('resolves native engine by mode', () => {
+    const router = new AgentExecutorEngineRouter(nativeDetailed, nativeStreaming);
 
     expect(router.resolve('detailed', 'native')).toBe(nativeDetailed);
     expect(router.resolve('streaming', 'native')).toBe(nativeStreaming);
-    expect(router.resolve('detailed', 'opencode')).toBe(opencodeDetailed);
-    expect(router.resolve('streaming', 'opencode')).toBe(opencodeStreaming);
   });
 
   it('throws when route does not exist', () => {
-    const router = new AgentExecutorEngineRouter(
-      nativeDetailed,
-      nativeStreaming,
-      nativeDetailed,
-      nativeStreaming,
-    );
+    const onlyDetailed = {
+      mode: 'detailed',
+      channel: 'native',
+      execute: jest.fn(),
+    } as any;
+    const router = new AgentExecutorEngineRouter(onlyDetailed, onlyDetailed);
 
-    expect(() => router.resolve('streaming', 'opencode')).toThrow(
-      'Agent executor engine not found for mode=streaming channel=opencode',
+    expect(() => router.resolve('streaming', 'native')).toThrow(
+      'Agent executor engine not found for mode=streaming channel=native',
     );
   });
 });

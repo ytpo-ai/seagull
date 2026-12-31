@@ -649,13 +649,6 @@ export class AgentService {
     return this.agentExecutorService.cancelRuntimeRun(runId, reason);
   }
 
-  async cancelOpenCodeSession(
-    sessionId: string,
-    runtime?: { endpoint?: string; authEnable?: boolean },
-  ): Promise<boolean> {
-    return this.agentExecutorService.cancelOpenCodeSession(sessionId, runtime);
-  }
-
   // ---- facade: delegate to AgentRoleService ----
 
   async getAvailableRoles(options?: { status?: 'active' | 'inactive' }) {

@@ -12,8 +12,6 @@ interface RuntimeExecutionOptions {
   messages: ChatMessage[];
   mode: ExecutionMode;
   roleCode?: string;
-  executionChannel: 'native' | 'opencode';
-  executionData: Record<string, unknown>;
   collaborationContext?: Record<string, unknown>;
   sessionContext?: { sessionId?: string; [key: string]: unknown };
 }
@@ -79,8 +77,6 @@ export class AgentExecutorRuntimeService {
       messages,
       mode,
       roleCode,
-      executionChannel,
-      executionData,
       collaborationContext,
     } = options;
     const { sessionContext } = options;
@@ -102,8 +98,6 @@ export class AgentExecutorRuntimeService {
       taskType: task.type,
       taskPriority: task.priority,
       roleCode,
-      executionChannel,
-      executionData,
       sync: {
         state: 'pending',
         retryCount: 0,

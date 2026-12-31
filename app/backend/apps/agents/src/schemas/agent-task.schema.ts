@@ -31,9 +31,6 @@ export class AgentTask {
   @Prop()
   sessionId?: string;
 
-  @Prop()
-  serveId?: string;
-
   @Prop({ type: Number, default: 0 })
   progress?: number;
 

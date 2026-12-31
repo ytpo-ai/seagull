@@ -13,7 +13,6 @@ import { MemoEventBusService } from '@agent/modules/memos/memo-event-bus.service
 import { MemoService } from '@agent/modules/memos/memo.service';
 import { MemoWriteQueueService } from '@agent/modules/memos/memo-write-queue.service';
 import { ModelService } from '@agent/modules/models/model.service';
-import { OpenCodeExecutionService } from '@agent/modules/opencode/opencode-execution.service';
 import { AGENT_PROMPTS, AgentPromptTemplate } from '@agent/modules/prompt-registry/agent-prompt-catalog';
 import { PromptResolverService } from '@agent/modules/prompt-registry/prompt-resolver.service';
 import { RuntimeEiSyncService } from '@agent/modules/runtime/runtime-ei-sync.service';
@@ -51,8 +50,8 @@ import {
   AgentExecutorStepContext,
 } from './agent-executor-step-hooks.types';
 import { AgentExecutorEngineRouter } from './executor-engines/agent-executor-engine.router';
-import { AgentExecutionChannel, AgentExecutionMode, OpenCodeExecutionConfig, ResolvedOpenCodeRuntime } from './executor-engines/agent-executor-engine.types';
-import { AgentOpenCodePolicyService } from './agent-opencode-policy.service';
+import { AgentExecutionChannel, AgentExecutionMode } from './executor-engines/agent-executor-engine.types';
+import { AgentBudgetPolicyService } from './agent-budget-policy.service';
 import { AgentRoleService } from './agent-role.service';
 import {
   buildTaskResultMemo,
@@ -76,24 +75,6 @@ import {
   ExecuteTaskResult,
   EnabledAgentSkillContext,
 } from './agent.types';
-
-const DEFAULT_OPENCODE_TASK_TYPES = new Set([
-  'code',
-  'coding',
-  'development.plan',
-  'development.exec',
-  'development.review',
-  'engineering',
-  'engineering_development',
-  'implement',
-  'implementation',
-  'devops',
-  'bugfix',
-  'fix',
-  'refactor',
-  'frontend_dev',
-  'backend_dev',
-]);
 
 @Injectable()
 export class AgentExecutorService {
@@ -121,13 +102,12 @@ export class AgentExecutorService {
     private readonly runtimePersistence: RuntimePersistenceService,
     private readonly agentRunScoreService: AgentRunScoreService,
     private readonly runtimeEiSyncService: RuntimeEiSyncService,
-    private readonly openCodeExecutionService: OpenCodeExecutionService,
     private readonly redisService: RedisService,
     private readonly agentExecutorRuntimeService: AgentExecutorRuntimeService,
     private readonly beforeStepOptimizationHook: AgentBeforeStepOptimizationHook,
     private readonly afterStepEvaluationHook: AgentAfterStepEvaluationHook,
     private readonly agentExecutorEngineRouter: AgentExecutorEngineRouter,
-    private readonly agentOpenCodePolicyService: AgentOpenCodePolicyService,
+    private readonly agentBudgetPolicyService: AgentBudgetPolicyService,
     private readonly agentRoleService: AgentRoleService,
     private readonly promptResolverService: PromptResolverService,
     private readonly hookPipeline: HookPipelineService,
@@ -290,18 +270,16 @@ export class AgentExecutorService {
         agentContext,
       },
     );
-    const { enabledSkills, messages, openCodeExecutionConfig, executionChannel, runtimeContext } = prepared;
+    const { enabledSkills, messages, runtimeContext } = prepared;
 
     try {
-      // OpenCode 渠道先执行预算闸门，避免超预算运行。
-      if (executionChannel === 'opencode' && openCodeExecutionConfig) {
-        await this.agentOpenCodePolicyService.applyAgentBudgetGate(agent, runtimeAgentId, task, runtimeContext, context);
-      }
+      // 执行前统一走预算闸门（REQ-001），避免超预算运行。
+      await this.agentBudgetPolicyService.applyAgentBudgetGate(agent, runtimeAgentId, task, runtimeContext, context);
       const modelConfig = this.agentExecutorRuntimeService.buildModelConfig(agent.model as any);
-      const engine = this.agentExecutorEngineRouter.resolve('detailed', executionChannel);
+      const engine = this.agentExecutorEngineRouter.resolve('detailed', 'native');
       const { response: engineResponse } = await engine.execute({
         mode: 'detailed',
-        channel: executionChannel,
+        channel: 'native',
         agent,
         runtimeAgentId,
         task,
@@ -310,9 +288,7 @@ export class AgentExecutorService {
         runtimeContext,
         modelConfig,
         context,
-        openCodeExecutionConfig: openCodeExecutionConfig || undefined,
         executeWithToolCalling: this.executeWithToolCalling.bind(this),
-        logResolvedOpenCodeRuntime: this.logResolvedOpenCodeRuntime.bind(this),
       });
 
       let response = engineResponse;
@@ -418,21 +394,19 @@ export class AgentExecutorService {
         agentContext,
       },
     );
-    const { enabledSkills, messages, openCodeExecutionConfig, executionChannel, runtimeContext } = prepared;
+    const { enabledSkills, messages, runtimeContext } = prepared;
 
     let fullResponse = '';
     let tokenChunks = 0;
     try {
-      // OpenCode 流式模式同样受预算闸门控制。
-      if (executionChannel === 'opencode' && openCodeExecutionConfig) {
-        await this.agentOpenCodePolicyService.applyAgentBudgetGate(agent, runtimeAgentId, task, runtimeContext, context);
-      }
+      // 流式模式同样受预算闸门控制（REQ-001）。
+      await this.agentBudgetPolicyService.applyAgentBudgetGate(agent, runtimeAgentId, task, runtimeContext, context);
       await this.runtimeOrchestrator.assertRunnable(runtimeContext.runId);
       const modelConfig = this.agentExecutorRuntimeService.buildModelConfig(agent.model as any);
-      const engine = this.agentExecutorEngineRouter.resolve('streaming', executionChannel);
+      const engine = this.agentExecutorEngineRouter.resolve('streaming', 'native');
       const engineResult = await engine.execute({
         mode: 'streaming',
-        channel: executionChannel,
+        channel: 'native',
         agent,
         runtimeAgentId,
         task,
@@ -441,10 +415,8 @@ export class AgentExecutorService {
         runtimeContext,
         modelConfig,
         context,
-        openCodeExecutionConfig: openCodeExecutionConfig || undefined,
         onToken,
         executeWithToolCalling: this.executeWithToolCalling.bind(this),
-        logResolvedOpenCodeRuntime: this.logResolvedOpenCodeRuntime.bind(this),
       });
       fullResponse = engineResult.response;
       tokenChunks = engineResult.tokenChunks ?? tokenChunks;
@@ -638,24 +610,6 @@ export class AgentExecutorService {
     });
   }
 
-  // 取消 OpenCode 会话。
-  async cancelOpenCodeSession(
-    sessionId: string,
-    runtime?: {
-      endpoint?: string;
-      authEnable?: boolean;
-    },
-  ): Promise<boolean> {
-    if (!String(sessionId || '').trim()) {
-      return false;
-    }
-
-    return this.openCodeExecutionService.cancelSession(sessionId, {
-      baseUrl: runtime?.endpoint,
-      authEnable: runtime?.authEnable,
-    });
-  }
-
   // ---- private execution methods ----
 
   private async prepareExecution(
@@ -680,10 +634,7 @@ export class AgentExecutorService {
       channel: AgentExecutionChannel;
       taskType: string;
       source: string;
-      openCodeExecutionConfig: OpenCodeExecutionConfig | null;
     };
-    openCodeExecutionConfig: OpenCodeExecutionConfig | null;
-    executionChannel: AgentExecutionChannel;
     runtimeContext: RuntimeRunContext;
   }> {
     const preExecutionStartAt = Date.now();
@@ -710,18 +661,10 @@ export class AgentExecutorService {
       routeSource: routeDecision.source,
       taskType: routeDecision.taskType,
     });
-    const openCodeExecutionConfig = routeDecision.openCodeExecutionConfig;
     const roleStartAt = Date.now();
     const role = await this.agentRoleService.getRoleById(input.agent.roleId);
     this.debugTiming(input.taskId, `${config.stagePrefix}.load_role`, roleStartAt, { hasRole: Boolean(role) });
     const roleCode = role?.code ? String(role.code).trim() : undefined;
-    const executionChannel: AgentExecutionChannel = routeDecision.channel;
-    const executionData = this.buildExecutionData(
-      input.agent,
-      routeDecision,
-      executionChannel,
-      config.mode === 'streaming' ? 'streaming' : undefined,
-    );
 
     const startRuntimeExecutionAt = Date.now();
     const runtimeContext = await this.agentExecutorRuntimeService.startRuntimeExecution({
@@ -731,8 +674,6 @@ export class AgentExecutorService {
       messages,
       mode: config.mode,
       roleCode,
-      executionChannel,
-      executionData,
       collaborationContext: input.context?.collaborationContext,
       sessionContext: input.context?.sessionContext as { sessionId?: string; [key: string]: unknown } | undefined,
     });
@@ -748,7 +689,7 @@ export class AgentExecutorService {
     });
 
     this.debugTiming(input.taskId, `${config.stagePrefix}.total_before_model`, preExecutionStartAt, {
-      channel: executionChannel,
+      channel: routeDecision.channel,
       routeSource: routeDecision.source,
     });
 
@@ -804,13 +745,11 @@ export class AgentExecutorService {
       enabledSkills,
       messages,
       routeDecision,
-      openCodeExecutionConfig,
-      executionChannel,
       runtimeContext,
     };
   }
 
-  // 解析最终执行路由：native 或 opencode。
+  // 解析最终执行路由：执行通道已收敛为单一 native。
   private async resolveExecutionRoute(
     agent: Agent,
     task: Task,
@@ -819,82 +758,15 @@ export class AgentExecutorService {
     channel: AgentExecutionChannel;
     taskType: string;
     source: string;
-    openCodeExecutionConfig: OpenCodeExecutionConfig | null;
   }> {
-    const openCodeExecutionConfig =
-      (this.agentOpenCodePolicyService.parseOpenCodeExecutionConfig(agent.config) as OpenCodeExecutionConfig | null) || null;
     const taskType = this.resolveExecutionTaskType(task, context);
-    const preferredChannel = this.resolvePreferredExecutionChannel(context);
-
-    // Agent 未开启 OpenCode 时直接走 native。
-    if (!openCodeExecutionConfig) {
-      this.logger.log(
-        `[execution_route] agent=${agent.name} taskType=${taskType} channel=native source=opencode_disabled opencodeEnabled=false`,
-      );
-      return {
-        channel: 'native',
-        taskType,
-        source: 'opencode_disabled',
-        openCodeExecutionConfig,
-      };
-    }
-
-    // 上下文显式偏好优先级最高。
-    if (preferredChannel) {
-      return await this.finalizeExecutionRoute(agent, taskType, preferredChannel, `context_preferred_${preferredChannel}`, openCodeExecutionConfig);
-    }
-
-    // 其次使用配置化 task routing 规则。
-    const routing = openCodeExecutionConfig.taskRouting;
-    if (routing) {
-      if (routing.opencodeTaskTypes.includes(taskType)) {
-        return await this.finalizeExecutionRoute(agent, taskType, 'opencode', 'config_task_routing_opencode', openCodeExecutionConfig);
-      }
-      if (routing.nativeTaskTypes.includes(taskType)) {
-        return await this.finalizeExecutionRoute(agent, taskType, 'native', 'config_task_routing_native', openCodeExecutionConfig);
-      }
-      return await this.finalizeExecutionRoute(
-        agent,
-        taskType,
-        routing.defaultChannel,
-        `config_task_routing_default_${routing.defaultChannel}`,
-        openCodeExecutionConfig,
-      );
-    }
-
-    // 最后按内置任务类型白名单回退。
-    const fallbackChannel: AgentExecutionChannel = DEFAULT_OPENCODE_TASK_TYPES.has(taskType) ? 'opencode' : 'native';
-    const fallbackSource = fallbackChannel === 'opencode' ? 'default_task_type_opencode' : 'default_task_type_native';
-    return this.finalizeExecutionRoute(agent, taskType, fallbackChannel, fallbackSource, openCodeExecutionConfig);
-  }
-
-  // 在返回路由前执行必要的 gate 校验与日志记录。
-  private async finalizeExecutionRoute(
-    agent: Agent,
-    taskType: string,
-    channel: AgentExecutionChannel,
-    source: string,
-    openCodeExecutionConfig: OpenCodeExecutionConfig,
-  ): Promise<{
-    channel: AgentExecutionChannel;
-    taskType: string;
-    source: string;
-    openCodeExecutionConfig: OpenCodeExecutionConfig;
-  }> {
-    if (channel === 'opencode') {
-      const role = await this.agentRoleService.assertRoleExists(agent.roleId);
-      this.agentOpenCodePolicyService.assertOpenCodeExecutionGate(agent, String(role.code || '').trim(), openCodeExecutionConfig);
-    }
-
     this.logger.log(
-      `[execution_route] agent=${agent.name} taskType=${taskType} channel=${channel} source=${source} opencodeEnabled=true`,
+      `[execution_route] agent=${agent.name} taskType=${taskType} channel=native source=native_only`,
     );
-
     return {
-      channel,
+      channel: 'native',
       taskType,
-      source,
-      openCodeExecutionConfig,
+      source: 'native_only',
     };
   }
 
@@ -913,22 +785,6 @@ export class AgentExecutorService {
       }
     }
     return 'general';
-  }
-
-  // 解析上下文中的渠道偏好提示。
-  private resolvePreferredExecutionChannel(context?: Partial<AgentContext>): AgentExecutionChannel | null {
-    const candidates = [
-      context?.runtimeRouting?.preferredChannel,
-      this.asString((context?.sessionContext as Record<string, unknown> | undefined)?.runtimeChannelHint),
-      this.asString((context?.sessionContext as Record<string, unknown> | undefined)?.preferredRuntimeChannel),
-    ];
-    for (const candidate of candidates) {
-      const normalized = String(candidate || '').trim().toLowerCase();
-      if (normalized === 'native' || normalized === 'opencode') {
-        return normalized;
-      }
-    }
-    return null;
   }
 
   // 安全字符串收敛，避免非字符串污染路由判断。
@@ -2446,17 +2302,6 @@ export class AgentExecutorService {
     }
   }
 
-  // 记录 OpenCode 运行时解析结果，便于定位来源与配置覆盖。
-  private logResolvedOpenCodeRuntime(
-    taskId: string,
-    mode: AgentExecutionMode,
-    runtime: ResolvedOpenCodeRuntime,
-  ): void {
-    this.logger.log(
-      `[opencode_runtime_resolved] taskId=${taskId} mode=${mode} source=${runtime.source} baseUrl=${runtime.baseUrl || 'env'} authEnable=${runtime.authEnable}`,
-    );
-  }
-
   // 渲染模板默认内容（代码内置版本）。
   private renderAgentPrompt<TPayload>(
     template: AgentPromptTemplate<TPayload>,
@@ -2531,39 +2376,6 @@ export class AgentExecutorService {
     }
     this.logger.warn(`[task_id_missing] generatedTaskId=${generatedTaskId} title="${compactLogText(task.title)}"`);
     return generatedTaskId;
-  }
-
-  private buildExecutionData(
-    agent: Agent,
-    routeDecision: { taskType: string; source: string; openCodeExecutionConfig: OpenCodeExecutionConfig | null },
-    executionChannel: AgentExecutionChannel,
-    mode?: 'streaming',
-  ): Record<string, unknown> {
-    const executionDataBase: Record<string, unknown> = {
-      taskType: routeDecision.taskType,
-      routeSource: routeDecision.source,
-      modelProvider: agent.model?.provider,
-      modelId: agent.model?.id,
-      modelName: agent.model?.name,
-      model: agent.model?.model,
-      openCode: {
-        enabled: Boolean(routeDecision.openCodeExecutionConfig),
-        strictExecution: executionChannel === 'opencode',
-        selected: executionChannel === 'opencode',
-        endpoint: routeDecision.openCodeExecutionConfig?.endpoint,
-        endpointRef: routeDecision.openCodeExecutionConfig?.endpointRef,
-        authEnable: routeDecision.openCodeExecutionConfig?.authEnable,
-        taskRouting: routeDecision.openCodeExecutionConfig?.taskRouting,
-        modelPolicy: routeDecision.openCodeExecutionConfig?.modelPolicy,
-      },
-    };
-    if (!mode) {
-      return executionDataBase;
-    }
-    return {
-      mode,
-      ...executionDataBase,
-    };
   }
 
   private appendAssistantMessage(

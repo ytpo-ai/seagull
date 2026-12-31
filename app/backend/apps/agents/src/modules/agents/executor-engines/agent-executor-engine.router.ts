@@ -4,8 +4,6 @@ import { AgentExecutorEngine } from './agent-executor-engine.interface';
 import { AgentExecutionChannel, AgentExecutionMode } from './agent-executor-engine.types';
 import { NativeAgentExecutorEngine } from './native-agent-executor.engine';
 import { NativeStreamingAgentExecutorEngine } from './native-streaming-agent-executor.engine';
-import { OpencodeAgentExecutorEngine } from './opencode-agent-executor.engine';
-import { OpencodeStreamingAgentExecutorEngine } from './opencode-streaming-agent-executor.engine';
 
 @Injectable()
 export class AgentExecutorEngineRouter {
@@ -14,15 +12,8 @@ export class AgentExecutorEngineRouter {
   constructor(
     nativeAgentExecutorEngine: NativeAgentExecutorEngine,
     nativeStreamingAgentExecutorEngine: NativeStreamingAgentExecutorEngine,
-    opencodeAgentExecutorEngine: OpencodeAgentExecutorEngine,
-    opencodeStreamingAgentExecutorEngine: OpencodeStreamingAgentExecutorEngine,
   ) {
-    this.engines = [
-      nativeAgentExecutorEngine,
-      nativeStreamingAgentExecutorEngine,
-      opencodeAgentExecutorEngine,
-      opencodeStreamingAgentExecutorEngine,
-    ];
+    this.engines = [nativeAgentExecutorEngine, nativeStreamingAgentExecutorEngine];
   }
 
   resolve(mode: AgentExecutionMode, channel: AgentExecutionChannel): AgentExecutorEngine {

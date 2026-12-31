@@ -3,13 +3,6 @@ import { CollaborationContext, extractTextContent } from '@libs/contracts';
 
 import { compactLogText, toLogError } from './agent.constants';
 
-export type OpenCodeRuntimeSource =
-  | 'agent_config_endpoint'
-  | 'agent_config_endpoint_ref'
-  | 'runtime_endpoint'
-  | 'runtime_endpoint_ref'
-  | 'env_default';
-
 export function resolveLatestUserContent(task: Task, messages: ChatMessage[]): string {
   const latestUserMessage = [...(task.messages || []), ...(messages || [])]
     .reverse()
@@ -117,65 +110,6 @@ export function isModelTimeoutError(error: unknown): boolean {
     lower.includes('etimedout') ||
     lower.includes('abort')
   );
-}
-
-export function resolveOpenCodeRuntimeOptions(
-  executionConfig: {
-    endpoint?: string;
-    endpointRef?: string;
-    authEnable: boolean;
-  },
-  runtime?: {
-    endpoint?: string;
-    endpointRef?: string;
-    authEnable?: boolean;
-  },
-): {
-  baseUrl?: string;
-  authEnable: boolean;
-  source: OpenCodeRuntimeSource;
-} {
-  const endpoint = String(executionConfig.endpoint || '').trim();
-  if (endpoint) {
-    return {
-      baseUrl: endpoint,
-      authEnable: executionConfig.authEnable,
-      source: 'agent_config_endpoint',
-    };
-  }
-
-  const endpointRef = String(executionConfig.endpointRef || '').trim();
-  if (endpointRef) {
-    return {
-      baseUrl: endpointRef,
-      authEnable: executionConfig.authEnable,
-      source: 'agent_config_endpoint_ref',
-    };
-  }
-
-  const runtimeEndpoint = String(runtime?.endpoint || '').trim();
-  if (runtimeEndpoint) {
-    return {
-      baseUrl: runtimeEndpoint,
-      authEnable: runtime?.authEnable ?? executionConfig.authEnable,
-      source: 'runtime_endpoint',
-    };
-  }
-
-  const runtimeEndpointRef = String(runtime?.endpointRef || '').trim();
-  if (runtimeEndpointRef) {
-    return {
-      baseUrl: runtimeEndpointRef,
-      authEnable: runtime?.authEnable ?? executionConfig.authEnable,
-      source: 'runtime_endpoint_ref',
-    };
-  }
-
-  return {
-    baseUrl: undefined,
-    authEnable: executionConfig.authEnable,
-    source: 'env_default',
-  };
 }
 
 export function extractToolCall(response: string): { tool: string; parameters: any } | null {

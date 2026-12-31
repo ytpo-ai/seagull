@@ -15,19 +15,16 @@ import { ApiKeysModule } from '../../../../../src/modules/api-keys/api-keys.modu
 import { ToolModule } from '../tools/tool.module';
 import { MemoModule } from '../memos/memo.module';
 import { RuntimeModule } from '../runtime/runtime.module';
-import { OpenCodeModule } from '../opencode/opencode.module';
 import { AgentExecutorRuntimeService } from './agent-executor-runtime.service';
 import { AgentAfterStepEvaluationHook } from './hooks/agent-after-step-evaluation.hook';
 import { AgentBeforeStepOptimizationHook } from './hooks/agent-before-step-optimization.hook';
-import { AgentOpenCodePolicyService } from './agent-opencode-policy.service';
+import { AgentBudgetPolicyService } from './agent-budget-policy.service';
 import { AgentRoleService } from './agent-role.service';
 import { AgentExecutorService } from './agent-executor.service';
 import { PromptRegistryModule as PromptRegistryCoreModule } from '../prompt-registry/prompt-registry.module';
 import { AgentExecutorEngineRouter } from './executor-engines/agent-executor-engine.router';
 import { NativeAgentExecutorEngine } from './executor-engines/native-agent-executor.engine';
 import { NativeStreamingAgentExecutorEngine } from './executor-engines/native-streaming-agent-executor.engine';
-import { OpencodeAgentExecutorEngine } from './executor-engines/opencode-agent-executor.engine';
-import { OpencodeStreamingAgentExecutorEngine } from './executor-engines/opencode-streaming-agent-executor.engine';
 import { HookRegistryService } from '../runtime/hooks/hook-registry.service';
 import { AgentActionLogModule } from '../action-logs/agent-action-log.module';
 import { ContextModule } from './context/context.module';
@@ -50,7 +47,6 @@ import { ConnectorsModule } from '../connectors/connectors.module';
     MemoModule,
     AgentActionLogModule,
     RuntimeModule,
-    OpenCodeModule,
     PromptRegistryCoreModule,
     ContextModule,
     ConnectorsModule,
@@ -62,13 +58,11 @@ import { ConnectorsModule } from '../connectors/connectors.module';
     AgentExecutorRuntimeService,
     AgentBeforeStepOptimizationHook,
     AgentAfterStepEvaluationHook,
-    AgentOpenCodePolicyService,
+    AgentBudgetPolicyService,
     AgentRoleService,
     AgentExecutorEngineRouter,
     NativeAgentExecutorEngine,
     NativeStreamingAgentExecutorEngine,
-    OpencodeAgentExecutorEngine,
-    OpencodeStreamingAgentExecutorEngine,
     AgentExecutorService,
   ],
   exports: [AgentService],

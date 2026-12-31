@@ -6,49 +6,8 @@ import {
   getToolInputPreflightError,
   isMeaninglessAssistantResponse,
   isToolInputErrorMessage,
-  resolveOpenCodeRuntimeOptions,
 } from './agent-executor.helpers';
 import { AGENT_PROMPTS } from '@agent/modules/prompt-registry/agent-prompt-catalog';
-
-describe('AgentExecutorService OpenCode runtime resolution', () => {
-  it('prefers agent config endpoint over runtime endpoint', () => {
-    const result = resolveOpenCodeRuntimeOptions(
-      {
-        endpoint: 'http://config-endpoint:4098',
-        endpointRef: 'http://config-endpoint-ref:4098',
-        authEnable: true,
-      },
-      {
-        endpoint: 'http://runtime-endpoint:4098',
-        endpointRef: 'http://runtime-endpoint-ref:4098',
-        authEnable: false,
-      },
-    );
-
-    expect(result).toEqual({
-      baseUrl: 'http://config-endpoint:4098',
-      authEnable: true,
-      source: 'agent_config_endpoint',
-    });
-  });
-
-  it('falls back to env default when no endpoint is provided', () => {
-    const result = resolveOpenCodeRuntimeOptions(
-      {
-        authEnable: false,
-      },
-      {
-        authEnable: true,
-      },
-    );
-
-    expect(result).toEqual({
-      baseUrl: undefined,
-      authEnable: false,
-      source: 'env_default',
-    });
-  });
-});
 
 describe('AgentExecutorService meeting response guard', () => {
   it('detects empty or dash-only responses as meaningless', () => {

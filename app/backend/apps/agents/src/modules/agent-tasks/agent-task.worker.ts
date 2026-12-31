@@ -2,8 +2,6 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { AgentTaskService } from './agent-task.service';
 import { AgentService } from '../agents/agent.service';
 import { Task as RuntimeTask } from '../../../../../src/shared/types';
-import { OpenCodeServeRouterService } from './opencode-serve-router.service';
-import { OpenCodeAdapter } from '../opencode/opencode.adapter';
 
 @Injectable()
 export class AgentTaskWorker implements OnModuleInit {
@@ -11,30 +9,12 @@ export class AgentTaskWorker implements OnModuleInit {
   private running = false;
   private readonly maxConcurrency = Math.max(1, Number(process.env.AGENT_TASK_WORKER_CONCURRENCY || 2));
   private readonly cancelPollIntervalMs = Math.max(200, Number(process.env.AGENT_TASK_CANCEL_POLL_INTERVAL_MS || 500));
-  private readonly opencodeInactivityTimeoutMs = Math.max(
-    30_000,
-    Number(process.env.AGENT_TASK_OPENCODE_INACTIVITY_TIMEOUT_MS || 300000),
-  );
-  private readonly opencodeAbsoluteTimeoutMs = Math.max(
-    60_000,
-    Number(process.env.AGENT_TASK_OPENCODE_ABSOLUTE_TIMEOUT_MS || 1800000),
-  );
-  private readonly opencodeActivityPollIntervalMs = Math.max(
-    5000,
-    Number(process.env.AGENT_TASK_OPENCODE_ACTIVITY_POLL_INTERVAL_MS || 30000),
-  );
-  private readonly sessionInitTimeoutMs = Math.max(
-    10_000,
-    Number(process.env.AGENT_TASK_SESSION_INIT_TIMEOUT_MS || 60000),
-  );
   private activeCount = 0;
   private retryTimer: NodeJS.Timeout | null = null;
 
   constructor(
     private readonly taskService: AgentTaskService,
     private readonly agentService: AgentService,
-    private readonly serveRouter: OpenCodeServeRouterService,
-    private readonly openCodeAdapter: OpenCodeAdapter,
   ) {}
 
   onModuleInit(): void {
@@ -90,19 +70,12 @@ export class AgentTaskWorker implements OnModuleInit {
       currentStep: nextAttempt > 1 ? 'retry_started' : 'started',
     });
 
-    const serve = task.serveId ? this.serveRouter.resolveByServeId(task.serveId) : this.serveRouter.pickServe();
-    const serveId = serve?.serveId;
-    if (serveId) {
-      this.serveRouter.markServeAcquire(serveId);
-    }
-
     try {
       await this.taskService.updateTaskState({
         taskId,
         status: 'running',
         progress: 1,
         currentStep: 'start',
-        serveId: serveId || task.serveId,
         startedAt: task.startedAt || new Date(),
       });
 
@@ -114,7 +87,6 @@ export class AgentTaskWorker implements OnModuleInit {
         timestamp: new Date().toISOString(),
         payload: {
           status: 'running',
-          serveId: serveId || task.serveId,
           attempt: nextAttempt,
         },
       });
@@ -130,7 +102,6 @@ export class AgentTaskWorker implements OnModuleInit {
       const now = Date.now();
       const startedAtMs = freshTask?.startedAt ? new Date(freshTask.startedAt).getTime() : now;
       const taskTimeoutMs = Math.max(1000, Number(freshTask?.taskTimeoutMs || 1200000));
-      const isOpenCodeChannel = String(task.sessionContext?.runtimeChannelHint || '').trim() === 'opencode';
       const stepTimeoutMs = Math.max(1000, Number(freshTask?.stepTimeoutMs || 120000));
       const taskDeadlineAt = startedAtMs + taskTimeoutMs;
       if (now >= taskDeadlineAt) {
@@ -158,9 +129,6 @@ export class AgentTaskWorker implements OnModuleInit {
         ],
       };
 
-      let openCodeSessionId: string | undefined;
-      let openCodeRuntimeEndpoint: string | undefined;
-      let openCodeRuntimeAuthEnable: boolean | undefined;
       const taskExecutionPromise = this.agentService.executeTaskWithStreaming(
         task.agentId,
         runtimeTask,
@@ -197,17 +165,11 @@ export class AgentTaskWorker implements OnModuleInit {
               ? (task.sessionContext.projectBinding as {
                   projectId?: string;
                   localPath?: string;
-                  opencodeProjectPath?: string;
                 })
               : undefined,
           runtimeRouting: {
             taskType: this.resolveRuntimeTaskType(task.prompt, task.sessionContext),
-            preferredChannel: this.resolvePreferredExecutionChannel(task.sessionContext),
             source: 'agent_task_session_context',
-          },
-          opencodeRuntime: {
-            endpoint: serve?.baseUrl,
-            authEnable: serve?.authEnable,
           },
           runtimeLifecycle: {
             onStarted: async (runtime) => {
@@ -237,24 +199,6 @@ export class AgentTaskWorker implements OnModuleInit {
                 },
               });
             },
-            onOpenCodeSession: async (runtime) => {
-              openCodeSessionId = runtime.sessionId;
-              openCodeRuntimeEndpoint = runtime.endpoint;
-              openCodeRuntimeAuthEnable = runtime.authEnable;
-              this.logger.log(
-                `[task_cancel] OpenCode session captured taskId=${taskId} sessionId=${openCodeSessionId} endpoint=${openCodeRuntimeEndpoint || 'env_default'}`,
-              );
-              const latest = await this.taskService.getTaskById(taskId);
-              if (latest?.cancelRequested && openCodeSessionId) {
-                this.logger.log(
-                  `[task_cancel] immediate abort after session ready taskId=${taskId} sessionId=${openCodeSessionId} endpoint=${openCodeRuntimeEndpoint || 'env_default'}`,
-                );
-                await this.agentService.cancelOpenCodeSession(openCodeSessionId, {
-                  endpoint: openCodeRuntimeEndpoint,
-                  authEnable: openCodeRuntimeAuthEnable,
-                });
-              }
-            },
           },
         },
       );
@@ -267,53 +211,18 @@ export class AgentTaskWorker implements OnModuleInit {
       };
 
       const taskRemainingMs = Math.max(1000, taskDeadlineAt - Date.now());
-      const effectiveAbsoluteTimeoutMs = Math.min(taskRemainingMs, this.opencodeAbsoluteTimeoutMs);
-      const taskStartedAtMs = startedAtMs;
 
-      const stepPromise = isOpenCodeChannel
-        ? this.withActivityAwareTimeout(taskExecutionPromise, {
-            inactivityTimeoutMs: this.opencodeInactivityTimeoutMs,
-            absoluteTimeoutMs: effectiveAbsoluteTimeoutMs,
-            pollIntervalMs: this.opencodeActivityPollIntervalMs,
-            checkActivity: async () => {
-              if (!openCodeSessionId) {
-                // session 未就绪时检查 init 窗口是否已超时
-                if (Date.now() - taskStartedAtMs > this.sessionInitTimeoutMs) {
-                  this.logger.warn(
-                    `[activity_check] session init timeout taskId=${taskId} elapsed=${Date.now() - taskStartedAtMs}ms limit=${this.sessionInitTimeoutMs}ms`,
-                  );
-                  return false;
-                }
-                return true;
-              }
-              const status = await this.openCodeAdapter.getSessionStatus(openCodeSessionId, {
-                baseUrl: openCodeRuntimeEndpoint || serve?.baseUrl,
-                authEnable: openCodeRuntimeAuthEnable ?? serve?.authEnable,
-              });
-              this.logger.debug(
-                `[activity_check] taskId=${taskId} sessionId=${openCodeSessionId} active=${status.active} lastActivityAt=${status.lastActivityAt || 'n/a'}`,
-              );
-              return status.active;
-            },
-            onTimeout: onStepTimeout,
-          })
-        : this.withStepTimeout(taskExecutionPromise, Math.min(stepTimeoutMs, taskRemainingMs), onStepTimeout);
+      const stepPromise = this.withStepTimeout(
+        taskExecutionPromise,
+        Math.min(stepTimeoutMs, taskRemainingMs),
+        onStepTimeout,
+      );
 
-      // 任务级 watchdog：无论 step/activity 超时如何，总时长不超过 taskTimeoutMs
+      // 任务级 watchdog：总时长不超过 taskTimeoutMs
       const executePromise = this.withAbsoluteDeadline(stepPromise, taskDeadlineAt, onStepTimeout);
 
       const cancelWatch = { active: true };
-      void this.waitForTaskCancellation(taskId, cancelWatch, async () => {
-        if (openCodeSessionId) {
-          this.logger.log(
-            `[task_cancel] request OpenCode abort taskId=${taskId} sessionId=${openCodeSessionId} endpoint=${openCodeRuntimeEndpoint || 'env_default'}`,
-          );
-          await this.agentService.cancelOpenCodeSession(openCodeSessionId, {
-            endpoint: openCodeRuntimeEndpoint,
-            authEnable: openCodeRuntimeAuthEnable,
-          });
-        }
-      });
+      void this.waitForTaskCancellation(taskId, cancelWatch);
       const executeResult = await (async () => {
         try {
           return await executePromise;
@@ -442,10 +351,6 @@ export class AgentTaskWorker implements OnModuleInit {
       });
 
       await this.safeMarkAgentIdle(task.agentId, task.id);
-    } finally {
-      if (serveId) {
-        this.serveRouter.markServeRelease(serveId);
-      }
     }
   }
 
@@ -498,88 +403,6 @@ export class AgentTaskWorker implements OnModuleInit {
         clearTimeout(timer);
       }
     }
-  }
-
-  private async withActivityAwareTimeout<T>(
-    promise: Promise<T>,
-    options: {
-      inactivityTimeoutMs: number;
-      absoluteTimeoutMs: number;
-      pollIntervalMs?: number;
-      checkActivity: () => Promise<boolean>;
-      onTimeout: () => Promise<void>;
-    },
-  ): Promise<T> {
-    const {
-      inactivityTimeoutMs,
-      absoluteTimeoutMs,
-      pollIntervalMs = 30000,
-      checkActivity,
-      onTimeout,
-    } = options;
-
-    let lastActivityAt = Date.now();
-    let settled = false;
-    let pollTimer: NodeJS.Timeout | null = null;
-    let absoluteTimer: NodeJS.Timeout | null = null;
-
-    const cleanup = () => {
-      settled = true;
-      if (pollTimer) {
-        clearInterval(pollTimer);
-        pollTimer = null;
-      }
-      if (absoluteTimer) {
-        clearTimeout(absoluteTimer);
-        absoluteTimer = null;
-      }
-    };
-
-    return new Promise<T>((resolve, reject) => {
-      absoluteTimer = setTimeout(() => {
-        if (settled) {
-          return;
-        }
-        cleanup();
-        void onTimeout().catch(() => undefined);
-        reject(new Error('STEP_TIMEOUT_EXCEEDED'));
-      }, absoluteTimeoutMs);
-
-      pollTimer = setInterval(() => {
-        if (settled) {
-          return;
-        }
-
-        void (async () => {
-          try {
-            const active = await checkActivity();
-            if (active) {
-              lastActivityAt = Date.now();
-            }
-          } catch {
-            // 探测异常时不刷新 lastActivityAt，让 inactivity 计时器正常推进
-            this.logger.warn('[activity_check] checkActivity threw, not refreshing lastActivityAt');
-          }
-
-          if (Date.now() - lastActivityAt > inactivityTimeoutMs) {
-            cleanup();
-            void onTimeout().catch(() => undefined);
-            reject(new Error('STEP_TIMEOUT_EXCEEDED'));
-          }
-        })();
-      }, pollIntervalMs);
-
-      promise.then(
-        (value) => {
-          cleanup();
-          resolve(value);
-        },
-        (error) => {
-          cleanup();
-          reject(error);
-        },
-      );
-    });
   }
 
   private async withAbsoluteDeadline<T>(
@@ -726,19 +549,6 @@ export class AgentTaskWorker implements OnModuleInit {
     }
 
     return 'general';
-  }
-
-  private resolvePreferredExecutionChannel(sessionContext?: Record<string, unknown>): 'native' | 'opencode' | undefined {
-    const candidate =
-      this.readString(sessionContext?.runtimeChannelHint) || this.readString(sessionContext?.preferredRuntimeChannel);
-    if (!candidate) {
-      return undefined;
-    }
-    const normalized = candidate.toLowerCase();
-    if (normalized === 'native' || normalized === 'opencode') {
-      return normalized;
-    }
-    return undefined;
   }
 
   private readString(value: unknown): string | undefined {

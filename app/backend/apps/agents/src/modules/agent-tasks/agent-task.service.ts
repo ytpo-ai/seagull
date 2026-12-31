@@ -197,7 +197,6 @@ export class AgentTaskService {
     status?: AgentTaskStatus;
     runId?: string;
     sessionId?: string;
-    serveId?: string;
     progress?: number;
     attempt?: number;
     maxAttempts?: number;
@@ -223,7 +222,6 @@ export class AgentTaskService {
     if (input.status) task.status = input.status;
     if (input.runId) task.runId = input.runId;
     if (input.sessionId) task.sessionId = input.sessionId;
-    if (input.serveId) task.serveId = input.serveId;
     if (input.progress !== undefined) task.progress = input.progress;
     if (input.attempt !== undefined) task.attempt = input.attempt;
     if (input.maxAttempts !== undefined) task.maxAttempts = input.maxAttempts;

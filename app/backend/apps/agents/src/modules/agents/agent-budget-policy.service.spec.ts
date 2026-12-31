@@ -1,7 +1,7 @@
-import { AgentOpenCodePolicyService } from './agent-opencode-policy.service';
+import { AgentBudgetPolicyService } from './agent-budget-policy.service';
 
-describe('AgentOpenCodePolicyService', () => {
-  const createService = () => new AgentOpenCodePolicyService(
+describe('AgentBudgetPolicyService', () => {
+  const createService = () => new AgentBudgetPolicyService(
     {} as any,
     {} as any,
     {} as any,

@@ -17,12 +17,6 @@ export class AgentRun {
   @Prop()
   roleCode?: string;
 
-  @Prop({ enum: ['native', 'opencode'], default: 'native' })
-  executionChannel?: 'native' | 'opencode';
-
-  @Prop({ type: Object })
-  executionData?: Record<string, unknown>;
-
   @Prop({
     type: {
       state: { type: String, enum: ['pending', 'synced', 'failed'], default: 'pending' },

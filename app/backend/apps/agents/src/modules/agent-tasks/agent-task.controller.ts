@@ -73,7 +73,6 @@ export class AgentTaskController {
       startedAt: task.startedAt,
       finishedAt: task.finishedAt,
       cancelRequested: Boolean(task.cancelRequested),
-      serveId: task.serveId,
     };
   }
 

@@ -10,7 +10,7 @@
 | 所属项目 | Seagull |
 | Agent Name | dsh |
 | Agent Session | session-1b5fa324-eda7-4578-8a24-887bd30f9e97 |
-| 状态 | draft |
+| 状态 | in-review |
 | 创建日期 | 2026-12-31 |
 | 最后更新 | 2026-12-31 |
 
@@ -26,12 +26,12 @@ seagull 云端 runtime 内建「主动拉起 opencode session」旧专线已判�
 
 ### 2.3 验收条件
 
-- [ ] `modules/opencode/` 整目录、两个 opencode executor engine、`opencode-serve-router.service.ts`、根目录 `opencode.json` 均已删除。
-- [ ] `agent-opencode-policy.service.ts` 已拆分为 `agent-budget-policy.service.ts`，预算闸门逻辑（`applyAgentBudgetGate` 及其依赖）完整保留、opencode 门禁删除。
-- [ ] 全仓 `grep -ri opencode` 在 agents 服务业务代码中无「主动触发」残留（rock 侧 `subagent-opencode` 与 seed skill 除外）。
-- [ ] `agent-run.schema.ts` 删除 `executionChannel`/`executionData`，`agent-task.schema.ts` 删除 `serveId`（不写迁移脚本）。
-- [ ] `.env.example` 无 opencode 残留，`ENV_VERSION` 已升级。
-- [ ] `npm run lint` + `npm run typecheck` 通过；`npm run build:agents` 冒烟通过；相关 Jest 测试（若有 opencode spec 已随删）通过。
+- [x] `modules/opencode/` 整目录、两个 opencode executor engine、`opencode-serve-router.service.ts`、根目录 `opencode.json` 均已删除。
+- [x] `agent-opencode-policy.service.ts` 已拆分为 `agent-budget-policy.service.ts`，预算闸门逻辑（`applyAgentBudgetGate` 及其依赖）完整保留、opencode 门禁删除。
+- [x] 全仓 `grep -ri opencode` 在 agents 服务业务代码中无「主动触发」残留（rock 侧 `subagent-opencode` 与 seed skill 除外）。
+- [x] `agent-run.schema.ts` 删除 `executionChannel`/`executionData`，`agent-task.schema.ts` 删除 `serveId`（不写迁移脚本）。
+- [x] `.env.example` 无 opencode 残留，`ENV_VERSION` 已升级。
+- [x] `npm run lint` + `npm run typecheck` 通过；`npm run build:agents` 冒烟通过；相关 Jest 测试（若有 opencode spec 已随删）通过。
 
 ## 3. 技术方案摘要
 
@@ -56,7 +56,7 @@ seagull 云端 runtime 内建「主动拉起 opencode session」旧专线已判�
 
 | 文档 | 状态 |
 |------|------|
-| [开发记录](../development/REQ-0282_DEVELOPMENT.md) | 待创建 |
+| [开发记录](../development/REQ-0282_DEVELOPMENT.md) | 已完成 |
 
 ### 4.2 Fix 记录
 
